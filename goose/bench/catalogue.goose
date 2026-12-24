@@ -1,0 +1,144 @@
+import formats from "../formats";
+import release from "../release";
+import source from "../source";
+import main from "..";
+import gems from "../gems";
+import game from "../game";
+import storage from "../storage";
+import profiling from "../profiling";
+import patch_report from "../patch_report";
+import std;
+import os;
+import dictionary;
+
+// Resolve a snapshot by explicit metadata and skill ID, never by display name.
+root struct Catalogue {
+    seen: bool[>..] = [],
+    numbers: u8[>..] = [], tables: u8[>..] = [],
+    html: u8[>..] = [], log: u8[>..] = [], fields: u8[>..] = [],
+    total: i64 = 0, compared: i64 = 0, changes: i64 = 0, reordered: i64 = 0,
+}
+
+fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::ItemDrafts&, title: u8[:], rev: i64, raw: u8[:], routes: u8[:], sources: u8[:]) {
+    c.total++;
+    fn status(label: u8[:]) { format(c.log, title, "\t", rev, "\t", label, "\n"); }
+    if rev == 0 { status("missing or outside main namespace"); return; }
+    // Inventory literal article tables only. A candidate is not an edit instruction.
+    var rows = 0; var inside = false; var header = str("");
+    for raw_line in split(raw, '\n') {
+        let line = trim(raw_line);
+        if starts_with(line, "{|") { inside = true; rows = 0; header = str(""); }
+        else if inside && starts_with(line, "!") && header.len < 240 {
+            for ch in line { if ch != '\t' && ch != '\r' { header.push(ch); } }
+        } else if inside && starts_with(line, "|-") { rows++; }
+        else if inside && starts_with(line, "|}") {
+            if rows >= 3 && header.len > 0 { format(c.tables, title, "\t", rev, "\t", rows, "\t", header, "\n"); }
+            inside = false;
+        }
+    }
+    if starts_with(raw, "#REDIRECT") || starts_with(raw, "#redirect") { status("redirect"); return; }
+    var live: GemField[>..] = [];
+    let error = project_item_article(raw, live);
+    if error.len > 0 { status("unparsed"); return; }
+    let id = gem_value(live, "metadata_id"); let base = gem_value(live, "base_item_id");
+    let skill = gem_value(live, "skill_id"); let variant = gem_value(live, "gem_effect_id");
+    if (id.len == 0) == (base.len == 0) || skill.len == 0 || !skill_gem_class(gem_value(live, "class_id")) { status("identity missing"); return; }
+    let metadata = if id.len > 0 { id } else { base };
+    var selected = -1;
+    for key, i in index.ids {
+        let item, effect, ok = split_once(key, '#');
+        if !ok || item != metadata || (variant.len > 0 && effect != variant) { continue; }
+        let page = index.pages.get(key); guard page else { abort(key); }
+        var f = profiling::DraftFields {}; if !f.parse_fields(page) { abort(key); }
+        let granted = f.values.get("skill_id"); if !granted || granted[..] != skill { continue; }
+        if selected >= 0 { status("ambiguous variant"); return; }
+        selected = i;
+    }
+    if selected < 0 { status("no matching variant"); return; }
+    let key = index.ids[selected]; let draft = index.pages.get(key); guard draft else { abort(key); }
+    var fresh: GemField[>..] = [];
+    if project_item_article(draft, fresh, true).len > 0 { abort(key); }
+    if gem_value(live, "class_id") != gem_value(fresh, "class_id") { status("class mismatch"); return; }
+    if gem_value(live, "gem_format") != gem_value(fresh, "gem_format") { status("different progression format"); return; }
+    c.seen[selected] = true; c.compared++;
+    var old = profiling::DraftFields {};
+    if prior.ids.len > 0 {
+        let saved = prior.pages.get(key);
+        if saved && !old.parse_fields(saved) { abort(key); }
+    }
+    var numeric = 0; var body = str(""); var changes = 0; var order = false;
+    let equivalent = equivalent_static(live, fresh);
+    fn cell(value: u8[:]) { body.append("<td>"); patch_report::escape(body, value); body.append("</td>"); }
+    fn change(field: u8[:], before: u8[:], after: u8[:]) {
+        if before == after { return; }
+        if equivalent && starts_with(field, "static_stat") { order = true; return; }
+        var kind = str(review_kind(field, before, after));
+        if before.len > 0 && after.len > 0 && (kind == "Description" || kind == "Quality" || kind == "Gemling") && profiling::visible_quality(before) == profiling::visible_quality(after) { kind = str("Presentation"); }
+        if field == "gem_effect_id" && before.len == 0 { kind = str("Identity"); }
+        if kind == "Number" {
+            let old_id = numbered_stat(live, field); let current = numbered_stat(fresh, field);
+            if ends_with(field, "_value") && (old_id.len == 0 || old_id != current) { kind = str("Stat association"); }
+            else {
+                numeric++;
+                let prev = old.values.get(field);
+                let same_skill = old.values.get("skill_id");
+                var comparable = prev && same_skill && same_skill[..] == skill;
+                if current.len > 0 {
+                    let stat = old.values.get(str(field[..field.len-6], "_id"));
+                    if !stat || stat[..] != current { comparable = false; }
+                }
+                if comparable && prev && prev[..] == before { kind = str("Prior client"); }
+                format(c.numbers, title, "\t", rev, "\t", field, "\t", current, "\t", before, "\t", after, "\t", key, "\t", kind, "\t");
+                if comparable && prev { c.numbers.append(prev[..]); }
+                c.numbers.push('\n');
+            }
+        }
+        changes++; c.changes++;
+        format(c.fields, title, "\t", rev, "\t", key, "\t", kind, "\t", field, "\n");
+        body.append("<tr>"); cell(kind); cell(field); cell(before); cell(after); body.append("</tr>");
+    }
+    for f in fresh { change(f.key, gem_value(live, f.key), f.value); }
+    for f in live { if !(any(fresh) { it.key == f.key }) { change(f.key, f.value, ""); } }
+    if order { c.reordered++; }
+    status(if changes > 0 { "review" } else if order { "reordered" } else { "match" });
+    if numeric > 0 { c.html.append("<details class=number><summary>Numeric review · "); } else { c.html.append("<details><summary>"); } patch_report::escape(c.html, title);
+    format(c.html, " · ", changes, " differences", if order { " · equivalent stat order change" } else { "" }, "</summary><p><a href='https://www.poe2wiki.net/index.php?oldid=", rev, "'>Wiki revision ", rev, "</a> · ");
+    patch_report::escape(c.html, key); c.html.append("</p><pre>");
+    for line in split(routes, '\n') {
+        let label, values, ok = split_once(line, '\t'); if !ok || !starts_with(values, key) { continue; }
+        let gem, rest, valid = split_once(values, '\t'); if !valid || key != gem { continue; }
+        let name, info, found = split_once(rest, '\t'); if !found { continue; }
+        let route, extra, present = split_once(info, '\t'); c.html.append("Acquisition evidence: "); patch_report::escape(c.html, route); c.html.push('\n');
+    }
+    for line in split(sources, '\n') {
+        let target, info, ok = split_once(line, '\t'); if !ok { continue; }
+        let kind, rest, valid = split_once(info, '\t'); if !valid { continue; }
+        let source_id, via, more = split_once(rest, '\t');
+        if target == skill || source_id == key || via == metadata { patch_report::escape(c.html, line); c.html.push('\n'); }
+    }
+    c.html.append("</pre><table><tr><th>Review<th>Field<th>Wiki<th>Client draft</tr>"); c.html.append(body); c.html.append("</table></details>\n");
+}
+
+fn main() {
+    let a = args(); if a.len < 6 { abort("catalogue PATCH NUMBERED_GEMS PREFIX PRIOR_GEMS_OR_DASH SNAPSHOT_JSON ..."); }
+    var index = profiling::ItemDrafts {}; var c = Catalogue {}; var drafts = str(""); var routes = str(""); var sources = str("");
+    if !read_file(a[2], drafts) || !index.index_items(drafts, "gem") || !read_file(str(a[2], ".routes.tsv"), routes) || !read_file(str(a[2], ".sources.tsv"), sources) { abort(a[2]); }
+    var prior = profiling::ItemDrafts {}; var previous = str("");
+    if a[4] != "-" && (!read_file(a[4], previous) || !prior.index_items(previous, "gem")) { abort(a[4]); }
+    c.seen.resize(index.ids.len, false);
+    c.numbers.append("article\trevision\tfield\tstat_id\twiki\tclient\tdraft\tcategory\tprevious\n");
+    c.tables.append("article\trevision\trows\theader\n");
+    c.log.append("article\trevision\tstatus\n"); c.fields.append("article\trevision\tdraft\tcategory\tfield\n");
+    c.html.append("<!doctype html><meta charset=utf-8><title>Gem review</title><style>body{font:16px system-ui;margin:3%}details{border-bottom:1px solid #ccc;padding:.4em}summary{cursor:pointer;color:#064775}table{width:100%;table-layout:fixed}td,th{overflow-wrap:anywhere;vertical-align:top;padding:.4em;text-align:left}tr:nth-child(even){background:#eff6fa}.number summary{color:#9e3b18;font-weight:bold}body:has(#num:checked) details:not(.number){display:none}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>Gem comparison · ");
+    patch_report::escape(c.html, a[1]); c.html.append("</h1><p>Prior client = wiki agrees with the supplied older draft. Differences are not verdicts. Preserve wiki-only text. Acquisition evidence does not establish live availability. Source rows show skill, relation, source and link.</p><label><input id=num type=checkbox> Show only pages with numeric review</label>");
+    for path in a[5..] {
+        var raw = str(""); if !read_file(path, raw) { abort(path); }
+        let valid = profiling::wiki_snapshot(raw) { title, revision, content => c.compare_page(index, prior, title, revision, content, routes, sources); };
+        if !valid { abort(path); }
+    }
+    var unmatched = str(""); for id, i in index.ids { if !c.seen[i] { format(unmatched, id, "\n"); } }
+    fn save(ext: u8[:], data: u8[:]) { if !write_file(str(a[3], ext), data) { abort(ext); } }
+    save(".numbers.tsv", c.numbers); save(".tables.tsv", c.tables);
+    save(".html", c.html); save(".pages.tsv", c.log); save(".fields.tsv", c.fields); save(".unmatched.txt", unmatched);
+    print("titles ", c.total, " compared ", c.compared, " differences ", c.changes, " reordered ", c.reordered);
+}

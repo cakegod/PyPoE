@@ -51,3 +51,18 @@ fn test_item_articles(t: Test&) {
     }
     t.truth(count >= 37);
 }
+
+fn test_catalogue_fields(t: Test&) {
+    var a: GemField[>..] = []; var b: GemField[>..] = [];
+    t.equal(project_item_article("{{Item|static_stat1_id=a|static_stat1_value=3|static_stat2_id=b|static_stat2_value=2}}", a), "");
+    t.equal(project_item_article("{{Item|static_stat2_id=a|static_stat2_value=3|static_stat1_id=b|static_stat1_value=2}}", b), "");
+    t.truth(equivalent_static(a, b));
+    t.equal(numbered_stat(a, "static_stat1_value"), "a");
+    t.equal(numbered_stat(b, "static_stat1_value"), "b");
+    b = [];
+    t.equal(project_item_article("{{Item|static_stat2_id=a|static_stat2_value=4|static_stat1_id=b|static_stat1_value=2}}", b), "");
+    t.is_false(equivalent_static(a, b));
+    t.equal(review_kind("advanced_thaumaturgy_stat_text", "", "bonus"), "Gemling");
+    t.equal(review_kind("drop_text", "edited", ""), "Preserve");
+    t.equal(review_kind("level7_cost", "10", "11"), "Number");
+}

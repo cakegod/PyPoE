@@ -196,3 +196,54 @@ fn compare_item(j: ReportJson&, article: u8[:], revision: u8[:], page: SkillPage
         j.prop("source_sha256", content_digest(article));
     };
 }
+
+// Only collapse a permutation of complete, unique stat/value pairs.
+fn equivalent_static(left: GemField[:], right: GemField[:]) -> bool {
+    fn complete(fields: GemField[:]) -> i64 {
+        var n = 0;
+        for f in fields {
+            if !starts_with(f.key, "static_stat") { continue; }
+            if f.value.len == 0 { return -1; }
+            if ends_with(f.key, "_id") {
+                n++; var count = 0;
+                for g in fields { if starts_with(g.key, "static_stat") && ends_with(g.key, "_id") && f.value == g.value { count++; } }
+                if count != 1 || gem_value(fields, str(f.key[..f.key.len-3], "_value")).len == 0 { return -1; }
+            } else if !ends_with(f.key, "_value") || gem_value(fields, str(f.key[..f.key.len-6], "_id")).len == 0 { return -1; }
+        }
+        return n;
+    }
+    let n = complete(left); if n <= 0 || complete(right) != n { return false; }
+    for f in left {
+        if !starts_with(f.key, "static_stat") || !ends_with(f.key, "_id") { continue; }
+        var found = false;
+        for g in right {
+            if starts_with(g.key, "static_stat") && ends_with(g.key, "_id") && g.value == f.value {
+                if gem_value(left, str(f.key[..f.key.len-3], "_value")) != gem_value(right, str(g.key[..g.key.len-3], "_value")) { return false; }
+                found = true; break;
+            }
+        }
+        if !found { return false; }
+    }
+    return true;
+}
+
+fn review_kind(key: u8[:], before: u8[:], after: u8[:]) -> const u8[:] {
+    if key == "advanced_thaumaturgy_stat_text" { return "Gemling"; }
+    if key == "quality_type1_stat_text" { return "Quality"; }
+    if after.len == 0 { return "Preserve"; }
+    if before.len == 0 { return "Client only"; }
+    fn numeric(value: u8[:]) -> bool {
+        var digits = false;
+        for c in value { if c >= '0' && c <= '9' { digits = true; } else if c != '-' && c != '.' && c != '+' { return false; } }
+        return digits;
+    }
+    if numeric(before) && numeric(after) { return "Number"; }
+    if ends_with(key, "_text") || ends_with(key, "_description") { return "Description"; }
+    return "Other";
+}
+
+// A value difference at a reused slot is not evidence of a balance change.
+fn numbered_stat(fields: GemField[:], key: u8[:]) -> const u8[:] {
+    if !ends_with(key, "_value") || find(key, "_stat") < 0 { return ""; }
+    return gem_value(fields, str(key[..key.len-6], "_id"));
+}

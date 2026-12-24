@@ -684,3 +684,22 @@ tools/ci/goose-wiki-review.sh "$CLIENT" "$snapshot"  # offline replay
 Use a new snapshot directory for each fetch. Ten titles per batch, two-second delay between batches, bounded retries and maxlag. `PYPOE_GOOSE_BIN` optionally selects an existing native executable. The printed review directory contains `pages.tsv`, revision-keyed source and inspection JSON, `unmatched.tsv` for missing, redirected or ambiguous articles and `failed.tsv` on inspection failure. The fetcher does not follow redirects or write to the wiki. Twelve saved articles replayed successfully; fresh checks on Arc and both ammunition skills used revisions 150255, 151280 and 151301. A field difference can be editorial or formatting only.
 
 Native inventory: `passive_graph::test_passive_icons`, `semantic::test_wiki_snapshot`, `semantic::test_availability`. No Python tests reclassified. A mutated copy with the gate removed was rejected. Both extended and patch-mode semantic results agreed on 1.0.1.1.
+
+## Phase 3.24 — Catalogue review and extended acquisition evidence
+
+Patch mode runs `gem_semantics PATCH CLIENT SIDE.gem --sources SIDE.passive SIDE.mod SIDE.item`. Additional outputs are `SIDE.gem.sources.tsv` (effect, relation, source, via) and `SIDE.gem.items.wiki` (base item implicit grants). Routes retain the first available classification, not all edges. Item grants require the implicit mod ID; do not infer named unique ownership from a loose modifier. Expedition recipes use BaseItemTypes rewards; records with DisabledText are not used to establish a route. Additional effects and commands are links, not guarantees of acquisition. The graph does not prove trigger conditions, monster/companion availability or unique item ownership.
+
+1.0.1.1: 779 crafting, 94 passive, 29 Expedition recipe, 3 item implicit, 2 linked effect, 148 modifier only, 287 unresolved. Of the four previously unexplained Gemling candidates, Voltaic Barrier is linked to two recipes. Both patch semantic TSVs remained byte-identical. Standalone semantic checks with the extra streams took 1.12 s / 171,460 KiB on 1.0.1.1 and 1.12 s / 168,788 KiB on 1.0.0.5.3 (previous check with table output 0.98 s and 0.90 s, not identical workloads).
+
+From the repository root, with `out` the patch comparison output directory:
+
+```sh
+export PRIOR_GEMS="$out/old.gem"  # optional; an earlier export, not ground truth
+snapshot=.cache/goose/catalogue-snapshot
+tools/ci/goose-wiki-review.sh --catalogue 1.0.1.1 "$out/new.gem" "$snapshot" --fetch
+tools/ci/goose-wiki-review.sh --catalogue 1.0.1.1 "$out/new.gem" "$snapshot"  # offline
+```
+
+Forty titles per batch. This covers the names from the skill-route stream, not every wiki alias or every support-only variant. Inspect `review.pages.tsv` and `review.unmatched.txt` alongside `review.html`. The latter text file includes all unmatched drafts from the supplied stream. No redirects followed. Match only a unique explicit metadata/skill pair, same class and progression format, respecting explicit effect IDs. Same-format raw numbered fields only. Equivalent complete static pairs suppress permutations. Different stat IDs in the same slot are association reviews, not direct numeric comparisons. `review.numbers.tsv` checks the same field on the same older effect and, where applicable, the same stat ID. It cannot prove a particular game version was the wiki source. `review.tables.tsv` inventories literal wikitables with headers and at least three row separators, not Lua or transcluded tables. Manual review required. Never publish from this report.
+
+1,303 titles / 33 batches: 1,212 compared, 91 unmatched. 7,468 field flags (including 1,212 identity and 2,301 preserve), 136 scalar differences on 18 pages, 109 consistent with previous client; 94 other numeric slots had changed or absent stat identities. Seven literal table candidates. Replay measured 0.57 s / 18,440 KiB without prior data, 0.64 s / 27,932 KiB with it. All six output files reproduced byte-for-byte across prior-aware runs. Native inventory additions: `articles::test_catalogue_fields`, `semantic::test_skill_sources` (no Python reclassification).

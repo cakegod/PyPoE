@@ -157,3 +157,75 @@ fn explorer(out: u8[>..]&, text: u8[:]) -> bool {
     out.append("</div>");
     return done;
 }
+
+// Findings also cover unchanged drafts. Keep these out of the patch-change counts.
+fn correctness(out: u8[>..]&, patch: u8[:], text: u8[:]) -> bool {
+    var count = 0; var started = false; var done = false;
+    out.append("<section><h2>Correctness checks</h2><p>Current patch, including unchanged drafts. These are leads, not confirmed errors. Check the in-game wording before editing. A missing input is tested as zero.</p>");
+    for line in split(text, '\n') {
+        if line.len == 0 { continue; }
+        if done { return false; }
+        let f = split(line, '\t'); let kind = f[0];
+        if !started {
+            if f.len != 2 || kind != "audit_build" || f[1] != patch { return false; }
+            started = true; continue;
+        }
+        if kind == "audit_build" { return false; }
+        if kind == "gem_stat_summary" || kind == "description_summary" {
+            if kind == "gem_stat_summary" && f.len == 9 {
+                out.append("<div class=totals>Gem stat matches by level: "); escape(out, f[2]); out.append(" · quality matches: "); escape(out, f[4]);
+            } else if kind == "description_summary" && f.len == 5 {
+                out.append("<div class=totals>Modifier slots with matching text: "); escape(out, f[4]); out.append(" of "); escape(out, f[2]);
+                out.append(" examined. Suppressed, unsupported and absent rules are not counted as errors.");
+            } else { return false; }
+            out.append("</div>"); continue;
+        }
+        if kind == "audit_summary" {
+            if f.len != 12 || f[6] != "matched" || f[8] != "disagreed" || f[10] != "no_source" { return false; }
+            done = f[1] == "gem";
+            out.append("<div class=totals>"); escape(out, f[1]); out.append(" · "); escape(out, f[7]);
+            out.append(" numerical matches · "); escape(out, f[9]); out.append(" differences · "); escape(out, f[11]); out.append(" without source</div>");
+            continue;
+        }
+        var title: const u8[:] = "";
+        var evidence: u8[>..] = [];
+        if kind == "partial_rule" || kind == "blank_rule" {
+            if f.len != 9 && !(kind == "partial_rule" && f.len == 10) { return false; }
+            if (f[4] == "0" && f[5] == "0") || (f[7] != "unmatched_conditions" && f[7] != "empty_template" && f[7] != "line_not_found" && f[7] != "matching_rule") { continue; }
+            title = if kind == "blank_rule" { "Blank description" } else { "Check part of the description" };
+            if f.len == 10 { evidence.append("Draft: "); format_replaced(evidence, f[9], "<br>", "\n"); evidence.append("\n\n"); }
+            format(evidence, "Stat ", f[2], ": ", f[3], " = ", f[4], " to ", f[5], "\n", f[6], "\n");
+            if f[7] == "unmatched_conditions" {
+                evidence.append("No condition matched. Input and required ranges:");
+                let rules = split(f[8], ';');
+                for rule, i in rules {
+                    if contains(rules[..i], rule) { continue; }
+                    evidence.push('\n'); format_replaced(evidence, rule, "..9223372036854775807", " or more");
+                }
+            }
+            else if f[7] == "empty_template" { evidence.append("The selected rule has no text."); }
+            else { format(evidence, "A rule matched but its line was not found. ", f[8]); }
+        } else if kind == "gem_stat_gap" {
+            if f.len != 6 { return false; }
+            title = if f[2] == "-1" { "Quality effect" } else { "Gem effect" };
+            if f[2] != "-1" { format(evidence, "Level ", f[2], " · "); }
+            format(evidence, f[3], " · expected ", f[4], " · ", f[5]);
+        } else if kind == "gem_vector_gap" {
+            if f.len != 6 { return false; }
+            title = "Incomplete game data";
+            format(evidence, f[3], " row ", f[2], ": ", f[4], " stat slots, ", f[5], " amounts. A slot may be empty.");
+        } else if kind == "calculation_gap" {
+            if f.len != 7 { return false; }
+            title = "Gem calculation";
+            format(evidence, "Level ", f[2], " · ", f[3], " · draft ", f[4], " · expected ", f[5], " (", f[6], ")");
+        } else if kind == "no_source" || kind == "disagreement" || kind == "level_no_source" || kind == "level_disagreement" {
+            if f.len < 9 { return false; }
+            title = "Numerical check"; format(evidence, kind, " · ", f[2], " · ", f[3], " · draft ", f[4], " · ", f[5], " row ", f[6], " · ", f[7]);
+        } else { continue; }
+        count++;
+        out.append("<details class=card><summary><span>review</span> "); escape(out, title); out.append(" · "); escape(out, f[1]);
+        out.append("</summary><pre>"); escape(out, evidence); out.append("</pre></details>");
+    }
+    format(out, "<div class=totals>", count, " findings for review</div></section>");
+    return done;
+}

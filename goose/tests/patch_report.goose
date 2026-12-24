@@ -35,3 +35,17 @@ fn test_explorer(t: Test&) {
     t.is_false(patch_report::explorer(html, link));
     t.is_false(patch_report::explorer(html, "review_link\tbroken\ndiff_summary\tadded\t1\n"));
 }
+
+fn test_correctness(t: Test&) {
+    var html: u8[>..] = [];
+    let rows = "audit_build\t1.2\npartial_rule\t<chest>\t2\trarity\t3\t3\tchest.csd\tunmatched_conditions\tcount=0:1..3\tGuarded by <Dario>\ngem_stat_gap\tgem\t-1\tdamage\t5\tmissing\n";
+    let end = "audit_summary\tgem\tdrafts\t1\tcovered\t1\tmatched\t6\tdisagreed\t0\tno_source\t0\n";
+    t.truth(patch_report::correctness(html, "1.2", str(rows, end)));
+    t.truth(find(html, "&lt;chest&gt;") >= 0);
+    t.truth(find(html, "count=0:1..3") >= 0);
+    t.truth(find(html, "Guarded by &lt;Dario&gt;") >= 0);
+    t.truth(find(html, "Quality") >= 0);
+    t.is_false(patch_report::correctness(html, "1.3", str(rows, end)));
+    t.is_false(patch_report::correctness(html, "1.2", rows));
+    t.is_false(patch_report::correctness(html, "1.2", str(rows, "partial_rule\tbad\n", end)));
+}

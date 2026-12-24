@@ -1,5 +1,10 @@
 # Offline wiki maintainer graph (native Goose)
 
+**Development frozen (24 December 2026).** Keep the existing graph available,
+but do not extend it during the [Goose migration](../plans/goose.md). The
+[table comparison](../plans/poe2wiki-table-pilot.md) found the same candidates
+without it. This freeze does not cover game data or wiki publishing.
+
 This experimental, read-only command combines independently extracted game facts
 and evidence anchored to saved MediaWiki revisions. It does not update the wiki,
 render Lua/templates, prove gameplay mechanics, or authorize an automatic edit.

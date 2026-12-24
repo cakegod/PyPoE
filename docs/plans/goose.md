@@ -8,6 +8,10 @@ is demonstrated. Native executables embed versioned data from `goose/data/`.
 The [community Goose skill](https://github.com/immutex/goose-language/tree/063e5ce97ccc785588a6f71f18fa69eaa6ff409d)
 is MIT licensed; pinned compiler documentation takes precedence.
 
+**Priority: remove the Python requirement.** Finish user workflows in Goose
+before retiring their Python equivalents. The [offline wiki graph](../guides/maintainer.md)
+is frozen; new graph features are not migration milestones.
+
 ## Current engine boundary
 
 The native `goose/main.goose` dispatch implements offline `unique find/export`,

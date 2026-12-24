@@ -112,3 +112,22 @@ fn non_render_column(table: u8[:], column: u8[:]) -> bool {
            (table == "ItemVisualIdentity.dat" && column == "InventorySoundEffect") ||
            (table == "Stats.dat" && column == "Category");
 }
+
+// Four interventions on a single standalone client rule. No fabricated
+// operands, inherited file assumptions, range merging or custom labels.
+root struct Replay { old: u8[>..] = [], value: u8[>..] = [], rules: u8[>..] = [], now: u8[>..] = [] }
+fn replay_line(book: game::Descriptions&, id: u8[:], n: i64, out: u8[>..]&) -> bool {
+    if n < -2147483648 || n > 2147483647 || n == 0 { return false; }
+    let link = book.head(game::stat_alias(id)); if link < 0 { return false; }
+    let entry = book.links[link]; if entry.next >= 0 || entry.group < 0 { return false; }
+    let group = book.groups[entry.group]; if group.ids.len != 1 || group.quality { return false; }
+    var lower: i64[>..] = []; var upper: i64[>..] = [];
+    let rule, missing = game::select_rule(group, [game::Stat { id, n, n }], false, lower, upper);
+    if missing != 0 || rule.template.len == 0 { return false; }
+    let line, ok = game::render_stat(rule.template, rule.modifiers, lower);
+    if !ok { return false; } out.append(line); return true;
+}
+fn replay(r: Replay&, a: game::Descriptions&, b: game::Descriptions&, id: u8[:], before: i64, after: i64) -> bool {
+    r.old.clear(); r.value.clear(); r.rules.clear(); r.now.clear();
+    return replay_line(a, id, before, r.old) && replay_line(a, id, after, r.value) && replay_line(b, id, before, r.rules) && replay_line(b, id, after, r.now);
+}

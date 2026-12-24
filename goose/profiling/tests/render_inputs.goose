@@ -111,3 +111,13 @@ fn test_non_render_columns(t: Test&) {
     t.is_false(profiling::non_render_column("Stats.dat", "Id"));
     t.is_false(profiling::non_render_column("Other.dat", "Category"));
 }
+
+fn test_rule_replay(t: Test&) {
+    var a = game::Descriptions {}; var b = game::Descriptions {};
+    t.truth(a.index_text("x", "description\n1 x\n1\n# \"Old {0}\"\ndescription\n2 p q\n1\n# # \"Pair\"", "English"));
+    t.truth(b.index_text("x", "description\n1 x\n1\n# \"New {0}\"", "English"));
+    var x = profiling::Replay {}; t.truth(x.replay(a, b, "x", 15, 20));
+    t.equal(x.old[..], "Old 15"); t.equal(x.value[..], "Old 20"); t.equal(x.rules[..], "New 15"); t.equal(x.now[..], "New 20");
+    t.is_false(x.replay(a, b, "p", 1, 2));
+    t.is_false(x.replay(a, b, "unknown", 1, 2));
+}

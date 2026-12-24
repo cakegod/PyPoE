@@ -893,19 +893,20 @@ fn run_profile(a: u8[:][:], timeline: profiling::Timeline? = null, shapes: profi
     let kg = a.len >= 6 && a[4] == "kg";
     let report = if kg { a[5] } else { "" };
     let summary = report == "coverage" || report == "unresolved";
-    let knowledge = kg && ((shapes != null && report == "align") || (a.len == 6 && (summary || report == "facts" || report == "snapshot")) ||
+    let knowledge = kg && ((report == "replay" && a.len == 11) || (shapes != null && report == "align") || (a.len == 6 && (summary || report == "facts" || report == "snapshot")) ||
         (a.len == 7 && contains(["assets", "inspect", "history", "compare", "sources"], report)) ||
         (a.len == 8 && contains(["rank", "mine", "via", "route", "candidates", "path", "impact", "explain", "motifs"], report)) ||
         ((a.len == 8 || a.len == 9) && report == "proof"));
     let mode_ok = knowledge || payload || historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [kg facts|kg snapshot|kg coverage|kg unresolved|kg inspect ENTITY|kg sources ENTITY|kg history ENTITY PATCH ROOT ...|kg compare ENTITY GAME PATCH ROOT|kg rank ENTITY TARGET_TABLE|kg motifs SOURCE_TABLE TARGET_TABLE|kg proof ENTITY TARGET_TABLE [WITHDRAWN_MIDDLE]|kg align TABLE OLD_PATCH OLD_ROOT|kg mine TABLE COLUMN|kg via ENTITY TABLE|kg assets ENTITY|kg route PASSIVE PASSIVE|kg candidates ITEM LEVEL|kg path ENTITY ENTITY|kg explain ENTITY COLUMN|kg impact ENTITY HOPS|payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|trace OLD_PATCH OLD_ROOT OLD_ROW NEW_ROW|diff OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [kg facts|kg snapshot|kg coverage|kg unresolved|kg inspect ENTITY|kg sources ENTITY|kg history ENTITY PATCH ROOT ...|kg compare ENTITY GAME PATCH ROOT|kg rank ENTITY TARGET_TABLE|kg motifs SOURCE_TABLE TARGET_TABLE|kg proof ENTITY TARGET_TABLE [WITHDRAWN_MIDDLE]|kg replay STAT OLD_PATCH OLD_ROOT OLD_VALUE CURRENT_VALUE|kg align TABLE OLD_PATCH OLD_ROOT|kg mine TABLE COLUMN|kg via ENTITY TABLE|kg assets ENTITY|kg route PASSIVE PASSIVE|kg candidates ITEM LEVEL|kg path ENTITY ENTITY|kg explain ENTITY COLUMN|kg impact ENTITY HOPS|payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|trace OLD_PATCH OLD_ROOT OLD_ROW NEW_ROW|diff OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
     let build = source::client_build(root, a[2]);
     if build.failed { abort(build.text); }
+    if report == "replay" { replay_stat(a, id); return; }
     if historical {
         if !source::valid_patch(a[5]) || !game::at_least(a[2], a[5]) || game::at_least(a[5], a[2]) || !is_dir(a[6]) || a[3] == a[6] { abort("expected an older client build and directory"); }
         let prior = source::client_build(a[6], a[5]);

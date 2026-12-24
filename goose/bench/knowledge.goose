@@ -545,3 +545,23 @@ fn align_shapes(a: u8[:][:]) {
     }
     print("shape_summary\t", a[6], "\t", old.labels.len, "\t", now.labels.len, "\t", predicted, "\t", verified, "\t", agree, "\t", old.labels.len - predicted);
 }
+
+fn replay_stat(a: u8[:][:], id: i64) {
+    if !source::valid_patch(a[7]) || !game::at_least(a[2], a[7]) || game::at_least(a[7], a[2]) || !is_dir(a[8]) { abort("expected older patch and client directory"); }
+    let prior = source::client_build(a[8], a[7]); if prior.failed { abort(prior.text); }
+    let kind, key, found = split_once(a[6], ':'); let x, ok = parse_int(a[9]); let y, valid = parse_int(a[10]);
+    if !found || kind != "Stat" || key.len == 0 || !ok || !valid || x == 0 || y == 0 || x < -2147483648 || x > 2147483647 || y < -2147483648 || y > 2147483647 { abort("expected Stat:ID and two nonzero int32 values"); }
+    let paths = rule_paths(); var old = storage::Index {}; var now = storage::Index {};
+    if !storage::index_data(a[8], paths, old) || !storage::index_data(a[3], paths, now) { abort("invalid bundle index"); }
+    print("intervention\t", id, "\t", a[7], "\t", a[2], "\t", quoted(key), "\t", x, "\t", y);
+    var count = 0;
+    for path in paths {
+        var before = game::Descriptions {}; var after = game::Descriptions {};
+        if !read_rules(a[8], path, old, before) || !read_rules(a[3], path, now, after) { print("unavailable\t", path); continue; }
+        var r = profiling::Replay {};
+        if !r.replay(before, after, key, x, y) { print("unresolved\t", path); continue; }
+        print("replay\t", path, "\t", quoted(r.old), "\t", quoted(r.value), "\t", quoted(r.rules), "\t", quoted(r.now));
+        count++;
+    }
+    print("end\t", count, "\t", paths.len);
+}

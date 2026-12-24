@@ -1,5 +1,6 @@
 import maintainer from "../maintainer";
 import profiling from "../profiling";
+import source from "../source";
 import game from "../game";
 import storage from "../storage";
 import formats from "../formats";

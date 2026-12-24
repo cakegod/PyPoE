@@ -2,6 +2,7 @@ import json;
 import dictionary;
 import maintainer from "../maintainer";
 import profiling from "../profiling";
+import source from "../source";
 import game from "../game";
 import testing from "../../tools/vendor/goose-test/testing";
 import std;

@@ -1,5 +1,6 @@
 import game from "../game";
 import profiling from "../profiling";
+import source from "../source";
 import maintainer from "../maintainer";
 import maintainer.game_page;
 import testing from "../../tools/vendor/goose-test/testing";

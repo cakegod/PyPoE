@@ -84,8 +84,9 @@ fn with_table<F>(v: View&, i: i64) {
 fn investigate_entity(v: View&, a: u8[:][:]) {
     let mode = a[5];
     let node = v.entity(a[6], mode == "history" || mode == "compare"); if node < 0 { return; }
-    let table = v.g.owner(node); let row = node - v.g.bases[table];
+    let table = v.g.owner(node);
     print("entity\t", v.label(node), "\t", v.inputs[table].path);
+    if mode == "assets" { v.assets(node); return; }
     if mode == "route" { v.passive_route(node, v.entity(a[7])); return; }
     if mode == "candidates" {
         let level, valid = parse_int(a[7]); if !valid { abort("invalid item level"); }
@@ -113,22 +114,30 @@ fn investigate_entity(v: View&, a: u8[:][:]) {
         return;
     }
     if mode == "sources" { v.g.each(node, true, edge); return; }
-    v.with_table(table) { t =>
-        var matched = false;
+    fn details(t: game::Table&, owner: i64, current: i32) {
+        let row = current - v.g.bases[owner];
+        var selected = -1;
+        let label = v.label(current);
         for c, i in t.columns {
             if mode == "explain" && c.name != a[7] { continue; }
-            matched = true;
-            print("cell\t", v.label(node), "\t", v.inputs[table].path, "\t", i, "\t", c.name, "\t", c.encoding, "\t", cell_json(t, row, c));
+            selected = i;
+            print("cell\t", label, "\t", v.inputs[owner].path, "\t", i, "\t", c.name, "\t", c.encoding, "\t", cell_json(t, row, c));
         }
-        if !matched { abort("unknown column"); }
-    };
-    v.g.each(node, false) { e =>
-        let r = v.g.relations[e.rel];
-        if mode == "explain" {
-            let fields = words(v.specs[table].description);
-            let name, encoding, ok = split_once(fields[r.column], ':'); if name == a[7] { edge(e); }
-        } else { edge(e); }
-    };
+        if selected < 0 { abort("unknown column"); }
+        v.g.each(current, false) { e =>
+            if mode != "explain" || v.g.relations[e.rel].column == selected { edge(e); }
+        };
+    }
+    if mode == "via" {
+        let owner = v.required_table(a[7]);
+        var selected: bool[>..] = []; selected.resize(v.inputs[owner].rows, false);
+        v.g.each(node, true) { e =>
+            if v.g.relations[e.rel].source == owner { selected[e.src - v.g.bases[owner]] = true; }
+        };
+        v.with_table(owner) { t =>
+            for hit, r in selected { if hit { details(t, owner, v.g.bases[owner] + r as i32); } }
+        };
+    } else { v.with_table(table) { t => details(t, table, node); }; }
 }
 
 fn descriptions(v: View&, node: i32) {
@@ -342,4 +351,32 @@ fn export_facts(v: View&, scope: u8[:]) {
         }
     }
     flush(); print("projection\t", properties, "\t", links, "\t", skipped);
+}
+
+// Probe only literal client asset paths. No guessing extensions or deriving
+// filenames from display names. Resolve all candidates with one bundle index.
+fn assets(v: View&, node: i32) {
+    let table = v.g.owner(node); let row = node - v.g.bases[table];
+    v.with_table(table) { t =>
+        var bytes = str(""); var paths: const u8[:][>..] = [];
+        var columns: i32[>..] = []; var elements: i32[>..] = [];
+        for c, column in t.columns {
+            if c.kind != game::Kind.Text { continue; }
+            let values, ok = t.values(row, c); if !ok { abort(c.name); }
+            for i in values.count {
+                let path, good = t.string_at(values.integer(i)); if !good { abort(c.name); }
+                if !(starts_with(path, "Art/") || starts_with(path, "Audio/") || starts_with(path, "Metadata/") || starts_with(path, "Data/")) || !contains(path, '.') { continue; }
+                if !storage::safe(path) { print("invalid_path\t", column, "\t", i); continue; }
+                let at = bytes.len; bytes.append(path); paths.push(bytes[at..]);
+                columns.push(column as i32); elements.push(i as i32);
+            }
+        }
+        var index = storage::Index {};
+        if paths.len > 0 && !storage::index_data(v.root, paths, index) { abort("asset index"); }
+        for path, i in paths {
+            var data: u8[>..] = []; var present = false;
+            let ok = storage::load_checked(v.root, path, index, data, present);
+            print("asset\t", columns[i], "\t", t.columns[columns[i]].name, "\t", elements[i], "\t", quoted(path), "\t", if ok { "readable" } else if present { "unreadable" } else { "missing" }, "\t", data.len);
+        }
+    };
 }

@@ -1,3 +1,4 @@
+import knowledge from "../knowledge";
 import json;
 import std;
 import os;
@@ -84,7 +85,14 @@ fn browser_page(folder: u8[:] = "", patch: u8[:] = "", language: u8[:] = "", liv
 }
 
 fn browser_command(options: u8[:][:]) {
-    let help = "Usage: pypoe web [--data-dir DIR [--patch BUILD] [--language NAME]] [--no-open | --html]\n";
+    let help = "Usage: pypoe web [--data-dir DIR [--patch BUILD] [--language NAME]] [--no-open | --html]\n       pypoe web --knowledge STORE ENTITY [--no-open | --html]\n";
+    if options.len >= 1 && options[0] == "--knowledge" {
+        if options.len < 3 || options.len > 4 || (options.len == 4 && !contains(["--no-open", "--html"], options[3])) { write_stderr(help); exit(2); }
+        let page = knowledge::inspect_page(options[1], "", options[2], 0, true);
+        if options.len == 4 && options[3] == "--html" { write_stdout(page); return; }
+        if browser_serve(page, if options.len == 4 { 0 } else { 1 }) != 0 { fail("Cannot start the local browser."); }
+        return;
+    }
     var mode:     u8[>..] = [];
     var folder:   u8[>..] = [];
     var patch:    u8[>..] = [];

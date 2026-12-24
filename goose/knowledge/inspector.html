@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>PyPoE · Evidence</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#11171d;color:#e3e7ec}body{max-width:76rem;margin:auto;padding:2rem 5%;overflow-wrap:anywhere}header,section,details{margin:1rem 0}small,summary,th{color:#afbdcc}header{color:#e2bb79;font-weight:600;letter-spacing:.08em}h1{font-size:clamp(1.3rem,4vw,2.25rem);margin:.4em 0;line-height:1.2}h2{font-size:1.1rem;margin-top:1.5rem}summary{cursor:pointer}input{font:inherit;background:#1e2833;border:1px solid #485663;color:inherit;padding:.45rem .7rem;border-radius:.3rem;max-width:85%}table{width:100%;border-collapse:collapse;font: .87rem/1.6 monospace}th,td{text-align:left;padding:.4rem .65rem;border-bottom:1px solid #2e3742;vertical-align:top}th{font:600 .85rem system-ui;background:#212d38}td:first-child{color:#e2bb79}td:last-child{white-space:pre-wrap}section{overflow:auto}code{color:#a1dbce}label{display:block;margin-bottom:.3rem}details{border-left:2px solid #536576;padding-left:1rem}a{color:#a1dbce}
+</style></head>
+<body><header id="build"></header><main><h1 id="name"></h1><code id="row"></code><p id="status"></p>
+<details><summary>Source and generation</summary><dl id="evidence"></dl></details>
+<label for="filter">Filter fields and references</label><input id="filter" type="search" autocomplete="off">
+<div id="tables"></div></main>
+<script type="application/json" id="record"><!--entity--></script>
+<script>
+'use strict';
+const el = id => document.getElementById(id), d = JSON.parse(el('record').textContent), item = d.entity;
+const put = (parent, tag, text) => {const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+el('build').textContent=`PYPOE  /  POE ${d.game}  /  ${d.build}`;
+el('name').textContent=`${item.kind} · ${item.id || 'No declared ID'}`;
+el('row').textContent=`${item.table}:#${item.row}`;
+el('status').textContent=`${d.opened} of ${d.catalogued} catalogued tables opened. References are validated client links, not gameplay verdicts. Rows are local to this generation.`;
+for(const [label,value] of [['Source',item.path],['Source SHA-256',item.sha256],['Generation',d.generation],['Schema',d.schema]]){put(el('evidence'),'dt',label);put(el('evidence'),'dd',value)}
+function section(label,columns,rows){const box=put(el('tables'),'section','');put(box,'h2',label);const table=put(box,'table','');const head=table.createTHead().insertRow();for(const col of columns)put(head,'th',col).scope='col';const body=table.createTBody();for(const values of rows){const row=body.insertRow();for(const v of values)put(row,'td',v)}return box}
+section('Physical fields',['Column','Field','Encoding','Byte offset','Raw value'],d.fields.map(f=>[f.column,f.name,f.encoding,f.offset,f.raw]));
+for(const [label,list] of [['Outgoing',d.outgoing],['Incoming',d.incoming]]){
+const box=section(`${label} · ${list.total}`,['Source column','Field','Element','Peer row','Peer ID'],list.edges.map(e=>[e.column,e.field,e.element,`${e.peer.table}:#${e.peer.row}`,e.peer.id]));
+if(list.total>list.edges.length)put(box,'small',`Showing ${list.edges.length} at offset ${list.offset}. Use knowledge json or html with another offset to inspect more.`);
+}
+el('filter').oninput=e=>{const q=e.target.value.toLowerCase();for(const r of document.querySelectorAll('tbody tr'))r.hidden=!r.textContent.toLowerCase().includes(q)};
+</script></body></html>

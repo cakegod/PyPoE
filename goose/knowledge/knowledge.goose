@@ -4,6 +4,7 @@ import .view;
 import .generation;
 import .reason;
 import .history;
+import .inspector;
 import std;
 import os;
 
@@ -12,6 +13,7 @@ Usage: pypoe knowledge build STORE GAME PATCH CLIENT
        pypoe knowledge COMMAND STORE [ARGS...] [--at GENERATION]
   generations | history ENTITY GENERATION GENERATION ... | diff OLD_GENERATION
   status | verify | investigate | coverage | unresolved | facts | snapshot
+  json ENTITY [OFFSET] | html ENTITY [OFFSET]
   inspect ENTITY | sources ENTITY | explain ENTITY COLUMN | via ENTITY TABLE
   path ENTITY ENTITY | impact ENTITY HOPS | proof ENTITY TABLE [WITHDRAWN_ENTITY]
   motifs TABLE TABLE | rank ENTITY TABLE
@@ -27,6 +29,11 @@ fn command(args: u8[:][:]) {
     let mode = args[0]; let pinned = args.len >= 4 && args[args.len - 2] == "--at";
     let a = args[..if pinned { args.len - 2 } else { args.len }];
     let id = if pinned { args[args.len - 1] } else { "" };
+    if (mode == "json" || mode == "html") && (a.len == 3 || a.len == 4) && (!pinned || id.len == 64) {
+        let offset, valid = parse_int(if a.len == 4 { a[3] } else { "0" });
+        if !valid || offset < 0 { write_stderr(help); exit(2); }
+        write_stdout(inspect_page(a[1], id, a[2], offset, mode == "html")); write_stdout("\n"); return;
+    }
     let metadata = contains(["status", "coverage", "unresolved", "investigate", "diff"], mode);
     if (pinned && id.len != 64) || a.len < 2 || a[1].len == 0 || !((a.len == 2 && ((metadata && mode != "diff") || contains(["verify", "facts", "snapshot"], mode))) ||
         (a.len == 3 && contains(["inspect", "sources", "diff"], mode)) || (a.len == 4 && contains(["rank", "via", "path", "impact", "explain", "motifs"], mode)) ||

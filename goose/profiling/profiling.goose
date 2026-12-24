@@ -1,5 +1,6 @@
 namespace profiling;
 import .graph;
+import .routes;
 import .logic;
 import .constraints;
 import .equality;

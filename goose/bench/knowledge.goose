@@ -91,7 +91,7 @@ fn investigate_entity(v: View&, a: u8[:][:], timeline: profiling::Timeline?) {
     if timeline { v.observe_entity(node, timeline); }
     if mode == "rank" { v.rank_related(node, v.required_table(a[7])); return; }
     if mode == "assets" { v.assets(node); return; }
-    if mode == "route" { v.passive_route(node, v.entity(a[7])); return; }
+    if mode == "route" || mode == "pareto" || mode == "connect" { v.passive_route(node, v.entity(a[7]), a); return; }
     if mode == "candidates" {
         let level, valid = parse_int(a[7]); if !valid { abort("invalid item level"); }
         v.candidates(node, level, a[1] == "1"); return;
@@ -247,7 +247,7 @@ fn candidates(v: View&, node: i32, level: i64, first: bool) {
     };
 }
 
-fn passive_route(v: View&, start: i32, goal: i32) {
+fn passive_route(v: View&, start: i32, goal: i32, args: u8[:][:]) {
     let passives = v.required_table("PassiveSkills.dat");
     if v.g.owner(start) != passives || v.g.owner(goal) != passives { abort("expected two Passive entities"); }
     let trees = v.required_table("PassiveSkillTrees.dat");
@@ -273,6 +273,39 @@ fn passive_route(v: View&, start: i32, goal: i32) {
                 let from = tree.ids.get(a); let to = tree.ids.get(b);
                 if !from || !to { print("not_in_tree\t", quoted(path)); continue; }
                 var graph = profiling::Graph {}; graph.topology(tree);
+                if args[5] == "connect" {
+                    var targets: i32[>..] = []; targets.push(from as i32); targets.push(to as i32);
+                    for token in args[8..] {
+                        let current = v.entity(token); if v.g.owner(current) != passives { abort("expected passive"); }
+                        let key = scalar_at(skills, current - v.g.bases[passives], graph_id);
+                        let next = tree.ids.get(key as u32); if next { targets.push(next as i32); }
+                    }
+                    if targets.len != args.len - 6 { print("not_in_tree\t", quoted(path)); continue; }
+                    let links, connected = graph.connect_targets(targets);
+                    if !connected { print("disconnected\t", quoted(path)); continue; }
+                    print("shared_tree\t", quoted(path), "\t", links.len);
+                    for link in links { let e = graph.edges[link]; print("branch\t", tree.rows[e.src].id, "\t", tree.rows[e.dst].id); }
+                    continue;
+                }
+                if args[5] == "pareto" {
+                    let flag = required(skills, args[8]); if flag.many || flag.kind != game::Kind.Flag { abort("expected passive boolean column"); }
+                    var marked: bool[>..] = []; var missing = false;
+                    for branch in tree.rows {
+                        let row = rows.lookup(branch.id as i64); if row < 0 { missing = true; break; }
+                        marked.push(scalar_at(skills, row, flag) != 0);
+                    }
+                    if missing { print("unresolved_flags\t", quoted(path)); continue; }
+                    var visits: profiling::Visit[>..] = [];
+                    let choices = graph.frontier(from as i32, to as i32, marked, visits);
+                    if choices.len == 0 { print("disconnected\t", quoted(path)); }
+                    for hit in choices {
+                        var chain: i32[>..] = []; var x = hit;
+                        while x >= 0 { chain.push(visits[x].node); x = visits[x].parent; }
+                        var line = str(""); for k in chain.len { format(line, "\t", tree.rows[chain[chain.len - 1 - k]].id); }
+                        print("pareto\t", quoted(path), "\t", visits[hit].steps, "\t", args[8], "\t", visits[hit].weight, line);
+                    }
+                    continue;
+                }
                 let route, ok = graph.witness(from as i32, to as i32);
                 if !ok { print("disconnected\t", quoted(path)); continue; }
                 print("topology\t", quoted(path), "\t", a, "\t", b, "\t", route.len);

@@ -604,16 +604,17 @@ def merge(
     before = {} if base.missing else comparison_fields(base.text, family.template)
     if poe1:
         _check_poe1(draft, before, after)
+    update = (
+        _item_update(draft, base, before, after) if family.template == "Item" else _ItemUpdate({})
+    )
+    if not base.missing:
+        _validate_existing_article(draft, family, before, after)
     if draft.topic == "passives":
         counts = random_stats(after)
         if random_stats(before) is not None and counts is None:
             raise ValueError("No replacement for the existing random_stats range")
-    update = (
-        _item_update(draft, base, before, after) if family.template == "Item" else _ItemUpdate({})
-    )
     if base.missing:
         return draft.text.strip()
-    _validate_existing_article(draft, family, before, after)
     inputs = _OwnedInputs(draft, family, poe1, before, after, update, tooltips, fields)
     owned = _owned_fields(inputs)
     return _render_merge(inputs, base, owned)

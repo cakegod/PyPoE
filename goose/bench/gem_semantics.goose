@@ -228,6 +228,22 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
     }
 }
 
+// Keep compact text indexes after releasing large DATs; references use
+// dense client row IDs, never a repeated decoded-name scan.
+fn entity_labels(table: game::Table&, field: u8[:], labels: const u8[:][>..]&, store: u8[>..]&) {
+    let col = table.column(field);
+    for row in table.count {
+        let value, ok = table.text(row, col);
+        let at = store.len;
+        if ok { store.append(value); }
+        labels.push(store[at..]);
+    }
+}
+fn entity_integer(table: game::Table&, row: i64, column: game::Column) -> i64 {
+    let cell = table.cells(row, column);
+    return if cell.count == 0 || cell.missing(0) { 0 } else { cell.integer(0) };
+}
+
 // A monster using a skill is not evidence that a player can acquire it.
 // Keep monster links separate from the acquisition route classifier.
 fn entity_sources(facts: profiling::Facts&, root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage::Index&, effects: game::Table&, base: game::Table&, sources: u8[>..]&) {
@@ -236,70 +252,86 @@ fn entity_sources(facts: profiling::Facts&, root_path: u8[:], patch: u8[:], pref
         if !storage::load(root_path, str("Data/Balance/", name, ".datc64"), index, data) { abort(name); }
         return data;
     }
-    for row in effects.count {
-        let skill = gem_text(effects, row, "Id");
-        if skill.len > 0 { facts.note("Skill", skill, "cast_ms", str(gem_int(effects, row, "CastTime"))); }
+    var effect_names: const u8[:][>..] = []; var effect_store = str("");
+    entity_labels(effects, "Id", effect_names, effect_store);
+    let cast_column = effects.column("CastTime");
+    for skill, row in effect_names {
+        if skill.len > 0 { facts.note("Skill", skill, "cast_ms", str(entity_integer(effects, row, cast_column))); }
     }
-    var relevant = dictionary<const u8[:], bool> {};
-    for line in split(sources, '\n') {
-        let skill, rest, found = split_once(line, '\t');
-        if found && skill.len > 0 { relevant.insert(skill, true); }
+    var modifier_names: const u8[:][>..] = []; var modifier_store = str("");
+    {
+        let mods_raw = load("Mods"); let mods_schema = game::schema(2, patch, "Mods");
+        let mods = game::open_dat(mods_raw, mods_schema, 8);
+        if mods.width == 0 { abort("Mods"); }
+        entity_labels(mods, "Id", modifier_names, modifier_store);
     }
-    var shared = str("");
     let raw = load("MonsterVarieties"); let cols = game::schema(2, patch, "MonsterVarieties");
     let monsters = game::open_dat(raw, cols, 8);
     if monsters.width == 0 { abort("MonsterVarieties"); }
+    var encounters = profiling::MonsterAreas {};
+    encounters.start(monsters.count);
+    var monster_ids: const u8[:][>..] = []; var monster_names: const u8[:][>..] = []; var monster_store = str("");
+    entity_labels(monsters, "Id", monster_ids, monster_store);
+    entity_labels(monsters, "Name", monster_names, monster_store);
     let granted = monsters.column("GrantedEffects");
-    let mods_raw = load("Mods"); let mods_schema = game::schema(2, patch, "Mods");
-    let mods = game::open_dat(mods_raw, mods_schema, 8);
-    if mods.width == 0 { abort("Mods"); }
+    let mod_fields = ["Mods", "Mods2", "Special_Mods", "Part1_Mods", "Part2_Mods", "Endgame_Mods"];
+    let scalar_fields = ["LifeMultiplier", "DamageMultiplier", "AttackSpeed", "MovementSpeed"];
+    var mod_columns: game::Column[>..] = []; var scalar_columns: game::Column[>..] = [];
+    for field in mod_fields { mod_columns.push(monsters.column(field)); }
+    for field in scalar_fields { scalar_columns.push(monsters.column(field)); }
     var edges = str("skill\tmonster_id\tname\n");
-    for row in monsters.count {
-        let ids, ok = monsters.list(row, granted); if !ok { abort("MonsterVarieties.GrantedEffects"); }
-        let id = gem_text(monsters, row, "Id"); let name = gem_text(monsters, row, "Name");
-        facts.note("Monster", id, "name", name);
-        for field in ["LifeMultiplier", "DamageMultiplier", "AttackSpeed", "MovementSpeed"] {
-            facts.note("Monster", id, field, str(gem_int(monsters, row, field)));
+    {
+        var relevant = dictionary<const u8[:], bool> {};
+        for line in split(sources, '\n') {
+            let skill, rest, found = split_once(line, '\t');
+            if found && skill.len > 0 { relevant.insert(skill, true); }
         }
-        for column in ["Mods", "Mods2", "Special_Mods", "Part1_Mods", "Part2_Mods", "Endgame_Mods"] {
-            let refs, valid = gem_list(monsters, row, column); if !valid { abort(column); }
-            for i in refs.count {
-                if refs.missing(i) { continue; }
-                let m = refs.integer(i); if m < 0 || m >= mods.count { abort(column); }
-                facts.fact_link("Monster", id, column, "Modifier", gem_text(mods, m, "Id"));
+        for row in monsters.count {
+            let ids, ok = monsters.list(row, granted); if !ok { abort("MonsterVarieties.GrantedEffects"); }
+            let id = monster_ids[row]; let name = monster_names[row];
+            facts.note("Monster", id, "name", name);
+            for field, i in scalar_fields { facts.note("Monster", id, field, str(entity_integer(monsters, row, scalar_columns[i]))); }
+            for field, j in mod_fields {
+                let refs, valid = monsters.list(row, mod_columns[j]); if !valid { abort(field); }
+                for i in refs.count {
+                    if refs.missing(i) { continue; }
+                    let m = refs.integer(i); if m < 0 || m >= modifier_names.len { abort(field); }
+                    facts.fact_link("Monster", id, field, "Modifier", modifier_names[m]);
+                }
+            }
+            for i in ids.count {
+                if ids.missing(i) { continue; }
+                let target = ids.integer(i); if target < 0 || target >= effects.count { abort(id); }
+                let skill = effect_names[target];
+                facts.fact_link("Monster", id, "uses", "Skill", skill);
+                if relevant.contains(skill) { format(sources, skill, "\tmonster use\t", id, "\t", name, "\n"); }
+                format(edges, skill, "\t", id, "\t", name, "\n");
             }
         }
-        for i in ids.count {
-            if ids.missing(i) { continue; }
-            let target = ids.integer(i); if target < 0 || target >= effects.count { abort(id); }
-            let skill = gem_text(effects, target, "Id");
-            facts.fact_link("Monster", id, "uses", "Skill", skill);
-            if relevant.contains(skill) { format(shared, skill, "\tmonster use\t", id, "\t", name, "\n"); }
-            format(edges, skill, "\t", id, "\t", name, "\n");
-        }
     }
-    sources.append(shared);
     var locations = str("monster_id\trelation\ttarget_id\tsource\n");
     fn link(row: i64, kind: u8[:], target: u8[:], source: u8[:]) {
-        if row < 0 || row >= monsters.count || !profiling::monster_link(locations, gem_text(monsters, row, "Id"), kind, target, source) { abort(source); }
+        if row < 0 || row >= monsters.count || !profiling::monster_link(locations, monster_ids[row], kind, target, source) { abort(source); }
     }
     let areas_raw = load("WorldAreas"); let areas_schema = game::schema(2, patch, "WorldAreas");
     let areas = game::open_dat(areas_raw, areas_schema, 8);
     if areas.width == 0 { abort("WorldAreas"); }
-    var encounters = profiling::MonsterAreas {};
-    encounters.start(monsters.count);
+    var area_ids: const u8[:][>..] = []; var area_names: const u8[:][>..] = []; var area_store = str("");
+    entity_labels(areas, "Id", area_ids, area_store);
+    entity_labels(areas, "Name", area_names, area_store);
     fn encounter(monster: i64, kind: u8[:], area: i64, via: u8[:]) {
-        let id = gem_text(areas, area, "Id");
+        let id = area_ids[area];
         link(monster, kind, id, via);
         if id != "NULL" {
             encounters.record(monster, area, kind);
-            facts.fact_link("Area", id, kind, "Monster", gem_text(monsters, monster, "Id"));
+            facts.fact_link("Area", id, kind, "Monster", monster_ids[monster]);
         }
     }
-    for row in areas.count { facts.note("Area", gem_text(areas, row, "Id"), "name", gem_text(areas, row, "Name")); }
+    for row in areas.count { facts.note("Area", area_ids[row], "name", area_names[row]); }
     for key in ["Bosses_MonsterVarietiesKeys", "Monsters_MonsterVarietiesKeys"] {
+        let col = areas.column(key);
         for row in areas.count {
-            let refs, ok = gem_list(areas, row, key); if !ok { abort(key); }
+            let refs, ok = areas.list(row, col); if !ok { abort(key); }
             if refs.count == 0 { continue; }
             for i in refs.count {
                 if !refs.missing(i) { encounter(refs.integer(i), if starts_with(key, "Bosses") { "boss" } else { "monster" }, row, key); }
@@ -307,100 +339,106 @@ fn entity_sources(facts: profiling::Facts&, root_path: u8[:], patch: u8[:], pref
         }
     }
     // WorldAreas2 references tags, not areas. Only expand explicit area IDs.
-    let packs_raw = load("MonsterPacks"); let packs_schema = game::schema(2, patch, "MonsterPacks");
-    let packs = game::open_dat(packs_raw, packs_schema, 8);
-    let entries_raw = load("MonsterPackEntries"); let entries_schema = game::schema(2, patch, "MonsterPackEntries");
-    let entries = game::open_dat(entries_raw, entries_schema, 8);
-    if packs.width == 0 || entries.width == 0 { abort("MonsterPackEntries"); }
-    fn pack_link(pack: i64, monster: i64, kind: u8[:]) {
-        if pack < 0 || pack >= packs.count { abort("MonsterPackEntries.MonsterPacksKey"); }
-        let refs, ok = gem_list(packs, pack, "WorldAreas"); if !ok { abort("MonsterPacks.WorldAreas"); }
-        if refs.count == 0 { return; }
-        let id = gem_text(packs, pack, "Id");
-        for i in refs.count {
-            if refs.missing(i) { continue; }
-            let row = refs.integer(i); if row < 0 || row >= areas.count { abort(id); }
-            encounter(monster, kind, row, id);
+    {
+        let packs_raw = load("MonsterPacks"); let packs_schema = game::schema(2, patch, "MonsterPacks");
+        let packs = game::open_dat(packs_raw, packs_schema, 8);
+        let entries_raw = load("MonsterPackEntries"); let entries_schema = game::schema(2, patch, "MonsterPackEntries");
+        let entries = game::open_dat(entries_raw, entries_schema, 8);
+        if packs.width == 0 || entries.width == 0 { abort("MonsterPackEntries"); }
+        let pack_areas = packs.column("WorldAreas");
+        fn pack_link(pack: i64, monster: i64, kind: u8[:]) {
+            if pack < 0 || pack >= packs.count { abort("MonsterPackEntries.MonsterPacksKey"); }
+            let refs, ok = packs.list(pack, pack_areas); if !ok { abort("MonsterPacks.WorldAreas"); }
+            if refs.count == 0 { return; }
+            let id = gem_text(packs, pack, "Id");
+            for i in refs.count {
+                if refs.missing(i) { continue; }
+                let row = refs.integer(i); if row < 0 || row >= areas.count { abort(id); }
+                encounter(monster, kind, row, id);
+            }
+        }
+        for row in entries.count {
+            let monster = gem_ref(entries, row, "MonsterVarietiesKey"); let pack = gem_ref(entries, row, "MonsterPacksKey");
+            if monster >= 0 && pack >= 0 && gem_int(entries, row, "Weight") > 0 { pack_link(pack, monster, "weighted pack"); }
+        }
+        for key in ["BossMonsters", "AdditionalMonsters"] {
+            let col = packs.column(key);
+            for pack in packs.count {
+                let refs, ok = packs.list(pack, col); if !ok { abort(key); }
+                for i in refs.count { if !refs.missing(i) { pack_link(pack, refs.integer(i), key); } }
+            }
         }
     }
-    for row in entries.count {
-        let monster = gem_ref(entries, row, "MonsterVarietiesKey"); let pack = gem_ref(entries, row, "MonsterPacksKey");
-        if monster >= 0 && pack >= 0 && gem_int(entries, row, "Weight") > 0 { pack_link(pack, monster, "weighted pack"); }
-    }
-    for key in ["BossMonsters", "AdditionalMonsters"] {
-        for pack in packs.count {
-            let refs, ok = gem_list(packs, pack, key); if !ok { abort(key); }
-            for i in refs.count { if !refs.missing(i) { pack_link(pack, refs.integer(i), key); } }
+    {
+        let overrides_raw = load("SpectreOverrides"); let overrides_schema = game::schema(2, patch, "SpectreOverrides");
+        let overrides = game::open_dat(overrides_raw, overrides_schema, 8);
+        if overrides.width == 0 { abort("SpectreOverrides"); }
+        var pairs = str("encountered\tspectre\tarea_refs\tencountered_skills_ms\tspectre_skills_ms\tskill_comparison\tchanged_columns\n");
+        fn refs(row: i64, column: u8[:]) -> u8[>..] {
+            let cells, ok = gem_list(monsters, row, column); if !ok { abort(column); }
+            var out = str("");
+            for i in cells.count {
+                if cells.missing(i) { continue; }
+                let ref_id = cells.integer(i);
+                if out.len > 0 { out.push(','); }
+                if column == "GrantedEffects" {
+                    if ref_id < 0 || ref_id >= effects.count { abort(column); }
+                    format(out, effect_names[ref_id], "@", entity_integer(effects, ref_id, cast_column));
+                } else { format(out, ref_id); }
+            }
+            return out;
         }
-    }
-    let overrides_raw = load("SpectreOverrides"); let overrides_schema = game::schema(2, patch, "SpectreOverrides");
-    let overrides = game::open_dat(overrides_raw, overrides_schema, 8);
-    if overrides.width == 0 { abort("SpectreOverrides"); }
-    var pairs = str("encountered\tspectre\tarea_refs\tencountered_skills_ms\tspectre_skills_ms\tskill_comparison\tchanged_columns\n");
-    fn refs(row: i64, column: u8[:]) -> u8[>..] {
-        let cells, ok = gem_list(monsters, row, column); if !ok { abort(column); }
-        var out = str("");
-        for i in cells.count {
-            if cells.missing(i) { continue; }
-            let ref_id = cells.integer(i);
-            if out.len > 0 { out.push(','); }
-            if column == "GrantedEffects" {
-                if ref_id < 0 || ref_id >= effects.count { abort(column); }
-                format(out, gem_text(effects, ref_id, "Id"), "@", gem_int(effects, ref_id, "CastTime"));
-            } else { format(out, ref_id); }
+        var details = str("monster_id\tmonster_name\tspectre_id\tspectre_name\tarea_references\tremoved_skills_ms\tadded_skills_ms\tchanged_columns\n");
+        var html = str("<!doctype html><meta charset=utf-8><title>Spectre substitutions</title><style>body{max-width:85rem;margin:2em auto;padding:0 1em;color:#18323c;font:16px/1.5 system-ui}summary{cursor:pointer;color:#064775;font-weight:bold}details{border-bottom:1px solid #ccc;padding:.6em;overflow-wrap:anywhere}code{display:block;color:#465c66;white-space:pre-wrap}b{color:#953d1f}body:has(#names:checked) details:not(.renamed),body:has(#skills:checked) details:not(.changed){display:none}label{display:block;padding:1em;background:#edf5f5}</style><h1>Spectre substitutions · ", patch, "</h1><p>Encountered monster → Spectre record. Areas include developer references, not guaranteed spawns. A substitution does not establish binding eligibility or AI behaviour. Skill IDs show raw cast time in milliseconds after @. Modifier numbers are local to this patch.</p><label><input id=skills type=checkbox checked> Only show changed skill lists (ignoring order)</label><label><input id=names type=checkbox> Only show different monster names</label>");
+        fn show(label: u8[:], value: u8[:]) {
+            if value.len == 0 { return; }
+            format(html, "<b>", label, "</b><code>"); patch_report::escape(html, value); html.append("</code>");
         }
-        return out;
-    }
-    var details = str("monster_id\tmonster_name\tspectre_id\tspectre_name\tarea_references\tremoved_skills_ms\tadded_skills_ms\tchanged_columns\n");
-    var html = str("<!doctype html><meta charset=utf-8><title>Spectre substitutions</title><style>body{max-width:85rem;margin:2em auto;padding:0 1em;color:#18323c;font:16px/1.5 system-ui}summary{cursor:pointer;color:#064775;font-weight:bold}details{border-bottom:1px solid #ccc;padding:.6em;overflow-wrap:anywhere}code{display:block;color:#465c66;white-space:pre-wrap}b{color:#953d1f}body:has(#names:checked) details:not(.renamed),body:has(#skills:checked) details:not(.changed){display:none}label{display:block;padding:1em;background:#edf5f5}</style><h1>Spectre substitutions · ", patch, "</h1><p>Encountered monster → Spectre record. Areas include developer references, not guaranteed spawns. A substitution does not establish binding eligibility or AI behaviour. Skill IDs show raw cast time in milliseconds after @. Modifier numbers are local to this patch.</p><label><input id=skills type=checkbox checked> Only show changed skill lists (ignoring order)</label><label><input id=names type=checkbox> Only show different monster names</label>");
-    fn show(label: u8[:], value: u8[:]) {
-        if value.len == 0 { return; }
-        format(html, "<b>", label, "</b><code>"); patch_report::escape(html, value); html.append("</code>");
-    }
-    var last_report: i64[>..] = []; last_report.resize(areas.count, -1);
-    for row in overrides.count {
-        let source = gem_ref(overrides, row, "Monster"); let target = gem_ref(overrides, row, "Spectre");
-        if source < 0 || target < 0 { continue; }
-        if target >= monsters.count { abort("SpectreOverrides.Spectre"); }
-        link(source, "spectre override", gem_text(monsters, target, "Id"), "SpectreOverrides");
-        let a = gem_text(monsters, source, "Id"); let b = gem_text(monsters, target, "Id");
-        facts.fact_link("Monster", a, "spectre", "Monster", b);
-        let before = refs(source, "GrantedEffects"); let after = refs(target, "GrantedEffects");
-        var changes = str("");
-        let comparison = profiling::spectre_skills(before, after);
-        if comparison == "Changed" { changes.append("GrantedEffects; "); }
-        for field in ["LifeMultiplier", "DamageMultiplier", "AttackSpeed", "MovementSpeed"] {
-            profiling::spectre_diff(changes, field, str(gem_int(monsters, source, field)), str(gem_int(monsters, target, field)));
+        var last_report: i64[>..] = []; last_report.resize(areas.count, -1);
+        for row in overrides.count {
+            let source = gem_ref(overrides, row, "Monster"); let target = gem_ref(overrides, row, "Spectre");
+            if source < 0 || target < 0 { continue; }
+            if target >= monsters.count { abort("SpectreOverrides.Spectre"); }
+            link(source, "spectre override", monster_ids[target], "SpectreOverrides");
+            let a = monster_ids[source]; let b = monster_ids[target];
+            facts.fact_link("Monster", a, "spectre", "Monster", b);
+            let before = refs(source, "GrantedEffects"); let after = refs(target, "GrantedEffects");
+            var changes = str("");
+            let comparison = profiling::spectre_skills(before, after);
+            if comparison == "Changed" { changes.append("GrantedEffects; "); }
+            for field, i in scalar_fields {
+                profiling::spectre_diff(changes, field, str(entity_integer(monsters, source, scalar_columns[i])), str(entity_integer(monsters, target, scalar_columns[i])));
+            }
+            for field in ["Mods", "Mods2", "Special_Mods", "Part1_Mods", "Part2_Mods", "Endgame_Mods"] {
+                profiling::spectre_diff(changes, field, refs(source, field), refs(target, field));
+            }
+            format(pairs, a, "\t", b, "\t");
+            var names = str("");
+            encounters.each_area(source, row, last_report) { area, kind, first =>
+                let id = area_ids[area];
+                format(pairs, id, " (", kind, "); ");
+                if first { format(names, area_names[area], " [", id, "]; "); }
+            };
+            let left = monster_names[source]; let right = monster_names[target];
+            var removed = str(""); var added = str("");
+            if comparison == "Changed" {
+                profiling::extra_skills(removed, before, after); profiling::extra_skills(added, after, before);
+            }
+            for value in [left[..], right[..], names[..]] { if contains(value, '\t') || contains(value, '\n') || contains(value, '\r') { abort(a); } }
+            format(details, a, "\t", left, "\t", b, "\t", right, "\t", names, "\t", removed, "\t", added, "\t", changes, "\n");
+            format(html, "<details class='", if comparison == "Changed" { "changed" } else { "" }, if left != right { " renamed" } else { "" }, "'>");
+            html.append("<summary>"); patch_report::escape(html, left); html.append(" → "); patch_report::escape(html, right);
+            format(html, " · ", comparison, "</summary>");
+            show("Encountered", a); show("Spectre", b); show("Area references", names);
+            show("Only on encountered record", removed); show("Only on Spectre record", added);
+            show("Encountered skills", before); show("Spectre skills", after); show("Raw differences", changes);
+            html.append("</details>\n");
+            format(pairs, "\t", before, "\t", after, "\t", comparison, "\t", changes, "\n");
         }
-        for field in ["Mods", "Mods2", "Special_Mods", "Part1_Mods", "Part2_Mods", "Endgame_Mods"] {
-            profiling::spectre_diff(changes, field, refs(source, field), refs(target, field));
-        }
-        format(pairs, a, "\t", b, "\t");
-        var names = str("");
-        encounters.each_area(source, row, last_report) { area, kind, first =>
-            let id = gem_text(areas, area, "Id");
-            format(pairs, id, " (", kind, "); ");
-            if first { format(names, gem_text(areas, area, "Name"), " [", id, "]; "); }
-        };
-        let left = gem_text(monsters, source, "Name"); let right = gem_text(monsters, target, "Name");
-        var removed = str(""); var added = str("");
-        if comparison == "Changed" {
-            profiling::extra_skills(removed, before, after); profiling::extra_skills(added, after, before);
-        }
-        for value in [left[..], right[..], names[..]] { if contains(value, '\t') || contains(value, '\n') || contains(value, '\r') { abort(a); } }
-        format(details, a, "\t", left, "\t", b, "\t", right, "\t", names, "\t", removed, "\t", added, "\t", changes, "\n");
-        format(html, "<details class='", if comparison == "Changed" { "changed" } else { "" }, if left != right { " renamed" } else { "" }, "'>");
-        html.append("<summary>"); patch_report::escape(html, left); html.append(" → "); patch_report::escape(html, right);
-        format(html, " · ", comparison, "</summary>");
-        show("Encountered", a); show("Spectre", b); show("Area references", names);
-        show("Only on encountered record", removed); show("Only on Spectre record", added);
-        show("Encountered skills", before); show("Spectre skills", after); show("Raw differences", changes);
-        html.append("</details>\n");
-        format(pairs, "\t", before, "\t", after, "\t", comparison, "\t", changes, "\n");
+        if !write_file(str(prefix, ".spectres.html"), html) || !write_file(str(prefix, ".spectre-changes.tsv"), details) { abort(prefix); }
+        if !write_file(str(prefix, ".spectres.tsv"), pairs) { abort(prefix); }
+        if !write_file(str(prefix, ".locations.tsv"), locations) { abort(prefix); }
     }
-    if !write_file(str(prefix, ".spectres.html"), html) || !write_file(str(prefix, ".spectre-changes.tsv"), details) { abort(prefix); }
-    if !write_file(str(prefix, ".spectres.tsv"), pairs) { abort(prefix); }
-    if !write_file(str(prefix, ".locations.tsv"), locations) { abort(prefix); }
     let w = load("Words"); let wc = game::schema(2, patch, "Words"); let words = game::open_dat(w, wc, 8);
     let u = load("UniqueStashLayout"); let uc = game::schema(2, patch, "UniqueStashLayout"); let layout = game::open_dat(u, uc, 8);
     if words.width == 0 || layout.width == 0 { abort("UniqueStashLayout.WordsKey"); }

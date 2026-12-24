@@ -45,23 +45,25 @@ fn quoted(text: u8[:]) -> u8[>..] { var out = str(""); json::format_string(out, 
 struct View {
     g: profiling::Graph&, ids: profiling::Identities&, specs: game::TableSpec[:], inputs: Input[:], root: const u8[:], index: storage::Index&,
 }
-fn entity(v: View&, token: u8[:]) -> i32 {
+fn entity(v: View&, token: u8[:], observation: bool = false) -> i32 {
     let kind, key, ok = split_once(token, ':');
     if !ok || key.len == 0 { abort("expected KIND:ID or TABLE.dat:#ROW"); }
     for spec, i in v.specs {
         if kind != spec.name && kind != kind_of(spec.name) { continue; }
         let count = v.inputs[i].rows;
-        if count < 0 { abort(v.inputs[i].status); }
+        if count < 0 { if observation { print("unavailable\t", spec.name, "\t", v.inputs[i].status); return -1; } abort(v.inputs[i].status); }
         if key[0] == '#' {
             let n, valid = parse_int(key[1..]);
             if !valid || n < 0 || n >= count { abort("invalid row"); }
             return v.g.bases[i] + n as i32;
         }
         let node = v.ids.resolve(v.g.bases[i], count, key);
+        if observation && node < 0 { print(if node == -2 { "ambiguous" } else { "not_observed" }, "\t", quoted(token)); return -1; }
         if node == -2 { abort("ambiguous Id; select #ROW"); }
         if node < 0 { abort("Id not found; tables without Id require #ROW"); }
         return node as i32;
     }
+    if observation { print("uncatalogued_kind\t", quoted(kind)); return -1; }
     abort("unknown kind or table");
 }
 fn label(v: View&, node: i32) -> u8[>..] {
@@ -80,7 +82,8 @@ fn with_table<F>(v: View&, i: i64) {
 }
 fn investigate_entity(v: View&, a: u8[:][:]) {
     let mode = a[5];
-    let node = v.entity(a[6]); let table = v.g.owner(node); let row = node - v.g.bases[table];
+    let node = v.entity(a[6], mode == "history" || mode == "compare"); if node < 0 { return; }
+    let table = v.g.owner(node); let row = node - v.g.bases[table];
     print("entity\t", v.label(node), "\t", v.inputs[table].path);
     if mode == "route" { v.passive_route(node, v.entity(a[7])); return; }
     if mode == "candidates" {
@@ -252,4 +255,27 @@ fn passive_route(v: View&, start: i32, goal: i32) {
             }
         };
     };
+}
+// Resolve the same ID afresh for each observation. Never carry a row, a path
+// or a reference from one client into the next.
+fn series(a: u8[:][:]) {
+    let compare = a[5] == "compare";
+    if (compare && a.len != 10) || (!compare && (a.len < 9 || a.len % 2 == 0)) { abort("expected history ENTITY PATCH ROOT ... or compare ENTITY GAME PATCH ROOT"); }
+    let kind, key, ok = split_once(a[6], ':');
+    if !ok || key.len == 0 || key[0] == '#' { abort("multi-build lookup requires a stable Id"); }
+    var current: u8[:][>..] = []; current.append(a[..7]);
+    run_profile(current);
+    if compare {
+        if a[7] == a[1] { abort("expected a different game"); }
+        current[1] = a[7]; current[2] = a[8]; current[3] = a[9];
+        print("compare_id\t", quoted(a[6]));
+        run_profile(current);
+    } else {
+        var next = 7;
+        while next < a.len {
+            if !game::at_least(a[next], current[2]) || game::at_least(current[2], a[next]) { abort("expected patches in ascending order"); }
+            current[2] = a[next]; current[3] = a[next + 1]; next += 2;
+            run_profile(current);
+        }
+    }
 }

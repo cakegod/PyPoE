@@ -211,7 +211,7 @@ fn cleanup_catalog(stage: u8[>..], drafts: u8[>..], data: u8[>..]) {
     delete_dir(stage[..]);
 }
 
-fn catalog_tables(options: Selection&, quiet: bool, target: u8[:]) {
+fn catalog_tables(options: Selection&, quiet: bool, target: u8[:], attest: bool = false) {
     if target == "-" || target.len == 0 { usage("table catalog", "Choose --output-dir DIR for the catalog."); }
     check_output(target);
     var document: u8[>..] = [];
@@ -288,6 +288,10 @@ fn catalog_tables(options: Selection&, quiet: bool, target: u8[:]) {
         if seen.get(item.table) { continue; }
         seen.insert(item.table, true);
         unindexed++;
+    }
+    if attest {
+        // Private worker protocol: only a validated patch and two hex digests.
+        print(catalog.build[..], "\t", pinned.text[..], "\t", catalog.layout_digest[..]);
     }
     if !quiet {
         var formatted: u8[>..] = [];

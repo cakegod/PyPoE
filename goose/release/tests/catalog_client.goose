@@ -103,6 +103,18 @@ fn test_catalog_client(t: Test&) {
     t.contains(tables[..], "\"path\": \"Data/ItemClasses.datc64\"");
     t.contains(tables[..], "\"status\": \"absent\"");
 
+    // Inventory obtains build, pinned index and actual producer layout in this same run.
+    let worker_out = str(base, "/worker-catalog");
+    var worker: (const u8[:])[>..] = [exe[..], "catalog-worker", cache[..], "1.0.0.1", worker_out[..]];
+    let evidence, worker_err = t.expect(worker[..], ProcessOptions { cwd: base }, 0);
+    // Independently calculated SHA-256 of the fixture index bytes.
+    let digest = "6b31e1fbfc607d8b4e2d7472ce84e43846d8beb6038a4a0def5e6087e4e4f6e4";
+    t.equal(evidence, str("1.0.0.1\t", digest[..], "\tbce45893fd50ecae7414ef38e1c4274587d217b0a53802da6776a69d439a806d\n"));
+    t.equal(worker_err, "");
+    var worker_tables: u8[>..] = [];
+    t.truth(read_file(str(worker_out, "/tables.json"), worker_tables));
+    t.equal(worker_tables, tables);
+
     // Repeating the build must fail before replacing an existing destination.
     var before: u8[>..] = [];
     t.truth(read_file(str(out, "/tables.json"), before));

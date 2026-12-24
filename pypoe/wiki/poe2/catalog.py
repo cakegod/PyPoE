@@ -386,7 +386,7 @@ def _check_release(
     _check_release_audit(draft, build, index_digest)
 
 
-def _verified_shards(draft: Catalog, tables: Mapping[str, Dataset]) -> dict[str, Path]:
+def verified_shards(draft: Catalog, tables: Mapping[str, Dataset]) -> dict[str, Path]:
     shards = draft.shards.copy()
     roots = {table.digest: table.count for table in tables.values()}
     required = set(roots)
@@ -420,7 +420,7 @@ class CatalogRelease:
         _check_release(draft, previous, build, index_digest)
         retained = draft.retained(previous)
         tables = draft.tables
-        shards = _verified_shards(draft, tables)
+        shards = verified_shards(draft, tables)
         text = draft.manifest(previous)
         if read_manifest(text) != {**retained, **tables}:
             raise ValueError("Catalog manifest failed its round trip")

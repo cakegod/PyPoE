@@ -1,14 +1,10 @@
-import struct
+import json
 from typing import TYPE_CHECKING
 
 import pytest
 
-from pypoe.export.context import DataContext
-from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatRecord, Table
-from pypoe.game.formats.identity import Language
-from pypoe.game.formats.table_paths import TableFile
+from pypoe.game.formats.dat import DatRecord, Table
 from pypoe.game.schemas.fields import Field, Specification, TableSpec
-from pypoe.game.storage.bundle import HashAlgorithm, Index
 from pypoe.wiki.poe2 import catalog_builder
 from pypoe.wiki.poe2.catalog import (
     Catalog,
@@ -23,6 +19,7 @@ from pypoe.wiki.wikitext import content_digest
 
 from ._checks import expect_result
 from ._io import write_bytes as _write_bytes
+from ._io import write_text as _write_text
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -196,35 +193,84 @@ def test_sorted_key_shards_retain_the_original_row_numbers_across_blocks(tmp_pat
     assert all(digest in catalog.shards for _, digest in expected)
 
 
-@pytest.mark.ported("catalog.goose")
-def test_late_decode_failure_discards_only_the_incomplete_table(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    context = DataContext(str(tmp_path), Language("English"), "1.0.0.4.3")
-    index = context.file_system.index = Index()
-    index.hash_algorithm = HashAlgorithm.FNV1A64
-    entries = [
-        TableFile("Empty.dat", "Empty.dat", known=False),
-        TableFile("mat_table.dat", "Data/mat_table.dat", known=False),
-    ]
+def test_catalog_worker_contract(tmp_path: Path) -> None:
+    build, index, layout = "0.0.0", "1" * 64, "2" * 64
+    identity = (build, index, layout)
+    paths: dict[str, str | None] = {"Empty": "Data/Empty.dat", "Missing": "Data/Missing.dat"}
+    stage = tmp_path / "stage"
+    seed = Catalog(stage / "data", build)
+    ds = seed.add_rows("Empty", TableSpec(), [])
+    seed.record("Missing", TableIssue.ERROR)
+    report: dict[str, dict[str, object]] = {
+        "Empty": {
+            "path": paths["Empty"],
+            "sha256": index,
+            "fields": [],
+            "name": ds.name,
+            "digest": ds.digest,
+            "count": ds.count,
+            "key": ds.key,
+            "build": build,
+            "status": "ready",
+        },
+        "Missing": {"path": paths["Missing"], "status": "error", "reason": "Missing bundle"},
+    }
+    _write_text(stage / "catalog.lua", seed.manifest())
+    _write_text(stage / "tables.json", json.dumps(report))
+    evidence = "\t".join(identity) + "\n"
 
-    def discovered(*_: object) -> Iterator[TableFile]:
-        return iter(entries)
+    def read(status: int = 1, claim: str = evidence) -> Catalog:
+        return catalog_builder.read_draft(stage, paths, identity, status, claim)[0]
 
-    monkeypatch.setattr(catalog_builder, "poe2_tables", discovered)
-    _write_bytes(tmp_path / "Empty.dat", bytes(4) + DAT_FILE_MAGIC_NUMBER)
-    (tmp_path / "Data").mkdir()
-    count = 16384
-    pairs = b"".join(struct.pack("<QQ", i, i) for i in range(count))
-    # The repeated final key is invalid after multiple shards have been written.
-    raw = struct.pack("<II", 2, count + 1) + pairs + pairs[-16:] + bytes(8)
-    _write_bytes(tmp_path / "Data/mat_table.dat", raw)
-
-    catalog, report = catalog_builder.build_catalog(context, tmp_path)
-    assert catalog.failures == {"mat_table"}
-    assert "Unordered mat_table pair keys" in str(report["mat_table"]["reason"])
-    assert set(catalog.shards) == {catalog.tables["Empty"].digest}
-    assert set(catalog.directory.iterdir()) == set(catalog.shards.values())
+    assert read().failures == {"Missing"}
+    for claim in (
+        evidence.replace(index, layout),
+        evidence.replace(layout, index),
+        evidence.replace(build, "0.0.1"),
+        "",
+    ):
+        with pytest.raises(ValueError, match="identity"):
+            _ = read(claim=claim)
+    with pytest.raises(ValueError, match="status"):
+        _ = read(status=0)
+    _write_text(stage / "tables.json", json.dumps({"Empty": report["Empty"]}))
+    with pytest.raises(ValueError, match="discovery"):
+        _ = read()
+    _write_text(stage / "tables.json", json.dumps(report))
+    for field, value, error in (
+        ("path", "Data/Other.dat", "path"),
+        ("count", False, "ready table"),
+        ("unindexed", {"bad": [0, 0]}, "unindexed"),
+        ("build", "0.1.1", "ready table"),
+    ):
+        altered = {**report, "Empty": {**report["Empty"], field: value}}
+        _write_text(stage / "tables.json", json.dumps(altered))
+        with pytest.raises(ValueError, match=error):
+            _ = read()
+    _write_text(stage / "tables.json", json.dumps(report))
+    extra = stage / "data" / ("5" * 64 + ".lua")
+    extra.symlink_to(seed.shards[ds.digest])
+    with pytest.raises(ValueError, match="shard"):
+        _ = read()
+    extra.unlink()
+    out = tmp_path / "out"
+    out.mkdir()
+    _write_text(out / "catalog.lua", "do not replace")
+    with pytest.raises(FileExistsError):
+        _ = catalog_builder.install_draft(stage, out, read())
+    assert (out / "catalog.lua").read_text() == "do not replace"
+    assert not (out / "tables.json").exists()
+    assert not (out / "data").exists()
+    out = tmp_path / "good"
+    out.mkdir()
+    _write_text(out / "other-topic.txt", "keep")
+    installed = catalog_builder.install_draft(stage, out, read())
+    assert installed.outcomes == seed.outcomes
+    assert installed.shards == {ds.digest: out / "data" / (ds.digest + ".lua")}
+    assert (out / "other-topic.txt").read_text() == "keep"
+    _write_text(seed.shards[ds.digest], "corrupt")
+    with pytest.raises(ValueError, match="Corrupt"):
+        _ = read()
 
 
 @pytest.mark.ported("catalog.goose")

@@ -62,15 +62,16 @@ fn main() {
         // allocating support and context matrices.
         trim_memory();
         var old_matrix = Report {};
+        var actors = profiling::SupportContexts {}; var previous = profiling::SupportContexts {};
         block {
             var before = profiling::SupportMatrix {}; var current = profiling::SupportMatrix {};
-            before.build_matrix(old); current.build_matrix(now);
+            previous.index_roster(old, before); actors.index_roster(now, current);
+            before.matrix_codes(old, previous); current.matrix_codes(now, actors);
             pairs = collect(reports) { out => profiling::support_changes(old, before, now, current, out, roster); };
             old_matrix = collect(reports) { out => before.matrix_tsv(old, out); };
             matrix = collect(reports) { out => current.matrix_tsv(now, out); };
         }
-        var actors = profiling::SupportContexts {}; actors.index_contexts(now);
-        var previous = profiling::SupportContexts {}; previous.index_contexts(old);
+        actors.context_codes(now); previous.context_codes(old);
         transitions = collect(reports) { out => profiling::context_changes(old, previous, now, actors, out); };
         let plan = collect(reports) { out => profiling::playtest_plan(a[3], transitions.view(reports), out); };
         observations = collect(reports) { out =>

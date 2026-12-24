@@ -139,35 +139,17 @@ fn lookup_index(index: dictionary<i32, i32>&, id: i32) -> i32 {
 }
 root struct SupportMatrix { active: i32[>..] = [], supports: i32[>..] = [], cells: u8[>..] = [], offsets: i64[>..] = [] }
 fn build_matrix(m: SupportMatrix&, s: Snapshot&) {
-    var seen = dictionary<i32, bool> {};
-    var storage: i32[>..] = []; var domain = dictionary<i32, i32> {}; var gates: SupportGate[>..] = [];
-    for e in s.graph.edges {
-        if !starts_with(s.names[e.src], "Gem:") || !starts_with(s.names[e.dst], "Skill:") || seen.contains(e.dst) || s.edge_field(e) != "primary" { continue; }
-        seen.insert(e.dst, true);
-        if s.flag(e.dst, "IsSupport") { m.supports.push(e.dst); gates.push(s.gate(e.dst, storage, domain)); }
-        else { m.active.push(e.dst); }
-    }
-    var types: u64[>..] = []; types.resize(max(2, (domain.count+63)/64), 0);
+    var c = SupportContexts {}; c.index_roster(s, m, false); m.matrix_codes(s, c);
+}
+fn matrix_codes(m: SupportMatrix&, s: Snapshot&, c: SupportContexts&) {
     var rows = Rows {};
     for id in m.active {
-        var base = BaseTypes { blocked: s.flag(id, "CannotBeSupported") };
-        s.graph.each(id, false) { e =>
-            let key, pos, numbered = split_once(s.edge_field(e), ' ');
-            if key == "primary" && s.counts.contains(str(s.names[e.dst], "\tImplicitStats\tStat:display_no_sockets")) { base.socketless = true; }
-            if key == "ActiveSkillTypes" {
-                let slot = lookup_index(domain, e.dst);
-                if slot >= 0 { set_type(types, slot, true); }
-                base.count++;
-            }
-            if key == "MinionActiveSkillTypes" { base.minion = true; }
-            if key == "AddTypes" || key == "AddMinionTypes" { base.conditional = true; }
-        };
-        let previous = rows.profile(m.cells.len, base, false, types);
+        let base = c.prepare(s, Actor { id, false }, "", -1, true);
+        let previous = rows.profile(m.cells.len, base, false, c.present);
         m.offsets.push(if previous >= 0 { previous } else { m.cells.len });
         if previous < 0 {
-            for j in gates.len { m.cells.push(support_code(gates[j], base, types)); }
+            for j in c.gates.len { m.cells.push(support_code(c.gates[j], base, c.present)); }
         }
-        for i in types.len { types[i] = 0; }
     }
 }
 fn matrix_tsv(m: SupportMatrix&, s: Snapshot&, out: u8[>..]&) {

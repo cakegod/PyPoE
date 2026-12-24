@@ -10,7 +10,7 @@ root struct SupportContexts {
     actors: Actor[>..] = [], row: dictionary<i32, i32> = dictionary<i32, i32> {}, codes: u8[>..] = [], offsets: i64[>..] = [],
     present: u64[>..] = [], weapons: i32[>..] = [],
 }
-fn prepare(c: SupportContexts&, s: Snapshot&, a: Actor, quality: u8[:], linked: i32 = -1) -> BaseTypes {
+fn prepare(c: SupportContexts&, s: Snapshot&, a: Actor, quality: u8[:], linked: i32 = -1, legacy: bool = false) -> BaseTypes {
     for i in c.present.len { c.present[i] = 0; }
     c.weapons.clear();
     var base = BaseTypes { blocked: s.flag(a.skill, "CannotBeSupported") };
@@ -19,13 +19,14 @@ fn prepare(c: SupportContexts&, s: Snapshot&, a: Actor, quality: u8[:], linked: 
     s.graph.each(a.skill, false) { e =>
         let role, pos, ok = split_once(s.edge_field(e), ' ');
         if role == "primary" && s.counts.contains(str(s.names[e.dst], "\tImplicitStats\tStat:display_no_sockets")) { base.socketless = true; }
-        if role == "WieldableClasses" { c.weapons.push(e.dst); }
+        if !legacy && role == "WieldableClasses" { c.weapons.push(e.dst); }
+        if legacy && role == "MinionActiveSkillTypes" { base.minion = true; }
         if role == (if a.minion { "MinionActiveSkillTypes" } else { "ActiveSkillTypes" }) {
             add(e.dst); base.count++;
             if e.dst == c.summons { summons = true; }
             if e.dst == c.creates { creates = true; }
         }
-        if role == (if a.minion { "AddMinionTypes" } else { "AddTypes" }) {
+        if role == (if a.minion { "AddMinionTypes" } else { "AddTypes" }) || (legacy && role == "AddMinionTypes") {
             if quality == "on" { add(e.dst); }
             else if quality != "off" { base.conditional = true; }
         }
@@ -38,7 +39,7 @@ fn prepare(c: SupportContexts&, s: Snapshot&, a: Actor, quality: u8[:], linked: 
     }
     // A binding skill may produce a different gem. Its own type list does
     // not describe the captured monster's attacks.
-    base.minion = !a.minion && summons && !creates && c.actor_row(a.skill, true) < 0;
+    if !legacy { base.minion = !a.minion && summons && !creates && c.actor_row(a.skill, true) < 0; }
     return base;
 }
 fn context_code(c: SupportContexts&, base: BaseTypes, minion: bool, j: i64, origin: u8[:], weapon: i32) -> u8 {
@@ -71,18 +72,26 @@ fn context_code(c: SupportContexts&, base: BaseTypes, minion: bool, j: i64, orig
     return if weapon >= 0 || overlap == c.weapons.len { 'P' } else { 'W' };
 }
 fn index_contexts(c: SupportContexts&, s: Snapshot&) {
+    c.index_roster(s); c.context_codes(s);
+}
+// Gem-primary rows retain their own source order even when a grant or an
+// additional effect introduced a contextual actor earlier.
+fn index_roster(c: SupportContexts&, s: Snapshot&, primary: SupportMatrix? = null, contexts: bool = true) {
+    var seen = dictionary<i32, bool> {};
     c.summons = s.node_id("Mechanic:Minion"); c.creates = s.node_id("Mechanic:CreatesMinion");
     c.restriction_start.push(0);
     for e in s.graph.edges {
         if !starts_with(s.names[e.dst], "Skill:") { continue; }
         let role = s.edge_field(e);
-        if role != "grants" && !(starts_with(s.names[e.src], "Gem:") && (role == "primary" || role == "additional effect" || role == "minion command")) { continue; }
+        if (!contexts && role != "primary") || (role != "grants" && !(starts_with(s.names[e.src], "Gem:") && (role == "primary" || role == "additional effect" || role == "minion command"))) { continue; }
         if s.flag(e.dst, "IsSupport") {
             if role == "primary" && !c.column.contains(e.dst) {
                 c.column.insert(e.dst, c.support.len as i32); c.support.push(e.dst); c.gates.push(s.gate(e.dst, c.storage, c.domain, c.restrictions));
                 c.restriction_start.push(c.restrictions.len as i32);
             }
-        } else if !c.row.contains(e.dst) {
+        } else {
+            if primary && role == "primary" && seen.insert(e.dst, true) { primary.active.push(e.dst); }
+            if !contexts || c.row.contains(e.dst) { continue; }
             c.row.insert(e.dst, c.actors.len as i32); c.actors.push(Actor { e.dst, false });
             var minion = false;
             s.graph.each(e.dst, false) { t => if starts_with(s.edge_field(t), "MinionActiveSkillTypes ") { minion = true; } };
@@ -91,6 +100,9 @@ fn index_contexts(c: SupportContexts&, s: Snapshot&) {
     }
     c.creates_slot = lookup_index(c.domain, c.creates);
     c.present.resize(max(2, (c.domain.count+63)/64), 0);
+    if primary { primary.supports.append(c.support); }
+}
+fn context_codes(c: SupportContexts&, s: Snapshot&) {
     var rows = Rows {};
     for actor in c.actors {
         let base = c.prepare(s, actor, "");

@@ -73,3 +73,21 @@ fn test_dense_types_cross_word_boundaries(t: Test&) {
         t.equal(code, expected); t.equal(c.code_at(0, i), expected);
     }
 }
+
+fn test_shared_roster_keeps_primary_order_and_actor_semantics(t: Test&) {
+    let facts = "Item:Grant\tgrants\tSkill:B\nGem:A\tprimary\tSkill:A\nGem:B\tprimary\tSkill:B\nGem:A\tprimary\tSkill:A\nGem:A\tadditional effect\tSkill:C\nGem:S\tprimary\tSkill:S\nGem:S\tprimary\tSkill:S\nSkill:S\tIsSupport\t=true\nSkill:S\tAllowedActiveSkillTypes 1\tMechanic:Fire\nSkill:A\tActiveSkillTypes 1\tMechanic:Fire\nSkill:A\tMinionActiveSkillTypes\tMechanic:Fire\nSkill:B\tActiveSkillTypes 1\tMechanic:Fire\nSkill:B\tMinionActiveSkillTypes 1\tMechanic:Fire\nSkill:B\tAddMinionTypes 1\tMechanic:Cold\nSkill:C\tActiveSkillTypes 1\tMechanic:Fire\n";
+    var graph = profiling::Graph {}; var s = profiling::Snapshot { graph };
+    t.truth(s.load_facts(facts));
+    var separate = profiling::SupportMatrix {}; separate.build_matrix(s);
+    var context = profiling::SupportContexts {}; context.index_contexts(s);
+    var matrix = profiling::SupportMatrix {}; var shared = profiling::SupportContexts {};
+    shared.index_roster(s, matrix); matrix.matrix_codes(s, shared); shared.context_codes(s);
+    var baseline = str(""); var candidate = str("");
+    separate.matrix_tsv(s, baseline); matrix.matrix_tsv(s, candidate);
+    t.equal(baseline, "active\tSkill:S\nSkill:A\tM\nSkill:B\tQ\n");
+    t.equal(candidate, baseline);
+    baseline.clear(); candidate.clear();
+    context.context_matrix(s, baseline); shared.context_matrix(s, candidate);
+    t.equal(baseline, "effect\tactor\tSkill:S\nSkill:B\teffect\tP\nSkill:B\tminion\tQ\nSkill:A\teffect\tP\nSkill:C\teffect\tP\n");
+    t.equal(candidate, baseline);
+}

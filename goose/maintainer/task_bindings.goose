@@ -72,6 +72,7 @@ fn task_bind_cargo(b:TaskBindings&,ix:IdentityIndex&,scope:u8[:],artifact:u8[:],
     b.cargo_total=total;return parsed && !warned && !continued;
 }
 struct TaskGraphNode {key:const u8[:]="",label:const u8[:]="",locator:const u8[:]="",unique:bool=false,label_seen:bool=false}
+struct TaskGraphLabel {label:const u8[:],locator:const u8[:],duplicate:bool=false}
 fn task_graph_pair(src:i32,dst:i32,mode:DeriveMode)->i64 {return if mode==DeriveMode.Undirected {(min(src,dst) as i64)*1000000+max(src,dst)}else{(src as i64)*1000000+dst};}
 fn task_graph_compare(b:TaskBindings&,ix:IdentityIndex&,g:DeriveGraph&,selection:DerivedLineage&,nodes:TaskGraphNode[:],paths:DerivedPaths&,scope:u8[:],artifact:u8[:],sha:u8[:],revision:u8[:],selector:DeriveLineageSelector)->bool {
     var ids=dictionary<const u8[:],i32>{};var official=dictionary<i64,bool>{};var cargo=dictionary<i64,bool>{};
@@ -127,61 +128,60 @@ fn task_bind_official(b:TaskBindings&,ix:IdentityIndex&,scope:u8[:],artifact:u8[
     if b.graph_report.len>0 || !identity_kind_valid(kind) || selector.kind!="TreeNode:" || !identity_text(label_relation) || columns.len==0 || columns.len>32 {return false;}
     var col_names=dictionary<const u8[:],bool>{};for col in columns {if !identity_text(col.column) || !contains(["predecessor","nearest_mark"],col.mode) || !contains(["literal","link_label"],col.render) || !source::valid_utf8(col.empty) || col.empty.len>256 || !col_names.insert(col.column,true) {return false;}}
     let src=ix.identity_source(scope,artifact,capture.sha256);if src<0 {return false;}
-    var accepted=true;
-    let projected=with_official_tree(capture,raw) {manifest,rows=>
-        if !identity_official_rows(ix,src,rows,kind,"nodes") {accepted=false;}
-        else {
-        fn bind_graph(g:DeriveGraph&,selected:DerivedLineage&)->bool {
-            var by_record=dictionary<const u8[:],i32>{};for r,i in ix.records {if r.source==src {by_record.insert(r.record,i as i32);}}
-            var nodes:TaskGraphNode[>..]=[];var selected_ids=dictionary<const u8[:],i32>{};
-            for n,i in selected.nodes {
-                let found=by_record.get(n.entity);
-                if found {let r=ix.records[found];let matched=ix.identity_lookup(scope,r.key);nodes.push(TaskGraphNode {key:r.key,unique:matched.status==IdentityStatus.Unique});}
-                else {nodes.push(TaskGraphNode{});}
-                selected_ids.insert(n.entity,i as i32);
-            }
-            for row,i in split(rows,'\n') {
-                if i==0 || row.len==0 {continue;}let f=split(row,'\t');if f.len!=7 {return false;}
-                let id=selected_ids.get(f[2]);if !id || f[3]!=label_relation || f[6]!="raw" || !starts_with(f[4],"=") {continue;}
-                if nodes[id].label_seen {return false;}
-                var parsed:json::Node[>..]=[];var decoded=str("");let value,error=json::parse(f[4][1..],parsed,decoded);let label,ok=json::as_string(value);
-                if !ok || error.len>0 || !identity_text(label) {continue;}
-                nodes[id].label=task_binding_text(b,label);nodes[id].locator=task_binding_text(b,f[1]);nodes[id].label_seen=true;
-            }
-            var paths=DerivedPaths{};if !derive_rooted(g,selected.roots,paths) {return false;}
-            var marks:DerivedMark[>..]=[];if !derive_marked(g,paths,selected.marks,marks) {return false;}
-            if !task_graph_compare(b,ix,g,selected,nodes,paths,scope,artifact,capture.sha256,capture.revision,selector) {return false;}
-            for node,i in nodes {
-                if !node.unique {continue;}
-                let at=i as i32;let state=paths.states[at];
-                for col in columns {
-                    var candidate:i32=-1;var reason:const u8[:]=if state.distance<0 {"unreached_selected_root"}else if selected.unresolved_edge>0 || selected.unresolved_root>0 || selected.unresolved_mark>0 {"unresolved_selected_graph_observation"}else{""};var held=reason.len>0;var empty=false;
-                    if !held && col.mode=="predecessor" {
-                        if state.distance==0 {empty=true;}
-                        else {let seen=derive_predecessors(g,paths,at) {step=>let p=derive_arc(g,step).src;if candidate<0 {candidate=p;}else if candidate!=p {held=true;}};if !seen || candidate<0 {held=true;}if held {reason="ambiguous_or_missing_predecessor";}}
-                    } else if !held {
-                        let m=marks[at];if m.count==1 && !m.unmarked {candidate=m.candidate;}else if m.count==0 && m.unmarked {empty=true;}else{held=true;reason="competing_marked_or_unmarked_paths";}
-                    }
-                    if candidate>=0 && (!nodes[candidate].label_seen || !nodes[candidate].unique) {held=true;reason="missing_or_ambiguous_candidate_identity_or_label";}
-                    var locator=str("membership=",split(selected.nodes[at].member,'\t')[1]);var value=str("");
-                    if !held {
-                        if empty {if col.empty.len>0 {value.append(col.empty);}else{held=true;reason="no_declared_empty_value";}}
-                        else {value.append(nodes[candidate].label);format(locator,";candidate=",selected.nodes[candidate].entity,";label=",nodes[candidate].locator,";shortest_vertex_paths=",if state.paths>=2 {"at_least_two"}else{"one"},";witness=representative_path");}
-                        var cursor=at;var found=candidate==at;var depth=0;
-                        while paths.states[cursor].distance>0 && depth<64 {
-                            let arc=derive_arc(g,paths.states[cursor].step);let witness=selected.witnesses[arc.witness];format(locator,";edge=",if paths.states[cursor].step<0 {"reverse:"}else{"forward:"},split(witness,'\t')[1]);cursor=arc.src;found=found||cursor==candidate;depth++;
-                        }
-                        if paths.states[cursor].distance!=0 || (!empty && !found) || locator.len>4096 {held=true;reason="representative_path_unavailable_or_over_budget";}
-                        else if selected.nodes[cursor].root.len>0 {format(locator,";root=",selected.nodes[cursor].entity,";root_locator=",split(selected.nodes[cursor].root,'\t')[1]);}
-                    }
-                    if held {value.clear();locator.clear();format(locator,"membership=",split(selected.nodes[at].member,'\t')[1]);}
-                    if !task_binding_cell(b,node.key,col.column,value,artifact,capture.sha256,selected.nodes[at].entity,locator,held,false,if !empty && col.render=="link_label" {"literal_link_label"}else{"bytes"},reason) {return false;}
-                }
-            }
-            return true;
+    var manifest=str("");var rows=str(topology_rows_header);var labels=dictionary<const u8[:],TaskGraphLabel>{};var names=str("");
+    let projected=visit_official_tree(capture,raw,manifest){r=>
+        let node=starts_with(r.entity,selector.kind);
+        if node&&r.relation==label_relation&&r.certainty=="raw"&&starts_with(r.value,"=") {
+            let prior=labels.get(r.entity);if prior {prior.duplicate=true;}
+            else if identity_text(r.text) {let at=names.len;names.append(r.entity);let a=names.len;names.append(r.text);let z=names.len;names.append(r.locator);labels.insert(names[at..a],TaskGraphLabel{names[a..z],names[z..]});}
         }
-        if !with_lineage_graph(rows,selector,DeriveBudget {10000,100000},bind_graph) {accepted=false;}
-        }
+        identity_official_row(ix,src,r,kind,"TreeNode:")&&
+            (!(r.relation==selector.edge || node&&contains([selector.membership.relation,selector.root.relation,selector.mark.relation],r.relation))||official_row_tsv(rows,r))
     };
-    return projected && accepted;
+    if !projected {ix.failed=true;return false;}
+    fn bind_graph(g:DeriveGraph&,selected:DerivedLineage&)->bool {
+        var by_record=dictionary<const u8[:],i32>{};for r,i in ix.records {if r.source==src {by_record.insert(r.record,i as i32);}}
+        var nodes:TaskGraphNode[>..]=[];
+        for n,i in selected.nodes {
+            let found=by_record.get(n.entity);
+            if found {let r=ix.records[found];let matched=ix.identity_lookup(scope,r.key);nodes.push(TaskGraphNode {key:r.key,unique:matched.status==IdentityStatus.Unique});}
+            else {nodes.push(TaskGraphNode{});}
+            let label=labels.get(n.entity);if label {
+                if label.duplicate {return false;}
+                nodes[i].label=task_binding_text(b,label.label);nodes[i].locator=task_binding_text(b,label.locator);nodes[i].label_seen=true;
+            }
+        }
+        var paths=DerivedPaths{};if !derive_rooted(g,selected.roots,paths) {return false;}
+        var marks:DerivedMark[>..]=[];if !derive_marked(g,paths,selected.marks,marks) {return false;}
+        if !task_graph_compare(b,ix,g,selected,nodes,paths,scope,artifact,capture.sha256,capture.revision,selector) {return false;}
+        for node,i in nodes {
+            if !node.unique {continue;}
+            let at=i as i32;let state=paths.states[at];
+            for col in columns {
+                var candidate:i32=-1;var reason:const u8[:]=if state.distance<0 {"unreached_selected_root"}else if selected.unresolved_edge>0 || selected.unresolved_root>0 || selected.unresolved_mark>0 {"unresolved_selected_graph_observation"}else{""};var held=reason.len>0;var empty=false;
+                if !held && col.mode=="predecessor" {
+                    if state.distance==0 {empty=true;}
+                    else {let seen=derive_predecessors(g,paths,at) {step=>let p=derive_arc(g,step).src;if candidate<0 {candidate=p;}else if candidate!=p {held=true;}};if !seen || candidate<0 {held=true;}if held {reason="ambiguous_or_missing_predecessor";}}
+                } else if !held {
+                    let m=marks[at];if m.count==1 && !m.unmarked {candidate=m.candidate;}else if m.count==0 && m.unmarked {empty=true;}else{held=true;reason="competing_marked_or_unmarked_paths";}
+                }
+                if candidate>=0 && (!nodes[candidate].label_seen || !nodes[candidate].unique) {held=true;reason="missing_or_ambiguous_candidate_identity_or_label";}
+                var locator=str("membership=",split(selected.nodes[at].member,'\t')[1]);var value=str("");
+                if !held {
+                    if empty {if col.empty.len>0 {value.append(col.empty);}else{held=true;reason="no_declared_empty_value";}}
+                    else {value.append(nodes[candidate].label);format(locator,";candidate=",selected.nodes[candidate].entity,";label=",nodes[candidate].locator,";shortest_vertex_paths=",if state.paths>=2 {"at_least_two"}else{"one"},";witness=representative_path");}
+                    var cursor=at;var found=candidate==at;var depth=0;
+                    while paths.states[cursor].distance>0 && depth<64 {
+                        let arc=derive_arc(g,paths.states[cursor].step);let witness=selected.witnesses[arc.witness];format(locator,";edge=",if paths.states[cursor].step<0 {"reverse:"}else{"forward:"},split(witness,'\t')[1]);cursor=arc.src;found=found||cursor==candidate;depth++;
+                    }
+                    if paths.states[cursor].distance!=0 || (!empty && !found) || locator.len>4096 {held=true;reason="representative_path_unavailable_or_over_budget";}
+                    else if selected.nodes[cursor].root.len>0 {format(locator,";root=",selected.nodes[cursor].entity,";root_locator=",split(selected.nodes[cursor].root,'\t')[1]);}
+                }
+                if held {value.clear();locator.clear();format(locator,"membership=",split(selected.nodes[at].member,'\t')[1]);}
+                if !task_binding_cell(b,node.key,col.column,value,artifact,capture.sha256,selected.nodes[at].entity,locator,held,false,if !empty && col.render=="link_label" {"literal_link_label"}else{"bytes"},reason) {return false;}
+            }
+        }
+        return true;
+    }
+    return with_lineage_graph(rows,selector,DeriveBudget {10000,100000},bind_graph);
 }

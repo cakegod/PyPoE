@@ -53,30 +53,16 @@ fn identity_wiki(index:IdentityIndex&,scope:u8[:],artifact:u8[:],sha256:u8[:],ra
 // Project only exact literal IDs from the existing verified official source
 // replay. Nodes and overrides are distinct maps; callers choose one explicitly
 // and must use distinct scopes if comparing both.
-fn identity_official_rows(index:IdentityIndex&,src:i32,rows:u8[:],kind:u8[:],map:u8[:])->bool {
-    // Internal adapter for one caller that already replayed the pinned raw
-    // source (e.g. identity + graph topology in the same visit). This is
-    // not a verifier for arbitrary user-provided sidecar bytes.
-    if index.failed||src<0||src>=index.sources.len||!contains(["nodes","skillOverrides"],map)||!identity_kind_valid(kind)||!starts_with(rows,topology_rows_header) {index.failed=true;return false;}
-    let prefix=if map=="nodes"{"TreeNode:"}else{"TreeSkillOverride:"};
-    for row,ordinal in split(rows,'\n'){
-        if ordinal==0||row.len==0{continue;}let f=split(row,'\t');
-        if f.len!=7 {index.failed=true;return false;}
-        if f[3]!="id"||!starts_with(f[2],prefix)||f[2]=="TreeNode:root"{continue;}
-        if f[6]!="raw" {continue;} // null/empty IDs never match
-        if !starts_with(f[4],"="){index.failed=true;return false;}
-        var nodes:json::Node[>..]=[];var decoded=str("");let value,error=json::parse(f[4][1..],nodes,decoded);
-        let id,ok=json::as_string(value);
-        if error.len>0||!ok||!identity_text(id)||!identity_add(index,src,str(kind,":",id),f[2],f[1],ordinal-1,false,f[2]){index.failed=true;return false;}
-    }
-    return true;
+fn identity_official_row(index:IdentityIndex&,src:i32,r:OfficialRow,kind:u8[:],prefix:u8[:])->bool {
+    if r.relation!="id"||!starts_with(r.entity,prefix)||r.entity=="TreeNode:root"||r.certainty!="raw" {return true;}
+    return identity_text(r.text)&&identity_add(index,src,str(kind,":",r.text),r.entity,r.locator,r.ordinal,false,r.entity);
 }
 fn identity_official(index:IdentityIndex&,scope:u8[:],artifact:u8[:],capture:OfficialTreeCapture,raw:u8[:],kind:u8[:],map:u8[:]="nodes")->bool {
     if index.failed||!contains(["nodes","skillOverrides"],map)||!identity_kind_valid(kind) {index.failed=true;return false;}
     let src=identity_source(index,scope,artifact,capture.sha256);if src<0{return false;}
-    var valid=true;
-    let parsed=with_official_tree(capture,raw){manifest,rows=>valid=identity_official_rows(index,src,rows,kind,map);};
-    index.failed=!parsed||!valid||index.failed;return !index.failed;
+    var manifest=str("");let prefix=if map=="nodes"{"TreeNode:"}else{"TreeSkillOverride:"};
+    let parsed=visit_official_tree(capture,raw,manifest){r=>identity_official_row(index,src,r,kind,prefix)};
+    index.failed=!parsed||index.failed;return !index.failed;
 }
 
 // Only the actual qualified requested field (not its output label) can be

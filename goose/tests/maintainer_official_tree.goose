@@ -69,3 +69,58 @@ fn test_tree_reject(t:Test&) {
     reject(tree("","{}","[{\"ascendancies\":[{\"id\":\"A\"},{\"id\":\"A\"}]}]"));
     t.equal(calls,0);
 }
+
+fn test_streamed_identity_ordinal_and_task(t:Test&) {
+    let raw="{\"tree\":\"Default\",\"classes\":[{\"ascendancies\":[{\"id\":\"A\",\"overridePairs\":{\"1\":1}}]}],\"nodes\":{\"root\":{\"in\":[],\"out\":[\"1\"]},\"1\":{\"skill\":1,\"id\":\"P\\u0031\",\"name\":\"Start\",\"stats\":[\"first\"],\"ascendancyId\":\"A\",\"isAscendancyStart\":true,\"out\":[\"2\"],\"in\":[\"root\"]},\"2\":{\"skill\":2,\"id\":\"P2\",\"name\":\"Notable\",\"stats\":[\"first\"],\"ascendancyId\":\"A\",\"isNotable\":true,\"out\":[],\"in\":[\"1\"]},\"3\":{\"skill\":3,\"id\":\"P3\",\"name\":\"Other\",\"stats\":[\"duplicate\",\"duplicate\"],\"out\":[],\"in\":[]}},\"skillOverrides\":{\"1\":{\"skill\":1,\"id\":\"O1\"}}}";
+    let digest=source::sha256_hex(raw);let cap=maintainer::OfficialTreeCapture{revision,digest};
+    var x=maintainer::IdentityIndex{};t.truth(maintainer::identity_official(x,"nodes","source",cap,raw,"Passive"));
+    t.truth(maintainer::identity_official(x,"overrides","source",cap,raw,"Passive","skillOverrides"));
+    let p=maintainer::identity_lookup(x,"nodes","Passive:P1");let o=maintainer::identity_lookup(x,"overrides","Passive:O1");
+    t.equal(p.status,maintainer::IdentityStatus.Unique);t.equal(o.status,maintainer::IdentityStatus.Unique);
+    var ids=0;
+    t.truth(maintainer::with_official_tree(cap,raw){s,rows=>
+        for row,i in split(rows,'\n') {
+            if i==0||row.len==0{continue;}let f=split(row,'\t');if f[3]!="id"||f[6]!="raw"{continue;}
+            if f[2]=="TreeNode:1" {t.equal(x.records[p.record].ordinal,i-1);t.equal(f[4],"=\"P1\"");ids++;}
+            if f[2]=="TreeSkillOverride:1" {t.equal(x.records[o.record].ordinal,i-1);ids++;}
+        }
+    });t.equal(ids,2);
+    // Membership may select the same row relation used elsewhere, even
+    // when it precedes the root/mark/owner observations. Keep exact input
+    // order and reversed raw incoming-edge witnesses.
+    let selector=maintainer::DeriveLineageSelector{0,"TreeNode:",maintainer::LineagePredicate{"stats","=\"first\""},
+        maintainer::LineagePredicate{"isAscendancyStart","=true"},maintainer::LineagePredicate{"isNotable","=true"},"in",maintainer::DeriveMode.Directed,true};
+    let cols=[maintainer::TaskGraphColumn{"Previous","predecessor","literal","N/A"}];
+    var bindings=maintainer::TaskBindings{};var ix=maintainer::IdentityIndex{};
+    t.truth(maintainer::task_bind_official(bindings,ix,"official","tree",cap,raw,"Passive",selector,"id",cols));
+    t.equal(bindings.cells.len,2);t.equal(bindings.cells[1].key,"Passive:P2");
+    t.equal(bindings.cells[1].value,"P1");t.is_false(bindings.cells[1].held);
+    t.truth(find(bindings.cells[1].locator,";edge=forward:nodes/2/in/0")>=0);
+    t.truth(find(bindings.graph_report,"\"official_boundary_edges\":1")>=0);
+    // Duplicate labels outside the selected graph never poison its cells.
+    var other=maintainer::TaskBindings{};var y=maintainer::IdentityIndex{};
+    t.truth(maintainer::task_bind_official(other,y,"official","tree",cap,raw,"Passive",selector,"stats",cols));
+    t.equal(other.cells[1].value,"first");
+    // A second raw label on a selected vertex remains a held/failed task.
+    let token="\"stats\":[\"first\"]";let at=find(raw,token);t.truth(at>=0);let bad=str(raw[..at],"\"stats\":[\"first\",\"first\"]",raw[at+token.len..]);
+    let bad_sha=source::sha256_hex(bad);let bad_cap=maintainer::OfficialTreeCapture{revision,bad_sha};
+    var rejected=maintainer::TaskBindings{};var z=maintainer::IdentityIndex{};
+    t.is_false(maintainer::task_bind_official(rejected,z,"official","tree",bad_cap,bad,"Passive",selector,"stats",cols));
+    t.equal(rejected.cells.len,0);t.equal(rejected.graph_report.len,0);
+}
+fn test_streamed_late_failure(t:Test&) {
+    // Invalid overridePairs is only discovered after all node projections.
+    let raw="{\"tree\":\"Default\",\"classes\":[{\"ascendancies\":[{\"id\":\"A\",\"overridePairs\":[1]}]}],\"nodes\":{\"root\":{\"in\":[],\"out\":[\"1\"]},\"1\":{\"skill\":1,\"id\":\"P1\",\"name\":\"Start\",\"ascendancyId\":\"A\",\"isAscendancyStart\":true,\"out\":[\"2\"],\"in\":[\"root\"]},\"2\":{\"skill\":2,\"id\":\"P2\",\"name\":\"Notable\",\"ascendancyId\":\"A\",\"isNotable\":true,\"out\":[],\"in\":[\"1\"]}},\"skillOverrides\":{}}";
+    let digest=source::sha256_hex(raw);let cap=maintainer::OfficialTreeCapture{revision,digest};
+    var visits=0;var manifest=str("sentinel");
+    t.is_false(maintainer::visit_official_tree(cap,raw,manifest){r=>visits++;true});t.truth(visits>10);t.equal(manifest,"sentinel");
+    var calls=0;t.is_false(maintainer::with_official_tree(cap,raw){s,r=>calls++;});t.equal(calls,0);
+    var ix=maintainer::IdentityIndex{};t.is_false(maintainer::identity_official(ix,"nodes","source",cap,raw,"Passive"));
+    t.equal(maintainer::identity_lookup(ix,"nodes","Passive:P1").status,maintainer::IdentityStatus.Invalid);
+    let select=maintainer::DeriveLineageSelector{0,"TreeNode:",maintainer::LineagePredicate{"ascendancyId","TreeAscendancy:A"},
+        maintainer::LineagePredicate{"isAscendancyStart","=true"},maintainer::LineagePredicate{"isNotable","=true"},"out",..};
+    var b=maintainer::TaskBindings{};var x=maintainer::IdentityIndex{};
+    t.is_false(maintainer::task_bind_official(b,x,"official","source",cap,raw,"Passive",select,"name",[maintainer::TaskGraphColumn{"Previous","predecessor","literal","N/A"}]));
+    t.equal(b.cells.len,0);t.equal(b.graph_report.len,0);t.equal(b.arena.len,0);
+    t.equal(maintainer::identity_lookup(x,"official","Passive:P1").status,maintainer::IdentityStatus.Invalid);
+}

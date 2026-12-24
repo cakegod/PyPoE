@@ -31,7 +31,10 @@ fn official_tree_node(id: u8[:], is_override: bool = false) -> u8[>..] {
     return str(if is_override { "TreeSkillOverride:" } else { "TreeNode:" }, id);
 }
 
-fn with_official_tree<F>(c: OfficialTreeCapture, raw: u8[:]) -> bool {
+// Internal typed observations are ephemeral until the complete capture has
+// validated. Consumers stage privately; the public TSV callback remains atomic.
+struct OfficialRow {ordinal:i64,locator:const u8[:],entity:const u8[:],relation:const u8[:],value:const u8[:],detail:const u8[:],certainty:const u8[:],text:const u8[:]}
+fn visit_official_tree<Visit>(c:OfficialTreeCapture,raw:u8[:],manifest:u8[>..]&)->bool {
     if raw.len == 0 || raw.len > official_tree_max || !official_tree_revision(c.revision) ||
        !source::valid_sha256(c.sha256) || !source::valid_utf8(raw) || source::sha256_hex(raw) != c.sha256 { return false; }
     var doc: json::Node[>..] = []; var decoded = str("");
@@ -43,7 +46,7 @@ fn with_official_tree<F>(c: OfficialTreeCapture, raw: u8[:]) -> bool {
     if !ok || tree.len > 128 || !topology_text(tree) || !classes || !profiling::snapshot_array(classes) || !nodes || !overrides { return false; }
     let class_count = match classes.val { Arr a => a.count, _ => 0 };
     if class_count == 0 || class_count > 128 { return false; }
-    var manifest = str(official_tree_header, "0\tJSON\t", official_tree_repository, "\tdata.json\t", c.revision, "\t", raw.len, "\t", c.sha256, "\t", tree, "\tdeclared_repository_revision_bytes\n");
+    let header=str(official_tree_header,"0\tJSON\t",official_tree_repository,"\tdata.json\t",c.revision,"\t",raw.len,"\t",c.sha256,"\t",tree,"\tdeclared_repository_revision_bytes\n");
     var ids = dictionary<i64,u8> {}; var owners = dictionary<const u8[:],bool> {}; var valid = true;
     for i in 2 {
         let map: json::Node& = if i == 0 { nodes } else { overrides };
@@ -51,38 +54,39 @@ fn with_official_tree<F>(c: OfficialTreeCapture, raw: u8[:]) -> bool {
         if count < 0 || count > 131072 || (i == 0 && count == 0) { return false; }
         let bit = (1 << i) as u8; var root_seen = false;
         json::each(map) { entry =>
-            if !profiling::snapshot_object(entry) { return false from with_official_tree; }
+            if !profiling::snapshot_object(entry) { return false from visit_official_tree; }
             if i == 0 && entry.key == "root" {
-                if root_seen || json::member(entry,"skill") { return false from with_official_tree; }
+                if root_seen || json::member(entry,"skill") { return false from visit_official_tree; }
                 root_seen = true;
             } else {
                 let id = official_tree_id(entry.key);
-                if id < 0 || official_tree_number(json::member(entry,"skill")) != id { return false from with_official_tree; }
+                if id < 0 || official_tree_number(json::member(entry,"skill")) != id { return false from visit_official_tree; }
                 let bits = ids.get(id);
-                if bits { if (bits & bit) != 0 { return false from with_official_tree; } bits |= bit; }
+                if bits { if (bits & bit) != 0 { return false from visit_official_tree; } bits |= bit; }
                 else { ids.insert(id,bit); }
             }
         };
         if i == 0 && !root_seen { return false; }
     }
     json::each(classes) { entry =>
-        if !profiling::snapshot_object(entry) { return false from with_official_tree; }
+        if !profiling::snapshot_object(entry) { return false from visit_official_tree; }
         let asc = json::member(entry,"ascendancies");
-        if !asc || !profiling::snapshot_array(asc) { return false from with_official_tree; }
+        if !asc || !profiling::snapshot_array(asc) { return false from visit_official_tree; }
         let count = match asc.val { Arr a => a.count, _ => -1 };
-        if count > 128 { return false from with_official_tree; }
+        if count > 128 { return false from visit_official_tree; }
         json::each(asc) { a =>
-            if !profiling::snapshot_object(a) { return false from with_official_tree; }
+            if !profiling::snapshot_object(a) { return false from visit_official_tree; }
             let id,present = json::as_string(json::member(a,"id"));
-            if !present || id.len>256 || !game_id_token(id) || !owners.insert(id,true) { return false from with_official_tree; }
+            if !present || id.len>256 || !game_id_token(id) || !owners.insert(id,true) { return false from visit_official_tree; }
         };
     };
-    var rows = str(topology_rows_header);
-    fn emit(loc:u8[:],entity:u8[:],relation:u8[:],value:u8[:],detail:u8[:]="",certainty:u8[:]="raw") {
-        if !valid { return; }
+    var bytes=topology_rows_header.len;var ordinal=0;
+    fn emit(loc:u8[:],entity:u8[:],relation:u8[:],value:u8[:],detail:u8[:]="",certainty:u8[:]="raw",decoded_text:u8[:]="") {
+        if !valid {return;}
         let size=loc.len+entity.len+relation.len+value.len+detail.len+certainty.len+16;
-        if rows.len>official_tree_output_max-size { valid=false;return; }
-        format(rows,"0\t",loc,"\t",entity,"\t",relation,"\t",value,"\t",detail,"\t",certainty,"\n");
+        // Exact historic output-cap check, even for a filtered consumer.
+        if bytes>official_tree_output_max-size {valid=false;return;}
+        bytes+=size-8;valid=Visit(OfficialRow{ordinal,loc,entity,relation,value,detail,certainty,decoded_text});ordinal++;
     }
     fn text(loc:u8[:],entity:u8[:],key:u8[:],n:json::Node?,id:bool=false) {
         if !n { return; }
@@ -90,7 +94,7 @@ fn with_official_tree<F>(c: OfficialTreeCapture, raw: u8[:]) -> bool {
             Null => { emit(loc,entity,key,"=null","null_text","unresolved"); },
             Str s => {
                 if s.s.len>1048576 || !source::valid_utf8(s.s) || (id && !topology_text(s.s,true)) { valid=false;return; }
-                var value=str("="); json::format_string(value,s.s); emit(loc,entity,key,value,"json_string",if id && s.s.len==0 {"unresolved"}else{"raw"});
+                var value=str("="); json::format_string(value,s.s); emit(loc,entity,key,value,"json_string",if id && s.s.len==0 {"unresolved"}else{"raw"},s.s);
             },
             _ => { valid=false; },
         }
@@ -201,7 +205,7 @@ fn with_official_tree<F>(c: OfficialTreeCapture, raw: u8[:]) -> bool {
     for section in 2 {
         let map:json::Node& = if section==0 {nodes}else{overrides};let prefix=if section==0 {"nodes/"}else{"skillOverrides/"};
         json::each(map) {entry=>
-            if !valid {return false from with_official_tree;}
+            if !valid {return false from visit_official_tree;}
             let loc=str(prefix,entry.key);let entity=official_tree_node(entry.key,section!=0);
             emit(loc,entity,"map key",str("=",entry.key),if section==0 {"node_map"}else{"override_map"});
             if entry.key!="root" {emit(str(loc,"/skill"),entity,"skill",str("=",entry.key),"explicit_matching_numeric_id");}
@@ -211,16 +215,16 @@ fn with_official_tree<F>(c: OfficialTreeCapture, raw: u8[:]) -> bool {
             let own=json::member(entry,"ascendancyId");if own {owner(str(loc,"/ascendancyId"),entity,"ascendancyId",own);}
             for flag in ["isNotable","isFree","isAscendancyStart","isMultipleChoice","isMultipleChoiceOption","isMultipleChoiceVariant","hideConnection"] {
                 let field=json::member(entry,flag);if !field {continue;}
-                let value,yes=json::as_bool(field);if !yes {return false from with_official_tree;}
+                let value,yes=json::as_bool(field);if !yes {return false from visit_official_tree;}
                 emit(str(loc,"/",flag),entity,flag,if value {"=true"}else{"=false"});
             }
             if section==0 {
                 for key in ["in","out"] {
                     let field=json::member(entry,key);let at=str(loc,"/",key);
-                    if !field || array_count(field,at,entity,key)<0 {return false from with_official_tree;}
+                    if !field || array_count(field,at,entity,key)<0 {return false from visit_official_tree;}
                     var i=0;json::each(field) { target =>
                         let value,yes=json::as_string(target);let id=official_tree_id(value);
-                        if !yes || (id<0 && value!="root") {return false from with_official_tree;}
+                        if !yes || (id<0 && value!="root") {return false from visit_official_tree;}
                         if value=="root" {emit(str(at,"/",i),entity,key,"TreeNode:root","node_map_reference");}
                         else {refer(str(at,"/",i),entity,key,id,1);}i++;
                     };
@@ -229,32 +233,32 @@ fn with_official_tree<F>(c: OfficialTreeCapture, raw: u8[:]) -> bool {
             let constraint=json::member(entry,"unlockConstraint");
             if constraint {
                 let at=str(loc,"/unlockConstraint");
-                if !profiling::snapshot_object(constraint) {return false from with_official_tree;}
+                if !profiling::snapshot_object(constraint) {return false from visit_official_tree;}
                 emit(at,entity,"unlockConstraint","=present","raw_constraint_object_no_logical_inference");
                 json::each(constraint) {field=>
                     if field.key=="nodes" {
                         let path=str(at,"/nodes");
-                        if array_count(field,path,entity,"unlockConstraint.nodes")<0 {return false from with_official_tree;}
+                        if array_count(field,path,entity,"unlockConstraint.nodes")<0 {return false from visit_official_tree;}
                         var i=0;json::each(field) {target=>
-                            let id=official_tree_number(target);if id<0 {return false from with_official_tree;}
+                            let id=official_tree_number(target);if id<0 {return false from visit_official_tree;}
                             refer(str(path,"/",i),entity,"unlockConstraint.nodes",id);i++;
                         };
                     } else if field.key=="ascendancy" {owner(str(at,"/ascendancy"),entity,"unlockConstraint.ascendancy",field);}
                     else {
-                        if field.key.len>256 || !topology_text(field.key) {return false from with_official_tree;}
+                        if field.key.len>256 || !topology_text(field.key) {return false from visit_official_tree;}
                         emit(at,entity,"uninterpreted constraint field",str("=",field.key),"meaning_unknown","unresolved");
                     }
                 };
             }
             let parent=json::member(entry,"multipleChoiceParent");
-            if parent {let id=official_tree_number(parent);if id<0 {return false from with_official_tree;}refer(str(loc,"/multipleChoiceParent"),entity,"multipleChoiceParent",id,1);}
+            if parent {let id=official_tree_number(parent);if id<0 {return false from visit_official_tree;}refer(str(loc,"/multipleChoiceParent"),entity,"multipleChoiceParent",id,1);}
             let variants=json::member(entry,"variantEffects");
             if variants {
                 let at=str(loc,"/variantEffects");
-                if array_count(variants,at,entity,"variantEffects")<0 {return false from with_official_tree;}
+                if array_count(variants,at,entity,"variantEffects")<0 {return false from visit_official_tree;}
                 var i=0;json::each(variants) {variant=>
-                    if !profiling::snapshot_object(variant) {return false from with_official_tree;}
-                    let id=official_tree_number(json::member(variant,"effect"));if id<0 {return false from with_official_tree;}
+                    if !profiling::snapshot_object(variant) {return false from visit_official_tree;}
+                    let id=official_tree_number(json::member(variant,"effect"));if id<0 {return false from visit_official_tree;}
                     refer(str(at,"/",i,"/effect"),entity,"variantEffects.effect",id);
                     stats(json::member(variant,"stats"),str(at,"/",i,"/stats"),entity,"variantEffects.stats");
                     granted(json::member(variant,"grantedSkill"),str(at,"/",i,"/grantedSkill"),entity,"variantEffects.grantedSkill");i++;
@@ -263,9 +267,9 @@ fn with_official_tree<F>(c: OfficialTreeCapture, raw: u8[:]) -> bool {
             let starts=json::member(entry,"classStartIndex");
             if starts {
                 let at=str(loc,"/classStartIndex");
-                if array_count(starts,at,entity,"classStartIndex")<0 {return false from with_official_tree;}
+                if array_count(starts,at,entity,"classStartIndex")<0 {return false from visit_official_tree;}
                 var i=0;json::each(starts) {start=>
-                    let id=official_tree_number(start);if id<0 {return false from with_official_tree;}
+                    let id=official_tree_number(start);if id<0 {return false from visit_official_tree;}
                     if id<class_count {emit(str(at,"/",i),entity,"classStartIndex",str("TreeClassRow:",id),"declared_class_ordinal");}
                     else {emit(str(at,"/",i),entity,"classStartIndex",str("=",id),"class_ordinal_out_of_bounds","unresolved");}i++;
                 };
@@ -292,12 +296,12 @@ fn with_official_tree<F>(c: OfficialTreeCapture, raw: u8[:]) -> bool {
         }
     }
     var i=0;json::each(classes) {entry=>
-        if !valid {return false from with_official_tree;}
+        if !valid {return false from visit_official_tree;}
         let loc=str("classes/",i);let entity=str("TreeClassRow:",i);
         emit(loc,entity,"class ordinal",str("=",i));
         text(str(loc,"/name"),entity,"name",json::member(entry,"name"));
         pairs(str(loc,"/overridePairs"),entity,json::member(entry,"overridePairs"));
-        let asc=json::member(entry,"ascendancies");if !asc {return false from with_official_tree;}
+        let asc=json::member(entry,"ascendancies");if !asc {return false from visit_official_tree;}
         var j=0;json::each(asc) {a=>
             let path=str(loc,"/ascendancies/",j);
             let id,present=json::as_string(json::member(a,"id"));let target=str("TreeAscendancy:",id);
@@ -307,5 +311,13 @@ fn with_official_tree<F>(c: OfficialTreeCapture, raw: u8[:]) -> bool {
         };
         i++;
     };
-    if !valid {return false;}F(manifest[..],rows[..]);return true;
+    if !valid {return false;}manifest.append(header);return true;
+}
+fn official_row_tsv(out:u8[>..]&,r:OfficialRow)->bool {
+    return raw_lineage_emit(out,0,r.locator,r.entity,r.relation,r.value,r.detail,r.certainty);
+}
+fn with_official_tree<F>(c:OfficialTreeCapture,raw:u8[:])->bool {
+    var manifest=str("");var rows=str(topology_rows_header);
+    let ok=visit_official_tree(c,raw,manifest){r=>official_row_tsv(rows,r)};
+    if !ok{return false;}F(manifest[..],rows[..]);return true;
 }

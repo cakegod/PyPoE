@@ -99,10 +99,10 @@ fn quality_slot(mask: u64, index: i64) -> bool {
     return index < 64 && (mask & ((1 as u64) << index)) != 0;
 }
 
-fn quantify(modifiers: u8[:], values: i64[:], numbers: StatNumber[>..]&, quality_mask: u64 = 0) -> bool {
+fn quantify(modifiers: u8[:], values: i64[:], numbers: StatNumber[>..]&, quality_mask: u64 = 0, per_point: i64[:] = []) -> bool {
     for value, i in values {
         var n = StatNumber { value, -1, false };
-        if quality_slot(quality_mask, i) { n.value /= 50; }
+        if quality_slot(quality_mask, i) { n.value = if per_point.len > 0 { per_point[i] / 1000.0 } else { n.value / 50 }; }
         numbers.push(n);
     }
     let rules = words(modifiers);
@@ -141,11 +141,12 @@ fn stat_number(out: u8[>..]&, n: StatNumber, input: f64) {
     } else { format(out, value as i64); }
 }
 struct StatLabel { slot: i64, text: const u8[:] }
-fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:], upper: i64[:] = [], standalone: bool = false, missing: u64 = 0, progression: bool = false, labels: StatLabel[:] = [], quality_mask: u64 = 0) -> u8[>..], bool {
+fn render_stat(template: u8[:], modifiers: u8[:], values: i64[:], upper: i64[:] = [], standalone: bool = false, missing: u64 = 0, progression: bool = false, labels: StatLabel[:] = [], quality_mask: u64 = 0, standard_quality: bool = false) -> u8[>..], bool {
     var numbers: StatNumber[>..] = [];
     var ends:    StatNumber[>..] = [];
-    if !quantify(modifiers, values, numbers) { return str(""), false; }
-    if upper.len != 0 && (upper.len != values.len || !quantify(modifiers, upper, ends, quality_mask)) { return str(""), false; }
+    if upper.len != 0 && upper.len != values.len { return str(""), false; }
+    if !quantify(modifiers, values, numbers, if standard_quality { quality_mask } else { 0 }, upper) { return str(""), false; }
+    if upper.len != 0 && !quantify(modifiers, upper, ends, quality_mask) { return str(""), false; }
     var rolls = 0;
     for x, i in upper { if x != values[i] { rolls++; } }
     var out: u8[>..] = [];

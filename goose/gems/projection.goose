@@ -38,7 +38,7 @@ fn project_gem(s: SkillData&, pick: GemChoice, resources: GemResources&, page: S
     var samples = SkillSamples {};
     var evidence = StatEvidence {};
     if !sample_stats(s, levels, samples, evidence, page.error) { return false; }
-    let visible = samples.rows[levels.first - 1..levels.visible];
+    let visible = samples.rows[0..levels.visible];
     if !gem_mechanics(s, pick, levels, page.progression, page.bytes, page.error)
         || !primary_stats(page, book, file, links, samples.rows[..], levels)
         || !skill_quality(page, s, pick, book, links, visible) { return false; }

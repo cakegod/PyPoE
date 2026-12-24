@@ -39,10 +39,10 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
                 let rule, missing = game::select_rule(group, ranges, q, low, high, mask);
                 if rule.bounds.len == 0 || rule.template.len == 0 || (missing != 0 && kind != "alternate") { c.skipped++; continue; }
                 var expected: u8[>..] = [];
-                let independent = if low.len == 1 { profiling::oracle(expected, rule.template, rule.modifiers, low[0], high[0], q) }
+                let independent = if low.len == 1 { profiling::oracle(expected, rule.template, rule.modifiers, low[0], high[0], q, kind == "quality") }
                     else { !q && rule.modifiers.len == 0 && profiling::damage_range(expected, rule.template, low, high) };
                 if !independent {
-                    let rendered, ok = game::render_stat(rule.template, rule.modifiers, low, high, false, 0, true, [], mask);
+                    let rendered, ok = game::render_stat(rule.template, rule.modifiers, low, high, false, 0, true, [], mask, kind == "quality");
                     if !ok || rendered.len == 0 { c.skipped++; continue; }
                     expected.append(rendered);
                 }
@@ -101,7 +101,7 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
         }
     }
     var keys: i64[>..] = [];
-    for i in levels.first - 1..levels.visible {
+    for i in 0..levels.visible {
         keys.push(gem_int(s.rows, levels.primary.get(levels.gem_level(i)), "GemLevel"));
     }
     var visited: i64[>..] = [];

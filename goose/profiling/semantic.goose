@@ -17,10 +17,11 @@ fn decimal(out: u8[>..]&, value: i64, divisor: i64, precision: i64, fixed: bool)
     }
 }
 
-fn oracle(out: u8[>..]&, template: u8[:], modifiers: u8[:], low: i64, high: i64, quality: bool) -> bool {
+fn oracle(out: u8[>..]&, template: u8[:], modifiers: u8[:], low: i64, high: i64, quality: bool, standard: bool = false) -> bool {
     if low < -10000000000 || high < -10000000000 || low > 10000000000 || high > 10000000000 { return false; }
     var a = low; var b = high;
     var den = if quality { 50 } else { 1 };
+    if standard { a = high; b = high * 20; den = 1000; }
     var digits = 5; var fixed = false;
     let parts = words(modifiers);
     if parts.len > 0 {

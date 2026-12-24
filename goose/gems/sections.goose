@@ -380,7 +380,7 @@ fn skill_sections(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemL
     parts.add(set_label(s, owner, fallback), primary);
     var keys: i64[>..] = [];
     var rows: i64[>..] = [];
-    for i in levels.first - 1..levels.visible {
+    for i in 0..levels.visible {
         let level = levels.gem_level(i);
         let row = levels.primary.get(level);
         // Secondary joins follow the actual stat row. A fixed item's level

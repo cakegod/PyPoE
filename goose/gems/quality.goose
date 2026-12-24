@@ -60,13 +60,13 @@ fn quality_fallback(effect: u8[:], values: game::Stat[:], language: u8[:]) -> u8
     let id = values[0].id;
     let amount = values[0].high;
     if effect == "RaiseHuskPlayer" && id == "base_number_of_husks_allowed" {
-        return str("+(0-", scaled_gem_number(amount, 50), ") to maximum number of Husks");
+        return str("+(", scaled_gem_number(amount, 1000), "-", scaled_gem_number(amount, 50), ") to maximum number of Husks");
     }
     if effect == "ChayulaCloneBodySwapPlayer" && id == "active_skill_base_area_of_effect_radius" {
-        return str("+(0-", scaled_gem_number(amount, 500), ") metres to Explosion radius");
+        return str("+(", scaled_gem_number(amount, 10000), "-", scaled_gem_number(amount, 500), ") metres to Explosion radius");
     }
     if effect == "TriggeredSandDiskBloodGroundPlayer" && id == "base_skill_effect_duration" {
-        return str("+(0-", scaled_gem_number(amount, 50000), ") seconds to Blood Ground duration");
+        return str("+(", scaled_gem_number(amount, 1000000), "-", scaled_gem_number(amount, 50000), ") seconds to Blood Ground duration");
     }
     return str("");
 }
@@ -77,7 +77,7 @@ fn partial_inputs(page: SkillPage&, ids: const u8[:][:], values: game::Stat[:]) 
     }
 }
 
-fn quality_lines(page: SkillPage&, book: game::Descriptions&, file: i64, bonus: game::Stat[:], companions: game::Stat[:], lines: SkillLines&) {
+fn quality_lines(page: SkillPage&, book: game::Descriptions&, file: i64, bonus: game::Stat[:], companions: game::Stat[:], lines: SkillLines&, standard: bool = true) {
     if file < 0 || bonus.len == 0 { return; }
     var inputs: game::Stat[>..] = [];
     inputs.append(companions);
@@ -101,7 +101,7 @@ fn quality_lines(page: SkillPage&, book: game::Descriptions&, file: i64, bonus: 
                 for name, i in ids {
                     if (any(bonus) { game::stat_alias(it.id) == name }) { mask |= (1 as u64) << i; }
                 }
-                let text = gem_stat_line(book, hit, inputs, page.error, restricted, true, mask);
+                let text = gem_stat_line(book, hit, inputs, page.error, restricted, true, mask, standard);
                 if text.len > 0 {
                     lines.unique_line(text);
                     if restricted { covered.append(ids); }
@@ -120,17 +120,17 @@ fn hidden_set(s: SkillData&, stat_set: i64) -> bool {
 fn bonus_lines(page: SkillPage&, s: SkillData&, effect: i64, file: i64, book: game::Descriptions&, bonus: game::Stat[:], companions: game::Stat[:], standard: bool, out: SkillLines&) {
     if bonus.len == 0 { return; }
     var lines = SkillLines {};
-    quality_lines(page, book, file, bonus, companions, lines);
+    quality_lines(page, book, file, bonus, companions, lines, standard);
     if gem_ref(s.effects, effect, "ActiveSkill") >= 0 {
         let sets, ok = gem_list(s.effects, effect, "AdditionalStatSets");
         if !ok { page.error.append("Invalid additional stat sets."); return; }
         for i in sets.count {
             if sets.missing(i) || hidden_set(s, sets.integer(i)) { continue; }
             let local = skill_file(s, effect, book, i + 1);
-            if local != file { quality_lines(page, book, local, bonus, companions, lines); }
+            if local != file { quality_lines(page, book, local, bonus, companions, lines, standard); }
         }
         if lines.rows.len == 0 {
-            quality_lines(page, book, book.source("Data/StatDescriptions/gem_stat_descriptions.csd"), bonus, companions, lines);
+            quality_lines(page, book, book.source("Data/StatDescriptions/gem_stat_descriptions.csd"), bonus, companions, lines, standard);
         }
     }
     if standard && lines.rows.len == 0 { out.unique_line(quality_fallback(gem_text(s.effects, effect, "Id"), bonus, s.client.lang)); }

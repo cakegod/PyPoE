@@ -16,27 +16,29 @@ fn test_quality_lines(t: Test&) {
     var lines = SkillLines {};
     let charge = [game::Stat { "damage", 0, 1000 }, game::Stat { "save", 0, 1000 }];
     quality_lines(page, book, 0, charge, [], lines);
-    check_text(t, lines.joined(), "(0-20)% more Damage per Charge<br>(0-20)% chance to not remove Charges");
+    check_text(t, lines.joined(), "(1-20)% more Damage per Charge<br>(1-20)% chance to not remove Charges");
+    var alternate = SkillLines {}; quality_lines(page, book, 0, charge, [], alternate, false);
+    check_text(t, alternate.joined(), "(0-20)% more Damage per Charge<br>(0-20)% chance to not remove Charges");
     let base = [game::Stat { "duration", 4, 4 }, game::Stat { "recovery", 300, 300 }];
     var more = SkillLines {};
     quality_lines(page, book, 0, [game::Stat { "recovery", 0, 1500 }], base, more);
-    check_text(t, more.joined(), "Recovers (0-30)% over 4 seconds");
+    check_text(t, more.joined(), "Recovers (1.5-30)% over 4 seconds");
     var tiny = SkillLines {};
     quality_lines(page, book, 0, [game::Stat { "small", 0, 1 }], [], tiny);
-    check_text(t, tiny.joined(), "(0-0.02) seconds");
+    check_text(t, tiny.joined(), "(0.001-0.02) seconds");
     if !book.index_text("time", "description\n1 delay\n1\n# gem_quality \"{0} seconds\" milliseconds_to_seconds_2dp_if_required 1", "English") { t.fail("time"); }
     var negative = SkillLines {};
     quality_lines(page, book, 1, [game::Stat { "delay", 0, -5000 }], [], negative);
-    check_text(t, negative.joined(), "-(0-0.1) seconds");
+    check_text(t, negative.joined(), "-(0.01-0.1) seconds");
 }
 
 fn test_quality_fallbacks(t: Test&) {
     let husks = [game::Stat { "base_number_of_husks_allowed", 0, 100 }];
     let radius = [game::Stat { "active_skill_base_area_of_effect_radius", 0, 200 }];
     let duration = [game::Stat { "base_skill_effect_duration", 0, 100000 }];
-    check_text(t, quality_fallback("RaiseHuskPlayer", husks, "English"), "+(0-2) to maximum number of Husks");
-    check_text(t, quality_fallback("ChayulaCloneBodySwapPlayer", radius, "English"), "+(0-0.4) metres to Explosion radius");
-    check_text(t, quality_fallback("TriggeredSandDiskBloodGroundPlayer", duration, "English"), "+(0-2) seconds to Blood Ground duration");
+    check_text(t, quality_fallback("RaiseHuskPlayer", husks, "English"), "+(0.1-2) to maximum number of Husks");
+    check_text(t, quality_fallback("ChayulaCloneBodySwapPlayer", radius, "English"), "+(0.02-0.4) metres to Explosion radius");
+    check_text(t, quality_fallback("TriggeredSandDiskBloodGroundPlayer", duration, "English"), "+(0.1-2) seconds to Blood Ground duration");
     check_text(t, quality_fallback("RaiseHuskPlayer", husks, "French"), "");
     check_text(t, quality_fallback("Other", husks, "English"), "");
     check_text(t, quality_fallback("RaiseHuskPlayer", [husks[0], radius[0]], "English"), "");

@@ -73,7 +73,7 @@ fn local_client<T>(t: T&, root: u8[:]) {
         if variant == "IceNova" {
             if gem_value(fields, "cast_time") != "1.0" || gem_value(fields, "active_skill_name") != "Ice Nova" || gem_value(fields, "gem_tags") != "Spell, AoE, Cold, Duration, Nova, Repeatable" { t.fail("skill header"); }
             if gem_value(fields, "skill_section1_name") != "Ice Nova" || gem_value(fields, "skill_section2_name") != "Cold-Infused" || !starts_with(gem_value(fields, "skill_section2_text"), "Deals (15-448) to (22-672) [[Cold]] Damage") { t.fail("Ice Nova sections"); }
-            t.equal(gem_value(fields, "quality_type1_stat_text"), "(0-20)% more Damage with [[Hit Damage|Hits]] against Enemies that are [[Chill]]ed");
+            t.equal(gem_value(fields, "quality_type1_stat_text"), "(1-20)% more Damage with [[Hit Damage|Hits]] against Enemies that are [[Chill]]ed");
             t.equal(gem_value(fields, "advanced_thaumaturgy_stat_text"), "(0-20)% chance to not remove an [[Infusion]] but still count as consuming them");
             if !starts_with(page.summary, "Deals (6-131) to (8-196) [Cold] Damage") { t.fail(page.summary); }
             if levels.visible != 20 || levels.first != 1 || levels.stat_set != 33 { t.fail("Ice Nova levels"); }

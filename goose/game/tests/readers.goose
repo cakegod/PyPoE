@@ -427,3 +427,17 @@ fn test_invalid_layout_diagnostic(t: Test&) {
         t.equal(valid[1].size, word);
     }
 }
+
+fn test_counterfactual_copy(t: Test&) {
+    let fields = game::layout("Stat1Min:int Stat1Max:int Id:uint", 8);
+    let raw = ints(3, [14, 18, 23]); let table = game::open_dat(raw, fields, 8);
+    var copy: u8[>..] = [];
+    t.truth(table.intervene(0, [game::Substitution { "Stat1Min", 14, 9 }], copy));
+    let changed = game::open_dat(copy, fields, 8);
+    let updated = changed.cells(0, fields[0]); let original = table.cells(0, fields[0]);
+    t.equal(updated.integer(0), 9); t.equal(original.integer(0), 14);
+    var bad: u8[>..] = [];
+    t.is_false(table.intervene(0, [game::Substitution { "Id", 23, 0 }], bad));
+    t.is_false(table.intervene(0, [game::Substitution { "Stat1Min", 15, 9 }], bad));
+    t.is_false(table.intervene(1, [game::Substitution { "Stat1Min", 14, 9 }], bad));
+}

@@ -179,7 +179,7 @@ fn display_grant(ctx: StatContext&, stats: game::Stat[:], refs: game::Cells, lev
     return result;
 }
 
-fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null, explicit_rows: const i64[:] = []) {
+fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null, explicit_rows: const i64[:] = [], interventions: game::Substitution[:] = []) {
     let first = r.game_id == 1;
     let domains = game::mod_domains(first, build);
     let common = ["Mods", "Stats", "ModType", "ModFamily", "Tags", "GrantedEffectsPerLevel", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "KeywordPopups"];
@@ -189,6 +189,11 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
     else { tables.append(["CharacterSkillDisplayMods", "ModGrantedSkills", "SkillGems", "GemEffects"]); }
     var data: u8[>..] = []; var fields: game::Column[>..] = []; var t: game::Table[>..] = [];
     wiki_tables(root, build, lang, r.game_id, tables[..], 1, data, fields, t);
+    var private_data: u8[>..] = [];
+    if interventions.len > 0 {
+        if explicit_rows.len != 1 || job || stream || !t[0].intervene(explicit_rows[0], interventions, private_data) { fail("Invalid isolated modifier intervention."); }
+        t[0].data = private_data[..];
+    }
     let mods = t[0]; let stats = t[1]; let types = t[2]; let families = t[3]; let tags = t[4];
     let levels = t[5]; let effects = t[6];
     var selected: i64[>..] = [];

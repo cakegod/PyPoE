@@ -87,6 +87,7 @@ fn investigate_entity(v: View&, a: u8[:][:]) {
     let node = v.entity(a[6], mode == "history" || mode == "compare"); if node < 0 { return; }
     let table = v.g.owner(node);
     print("entity\t", v.label(node), "\t", v.inputs[table].path);
+    if mode == "rank" { v.rank_related(node, v.required_table(a[7])); return; }
     if mode == "assets" { v.assets(node); return; }
     if mode == "route" { v.passive_route(node, v.entity(a[7])); return; }
     if mode == "candidates" {
@@ -441,5 +442,25 @@ fn motif_report(v: View&, source: i64, target: i64) {
         let a, _, found = split_once(first[x.column], ':'); let b, encoding, good = split_once(second[y.column], ':');
         print("motif\t", v.specs[source].name, "\t", a, "\t", v.specs[x.target].name, "\t", b, "\t", v.specs[target].name,
             "\t", p.sources, "\t", rows, "\t", p.paths, "\t", p.first - v.g.bases[source], "\t", if p.gap < 0 { -1 } else { (p.gap - v.g.bases[source]) as i64 });
+    }
+}
+
+fn rank_related(v: View&, seed: i32, target: i64) {
+    var scores: f64[>..] = [];
+    let r = v.g.diffuse(seed, scores);
+    print("diffusion\t", r.rounds, "\t", r.residual);
+    var best: profiling::Candidate[20] = [profiling::Candidate {}; 20];
+    for row in v.inputs[target].rows {
+        let node = v.g.bases[target] + row as i32;
+        if node == seed || scores[node] == 0.0 { continue; }
+        let score = scores[node] / r.degree[node];
+        if score <= best[19].score { continue; }
+        var slot = 19;
+        while slot > 0 && best[slot - 1].score < score { best[slot] = best[slot - 1]; slot--; }
+        best[slot] = profiling::Candidate { node, score };
+    }
+    for entry in best {
+        if entry.id < 0 { break; }
+        print("related\t", v.label(entry.id as i32), "\t", entry.score, "\t", scores[entry.id], "\t", r.degree[entry.id]);
     }
 }

@@ -315,3 +315,14 @@ fn test_alternative_proofs(t: Test&) {
     t.equal(rules.len, 1); t.equal(rules[0].paths, 4); t.equal(rules[0].sources, 1);
     t.equal(rules[0].first, 0); t.equal(rules[0].gap, 1);
 }
+
+fn test_seeded_diffusion(t: Test&) {
+    var g = profiling::Graph {}; g.table(5); g.relation(0, 0, 0);
+    g.add(0, 1, 0); g.add(2, 1, 0); g.add(3, 3, 0);
+    var scores: f64[>..] = [];
+    let r = g.diffuse(0, scores);
+    t.truth(r.residual < 0.001); t.truth(scores[0] > scores[2] && scores[2] > 0);
+    t.equal(scores[3], 0.0); t.equal(scores[4], 0.0);
+    t.truth(abs(scores[0] + scores[1] + scores[2] - 1.0) < 0.000001);
+    let empty = g.diffuse(4, scores); t.equal(empty.residual, 0.0); t.equal(scores[4], 1.0); t.equal(scores[0], 0.0);
+}

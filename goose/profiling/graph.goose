@@ -297,3 +297,25 @@ fn motifs(g: Graph&, source: i64, rows: i64, target: i64) -> Motif[>..] {
     for m, i in patterns { if m.gap < 0 && m.last + 1 < base + rows { patterns[i].gap = m.last + 1; } }
     return patterns;
 }
+
+struct Diffusion { rounds: i64 = 0, residual: f64 = 0.0, degree: u32[>..] = [] }
+// Personalized PageRank on the undirected occurrence graph. Stream both
+// directions in one pass over edges; no transpose or second graph allocation.
+fn diffuse(g: Graph&, seed: i32, scores: f64[>..]&) -> Diffusion {
+    let n = g.heads.len;
+    var r = Diffusion {}; r.degree.resize(n, 0);
+    for e in g.edges { r.degree[e.src]++; r.degree[e.dst]++; }
+    scores.clear(); scores.resize(n, 0.0); scores[seed] = 1.0;
+    if r.degree[seed] == 0 { return r; }
+    var next:  f64[>..] = []; next.resize(n, 0.0);
+    var share: f64[>..] = []; share.resize(n, 0.0);
+    for round in 40 {
+        next[seed] = 0.25;
+        for value, i in scores { if r.degree[i] > 0 { share[i] = 0.75 * value / r.degree[i]; } }
+        for e in g.edges { next[e.src] += share[e.dst]; next[e.dst] += share[e.src]; }
+        r.residual = 0.0; r.rounds++;
+        for value, i in next { r.residual += abs(value - scores[i]); scores[i] = value; next[i] = 0.0; }
+        if r.residual < 0.0001 { break; }
+    }
+    return r;
+}

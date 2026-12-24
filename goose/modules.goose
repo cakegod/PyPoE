@@ -17,10 +17,18 @@ fn string_field(r: Rows&, key: u8[:], value: u8[:]) {
     if !r.first { raw_field(r, key, lua_quote(value)); return; }
     var s: u8[>..] = []; json::format_string(s, value); raw_field(r, key, s);
 }
-fn finish_rows(r: Rows&, out: Drafts&, name: u8[:]) {
-    if !r.first && r.count > 0 { r.body.push('\n'); }
+fn module_page(out: Drafts&, first: bool, file: u8[:], route: u8[:], body: u8[:]) {
+    page_review(out, str(if first { "" } else { "lua_module_" }, file, ".lua"), body, "", str("Module:", route));
+}
+fn close_rows(r: Rows&) {
+    if !r.first { r.body.push('\n'); }
     r.body.append("}\nreturn data");
-    page(out, str(if r.first { "" } else { "lua_module_" }, name, ".lua"), r.body);
+}
+fn finish_rows(r: Rows&, out: Drafts&, name: u8[:]) {
+    close_rows(r); page(out, str(if r.first { "" } else { "lua_module_" }, name, ".lua"), r.body);
+}
+fn finish_rows(r: Rows&, out: Drafts&, group: u8[:], name: u8[:], prefix: u8[:] = "") {
+    close_rows(r); module_page(out, r.first, str(prefix, name), str(group, "/", name), r.body);
 }
 fn decimal_field(r: Rows&, key: u8[:], value: f64) {
     var b: u8[64] = [0; 64]; let n = decimal(value, b);
@@ -69,7 +77,7 @@ fn object_stats(root: u8[:], first: bool, lang: u8[:], out: Drafts&) {
             }
             string_field(r, "stat_text", label); end_row(r);
         }
-        finish_rows(r, out, str(if first { name } else if i == 0 { "character" } else { "monster" }, "_stats"));
+        finish_rows(r, out, "Data tables", str(if first { name } else if i == 0 { "character" } else { "monster" }, "_stats"));
     }
 }
 
@@ -113,7 +121,7 @@ fn bestiary(t: game::Table[:], out: Drafts&) {
         }
         end_row(b);
     }
-    finish_rows(a, out, "bestiary_recipes"); finish_rows(b, out, "bestiary_components"); finish_rows(links, out, "bestiary_recipe_components");
+    finish_rows(a, out, "Bestiary", "recipes", "bestiary_"); finish_rows(b, out, "Bestiary", "components", "bestiary_"); finish_rows(links, out, "Bestiary", "recipe_components", "bestiary_");
 }
 
 struct LevelPair { level: i64, left: i64 = -1, right: i64 = -1 }
@@ -151,11 +159,9 @@ fn scaling(a: game::Table&, b: game::Table&, first: bool, life: bool, out: Draft
         }
         end_row(r);
     }
-    finish_rows(r, out, if life { "monster_life_scaling" } else { "monster_map_multipliers" });
+    finish_rows(r, out, "Monster", if life { "monster_life_scaling" } else { "monster_map_multipliers" });
 }
 fn monster_module(t: game::Table[:], first: bool, out: Drafts&) {
-    scaling(t[3], t[4], first, false, out);
-    if first { scaling(t[5], t[6], first, true, out); }
     let base = t[0]; let types = t[1]; let resist = t[2];
     var stats = rows(first);
     for i in base.count {
@@ -167,7 +173,6 @@ fn monster_module(t: game::Table[:], first: bool, out: Drafts&) {
         for col, j in ["Evasion", "Armour", "Accuracy", "MonsterLife", "Experience", if first { "MinionLife" } else { "AllyLife" }] { raw_field(stats, names[j], str(integer_at(base, i, col))); }
         end_row(stats);
     }
-    finish_rows(stats, out, "monster_base_stats");
     var res = rows(first); let elements = ["Fire", "Cold", "Lightning", "Chaos"];
     for i in resist.count {
         begin_row(res); string_field(res, "id", text_at(resist, i, "Id"));
@@ -186,7 +191,6 @@ fn monster_module(t: game::Table[:], first: bool, out: Drafts&) {
         }
         end_row(res);
     }
-    finish_rows(res, out, "monster_resistances");
     var classes = rows(first);
     for i in types.count {
         begin_row(classes); string_field(classes, "id", text_at(types, i, "Id"));
@@ -206,11 +210,25 @@ fn monster_module(t: game::Table[:], first: bool, out: Drafts&) {
         }
         end_row(classes);
     }
-    finish_rows(classes, out, "monster_types");
+    finish_rows(classes, out, "Monster", "monster_types");
+    finish_rows(res, out, "Monster", "monster_resistances");
+    finish_rows(stats, out, "Monster", "monster_base_stats");
+    scaling(t[3], t[4], first, false, out);
+    if first { scaling(t[5], t[6], first, true, out); }
 }
-fn joined_module(root: u8[:], build: u8[:], lang: u8[:], id: i64, topic: u8[:], out: Drafts&) {
+fn module_drafts(root: u8[:], build: u8[:], lang: u8[:], id: i64, topic: u8[:], out: Drafts&) -> i64 {
     var data: u8[>..] = []; var fields: game::Column[>..] = []; var loaded: game::Table[>..] = [];
-    if topic == "minimap" {
+    if topic == "ot" { object_stats(root, id == 1, lang, out); }
+    else if id == 2 && (topic == "tags" || topic == "gemtags" || topic == "keywords") {
+        let names = [if topic == "tags" { "Tags" } else if topic == "gemtags" { "GemTags" } else { "KeywordPopups" }];
+        wiki_tables(root, build, lang, id, names[..], 1, data, fields, loaded);
+        if topic == "keywords" { return keyword_module(loaded[0], out); }
+        tag_module(loaded[0], topic == "gemtags", out);
+    } else if id == 2 && topic == "packs" {
+        let names = ["MonsterPacks", "MonsterPackEntries", "MonsterVarieties", "WorldAreas"];
+        wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
+        return pack_module(loaded[..], out);
+    } else if topic == "minimap" {
         let names = ["MinimapIcons"];
         wiki_tables(root, build, lang, id, names[..], 1, data, fields, loaded); minimap(loaded[0], id == 1, out);
     } else if topic == "monster" {
@@ -218,10 +236,11 @@ fn joined_module(root: u8[:], build: u8[:], lang: u8[:], id: i64, topic: u8[:], 
         let n = if id == 1 { 7 } else { 5 };
         wiki_tables(root, build, lang, id, names[..n], n, data, fields, loaded);
         monster_module(loaded[..], id == 1, out);
-    } else {
+    } else if id == 1 && topic == "bestiary" {
         let names = ["BestiaryRecipes", "BestiaryRecipeComponent", "BestiaryRecipeCategories", "BestiaryFamilies", "BestiaryGroups", "BestiaryGenus", "Mods", "BestiaryCapturableMonsters", "Rarity", "MonsterVarieties"];
         wiki_tables(root, build, lang, id, names[..], 3, data, fields, loaded); bestiary(loaded[..], out);
-    }
+    } else { fail(str("Unsupported PoE ", id, " Lua module: ", topic)); }
+    return 0;
 }
 
 fn minimap(t: game::Table&, first: bool, out: Drafts&) {
@@ -235,6 +254,151 @@ fn minimap(t: game::Table&, first: bool, out: Drafts&) {
         begin_row(icons); string_field(icons, "id", id); end_row(icons);
         format(lookup, "\t", lua_key(id), " = ", i + 1, if first { ", \n" } else { ",\n" });
     }
-    finish_rows(icons, out, "minimap_icons"); lookup.append("}\nreturn data");
-    page(out, if first { "minimap_icons_lookup.lua" } else { "lua_module_minimap_icons_lookup.lua" }, lookup);
+    finish_rows(icons, out, "Minimap", "minimap_icons"); lookup.append("}\nreturn data");
+    module_page(out, first, "minimap_icons_lookup", "Minimap/minimap_icons_lookup", lookup);
+}
+
+// Keywords use the same editorial overrides as the native stat translator.
+fn module_string(s: u8[:], br: bool = true) -> u8[>..] {
+    var text = str("");
+    for c in s {
+        if c == '\r' { continue; }
+        if br && c == '\n' { text.append("<br>"); } else { text.push(c); }
+    }
+    return lua_quote(text);
+}
+fn keyword_module(t: game::Table&, out: Drafts&) -> i64 {
+    var ids = dictionary<const u8[:], i64> {}; var keys: u8[>..] = [];
+    var lookup = str("local data = {\n");
+    for i in t.count {
+        let id = retain(keys, text_at(t, i, "Id"));
+        if trim(id).len == 0 || !ids.insert(id, i) { fail(str("Empty or duplicate keyword ID: ", id)); }
+        format(lookup, "\t", lua_key(id), " = ", i + 1, ",\n");
+    }
+    var rules = dictionary<i64, const u8[:]> {}; var skipped = 0;
+    for line in split(embed_file("game/data/keywords.tsv"), '\n') {
+        if line.len == 0 { continue; }
+        let id, values, fields = split_once(line, '\t');
+        var row = ids.get(id);
+        if !row && (id == "HitDamage" || id == "SurpassChance") {
+            let alias = ids.get(if id == "HitDamage" { "Hit" } else { "Surpassing" });
+            if alias && text_at(t, alias, "Term") == (if id == "HitDamage" { "Hit Damage" } else { "Surpassing Chance" }) { row .= alias; }
+        }
+        if !row { skipped++; continue; }
+        if fields { rules.insert(row, values); }
+    }
+    var r = rows(false);
+    for i in t.count {
+        begin_row(r); string_field(r, "id", text_at(t, i, "Id"));
+        let keys = ["title", "desc"];
+        for key, j in ["Term", "Definition"] {
+            let s = text_at(t, i, key);
+            if s.len > 0 { raw_field(r, keys[j], module_string(s)); }
+        }
+        let values = rules.get(i);
+        if values {
+            let base, more, linked = split_once(values, '\t');
+            if base == "-" { raw_field(r, "no_link", "true"); }
+            else if base.len > 0 { string_field(r, "default", base); }
+            if linked {
+                var links = str("{");
+                for part, j in split(more, '\t') {
+                    if j > 0 { links.push(','); }
+                    let name, target, paired = split_once(part, '|');
+                    if paired { format(links, "\n\t\t\t{\n\t\t\t\t", module_string(name), ",\n\t\t\t\t", module_string(target), "\n\t\t\t}"); }
+                    else { format(links, "\n\t\t\t", module_string(name)); }
+                }
+                links.append("\n\t\t}"); raw_field(r, "links", links);
+            }
+        }
+        end_row(r);
+    }
+    finish_rows(r, out, "Keyword", "keywords");
+    lookup.append("}\nreturn data"); module_page(out, false, "keywords_lookup", "Keyword/keywords_lookup", lookup);
+    return skipped;
+}
+
+struct MemberList { count: i64 = 0, body: u8[>..] = [] }
+fn begin_member(list: MemberList&) {
+    if list.count > 0 { list.body.push(','); }
+    list.body.append("\n\t\t\t{\n"); list.count++;
+}
+fn member_field(list: MemberList&, key: u8[:], value: u8[:]) {
+    format(list.body, "\t\t\t\t", key, " = ", value, ",\n");
+}
+fn finish_member(list: MemberList&) { list.body.append("\t\t\t}"); }
+fn monster_member(list: MemberList&, monsters: game::Table&, i: i64) {
+    begin_member(list);
+    member_field(list, "monster_id", module_string(text_at(monsters, i, "Id"), false));
+    member_field(list, "name", module_string(text_at(monsters, i, "Name"), false));
+}
+fn pack_list(out: u8[>..]&, key: u8[:], list: MemberList&) {
+    format(out, "\t\t", key, " = {", if list.count == 0 { "\n" } else { "" }, list.body, "\n\t\t},\n");
+}
+fn pack_module(t: game::Table[:], out: Drafts&) -> i64 {
+    let packs = t[0]; let entries = t[1]; let monsters = t[2]; let areas = t[3];
+    var by_pack = game::Reader {}; by_pack.load(entries);
+    let rel = by_pack.physical("MonsterPacksKey"); if rel < 0 { fail("Missing MonsterPacksKey."); }
+    by_pack.build_index(rel, true);
+    var body = str("local data = {\n"); var keys: u8[>..] = [];
+    var seen = dictionary<const u8[:], bool> {}; var skipped = 0;
+    for i in packs.count {
+        let id = retain(keys, text_at(packs, i, "Id"));
+        if trim(id).len == 0 || !seen.insert(id, true) { fail(str("Empty or duplicate pack ID: ", id)); }
+        format(body, "\t", lua_key(id), " = {\n\t\tid = ", module_string(id, false), ",\n");
+        let labels = ["min_count", "max_count", "boss_count", "boss_chance"];
+        for key, k in ["MinCount", "MaxCount", "BossCount", "BossMonsterSpawnChance"] {
+            format(body, "\t\t", labels[k], " = ", integer_at(packs, i, key), ",\n");
+        }
+        var places = MemberList {};
+        let region = list_at(packs, i, "WorldAreas");
+        for j in region.count {
+            let row = region.integer(j); let key = text_at(areas, row, "Id"); if key == "NULL" { continue; }
+            begin_member(places); member_field(places, "area_id", module_string(key, false));
+            member_field(places, "name", module_string(text_at(areas, row, "Name"), false)); finish_member(places);
+        }
+        pack_list(body, "areas", places);
+        var members = MemberList {}; var missing = MemberList {};
+        let hits = by_pack.lookup(i);
+        for j in hits.count {
+            let row = hits.at(j).index;
+            let monster = reference(entries, row, "MonsterVarietiesKey"); let weight = integer_at(entries, row, "Weight");
+            if monster < 0 {
+                begin_member(missing); member_field(missing, "position", str(j + 1));
+                member_field(missing, "entry_id", module_string(text_at(entries, row, "Id"), false));
+                member_field(missing, "weight", str(weight)); finish_member(missing); skipped++;
+            } else {
+                monster_member(members, monsters, monster);
+                member_field(members, "weight", str(weight)); finish_member(members);
+            }
+        }
+        pack_list(body, "monsters", members);
+        if missing.count > 0 { pack_list(body, "unresolved_monsters", missing); }
+        var bosses = MemberList {};
+        let boss = list_at(packs, i, "BossMonsters");
+        for j in boss.count { monster_member(bosses, monsters, boss.integer(j)); finish_member(bosses); }
+        pack_list(body, "boss_monsters", bosses);
+        let plus = list_at(packs, i, "AdditionalMonsters"); let counts = list_at(packs, i, "AdditionalCounts");
+        var additional = MemberList {};
+        if plus.count != counts.count {
+            skipped++; body.append("\t\tunpaired_additional_counts = {");
+            for j in counts.count { if j > 0 { body.push(','); } format(body, "\n\t\t\t", counts.integer(j)); }
+            if counts.count == 0 { body.push('\n'); }
+            body.append("\n\t\t},\n");
+        }
+        for j in plus.count {
+            monster_member(additional, monsters, plus.integer(j));
+            if plus.count == counts.count { member_field(additional, "count", str(counts.integer(j))); }
+            finish_member(additional);
+        }
+        pack_list(body, "additional_monsters", additional); body.append("\t},\n");
+    }
+    body.append("}\nreturn data"); module_page(out, false, "monster_packs", "Monster_packs/data", body);
+    return skipped;
+}
+
+fn module_batch(root: u8[:], build: u8[:], lang: u8[:], id: i64, topic: u8[:], job: BatchPages&) {
+    var drafts = Drafts { [], [] };
+    job.skipped += module_drafts(root, build, lang, id, topic, drafts);
+    for draft in drafts.pages { add_batch_entry(job, draft.out, draft.body, draft.hold, false); }
 }

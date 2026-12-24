@@ -417,3 +417,5 @@ uses a fresh scratch run directory each time. Run the existing native test
 runner for all maintainer suites (`tools/goose-test verify-many
 goose/tests/maintainer_*.goose --jobs 1 --suite-jobs 1`); the standard runner
 keeps debug/native assertion and failure reporting intact.
+
+For a composite source-bound table task, see [maintenance tasks](maintainer-task.md).

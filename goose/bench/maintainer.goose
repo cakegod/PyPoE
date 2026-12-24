@@ -988,13 +988,13 @@ fn dependency_task(spec:u8[:],request_path:u8[:],depth:i64,limit:i64,bytes:i64,o
 fn dependency_plan_cli(args:u8[:][:]) {
     var out=str("");dependency_task(args[0],args[1],bounded_number(args[2],0,6),bounded_number(args[3],1,100),bounded_number(args[4],1024,16*1024*1024),out);write_stdout(out);
 }
-struct TaskCaptureWitness {revision:i64,title:const u8[:],digest:u8[32]}
+struct TaskCaptureWitness {revision:i64,title:const u8[:],digest:u8[32],pageid:i64,ns:i64,model:const u8[:]}
 fn add_wiki_identity(ix:maintainer::IdentityIndex&,scope:u8[:],spec:u8[:],table_snapshot:u8[:]="") {
     var pinned=dictionary<i64,TaskCaptureWitness>{};var names=str("");
     if table_snapshot.len>0 {
         var entries:TaskCaptureWitness[>..]=[];
         let parsed=profiling::wiki_snapshot_pages_ids(table_snapshot,true) {title,ns,id,latest,revision,model,content=>
-            if entries.len>=10000 {abort("Too many table-snapshot pages");}let digest=source::sha256_bytes(content);let at=names.len;names.append(title);entries.push(TaskCaptureWitness {revision,names[at..],digest});
+            if entries.len>=10000 {abort("Too many table-snapshot pages");}let digest=source::sha256_bytes(content);let at=names.len;names.append(title);let mt=names.len;names.append(model);entries.push(TaskCaptureWitness {revision,names[at..mt],digest,id,ns,names[mt..]});
         };
         if !parsed {abort("Invalid pinned table snapshot");}
         for entry in entries {if !pinned.insert(entry.revision,entry) {abort("Repeated revision in table snapshot");}}
@@ -1005,7 +1005,7 @@ fn add_wiki_identity(ix:maintainer::IdentityIndex&,scope:u8[:],spec:u8[:],table_
             if total>8*1024*1024*1024 {abort("Wiki identity source budget exceeded");}
             if table_snapshot.len>0 {
                 let valid=maintainer::corpus_pages(raw,b.kind) {title,ns,id,latest,revision,model,content,offset,length=>
-                    let same=pinned.get(revision);if same && (same.title!=title || same.digest!=source::sha256_bytes(content)) {abort("Contradictory bytes/title at a shared captured wiki revision");}
+                    let same=pinned.get(revision);if same && (same.title!=title || same.ns!=ns || same.model!=model || (same.pageid>0 && id>0 && same.pageid!=id) || same.digest!=source::sha256_bytes(content)) {abort("Contradictory source metadata or bytes at a shared captured wiki revision");}
                 };if !valid {abort(str("Invalid wiki source: ",b.path));}
             }
             if !maintainer::identity_wiki(ix,scope,b.path,b.digest,raw,b.kind) {abort(str("Invalid wiki identity source: ",b.path));}

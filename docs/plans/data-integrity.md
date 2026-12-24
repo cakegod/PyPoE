@@ -1186,3 +1186,86 @@ runs. These are synthetic dependency reviews, not confirmed needed edits.
 See `tools/ci/goose-maintainer-eval.sh` for reproduction with saved baseline
 and candidate binaries. No full-client parity, whole-wiki relevance,
 generated-answer quality or SOTA claim is established by this evaluation.
+
+### Wave 3: reusable retrieval, corpus identity, parser observations and review paths
+
+Exact integrated gate on `587f4a4`: 79 native suite files / 451 test functions
+(was 76 / 424), including 91 maintainer functions. All nine maintainer
+suites passed both debug/native backends: 182 runs and 7,314 assertions;
+the existing snapshot compatibility case passed twice (20 assertions).
+CLI acceptance passed all 44 distinct synthetic facts/citations and their
+provenance checks, exact batch results and independent failures, prose byte
+ranges and stale hints, corpus digest and scope checks, and capture digest
+validation. No Python cases reclassified.
+
+The same 19 development/held-out questions retain byte-identical Wave 2
+default retrieval TSVs in all 19 cases, and real and synthetic fact/evidence
+indices are also byte-identical. Independent five-repeat pinned evaluation
+reproduced the Wave 1 to Wave 3 results of 36/57 to 55/57 exact proofs with
+plain queries and 57/57 with explicit intent or the full pipeline. The
+2 KiB/8 KiB source-context proof counts remain 26/55 and 55/55. All earlier
+gold precision and sample-coverage caveats still apply.
+
+Fresh-process native comparison of 32 identical queries (16 exact synthetic
+IDs, eight lexical queries, eight code/Cargo/game/unknown/mixed queries):
+273,865 synthetic game fact rows plus the ten pinned real wiki revisions'
+2,444 fact/evidence occurrences. Five alternating CPU-pinned pairs after a
+warmup: 5,556.525 to 192.792 ms aggregate measured elapsed time (28.82×),
+5,663.776 to 195.575 ms driver elapsed time, and 35,716 to 35,692 KiB median
+maximum per-process peak RSS. All 432 returned TSV rows, including empty
+results, matched the one-shot query bytes in every repeat. Shared validation,
+graph construction and input loading run once instead of 32 times; this is
+a batch throughput measurement, not an individual query speedup. Compilation
+and other lanes were active; memory is per-process peak, not a sum.
+
+The corpus manifest binds ten exact saved page identities and content
+digests to the captured response, and an exact repeat produced zero delta
+rows. No inventory was supplied, so no complete namespace was claimed.
+The worker's separate 20,000-page synthetic corpus benchmark reused exact
+batch metadata in 38.501 ms compared with 82.656 ms fresh processing.
+An independently supplied inventory can establish absence from one declared
+scope, not chronological direction, global deletion, or live authenticity.
+
+Captured real Fireball parse response (page ID 6214/revision 150406, response
+SHA-256 `649684c5b3d17a8468aaa7423754b26038c4a3aa9a3fd3e62e790edfcdd0d7b4`)
+had 191 observed dependency rows: 133 links, 49 templates, eight categories
+and one ResourceLoader module. Twenty-two also occur in static extraction;
+169 are observed-only. The response warned, so all six provided property
+sets have positive-only coverage; the page revision does not pin the
+revisions of transcluded pages. Neither observed-only nor absent-from-scope
+implies a confirmed static scanner failure or a needed edit.
+
+Prose retrieval adds BM25-style lexical scoring and a bounded graph ranking
+hint for a matching saved revision. Six synthetic fixed questions (including
+an absent-mechanic negative) and two real Fireball questions matched their
+exact reference source ranges at both 2 KiB and 8 KiB, with and without
+graph hints. All returned byte offsets matched the decoded original source;
+the two real questions share one line of one article. This is coverage of
+hand-labeled examples, not evidence that graph hints improve general search
+quality. Untrusted excerpts remain lexical candidates.
+
+Acquisition review now follows bounded typed, side-specific relationship
+chains even when a changed acquisition object is upstream of an unchanged
+item or skill. Wiki-change review detects surviving references to removed
+declarations, with explicit missing/uncertain owner coverage, bounded
+candidate counts, and review-only dispositions. Static paths cannot prove a
+rendering failure or authorize changes; a removed declaration is not
+necessarily a removed live symbol. Worker comparison on the prior synthetic
+patch workload: 350 candidates unchanged, 337.47 to 341.94 ms median and
+60,316 KiB peak RSS unchanged. Adding 125 old/new item implicit and 125
+old/new recipe reward changes through unchanged support chains yielded
+350 to 810 candidates (460 added deduplicated review recipients),
+371.35 to 411.69 ms and 60,576 to 60,964 KiB (six interleaved samples).
+For 1,000 exported functions and 1,000 unchanged synthetic callers with
+300 omitted functions at a changed owner revision (3,001/2,701 old/new
+facts and corresponding revision evidence), all 300 current callers were
+recovered in the surviving-reference section with zero withheld alongside
+601 unchanged ordinary candidates. Nine interleaved samples: 8.7825 to
+9.6362 ms median, 3,752 to 4,016 KiB peak. These are synthetic review
+coverage improvements, not proof of actual change impact.
+
+Reproduce with `tools/ci/goose-maintainer.sh`,
+`tools/ci/goose-maintainer-eval.sh`, `tools/ci/goose-maintainer-batch-bench.sh`
+and `tools/ci/goose-maintainer-prose-eval.sh`. Exact installed-client parity,
+whole-wiki coverage, generated-answer quality, and SOTA performance are
+not established. No wiki mutation or data publishing occurred.

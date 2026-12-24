@@ -1,7 +1,7 @@
 # Export from the command line
 
 For a numbered menu, [open the guide](../../README.md#make-your-first-draft).
-These examples use the shipped Python CLI. The [native coverage boundary](../plans/goose.md#current-engine-boundary) lists the supported offline Goose commands; native help also contains unported commands.
+These examples use the shipped Python CLI. The [native app](../plans/goose.md#current-engine-boundary) does not support every command shown in help.
 
 ## Set up the command
 

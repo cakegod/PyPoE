@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Unique items · PyPoE</title>
+<style>
+* { box-sizing:border-box }
+:root { color-scheme:dark; font:16px/1.5 system-ui; color:#eceae5; background:#101518 }
+body { max-width:76rem; margin:auto; padding:clamp(1rem,4vw,3rem) }
+header, footer, nav { display:flex; flex-wrap:wrap; align-items:center; gap:1rem }
+header { justify-content:space-between; border-bottom:1px solid #394348; padding-bottom:1rem }
+strong, h2 { color:#ffc58c } small, label, p, footer { color:#b9c6cb }
+h1,h2 { font:normal 2rem Georgia,serif; margin:0 0 .4rem }
+main { display:grid; grid-template-columns: minmax(17rem, 1fr) minmax(0, 2fr); gap:2rem; margin:2rem 0 }
+input,select,button,a { font:inherit; border:1px solid #48565d; color:inherit; background:#172025; border-radius:.4rem; padding:.55rem .8rem }
+select,input { display:block; width:100%; margin:.5rem 0 }
+#items { padding:.2rem; height:23rem } option { padding:.4rem }
+option:checked { background:#375252; color:white }
+article { border:1px solid #394348; background:#192125; border-radius:.7rem; padding:1.5rem }
+pre { background:#0f1518; padding:1rem; border-radius:.4rem; white-space:pre-wrap; overflow-wrap:anywhere; min-height:15rem; font: .94rem/1.6 monospace }
+button,a { cursor:pointer; text-decoration:none } a { background:#edb681; color:#161616; font-weight:600 }
+button:hover,a:hover { border-color:white } :focus-visible { outline:2px solid #ffca8d }
+#note { border-left:3px solid #edb681; padding-left:1rem; color:#ffdaae }
+@media (max-width:45rem) { main { grid-template-columns:100%; gap:1rem } #items { height:9rem } article { padding:1rem } }
+</style>
+<header><strong>PyPoE &nbsp; / &nbsp; Path of Exile 2</strong><small id="source"></small></header>
+<main>
+<section>
+<h1>Unique items</h1>
+<label>Find by name or base item<input id="query" type="search" placeholder="Try Widowhail" autofocus></label>
+<select id="type" aria-label="Item class"><option value="">All classes</option></select>
+<small id="count" role="status"></small>
+<select id="items" size="12" aria-label="Matching unique items"></select>
+</section>
+<article id="detail">
+<h2 id="title"></h2><small id="base"></small>
+<p id="note" hidden></p>
+<pre id="draft" tabindex="0" aria-label="Wiki draft"></pre>
+<nav><a id="save">Save .wiki</a><button id="copy">Copy wikitext</button><small id="status" role="status"></small></nav>
+</article>
+</main>
+<footer><small>Review before publishing. These drafts use saved data, not the live game. Nothing is sent to the wiki.</small></footer>
+<script type="application/json" id="data"><!--catalog--></script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const {items, aliases, date} = JSON.parse(el('data').textContent);
+el('source').textContent = `PoE2DB snapshot · ${date.slice(0,10)}`;
+const query = el('query'), type = el('type'), list = el('items'), save = el('save');
+for (const item of items) item.search = `${item.name} ${item.base_item}`.toLowerCase();
+for (const [name, index] of aliases) items[index].search += ' ' + name.toLowerCase();
+items.sort((a,b) => a.name.localeCompare(b.name));
+for (const name of [...new Set(items.map(item => item.class_id))].sort()) type.add(new Option(name,name));
+function show() {
+  const item = items[list.value];
+  el('detail').hidden = !item;
+  el('status').textContent = '';
+  if (save.href) URL.revokeObjectURL(save.href);
+  if (!item) return;
+  el('title').textContent = item.name;
+  el('base').textContent = `${item.base_item} · ${item.class_id}`;
+  el('note').hidden = !item.review_note;
+  el('note').textContent = item.review_note;
+  el('draft').textContent = item.draft;
+  save.download = item.name.replace(/[<>:"/\\|?*]/g,'_') + '.wiki';
+  save.href = URL.createObjectURL(new Blob([item.draft], {type:'text/plain;charset=utf-8'}));
+}
+function filter() {
+  const term = query.value.trim().toLowerCase(), previous = list.value;
+  const options = [];
+  items.forEach((item,i) => {
+    if ((!type.value || item.class_id === type.value) && item.search.includes(term))
+      options.push(new Option(item.name, i, false, previous === String(i)));
+  });
+  list.replaceChildren(...options);
+  if (list.selectedIndex < 0 && options.length) list.selectedIndex = 0;
+  el('count').textContent = options.length ? `${options.length} of ${items.length} items` : 'No matches. Try another name or class.';
+  show();
+}
+query.oninput = type.onchange = filter;
+list.onchange = show;
+el('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(el('draft').textContent); el('status').textContent = 'Copied'; }
+  catch { window.getSelection().selectAllChildren(el('draft')); el('status').textContent = 'Use your browser’s Copy command.'; }
+};
+filter();
+</script>
+</html>

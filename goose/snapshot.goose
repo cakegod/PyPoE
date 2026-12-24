@@ -105,3 +105,47 @@ fn validate_json(path: u8[:], text: u8[:], doc: json::Node[:], err: u8[:]) {
         }
     }
 }
+
+fn with_uniques<Use>(path: u8[:], custom: bool) {
+    var text: u8[>..] = [];
+    if !custom { text.append(embed_file("../pypoe/resources/poe2/poe2db_uniques.json")); }
+    else if !read_file(path, text) { fail(str("Unique data file not found: ", path, ". Check the path to your JSON snapshot.")); return; }
+    var doc:     json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
+    let root, err = json::parse(text, doc, decoded);
+    validate_json(path, text, doc, err);
+    guard root else { fail(err); return; }
+    match root.val { Obj => {}, _ => { fail(str("Unique data file \"", path, "\" has no uniques list. Use a JSON object with a \"uniques\" array.")); }, }
+    let rows = json::member(root, "uniques");
+    guard rows else { fail(str("Invalid unique data file \"", path, "\": Object missing required field `uniques`")); return; }
+    let prefix = str("Invalid unique data file \"", path, "\": ");
+    expect(rows, "array", prefix, " - at `$.uniques`");
+    validate_metadata(root, prefix);
+    var keys:    u8[>..]          = [];
+    var choices: Choice[>..]      = [];
+    var records: json::Node&[>..] = [];
+    var lookup = dictionary<const u8[:], i64> {};
+    fn add(name: const u8[:], target: i64) {
+        let from = keys.len;
+        keys.append(folded(name));
+        let key = keys[from..];
+        if !lookup.insert(key, target) { fail(str(path, ": duplicate unique name or alias.")); }
+        choices.push(Choice { name: name, target: target, key: key });
+    }
+    json::each(rows) { row =>
+        validate_row(row, path, records.len + 1);
+        add(field(row, "name"), records.len);
+        records.push(row);
+    };
+    let aliases = json::member(root, "aliases");
+    if aliases {
+        json::each(aliases) { alias =>
+            let name, ok = json::as_string(alias);
+            let target = lookup.get(folded(name));
+            guard target else { fail(str(path, ": unknown unique alias target.")); continue; }
+            if !ok || trim(alias.key).len == 0 || choices[target].name != name { fail(str(path, ": unknown unique alias target.")); }
+            add(alias.key, target);
+        };
+    }
+    Use(root, records, choices, lookup);
+}

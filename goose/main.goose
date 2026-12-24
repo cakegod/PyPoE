@@ -26,6 +26,7 @@ import dictionary;
 import names;
 import drafts;
 import snapshot;
+import browser;
 import guide;
 import tables;
 import pinned;
@@ -73,7 +74,12 @@ struct ParsedCommand {
     patch:         const u8[:],
 }
 
-fn main() { run_cli(args()) { request => true }; }
+fn main() {
+    let input = args();
+    if input.len == 1 && browser_desktop() != 0 { browser_command(input[1..]); return; }
+    if input.len > 1 && input[1] == "web" { browser_command(input[2..]); return; }
+    run_cli(input) { request => true };
+}
 
 // Parse and validate before touching the selected data source or starting
 // any command. Callers may inspect the request without dispatching it.
@@ -515,74 +521,36 @@ fn run_cli<Dispatch>(input) {
         if every == (operands.len > 2) { usage(route, "Give one or more unique names, or use --all"); }
         for name in operands[2..] { if trim(name).len == 0 { usage(route, "argument NAME: expected a non-blank value"); } }
     } else if operands.len > 3 { usage(route, str("unrecognized arguments: ", operands[3], "\nQuote a name or search phrase as one argument. ")); }
-    var text: u8[>..] = [];
-    if !custom { text.append(embed_file("../pypoe/resources/poe2/poe2db_uniques.json")); }
-    else if !read_file(path, text) { fail(str("Unique data file not found: ", path, ". Check the path to your JSON snapshot.")); return; }
-    var doc:     json::Node[>..] = [];
-    var decoded: u8[>..]         = [];
-    let root, err = json::parse(text, doc, decoded);
-    validate_json(path, text, doc, err);
-    guard root else { fail(err); return; }
-    match root.val { Obj => {}, _ => { fail(str("Unique data file \"", path, "\" has no uniques list. Use a JSON object with a \"uniques\" array.")); }, }
-    let rows = json::member(root, "uniques");
-    guard rows else { fail(str("Invalid unique data file \"", path, "\": Object missing required field `uniques`")); return; }
-    let prefix = str("Invalid unique data file \"", path, "\": ");
-    expect(rows, "array", prefix, " - at `$.uniques`");
-    validate_metadata(root, prefix);
-    var keys:    u8[>..]          = [];
-    var choices: Choice[>..]      = [];
-    var records: json::Node&[>..] = [];
-    var lookup = dictionary<const u8[:], i64> {};
-    fn add(name: const u8[:], target: i64) {
-        let from = keys.len;
-        keys.append(folded(name));
-        let key = keys[from..];
-        if !lookup.insert(key, target) { fail(str(path, ": duplicate unique name or alias.")); }
-        choices.push(Choice { name: name, target: target, key: key });
-    }
-    json::each(rows) { row =>
-        validate_row(row, path, records.len + 1);
-        add(field(row, "name"), records.len);
-        records.push(row);
-    };
-    let aliases = json::member(root, "aliases");
-    if aliases {
-        json::each(aliases) { alias =>
-            let name, ok = json::as_string(alias);
-            let target = lookup.get(folded(name));
-            guard target else { fail(str(path, ": unknown unique alias target.")); continue; }
-            if !ok || trim(alias.key).len == 0 || choices[target].name != name { fail(str(path, ": unknown unique alias target.")); }
-            add(alias.key, target);
-        };
-    }
-    if starting { guide(choices, records, operands[1..], source, offline); return; }
-    if exporting {
-        let saving = folder || target != "-";
-        if saving && destination_state(terminated(target), terminated(path)) == 2 {
-            fail("Choose an output file separate from the unique snapshot.");
-        }
-        var selected: bool[>..] = [];
-        for i in records.len { selected.push(every); }
-        for name in operands[2..] {
-            let id = lookup.get(folded(name));
-            guard id else {
-                fail(str("No matching export for '", name, "'.", suggestion(choices, name), "\nFind names with pypoe unique find TEXT."));
-                return;
+    with_uniques(path, custom) { root, records, choices, lookup =>
+        if starting { guide(choices, records, operands[1..], source, offline); return; }
+        if exporting {
+            let saving = folder || target != "-";
+            if saving && destination_state(terminated(target), terminated(path)) == 2 {
+                fail("Choose an output file separate from the unique snapshot.");
             }
-            selected[id] = true;
+            var selected: bool[>..] = [];
+            for i in records.len { selected.push(every); }
+            for name in operands[2..] {
+                let id = lookup.get(folded(name));
+                guard id else {
+                    fail(str("No matching export for '", name, "'.", suggestion(choices, name), "\nFind names with pypoe unique find TEXT."));
+                    return;
+                }
+                selected[id] = true;
+            }
+            var chosen: json::Node&[>..] = [];
+            for row, index in records { if selected[index] { chosen.push(row); } }
+            if chosen.len == 0 {
+                write_stderr(str("Warning: No unique items found in ", path, "\n"));
+                fail("No matching export. Check the in-game or snapshot spelling and your filters.");
+            }
+            if saving { check_output(target); }
+            save(chosen, target, folder, lua, quiet);
+            return;
         }
-        var chosen: json::Node&[>..] = [];
-        for row, index in records { if selected[index] { chosen.push(row); } }
-        if chosen.len == 0 {
-            write_stderr(str("Warning: No unique items found in ", path, "\n"));
-            fail("No matching export. Check the in-game or snapshot spelling and your filters.");
-        }
-        if saving { check_output(target); }
-        save(chosen, target, folder, lua, quiet);
-        return;
-    }
-    if records.len == 0 { fail("No unique item names available."); }
-    let query = if operands.len == 3 { operands[2] } else { "" };
-    let hits = search(choices, records.len, query);
-    for hit in hits { print(choices[hit.index].name); }
+        if records.len == 0 { fail("No unique item names available."); }
+        let query = if operands.len == 3 { operands[2] } else { "" };
+        let hits = search(choices, records.len, query);
+        for hit in hits { print(choices[hit.index].name); }
+    };
 }

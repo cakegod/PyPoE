@@ -4,6 +4,15 @@ Create a Path of Exile 2 wiki infobox, look up items and gems, or export game
 tables for either Path of Exile game. The guided exporter saves a text file on
 your computer. **It never publishes a wiki edit.**
 
+## Browse without Python (Linux)
+
+[Build the native app](#build-the-experimental-native-cli-linux-x86-64), then run
+`.cache/goose/pypoe web`. Search the included PoE 2 uniques, check any
+review note and copy or save the draft. Press Ctrl+C to stop the local server.
+
+To share the whole catalogue without running a server, use
+`.cache/goose/pypoe web --html > items.html` and open the file in a browser.
+
 ## Make your first draft
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/).
@@ -59,7 +68,7 @@ The native build does not require Python or uv. Install the
 build prerequisites. On Ubuntu, for example:
 
 ```sh
-sudo apt install git build-essential curl libicu-dev libbrotli-dev libssl-dev
+sudo apt install git build-essential curl libicu-dev libbrotli-dev libssl-dev libevent-dev
 ```
 
 From a fresh checkout:

@@ -405,7 +405,7 @@ fn test_json_batches(t: Test&) {
             t.equal(begin_tables(terminated(path), 0), 1);
             let slot = variant / 2 * 4;
             for size in [0, 1, 512, 513] {
-                var raw: u8[>..] = [];
+                var raw:  u8[>..] = [];
                 var tail: u8[>..] = [0xbb; 8];
                 binary::write_u32le(raw, size as u32);
                 for i in size {
@@ -583,4 +583,15 @@ fn test_digest_adapter(t: Test&) {
     t.equal(hex_digest(digest), expected);
     t.equal(content_sha256(data, digest[..31]), 0);
     t.equal(content_digest(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+}
+
+fn test_browser_drafts(t: Test&) {
+    var data: u8[>..] = [];
+    browser_string(data, "</script>\n\"θ\"");
+    t.equal(data[..], "\"\\u003c/script>\\n\\\"θ\\\"\"");
+    let page = browser_page();
+    t.contains(page, "{{Item\\n|name = Widowhail\\n");
+    t.contains(page, "The Dancing Mirage");
+    t.contains(page, "Vow of Naoma");
+    t.contains(page, "Review before publishing");
 }

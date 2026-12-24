@@ -242,3 +242,13 @@ fn test_wiki_revision_only_and_limits(t: Test&) {
     t.truth(find(limited, "\"total\":3,\"emitted\":0,\"withheld_by_limit\":3") >= 0);
     t.truth(find(limited, "\"changed_facts\":[{") >= 0);
 }
+
+fn test_wiki_unknown_fact_never_certifies_runtime(t: Test&) {
+    let old = "Page:D\trevision\t=9\nPage:D\tcargo_store_unresolved\t=dynamic_old\n";
+    let now = "Page:D\trevision\t=10\nPage:D\tcargo_store_unresolved\t=dynamic_new\n";
+    let old_e = "Page:D\trevision\t=9\tD\t9\t0\tdirect\nPage:D\tcargo_store_unresolved\t=dynamic_old\tD\t9\t2\tdirect\n";
+    let new_e = "Page:D\trevision\t=10\tD\t10\t0\tdirect\nPage:D\tcargo_store_unresolved\t=dynamic_new\tD\t10\t2\tdirect\n";
+    var result = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, now, new_e, 2, result));
+    t.truth(find(result, "\"edge_confidence\":\"direct\"") < 0);
+    t.truth(find(result, "\"confidence\":\"unresolved\",\"reason\":\"held_or_ambiguous_evidence\"") >= 0);
+}

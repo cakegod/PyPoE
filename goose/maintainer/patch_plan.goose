@@ -204,7 +204,8 @@ fn plan_provenance(out: u8[>..]&, s: profiling::Snapshot&, w: PlanWiki&, fact: i
     if wiki {
         out.append(",\"wiki_evidence\":"); plan_write_evidence(out, w, wiki);
         let src, role, target, valid = plan_triple(row);
-        out.append(",\"edge_confidence\":"); json::format_string(out, plan_kind(plan_edge_kind(w, wiki, if starts_with(src, "Page:") { src[5..] } else { "" })));
+        let kind = if ends_with(role, "_unresolved") || ends_with(role, " unresolved") { PlanEvidenceKind.Unresolved } else { plan_edge_kind(w, wiki, if starts_with(src, "Page:") { src[5..] } else { "" }) };
+        out.append(",\"edge_confidence\":"); json::format_string(out, plan_kind(kind));
     }
 }
 fn plan_changes(s: profiling::Snapshot&, other: profiling::Snapshot&, side: u8[:], roots: PlanSeed[>..]&, out: u8[>..]&, first: bool&, wiki: PlanWiki&, wiki_change: bool = false) -> PlanChanges {
@@ -361,7 +362,7 @@ fn plan_candidates(s: profiling::Snapshot&, w: PlanWiki&, roots: PlanSeed[:], si
     editorial.each() { id, witness =>
         if paths[id].depth < 0 { candidates.push(ReviewNode { id, if witness.mapping < 0 { 0 } else { 1 }, true }); }
     };
-    sort(candidates) { a, b => if a.depth != b.depth { a.depth < b.depth } else { compare(s.names[a.id], s.names[b.id]) < 0 } };
+    sort(candidates) { a, b => if a.depth != b.depth { a.depth < b.depth } else if a.editorial != b.editorial { !a.editorial } else { compare(s.names[a.id], s.names[b.id]) < 0 } };
     totals.total = candidates.len;
     for candidate in candidates {
         let id = candidate.id; let hops = candidate.depth;
@@ -408,7 +409,7 @@ fn plan_candidates(s: profiling::Snapshot&, w: PlanWiki&, roots: PlanSeed[:], si
         out.append(",\"changed_source\":"); json::format_string(out, s.names[trigger.node]);
         format(out, ",\"hops\":", hops, ",\"confidence\":"); json::format_string(out, confidence);
         out.append(",\"reason\":"); json::format_string(out, reason);
-        out.append(",\"relationship\":"); json::format_string(out, if candidate.editorial { "target_review" } else if explicit && !wiki_change && changed_role == "game identity" { "identity_observation" } else if explicit { "explicit_dependency" } else { "indirect_or_candidate" });
+        out.append(",\"relationship\":"); json::format_string(out, if candidate.editorial { "target_review" } else if explicit && !wiki_change && changed_role == "game identity" { "identity_observation" } else if explicit && wiki_change && hops == 0 { "semantic_fact_observation" } else if explicit { "explicit_dependency" } else { "indirect_or_candidate" });
         plan_write_page(out, w, entity);
         if candidate.editorial {
             out.append(",\"impact_seed\":"); json::format_string(out, s.names[root]);

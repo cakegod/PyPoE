@@ -11,6 +11,7 @@ import .gem_audit;
 import .semantic;
 import .thaumaturgy;
 import .skill_sources;
+import .facts;
 import .revisions;
 import game from "../game";
 import dictionary;

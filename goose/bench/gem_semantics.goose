@@ -229,11 +229,15 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
 
 // A monster using a skill is not evidence that a player can acquire it.
 // Keep monster links separate from the acquisition route classifier.
-fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage::Index&, effects: game::Table&, base: game::Table&, sources: u8[>..]&) {
+fn entity_sources(facts: profiling::Facts&, root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage::Index&, effects: game::Table&, base: game::Table&, sources: u8[>..]&) {
     fn load(name: u8[:]) -> u8[>..] {
         var data = str("");
         if !storage::load(root_path, str("Data/Balance/", name, ".datc64"), index, data) { abort(name); }
         return data;
+    }
+    for row in effects.count {
+        let skill = gem_text(effects, row, "Id");
+        if skill.len > 0 { facts.note("Skill", skill, "cast_ms", str(gem_int(effects, row, "CastTime"))); }
     }
     var relevant = dictionary<const u8[:], bool> {};
     for line in split(sources, '\n') {
@@ -245,15 +249,30 @@ fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage:
     let monsters = game::open_dat(raw, cols, 8);
     if monsters.width == 0 { abort("MonsterVarieties"); }
     let granted = monsters.column("GrantedEffects");
+    let mods_raw = load("Mods"); let mods_schema = game::schema(2, patch, "Mods");
+    let mods = game::open_dat(mods_raw, mods_schema, 8);
+    if mods.width == 0 { abort("Mods"); }
     var edges = str("skill\tmonster_id\tname\n");
     for row in monsters.count {
         let ids, ok = monsters.list(row, granted); if !ok { abort("MonsterVarieties.GrantedEffects"); }
-        if ids.count == 0 { continue; }
         let id = gem_text(monsters, row, "Id"); let name = gem_text(monsters, row, "Name");
+        facts.note("Monster", id, "name", name);
+        for field in ["LifeMultiplier", "DamageMultiplier", "AttackSpeed", "MovementSpeed"] {
+            facts.note("Monster", id, field, str(gem_int(monsters, row, field)));
+        }
+        for column in ["Mods", "Mods2", "Special_Mods", "Part1_Mods", "Part2_Mods", "Endgame_Mods"] {
+            let refs, valid = gem_list(monsters, row, column); if !valid { abort(column); }
+            for i in refs.count {
+                if refs.missing(i) { continue; }
+                let m = refs.integer(i); if m < 0 || m >= mods.count { abort(column); }
+                facts.fact_link("Monster", id, column, "Modifier", gem_text(mods, m, "Id"));
+            }
+        }
         for i in ids.count {
             if ids.missing(i) { continue; }
             let target = ids.integer(i); if target < 0 || target >= effects.count { abort(id); }
             let skill = gem_text(effects, target, "Id");
+            facts.fact_link("Monster", id, "uses", "Skill", skill);
             if relevant.contains(skill) { format(shared, skill, "\tmonster use\t", id, "\t", name, "\n"); }
             format(edges, skill, "\t", id, "\t", name, "\n");
         }
@@ -271,8 +290,12 @@ fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage:
     fn encounter(monster: i64, kind: u8[:], area: i64, via: u8[:]) {
         let id = gem_text(areas, area, "Id");
         link(monster, kind, id, via);
-        if id != "NULL" { encounters.record(monster, area, kind); }
+        if id != "NULL" {
+            encounters.record(monster, area, kind);
+            facts.fact_link("Area", id, kind, "Monster", gem_text(monsters, monster, "Id"));
+        }
     }
+    for row in areas.count { facts.note("Area", gem_text(areas, row, "Id"), "name", gem_text(areas, row, "Name")); }
     for key in ["Bosses_MonsterVarietiesKeys", "Monsters_MonsterVarietiesKeys"] {
         for row in areas.count {
             let refs, ok = gem_list(areas, row, key); if !ok { abort(key); }
@@ -339,6 +362,7 @@ fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage:
         if target >= monsters.count { abort("SpectreOverrides.Spectre"); }
         link(source, "spectre override", gem_text(monsters, target, "Id"), "SpectreOverrides");
         let a = gem_text(monsters, source, "Id"); let b = gem_text(monsters, target, "Id");
+        facts.fact_link("Monster", a, "spectre", "Monster", b);
         let before = refs(source, "GrantedEffects"); let after = refs(target, "GrantedEffects");
         var changes = str("");
         let comparison = profiling::spectre_skills(before, after);
@@ -415,6 +439,7 @@ fn main() {
     let s = skill_data(d, index); let base = gem_table(d, "BaseItemTypes"); var c = Checks {};
     let verified = a.len == 5 || a.len >= 7;
     let expand = a.len == 8;
+    let entities = expand && a[4] == "--entities"; var facts = profiling::Facts {};
     c.record_groups = expand;
     var rewards = dictionary<const u8[:], bool> {};
     var graph = profiling::SkillSources {}; var mod = str(""); var item = str("");
@@ -422,7 +447,7 @@ fn main() {
         if !read_file(a[6], mod) || !read_file(a[7], item) || !graph.read_sources(mod, item) { abort("Invalid item or modifier stream"); }
         let path = "Data/Balance/Expedition2Recipes.datc64";
         var index = storage::Index {}; var raw = str("");
-        if !storage::index_data(a[2], [path, "Data/Balance/MonsterVarieties.datc64", "Data/Balance/Words.datc64", "Data/Balance/UniqueStashLayout.datc64", "Data/Balance/WorldAreas.datc64", "Data/Balance/MonsterPacks.datc64", "Data/Balance/MonsterPackEntries.datc64", "Data/Balance/SpectreOverrides.datc64", "Data/Balance/KeywordPopupItemReference.datc64"], index) || !storage::load(a[2], path, index, raw) { abort(path); }
+        if !storage::index_data(a[2], [path, "Data/Balance/Mods.datc64", "Data/Balance/MonsterVarieties.datc64", "Data/Balance/Words.datc64", "Data/Balance/UniqueStashLayout.datc64", "Data/Balance/WorldAreas.datc64", "Data/Balance/MonsterPacks.datc64", "Data/Balance/MonsterPackEntries.datc64", "Data/Balance/SpectreOverrides.datc64", "Data/Balance/KeywordPopupItemReference.datc64"], index) || !storage::load(a[2], path, index, raw) { abort(path); }
         let cols = game::schema(2, a[1], "Expedition2Recipes");
         let recipes = game::open_dat(raw, cols, 8); if recipes.width == 0 { abort(path); }
         for row in recipes.count {
@@ -457,7 +482,7 @@ fn main() {
                 for effect in s.index.cleric { link(effect, "minion command"); }
             }
         }
-        if a[4] == "--entities" { entity_sources(a[2], a[1], a[3], index, s.effects, base, graph.edges); }
+        if a[4] == "--entities" { entity_sources(facts, a[2], a[1], a[3], index, s.effects, base, graph.edges); }
         else if file_exists(str(a[3], ".uniques.txt")) && !write_file(str(a[3], ".uniques.txt"), "") { abort(a[3]); }
         if !write_file(str(a[3], ".sources.tsv"), graph.edges) || !write_file(str(a[3], ".items.wiki"), graph.table) { abort(a[3]); }
     }
@@ -469,6 +494,23 @@ fn main() {
         c.gate = evidence.gate[..];
     }
     var rows: profiling::QualityRow[>..] = [];
+    if entities {
+        for kind, i in ["Modifier", "Passive"] {
+            var records = profiling::ItemDrafts {};
+            if !records.index_items(if i == 0 { mod[..] } else { passive[..] }, if i == 0 { "mod" } else { "passive" }) { abort(kind); }
+            for key in records.ids {
+                let record = records.pages.get(key); guard record else { abort(key); }
+                var values = profiling::DraftFields {}; if !values.parse_fields(record) { abort(key); }
+                facts.attributes(kind, key, values);
+            }
+        }
+        for line in split(graph.edges, '\n') {
+            let parts = split(line, '\t'); if parts.len != 4 { continue; }
+            if parts[1] == "item" { facts.fact_link("Item", parts[2], "implicit", "Modifier", parts[3]); }
+            if parts[1] == "recipe" { facts.fact_link("Recipe", parts[2], "reward", "Item", parts[3]); }
+            if parts[1] == "additional effect" || parts[1] == "minion command" { facts.fact_link("Gem", parts[2], parts[1], "Skill", parts[0]); }
+        }
+    }
     c.edges.append("passive_id\tgate_stat\tgem\teffect_row\tquality_row\tstat_set_row\tstat_id\tpermille\n");
     print("semantic_build\t", a[1]);
     for pick in choices {
@@ -487,6 +529,14 @@ fn main() {
             let direct = profiling::availability(reason.len > 0, tier, types.count, evidence.grants.contains(skill));
             let route = if direct != "unresolved" { direct } else if rewards.contains(gem_text(base, pick.base, "Id")) { "expedition recipe" } else { graph.source_kind(skill) };
             let name = f.values.get("name"); guard name else { abort(id); }
+            if entities {
+                facts.note("Gem", id, "name", name); facts.fact_link("Gem", id, "primary", "Skill", skill);
+                facts.fact_link("Item", gem_text(base, pick.base, "Id"), "variant", "Gem", id);
+                if f.values.contains("advanced_thaumaturgy_stat_text") { facts.fact_link("Gem", id, "quality passive", "Passive", c.gate); }
+                for key in ["stat_text", "quality_type1_stat_text", "advanced_thaumaturgy_stat_text"] {
+                    let text = f.values.get(key); if text { facts.note("Gem", id, key, text); }
+                }
+            }
             format(routes, name[..], "\t", id, "\t", skill, "\t", route, "\t", tier, "\t", types.count, "\t", reason, "\t", f.values.contains("advanced_thaumaturgy_stat_text"), "\n");
         }
         if a.len >= 6 && !expand {
@@ -497,6 +547,14 @@ fn main() {
         }
     }
     if c.drafts == 0 { abort("no skill drafts"); }
+    if entities {
+        for row in split(c.groups, '\n') {
+            let fields = split(row, '\t'); if fields.len != 3 { continue; }
+            let ref_id, ids, ok = split_once(fields[2], ':'); if !ok { abort(row); }
+            for stat in words(ids) { facts.fact_link("Gem", fields[0], "description", "Stat", stat); }
+        }
+        if !write_file(str(a[3], ".facts.tsv"), facts.rows) { abort(a[3]); }
+    }
     if expand && !write_file(str(a[3], ".groups.tsv"), c.groups) { abort(a[3]); }
     if verified {
         let prefix = if a.len == 7 { a[5] } else { a[3] };

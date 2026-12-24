@@ -71,3 +71,34 @@ fn test_review_neighborhood(t: Test&) {
     };
     t.equal(count, 4);
 }
+
+fn test_relationship_snapshot(t: Test&) {
+    var f = profiling::Facts {};
+    f.fact_link("Monster", "runner", "Mods", "Modifier", "Fast");
+    f.fact_link("Monster", "runner", "Mods", "Modifier", "Fast");
+    f.note("Modifier", "Fast", "text", "Speed\nbonus");
+    t.equal(f.rows[..], "Monster:runner\tMods\tModifier:Fast\nMonster:runner\tMods\tModifier:Fast\nModifier:Fast\ttext\t=Speed bonus\n");
+    var d = profiling::DraftFields {};
+    t.truth(d.parse_fields("{{Mod\n|id=Fast\n|stat1_id=speed\n|stat1_min=3\n|stat1_max=7\n|stat_text=More speed\n}}"));
+    f.attributes("Modifier", "Fast", d);
+    t.truth(find(f.rows, "Modifier:Fast\tstat1\tStat:speed\n") >= 0);
+    t.truth(find(f.rows, "Modifier:Fast\tstat1_max\t=7\n") >= 0);
+}
+
+fn test_named_impact(t: Test&) {
+    var a = profiling::Graph {}; var b = profiling::Graph {};
+    var old = profiling::Snapshot { a }; var now = profiling::Snapshot { b };
+    let original = "Area:X\tpack\tMonster:A\nMonster:A\tuses\tSkill:S\nSkill:S\tcast\t=200\nMonster:A\tuses\tSkill:S\n";
+    t.truth(old.load_facts(original));
+    t.truth(now.load_facts("Skill:S\tcast\t=400\nMonster:A\tuses\tSkill:S\nArea:X\tpack\tMonster:A\n"));
+    var delta = str(""); var impact = str("");
+    old.differences(now, "removed", delta, impact);
+    t.truth(find(delta, "removed\t1\tMonster:A\tuses\tSkill:S") >= 0);
+    t.truth(find(impact, "removed\t1\tArea:X\tMonster:A") >= 0);
+    var c = profiling::Graph {}; var invalid = profiling::Snapshot { c };
+    t.is_false(invalid.load_facts("Monster:A\tuses\t\n"));
+    var d = profiling::Graph {}; var other = profiling::Snapshot { d };
+    t.truth(other.load_facts("Monster:A\tuses\tSkill:S\nSkill:S\tcast\t=200\nMonster:A\tuses\tSkill:S\nArea:X\tpack\tMonster:A\n"));
+    delta.clear(); impact.clear(); old.differences(other, "removed", delta, impact);
+    t.equal(delta.len, 0); t.equal(impact.len, 0);
+}

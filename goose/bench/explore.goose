@@ -49,10 +49,12 @@ fn main() {
         if !read_file(a[9], prose) || prose.len == 0 { abort(a[9]); }
     }
     if !profiling::editor_checks(old, previous, now, actors, articles, prose, editorial) { abort("Invalid prose or mismatched wiki revision"); }
+    var integrity = str(""); profiling::mechanic_checks(old, now, actors, delta, prose, integrity);
     var matrix = str(""); before.matrix_tsv(old, matrix);
     fn save(suffix: u8[:], contents: u8[:]) {
         if !write_file(str(a[5], suffix), contents) { abort(suffix); }
     }
+    save(".integrity.tsv", integrity);
     save(".context-changes.tsv", transitions); save(".editor.tsv", editorial);
     save(".playtest.tsv", plan); save(".observations.tsv", observations);
     save(".supports-old.tsv", matrix);

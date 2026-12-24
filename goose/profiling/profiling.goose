@@ -18,6 +18,7 @@ import .prose;
 import .supports;
 import .contexts;
 import .editor;
+import .mechanic_checks;
 import .revisions;
 import game from "../game";
 import dictionary;

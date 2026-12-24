@@ -86,3 +86,23 @@ fn test_minion_comparison(t: Test&) {
     var changes = str(""); profiling::context_changes(old, a, now, b, changes);
     t.truth(find(changes, "Skill:T\tSkill:S\tP\tX\teffect\n") >= 0);
 }
+fn test_mechanic_signals(t: Test&) {
+    let common = "Gem:Metadata/T#T\tprimary\tSkill:T\nSkill:T\tActiveSkillTypes 1\tMechanic:Hit\nSkill:T\tprimary\tStatSet:T\nSkill:T\tAltStats\tStat:chance\nGem:Metadata/T#T\tadditional effect\tSkill:X\nSkill:X\tActiveSkillTypes 1\tMechanic:Attack\nGem:S\tprimary\tSkill:S\nSkill:S\tIsSupport\t=true\nSkill:S\tAllowedActiveSkillTypes 1\tMechanic:Cold\n";
+    let a = str(common, "StatSet:T\tConstantStats\tStat:chance\nSkill:X\tCooldown\t=1:0\n");
+    let b = str(common, "StatSet:T\tFloatStats\tStat:spell_minimum_base_fire_damage\nStatSet:T\tConstantStatsValues movement_speed_+%_final_while_performing_action\t=-40\nSkill:X\tCooldown\t=1:25\n");
+    var g = profiling::Graph {}; var old = profiling::Snapshot { g }; t.truth(old.load_facts(a));
+    var h = profiling::Graph {}; var now = profiling::Snapshot { h }; t.truth(now.load_facts(b));
+    var c = profiling::SupportContexts {}; c.index_contexts(now);
+    var changes = str(""); var impact = str(""); old.differences(now, "removed", changes, impact); now.differences(old, "added", changes, impact);
+    for suffix in ["\t\n", "1.0\t\n"] {
+        let articles = str(profiling::evidence_header(), "T\t7\tMetadata/T#T\t\t0\tRevision\tT\t", suffix, "Old\t1\tMetadata/T#T\tHistorical\t0\tRevision\tT\t\t\n");
+        var out = str(""); profiling::mechanic_checks(old, now, c, changes, articles, out);
+        for rule in ["Movement penalty", "New damage", "No passing actor", "Quality dependency"] { t.truth(find(out, rule) >= 0); }
+        t.truth(find(out, "\tOld\t") < 0); t.equal(find(out, "Secondary history") >= 0, suffix.len == 2);
+    }
+    let d = str(b, "Skill:T\tActiveSkillTypes 2\tMechanic:Fire\nSkill:T\tActiveSkillTypes 3\tMechanic:UsableWhileMoving\nSkill:T\tMinionActiveSkillTypes 1\tMechanic:Cold\nStatSet:T\tImplicitStats\tStat:can_perform_skill_while_moving\nStatSet:T\tFloatStats\tStat:chance\n");
+    var r = profiling::Graph {}; var next = profiling::Snapshot { r }; t.truth(next.load_facts(d));
+    var ctx = profiling::SupportContexts {}; ctx.index_contexts(next); var ok = str("");
+    profiling::mechanic_checks(old, next, ctx, changes, "", ok);
+    t.equal(split(trim(ok), '\n').len, 1);
+}

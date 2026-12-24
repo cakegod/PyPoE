@@ -1,6 +1,7 @@
 namespace profiling;
 import std;
 import dictionary;
+import .fact_index;
 
 // Patch-independent identities. A source depends on its target; literals are
 // properties, not nodes. Preserve occurrences, including repeated modifier slots.
@@ -34,39 +35,38 @@ fn attributes(f: Facts&, kind: u8[:], id: u8[:], fields: DraftFields&) {
 // Own the indexes only. All slices refer to an immutable snapshot buffer.
 root struct Snapshot {
     graph: Graph&,
-    nodes: dictionary<const u8[:], i32> = dictionary<const u8[:], i32> {},
+    nodes: fact_index::TextIndex = fact_index::TextIndex {},
     names: const u8[:][>..] = [],
-    counts: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    counts: fact_index::FactIndex = fact_index::FactIndex {},
     records: const u8[:][>..] = [],
+    occurrences: i64[>..] = [],
 }
 fn intern(s: Snapshot&, name: u8[:]) -> i32 {
-    let id: i32& = s.nodes.get_or_insert(name, -1);
-    if id < 0 {
-        if s.names.len >= 2147483647 { abort("graph row limit"); }
-        id = s.names.len as i32;
-        s.names.push(name); s.graph.heads.push(Heads {});
-    }
+    let id, fresh = s.nodes.intern(s.names, name);
+    if fresh { s.graph.heads.push(Heads {}); }
     return id;
 }
-fn load_facts(s: Snapshot&, text: u8[:]) -> bool {
+fn load_facts(s: Snapshot&, text: u8[:], overlay: u8[:] = "") -> bool {
     // All entities share one table. Interning a name creates its graph row, so
     // an edge can be linked immediately without saving and reparsing the input.
     s.graph.table(0); s.graph.relation(0, 0, 0);
-    var tail: const u8[:] = text;
-    while tail.len > 0 {
-        let row, next, more = split_once(tail, '\n'); tail = next;
-        if row.len == 0 { continue; }
-        let source, rest, ok = split_once(row, '\t'); let label, target, valid = split_once(rest, '\t');
-        if !ok || !valid || find(source, ":") <= 0 || label.len == 0 || target.len < 2 || contains(target, '\t') { return false; }
-        let count: i64& = s.counts.get_or_insert(row, 0);
-        count++; if count > 1 { continue; }
-        let src = s.intern(source);
-        if target[0] != '=' {
-            if find(target, ":") <= 0 { return false; }
-            let dst = s.intern(target);
-            s.graph.add(src, dst, s.records.len);
+    let chunks: const u8[:][2] = [text, overlay];
+    for data in chunks {
+        var tail: const u8[:] = data;
+        while tail.len > 0 {
+            let row, next, more = split_once(tail, '\n'); tail = next;
+            if row.len == 0 { continue; }
+            let source, rest, ok = split_once(row, '\t'); let label, target, valid = split_once(rest, '\t');
+            if !ok || !valid || find(source, ":") <= 0 || label.len == 0 || target.len < 2 || contains(target, '\t') { return false; }
+            let record = s.records.len;
+            if !s.counts.record(s.records, s.occurrences, row) { continue; }
+            let src = s.intern(source);
+            if target[0] != '=' {
+                if find(target, ":") <= 0 { return false; }
+                let dst = s.intern(target);
+                s.graph.add(src, dst, record);
+            }
         }
-        s.records.push(row);
     }
     return s.names.len > 0 && s.graph.valid();
 }
@@ -75,10 +75,9 @@ fn load_facts(s: Snapshot&, text: u8[:]) -> bool {
 // a removed dependency cannot form part of a path through a newly added edge.
 fn differences(s: Snapshot&, other: Snapshot&, side: u8[:], delta: u8[>..]&, impact: u8[>..]&, skill_paths: u8[>..]? = null) {
     var roots: i32[>..] = [];
-    for row in s.records {
-        let count = s.counts.get(row); guard count else { abort(row); }
+    for row, i in s.records {
         let match_count = other.counts.get(row);
-        var n: i64 = count; if match_count { n -= match_count; }
+        var n = s.occurrences[i]; if match_count { n -= match_count; }
         if n <= 0 { continue; }
         format(delta, side, "\t", n, "\t", row, "\n");
         let source, rest, ok = split_once(row, '\t'); roots.push(s.intern(source));

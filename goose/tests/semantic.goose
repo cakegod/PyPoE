@@ -164,3 +164,39 @@ fn test_fact_snapshot_order(t: Test&) {
     t.equal(edges[..], "0:0@2;1:0@1;");
     t.equal(g.heads[2].incoming, -1); t.equal(g.heads[2].outgoing, -1);
 }
+
+fn test_fact_index_growth_and_overlay(t: Test&) {
+    // These are actual pairs of equal 31-bit hash tags in Goose v2026.6.
+    let a = "Skill:Collision1978"; let b = "Skill:Collision2527";
+    let x = "Skill:Collision93428\tname\t=x"; let y = "Skill:Collision93932\tname\t=x";
+    var before = str(a, "\tlink\t", b, "\n", x, "\n", y, "\n");
+    for i in 4096 { format(before, "Skill:X", i, "\tlink\t", a, "\n"); }
+    // The overlay both introduces a node and repeats two existing facts. It
+    // must work when the original has no trailing newline, too.
+    let overlay = str(x, "\n", a, "\tlink\t", b, "\nArticle:Overlay\tdraft\t", b);
+    before.pop();
+    var g = profiling::Graph {}; var s = profiling::Snapshot { g };
+    t.truth(s.load_facts(before, overlay));
+    let aa = s.nodes.get(a); guard aa else { t.fail(a); return; }
+    let bb = s.nodes.get(b); guard bb else { t.fail(b); return; }
+    t.equal(aa, 0); t.equal(bb, 1);
+    let count = s.counts.get(x); guard count else { t.fail(x); return; }
+    let single = s.counts.get(y); guard single else { t.fail(y); return; }
+    t.equal(count, 2); t.equal(single, 1);
+    t.is_false(s.nodes.contains("Skill:Collision2528")); t.is_false(s.counts.contains("Skill:Collision93932\tname\t=y"));
+    t.equal(s.records.len, 4100); t.equal(s.records[4099], "Article:Overlay\tdraft\tSkill:Collision2527");
+    for i in 4096 {
+        let name = str("Skill:X",i);
+        let id = s.nodes.get(name); guard id else { t.fail(name); return; }
+        t.equal(id,i+4);
+    }
+    let all = str(before, "\n", overlay);
+    var h = profiling::Graph {}; var other = profiling::Snapshot { h };
+    t.truth(other.load_facts(all)); t.equal(s.names.len, other.names.len); t.equal(s.records.len, other.records.len);
+    for value, i in s.names { t.equal(value, other.names[i]); }
+    for value, i in s.records { t.equal(value, other.records[i]); }
+    t.truth(g.edges[..] == h.edges[..]);
+    var delta = str(""); var impact = str("");
+    s.differences(other,"removed",delta,impact); other.differences(s,"added",delta,impact);
+    t.equal(delta[..],""); t.equal(impact[..],"");
+}

@@ -123,5 +123,60 @@ bad_cite = root / "bad-cite.tsv"
 bad_cite.write_text("Page:Fireball\tgame identity\tSkill:Other\tFireball\t103\t5\tdirect\n")
 run("query", game, facts, bad_cite, "Fireball", 10, success=False)
 run("patch", game, new, facts, bad_cite, 10, success=False)
+# Direct evidence must have a matching revision-level metadata witness.
+def query_rows(wiki_path, evidence_path, entity="Page:P"):
+    result = run("query", game, wiki_path, evidence_path, entity, 100).decode()
+    return list(csv.DictReader(result.splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE))
+
+meta = "Page:P\trevision\t=41"
+identity = "Page:P\tgame identity\t" + gem_id
+meta_proof = meta + "\tP\t41\t0\tdirect\n"
+identity_proof = identity + "\tP\t41\t1\tdirect\n"
+w = root / "provenance.facts.tsv"
+e = root / "provenance.evidence.tsv"
+w.write_text(meta + "\n" + identity + "\n")
+e.write_text(meta_proof + identity_proof)
+identity_rows = lambda: [r for r in query_rows(w, e) if r["source"] == "Page:P" and r["target"] == gem_id]
+rows = identity_rows()
+assert rows and all(r["claim_confidence"] == "direct" and r["confidence"] == "direct"
+                    and r["revision_status"] == "verified" for r in rows), rows
+# Claim mismatch with a supplied snapshot revision is not direct.
+e.write_text(meta_proof + identity + "\tP\t42\t1\tdirect\n")
+rows = identity_rows()
+assert rows and all(r["claim_confidence"] == "direct" and r["confidence"] == "unresolved"
+                    and r["revision_status"] == "conflict" for r in rows), rows
+# A change to the gem itself yields explicit review candidates on both sides.
+changed = root / "changed-gem.tsv"
+changed.write_text(game.read_text().replace("=Fireball\n", "=Updated Fireball\n"))
+plan = json.loads(run("patch", game, changed, w, e, 10))
+candidates = [r for r in plan["review_candidates"] if r["entity"] == "Page:P"]
+assert candidates and all(r["confidence"] == "unresolved" and r["page_revision"] is None
+                          and r.get("page_revision_conflict") for r in candidates), plan
+# A metadata fact whose exact witness is absent differs from having no
+# metadata at all; neither can establish direct confidence.
+e.write_text(identity_proof)
+rows = identity_rows()
+assert rows and all(r["confidence"] == "unresolved" and r["revision_status"] == "unverified" for r in rows), rows
+w.write_text(identity + "\n")
+rows = identity_rows()
+assert rows and all(r["confidence"] == "candidate" and r["revision_status"] == "missing" for r in rows), rows
+w.write_text(meta + "\n" + identity + "\n")
+for forged in [identity + "\tP\t41\t0\tdirect\n",
+               meta + "\tP\t42\t0\tdirect\n",
+               meta + "\tOther\t41\t0\tdirect\n",
+               meta + "\tP\t41\t0\tcandidate\n"]:
+    e.write_text(forged)
+    run("query", game, w, e, "Page:P", 10, success=False)
+    run("patch", game, changed, w, e, 10, success=False)
+# Mixing wiki facts into the game side must not promote them to game facts.
+empty = root / "empty.tsv"
+empty.write_text("")
+for kind in ["Page", "CargoTable", "CargoField", "CSSClass", "CSSId", "ResourceLoader", "Article"]:
+    forged = root / "forged-game.tsv"
+    for row in [f"{kind}:Fake\tname\t=Fake\n", f"Skill:S\tlink\t{kind}:Fake\n"]:
+        forged.write_text(row)
+        run("query", forged, empty, empty, f"{kind}:Fake", 10, success=False)
+        run("patch", forged, changed, empty, empty, 10, success=False)
+run("query", game, facts, evidence, "x" * 257, 10, success=False)
 print(f"maintainer acceptance: {len(triples)} unique wiki facts, {len(cites)} citations; indexed, queried, planned, validated")
 PY

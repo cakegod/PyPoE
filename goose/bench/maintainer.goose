@@ -132,8 +132,10 @@ fn main() {
         let limit = row_limit(a[6]);
         var old = str(""); var game = str(""); var wiki = str(""); var evidence = str(""); var result = str("");
         if a[1] == "query" {
-            if a[5].len == 0 || a[5].len > 4096 { abort("Expected a nonempty QUERY of at most 4096 bytes"); }
-            read_bounded(a[2], MAX_TSV, game); read_bounded(a[3], MAX_TSV, wiki); read_bounded(a[4], MAX_TSV, evidence);
+            if a[5].len == 0 || a[5].len > 256 { abort("Expected a nonempty QUERY of at most 256 bytes"); }
+            read_bounded(a[2], maintainer::max_fact_bytes, game);
+            read_bounded(a[3], maintainer::max_fact_bytes - game.len, wiki);
+            read_bounded(a[4], maintainer::max_fact_bytes, evidence);
             if !maintainer::retrieve(game, wiki, evidence, a[5], limit, result) { abort("Invalid retrieval inputs"); }
         } else {
             read_bounded(a[2], MAX_TSV, old); read_bounded(a[3], MAX_TSV, game);

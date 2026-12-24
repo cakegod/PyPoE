@@ -43,17 +43,34 @@ paths are not a single transaction if interrupted while publishing; use a new
 prefix per batch rather than mixing revisions. Output paths must be different
 from the saved input paths.
 
-Query emits a bounded TSV view of neighboring facts/citations. Patch emits a
+Query emits a bounded TSV view of neighboring facts/citations. The
+`claim_confidence` column preserves the supplied witness label; `confidence`
+is conservative after checking provenance. `revision_status=verified` means
+the citation is internally consistent with the supplied page's revision
+metadata, not verified against a live wiki. Missing metadata downgrades a
+claim; missing revision witnesses or conflicting revisions remain unresolved.
+`coverage` describes traversal bounds, not factual completeness. Patch emits a
 JSON report of changed game facts and bounded wiki review candidates, applying
 the same wiki snapshot on both sides. A static dependency, candidate identity,
 unresolved extraction or witness path is not a verified affected article or
 proof of what should be changed. Verify the cited revisions and current game
 data independently before any edits.
 
-Limits: 1–4096 JSON files, 64 MiB per JSON file, 512 MiB total JSON input,
-4 MiB per page, 256 MiB per fact/evidence TSV, 1–1000 query/plan limit,
-and query text of 1–4096 bytes. These conservative limits do not establish
-a production-scale whole-wiki indexing strategy.
+Limits:
+
+- Index: 1–4096 JSON files, 64 MiB per JSON file, 512 MiB total JSON input,
+  4 MiB per page, 256 MiB per output TSV.
+- Query: 256 bytes of query text, 128 MiB of game and wiki facts combined,
+  128 MiB of evidence, up to 2 million fact rows and 2 million evidence rows
+  (64 KiB maximum row size). Lexical matching uses up to 8 distinct terms
+  of at most 128 bytes.
+- Patch: 256 MiB per input TSV.
+- Query and patch: a result/candidate limit of 1–1000.
+
+The query budget is smaller than the index output budget, so partition a
+large index or supply a focused subset of facts together with its original
+citations. These conservative limits do not establish a production-scale
+whole-wiki indexing strategy.
 
 ## Verification
 

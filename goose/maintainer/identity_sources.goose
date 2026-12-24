@@ -100,7 +100,7 @@ fn identity_cargo(index:IdentityIndex&,scope:u8[:],artifact:u8[:],request:u8[:],
     }
     if limit<0||selected<0 {index.failed=true;return false;}
     let src=identity_source(index,scope,artifact,capture.response_sha256);if src<0{return false;}
-    let parsed,total,warned,continued=cargo_capture_rows(response,tables,columns,limit){ordinal,values,arena,pids=>
+    let parsed,total,warned,continued=cargo_capture_rows(response,tables,columns,limit,joins){ordinal,values,arena,pids=>
         let v=values[selected];
         // Real ID columns are scalar text or integer. Null/empty/dynamic
         // values are absent observations, never a manufactured identity.

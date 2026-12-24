@@ -144,3 +144,19 @@ fn test_owner_witness(t:Test&) {
     t.is_false(maintainer::identity_add(x,a,key,"PageId:12","another",0,false,"PageId:13"));
     t.equal(maintainer::identity_compare(x,ai,bi),maintainer::IdentityOwnerStatus.Invalid);
 }
+fn test_contradictory_join_capture(t:Test&) {
+    let q="{\"action\":\"cargoquery\",\"tables\":\"quests=a,rewards=b\",\"fields\":\"a.id=q,b.reward_id=r,a._pageID=ap,b._pageID=bp\",\"join_on\":\"a._pageID=b._pageID\",\"limit\":5}";
+    let r="{\"cargoquery\":[{\"title\":{\"q\":\"Q1\",\"r\":\"R1\",\"ap\":11,\"bp\":11}},{\"title\":{\"q\":\"Q2\",\"r\":\"R2\",\"ap\":12,\"bp\":13}}]}";
+    let good="{\"cargoquery\":[{\"title\":{\"q\":\"Q1\",\"r\":\"R1\",\"ap\":11,\"bp\":\"11\"}}]}";
+    let qsha=source::sha256_hex(q);let rsha=source::sha256_hex(r);let gsha=source::sha256_hex(good);
+    let cap=maintainer::CargoCapture{maintainer::corpus_site,"2026-01-01T00:00:00Z",qsha,rsha};
+    let gc=maintainer::CargoCapture{cap.site,cap.captured_at,qsha,gsha};
+    var x=maintainer::IdentityIndex{};
+    t.is_false(maintainer::identity_cargo(x,"cargo","contradictory capture",q,r,cap,"a.id","Quest"));
+    // A validated first row cannot escape a contradictory later row.
+    t.equal(maintainer::identity_lookup(x,"cargo","Quest:Q1").status,maintainer::IdentityStatus.Invalid);
+    var y=maintainer::IdentityIndex{};
+    t.truth(maintainer::identity_cargo(y,"cargo","matching IDs",q,good,gc,"a.id","Quest"));
+    let m=maintainer::identity_lookup(y,"cargo","Quest:Q1");
+    t.equal(m.status,maintainer::IdentityStatus.Unique);if m.record>=0{t.equal(y.records[m.record].owner,"PageId:11");}
+}

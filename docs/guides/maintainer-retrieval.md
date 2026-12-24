@@ -49,11 +49,36 @@ fact occurrences and 2 million evidence rows, maximum 64 KiB per row and
 1,024 bytes per origin title. Malformed records, invalid UTF-8, control bytes
 inside fields, orphan evidence, and invalid confidence are rejected.
 
+
+### Reuse one corpus for multiple questions
+
+`retrieve_many(game_facts, wiki_facts, evidence, requests) { i, ok, result => … }`
+accepts `RetrievalQuery { query: const u8[:], limit: i64 }` records and indexes
+and validates the common corpus once. The result uses the same TSV, ranking,
+provenance and coverage semantics as an independent `retrieve` call. The
+callback runs in request order with a zero-based index and a borrowed result
+slice valid only for that callback; copy the slice to retain it. Keep the
+source corpus and request records unchanged throughout the call. The output
+buffer is reused; traversal and lexical workspace belong to each request's
+scope and do not accumulate across requests.
+
+The batch must contain 1–100 requests, and the sum of their in-range
+requested row limits must not exceed 10,000. Invalid batch size/aggregate
+budget or malformed shared corpus returns false without calling back. An
+individual malformed query or limit calls back with `ok=false` and an empty
+result; other queries still execute and the batch returns true. A valid
+but unmatched query has `ok=true` and a header-only result. A caller can
+stream callbacks without retaining the aggregate output. These are native
+library limits and do not promise that arbitrarily long selected fact rows
+are cheap to serialize.
+
 ## Adaptive schema-guided matching and expansion
 
-Validation and lexical matching scan the entire size-limited corpus and all
-supplied evidence before expansion; output/traversal limits are not limits on
-input indexing or validation work.
+Corpus validation scans the entire size-limited corpus and all supplied
+evidence once per independent retrieval or batch. Each lexical matching pass
+examines all indexed labels and aliases, and exact typed queries use the
+shared identity index. Output/traversal limits are not limits on input
+indexing or validation work.
 
 - A typed query is an exact ID lookup without fuzzy fallback.
   An optional explicit intent suffix, separated by ` | `, narrows the
@@ -80,8 +105,10 @@ input indexing or validation work.
   schema, and a bounded (32-link) sample of a template's outgoing schema
   roles can favor its query fields. Other template queries balance callers
   and dependencies rather than assuming either direction.
-- The checked graph's query-local adjacency is partitioned into three
-  relationship priority bands. Explicit identity/acquisition routes,
+- The checked graph is not mutated by a query. At each visited node its
+  original reverse-ingestion adjacency is scanned to select the bounded
+  prefix of three intent-dependent relationship priority bands. This avoids
+  repartitioning unrelated edges for every request. Explicit identity/acquisition routes,
   structural wiki-code relationships, Cargo table/field ownership, and
   styling declarations remain discoverable even if thousands of generic
   links were added later. Ranking considers the intent, edge role, direction,
@@ -96,6 +123,8 @@ input indexing or validation work.
   nodes are visited, with up to 16 incoming and 16 outgoing relationships per
   priority band (4 per direction for the low band outside links intent) and
   8 important plus 8 other literal properties inspected per visited node.
+  Selecting each band’s prefix may scan the complete adjacency of a
+  visited hub; the bound limits frontier growth, not input edge reads.
   Ties use bounded reverse-ingestion ordinal and exact triple/seed byte
   ordering. Generic links remain available but cannot swamp the semantic
   bands. A dense visited flag bounds cycles and duplicate results.
@@ -163,5 +192,7 @@ determinism, hub/cycle limits, exact witness association, malformed input
 rejection, and the narrow metadata line-zero exception, missing/unverified and conflicting metadata
 (including omitted witnesses), wiki-origin forgery, multi-hop schema and
 acquisition paths under thousands of distracting edges, typed template/Lua
-and styling dependencies, and depth-bounded connected cycle retrieval in
-debug and native builds.
+and styling dependencies, depth-bounded connected cycle retrieval, and
+batch parity with single queries across mixed intents, malformed requests,
+ambiguous labels and conflicting provenance. Shared-corpus rejection and
+aggregate row limits are tested in debug and native builds.

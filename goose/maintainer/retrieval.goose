@@ -14,6 +14,8 @@ const max_visits = 64;
 const max_links = 16;
 const max_literals = 8;
 const max_hops = 6;
+const max_queries = 100;
+const max_batch_rows = 10000;
 const retrieval_header = "rank\tdistance\tmatched_entity\tmatch_kind\tmatch_count\tsource\tpredicate\ttarget\torigin\tpage\trevision\tline\tclaim_confidence\tconfidence\trevision_status\tcoverage\n";
 const evidence_header = "source\trelation\ttarget\tpage\trevision\tline\tconfidence";
 
@@ -109,7 +111,7 @@ root struct Retrieval {
     input_rows: i64 = 0,
     origins: u8[>..] = [],
     literal_head: profiling::Heads[>..] = [], literal_next: i32[>..] = [],
-    edge_roles: EdgeRole[>..] = [],
+    edge_roles: EdgeRole[>..] = [], degree: i32[>..] = [],
     aliases: Alias[>..] = [],
     citation_of: i32[>..] = [], citations: Citations[>..] = [],
     evidence: const u8[:][>..] = [],
@@ -350,29 +352,6 @@ fn seed_intent(s: profiling::Snapshot&, roles: EdgeRole[:], seed: i32) -> Retrie
     return RetrievalIntent.Default;
 }
 
-// Partition the already checked, query-local graph's link indexes by
-// intent. Reuse Edge.next/prev; no copied edge objects or per-edge strings.
-// Generic links cannot hide schema/code bridges behind a hub's newest links.
-root struct IntentGraph {
-    heads: profiling::Heads[>..] = [], degree: i32[>..] = [],
-}
-fn partition(index: IntentGraph&, graph: profiling::Graph&, roles: EdgeRole[:], intent: RetrievalIntent) {
-    index.heads.resize(graph.heads.len * 2, profiling::Heads {});
-    index.degree.resize(graph.heads.len, 0);
-    for &head in graph.heads { head = profiling::Heads {}; }
-    for &edge, i in graph.edges {
-        let band = intent_band(intent, roles[i]);
-        if band == 0 {
-            edge.next = graph.heads[edge.src].outgoing; edge.prev = graph.heads[edge.dst].incoming;
-            graph.heads[edge.src].outgoing = i as i32; graph.heads[edge.dst].incoming = i as i32;
-        } else {
-            let src = edge.src*2+band-1; let dst = edge.dst*2+band-1;
-            edge.next = index.heads[src].outgoing; edge.prev = index.heads[dst].incoming;
-            index.heads[src].outgoing = i as i32; index.heads[dst].incoming = i as i32;
-        }
-        index.degree[edge.src]++; index.degree[edge.dst]++;
-    }
-}
 struct FrontierFact { fact: i32, neighbor: i32, seed: i32, distance: i32, cost: i32, order: i32, expand: bool }
 struct RetrievalHit { fact: i32, seed: i32, distance: i32, origin: u8, citation: i32 = -1 }
 fn route_cost(role: EdgeRole, intent: RetrievalIntent, reverse: bool, degree: i32) -> i32 {
@@ -396,11 +375,28 @@ fn route_expands(role: EdgeRole, intent: RetrievalIntent, depth: i32, degree: i3
     if role == EdgeRole.GameData || role == EdgeRole.Other { return depth < 2 && degree <= 64 && intent != RetrievalIntent.Acquisition; }
     return true;
 }
-fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:], limit: i64, out: u8[>..]&) -> bool {
-    if limit <= 0 || limit > 1000 || query.len > 256 || !clean_field(query) ||
-        game_facts.len + wiki_facts.len > max_fact_bytes || evidence.len > max_fact_bytes ||
-        !source::valid_utf8(query) || !source::valid_utf8(game_facts) ||
-        !source::valid_utf8(wiki_facts) || !source::valid_utf8(evidence) { return false; }
+// A batch builds one read-only index over borrowed, validated input bytes.
+// Query parsing and every traversal/output buffer are scoped per request.
+struct RetrievalQuery { query: const u8[:], limit: i64 }
+fn load_retrieval(snapshot: profiling::Snapshot&, ix: Retrieval&, game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:]) -> bool {
+    if game_facts.len + wiki_facts.len > max_fact_bytes || evidence.len > max_fact_bytes ||
+        !source::valid_utf8(game_facts) || !source::valid_utf8(wiki_facts) || !source::valid_utf8(evidence) { return false; }
+    let graph = snapshot.graph;
+    graph.table(0); graph.relation(0, 0, 0);
+    if !scan_facts(ix, snapshot, game_facts, 1) || !scan_facts(ix, snapshot, wiki_facts, 2) ||
+        snapshot.names.len == 0 || !graph.valid() || !scan_evidence(ix, snapshot, evidence) { return false; }
+    observe_evidence(ix.revisions, evidence);
+    review_citations(ix, snapshot, evidence);
+    ix.degree.resize(snapshot.names.len, 0);
+    for e in graph.edges { ix.degree[e.src]++; ix.degree[e.dst]++; }
+    return true;
+}
+fn valid_request(query: u8[:], limit: i64) -> bool {
+    return limit > 0 && limit <= 1000 && query.len <= 256 && clean_field(query) && source::valid_utf8(query);
+}
+fn query_retrieval(snapshot: profiling::Snapshot&, ix: Retrieval&, query: u8[:], limit: i64, out: u8[>..]&) -> bool {
+    if !valid_request(query, limit) { return false; }
+    let graph = snapshot.graph;
     let anchor, raw_intent, explicit = split_once(trim(query), " | ");
     let text = trim(anchor); if text.len == 0 { return false; }
     var lower = str(text); to_lower(lower);
@@ -423,15 +419,6 @@ fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:],
         // only if another meaningful term remains.
         if content.len > 0 { words.clear(); words.append(content); }
     }
-
-    var graph = profiling::Graph {};
-    var snapshot = profiling::Snapshot { graph };
-    var ix = Retrieval {};
-    graph.table(0); graph.relation(0, 0, 0);
-    if !scan_facts(ix, snapshot, game_facts, 1) || !scan_facts(ix, snapshot, wiki_facts, 2) ||
-        snapshot.names.len == 0 || !graph.valid() || !scan_evidence(ix, snapshot, evidence) { return false; }
-    observe_evidence(ix.revisions, evidence);
-    review_citations(ix, snapshot, evidence);
 
     var seeds: i32[>..] = [];
     var match_count = 0;
@@ -470,8 +457,6 @@ fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:],
     if match_count > seeds.len { truncated = true; }
     if intent == RetrievalIntent.Default && seeds.len == 1 { intent = seed_intent(snapshot, ix.edge_roles, seeds[0]); }
 
-    var index = IntentGraph {};
-    partition(index, graph, ix.edge_roles, intent);
     var visited: bool[>..] = []; visited.resize(snapshot.names.len, false);
     var emitted: bool[>..] = []; emitted.resize(snapshot.records.len, false);
     var frontier: FrontierFact[>..<] = [];
@@ -489,17 +474,28 @@ fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:],
     }
     fn schedule(node: i32, seed: i32, depth: i32, cost: i32) {
         visited[node] = true; visits++;
-        let relation_base = node*2;
-        for band in 3 {
-            let head = if band == 0 { graph.heads[node] } else { index.heads[relation_base+band-1] };
-            for reverse in [false, true] {
-                var cursor = if reverse { head.incoming } else { head.outgoing };
+        // Original adjacency already runs in descending insertion order.
+        // Select the same prefix of each intent band, at visited nodes only;
+        // no query can mutate the shared graph or partition unrelated edges.
+        var selected: i32[..16][6] = [[], [], [], [], [], []];
+        for reverse in [false, true] {
+            var cursor = if reverse { graph.heads[node].incoming } else { graph.heads[node].outgoing };
+            let direction = if reverse { 1 } else { 0 };
+            while cursor >= 0 {
+                let e = graph.edges[cursor]; let band = intent_band(intent, ix.edge_roles[cursor]);
                 let cap = if band == 0 && intent != RetrievalIntent.Links { 4 } else { max_links };
-                for i in cap {
-                    if cursor < 0 { break; }
+                let bucket = &selected[band*2+direction];
+                if bucket.len < cap { bucket.push(cursor); } else { truncated = true; }
+                cursor = if reverse { e.prev } else { e.next };
+            }
+        }
+        for band in 3 {
+            for reverse in [false, true] {
+                let direction = if reverse { 1 } else { 0 };
+                for cursor, i in selected[band*2+direction] {
                     let e = graph.edges[cursor]; let role = ix.edge_roles[cursor];
                     let neighbor = if reverse { e.src } else { e.dst };
-                    let degree = index.degree[neighbor];
+                    let degree = ix.degree[neighbor];
                     if !emitted[e.element] {
                         var next_cost = cost + route_cost(role, intent, reverse, degree);
                         // Test/sandbox branches are real static references;
@@ -508,16 +504,14 @@ fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:],
                         // A shared owner may have hundreds of unrelated members.
                         // Enter it normally, but prefer a seed's direct usage
                         // over traversing every member of that common hub.
-                        if depth > 0 && reverse && index.degree[node] > 64 &&
+                        if depth > 0 && reverse && ix.degree[node] > 64 &&
                             (role == EdgeRole.StyleAnchor || role == EdgeRole.SchemaAnchor) { next_cost += 6; }
                         // Confidence affects proof, not topology. Ambiguous
                         // edges remain retrievable and never gain certainty.
                         push(FrontierFact { e.element, neighbor, seed, depth+1, next_cost, order,
                             route_expands(role, intent, depth+1, degree) });
                     }
-                    cursor = if reverse { e.prev } else { e.next };
                 }
-                if cursor >= 0 { truncated = true; }
             }
         }
         let literals = ix.literal_head[node];
@@ -602,6 +596,37 @@ fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:],
         }
         format(out, i+1, "\t", hit.distance, "\t", snapshot.names[hit.seed], "\t", match_kind, "\t", match_count, "\t",
             snapshot.records[hit.fact], "\t", origin, "\t", citation, "\t", confidence, "\t", revision_status, "\t", coverage, "\n");
+    }
+    return true;
+}
+
+fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:], limit: i64, out: u8[>..]&) -> bool {
+    if !valid_request(query, limit) { return false; }
+    var graph = profiling::Graph {};
+    var snapshot = profiling::Snapshot { graph };
+    var ix = Retrieval {};
+    return load_retrieval(snapshot, ix, game_facts, wiki_facts, evidence) && query_retrieval(snapshot, ix, query, limit, out);
+}
+
+// False means invalid batch size or shared corpus (no callbacks). A malformed
+// individual request reports false and an empty result, then the batch proceeds.
+// The result slice is borrowed for this callback only; copy it to retain it.
+fn retrieve_many<F>(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], queries: RetrievalQuery[:]) -> bool {
+    if queries.len == 0 || queries.len > max_queries { return false; }
+    var rows = 0;
+    for request in queries {
+        if request.limit > 0 && request.limit <= 1000 { rows += request.limit; }
+    }
+    if rows > max_batch_rows { return false; }
+    var graph = profiling::Graph {};
+    var snapshot = profiling::Snapshot { graph };
+    var ix = Retrieval {};
+    if !load_retrieval(snapshot, ix, game_facts, wiki_facts, evidence) { return false; }
+    var result: u8[>..] = [];
+    for request, i in queries {
+        result.clear();
+        let ok = query_retrieval(snapshot, ix, request.query, request.limit, result);
+        F(i, ok, result[..]);
     }
     return true;
 }

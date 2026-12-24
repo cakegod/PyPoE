@@ -219,3 +219,54 @@ fn test_adaptive_typed_editor_dependencies(t: Test&) {
     t.truth(find(out,"Page:Module:Item\tuses_class\tCSSClass:item-box") >= 0);
     t.is_false(maintainer::retrieve("",wiki,"","CSSClass:item-box | unsupported",2,out));
 }
+
+fn test_batch_isolation_and_exact_results(t: Test&) {
+    let game = str(game_data,"Gem:AltFireball\tname\t=Fireball\n");
+    let wiki = str(wiki_data,"Page:Fireball\tpasses parameter\tTemplateParam:Template:Item#skill\nTemplateParam:Template:Item#skill\tdeclared_by\tPage:Template:Item\nPage:Template:Item\tcalls function\tLuaFunction:Module:Item#render\n");
+    let evidence = str(proof,"Page:Fireball\tpasses parameter\tTemplateParam:Template:Item#skill\tFireball\t43\t6\tdirect\n");
+    let requests = [maintainer::RetrievalQuery { "Skill:FireballPlayer | acquisition", 7 },
+        maintainer::RetrievalQuery { "Page:Fireball | code", 20 },
+        maintainer::RetrievalQuery { "How do I find Fireball?", 4 },
+        maintainer::RetrievalQuery { "Page:Fireball | bogus", 1 },
+        maintainer::RetrievalQuery { "Skill:FireballPlayer", 0 },
+        maintainer::RetrievalQuery { "Page:Fireball\n", 1 },
+        maintainer::RetrievalQuery { "the a and", 10 },
+        maintainer::RetrievalQuery { "Skill:Missing", 10 },
+        maintainer::RetrievalQuery { "TemplateParam:Template:Item#skill | usage", 1 },
+        maintainer::RetrievalQuery { "LuaFunction:Module:Item#render | code", 50 },
+        maintainer::RetrievalQuery { "Skill:FireballPlayer | acquisition", 7 }];
+    var calls = 0; var first = str("");
+    t.truth(maintainer::retrieve_many(game,wiki,evidence,requests) { i,ok,result =>
+        t.equal(i,calls); calls++;
+        var expected = str("");
+        let single = maintainer::retrieve(game,wiki,evidence,requests[i].query,requests[i].limit,expected);
+        t.equal(ok,single); t.equal(result,expected[..]);
+        if i >= 3 && i <= 6 { t.is_false(ok); t.equal(result.len,0); }
+        if i == 7 { t.truth(ok); t.equal(result,maintainer::retrieval_header); }
+        if i == 0 { first.append(result); }
+        if i == requests.len-1 { t.equal(result,first[..]); }
+        if i == 1 { t.truth(find(result,"\tdirect\tunresolved\tconflict\t") >= 0); }
+    });
+    t.equal(calls,requests.len);
+}
+
+fn test_batch_shared_corpus_and_budget_fail_closed(t: Test&) {
+    let requests = [maintainer::RetrievalQuery { "Page:Fireball", 1 }];
+    var calls = 0;
+    for kind in ["TemplateParam", "LuaFunction"] {
+        let forged = str(kind,":Fake\tclaims\tSkill:FireballPlayer");
+        t.is_false(maintainer::retrieve_many(forged,wiki_data,proof,requests) { i,ok,result => calls++; });
+    }
+    t.is_false(maintainer::retrieve_many(game_data,wiki_data,"orphan",requests) { i,ok,result => calls++; });
+    t.is_false(maintainer::retrieve_many(game_data,wiki_data,proof,[]) { i,ok,result => calls++; });
+    var overcount: maintainer::RetrievalQuery[>..] = []; overcount.push_n(requests[0],101);
+    t.is_false(maintainer::retrieve_many(game_data,wiki_data,proof,overcount) { i,ok,result => calls++; });
+    var overrows: maintainer::RetrievalQuery[>..] = []; overrows.push_n(maintainer::RetrievalQuery { "Page:Fireball", 1000 },11);
+    t.is_false(maintainer::retrieve_many(game_data,wiki_data,proof,overrows) { i,ok,result => calls++; });
+    t.equal(calls,0);
+    overrows.pop();
+    t.truth(maintainer::retrieve_many(game_data,wiki_data,proof,overrows) { i,ok,result =>
+        t.truth(ok); calls++;
+    });
+    t.equal(calls,10);
+}

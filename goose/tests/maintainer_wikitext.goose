@@ -58,15 +58,21 @@ fn test_wiki_redirect_and_malformed(t: Test&) {
     t.equal(facts.rows[..], "Page:Old\tredirects\tPage:New page\n");
     t.equal(evidence[..], "Page:Old\tredirects\tPage:New page\tOld\t7\t2\tdirect\n");
     facts.rows.clear(); evidence.clear();
-    t.truth(maintainer::scan_wikitext(facts, evidence, "Broken", 8, "{{Good}} {{Unclosed\n<!-- {{Bad}}"));
+    t.truth(maintainer::scan_wikitext(facts, evidence, "Broken", 8, "{{Good}}\n{{Unclosed\n<!-- {{Bad}}"));
     t.truth(find(facts.rows, "\ttranscludes\tPage:Template:Good\n") >= 0);
     t.truth(find(facts.rows, "Page:Template:Unclosed") < 0);
     t.truth(find(facts.rows, "Page:Template:Bad") < 0);
-    t.truth(find(evidence, "\tBroken\t8\t0\tunresolved\n") >= 0);
+    t.truth(find(evidence, "\tBroken\t8\t2\tunresolved\n") >= 0);
     let initial = facts.rows.len;
     t.is_false(maintainer::scan_wikitext(facts, evidence, "Invalid\ttitle", 9, "{{Item}}"));
     t.is_false(maintainer::scan_wikitext(facts, evidence, "Invalid revision", 0, "{{Item}}"));
     t.equal(facts.rows.len, initial);
+    facts.rows.clear(); evidence.clear();
+    t.truth(maintainer::scan_wikitext(facts, evidence, "Malformed", 8, "Intro\n<!-- incomplete comment"));
+    t.equal(evidence[..], "Page:Malformed\tunresolved\t=incomplete lexical construct\tMalformed\t8\t2\tunresolved\n");
+    facts.rows.clear(); evidence.clear();
+    t.truth(maintainer::scan_wikitext(facts, evidence, "Empty", 9, ""));
+    t.equal(facts.rows.len, 0); t.equal(evidence.len, 0);
 }
 
 fn test_wiki_identity_scope(t: Test&) {

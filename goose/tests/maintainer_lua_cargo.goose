@@ -148,3 +148,81 @@ fn test_nonbinding_and_parameter_aliases(t: Test&) {
     t.truth(find(f.rows, "loads_json_data\tPage:Data:Example.json") >= 0);
     observed(t, f, e, "Module:X", 50);
 }
+
+fn test_scoped_cargo_queries(t: Test&) {
+    let source = "local c = require('Module:Cargo')\nfunction a()\n local fields = {'first.id'}\n local tables = {'first'}\n local q = {groupBy='first.name'}\n if test then q.where=dynamic() end\n c.query(tables, fields, q)\n c.query(tables, fields, q)\nend\nfunction b()\n local fields = {'second.id'}\n local tables = dynamic_tables()\n table.insert(tables,1,'second')\n c.query(tables, fields, {})\nend\nfunction c2()\n local fields = {'wrong.id'}\n mutate(fields)\n c.query('wrong', fields)\nend\nfunction c3()\n local fields = {'hidden.id'}\n if cond then local fields = {'inner.id'}\n c.query('inner', fields) end\n c.query('hidden', fields)\nend";
+    var f = profiling::Facts {}; var e: u8[>..] = [];
+    t.truth(maintainer::scan_code(f, e, "Module:X", 7, source));
+    for wanted in ["queries\tCargoTable:first", "reads_field\tCargoField:first.id", "reads_field\tCargoField:first.name",
+        "queries\tCargoTable:second", "reads_field\tCargoField:second.id", "reads_field\tCargoField:inner.id", "reads_field\tCargoField:hidden.id",
+        "cargo_tables_unresolved\t=tables", "cargo_fields_unresolved\t=fields"] {
+        t.truth(find(f.rows, wanted) >= 0, wanted);
+    }
+    t.truth(find(f.rows, "reads_field\tCargoField:wrong.id") < 0);
+    observed(t, f, e, "Module:X", 7);
+}
+fn test_cargo_store_ownership(t: Test&) {
+    let source = "local c = require('Module:Cargo')\nfunction a()\n local props = {_table='actual', id=3, ['display_name']='x', ignored=nil}\n c.store(props)\nend\nfunction b()\n local props = {_table='stale', id=3}\n props._table=new_table\n c.store(props)\nend\nfunction c2()\n local props = {_table='escaped', id=3}\n helper(props)\n c.store(props)\nend";
+    var f = profiling::Facts {}; var e: u8[>..] = [];
+    t.truth(maintainer::scan_code(f, e, "Module:X", 8, source));
+    for wanted in ["CargoField:actual.id\tpopulated_by\tPage:Module:X", "CargoField:actual.display_name\tpopulated_by\tPage:Module:X"] {
+        t.truth(find(f.rows, wanted) >= 0, wanted);
+    }
+    for bad in ["CargoField:actual.ignored", "CargoField:stale.id", "CargoField:escaped.id"] { t.truth(find(f.rows, bad) < 0, bad); }
+    t.truth(find(f.rows, "CargoTable:stale") < 0);
+    t.truth(find(f.rows, "CargoTable:escaped") < 0);
+    observed(t, f, e, "Module:X", 8);
+}
+fn test_direct_lua_exports(t: Test&) {
+    let source = "local p = {}\nfunction p.main(frame) return frame end\np.other = function(frame) return frame end\nfunction p.overwritten() end\np.overwritten = nil\np.dynamic = helper()\nlocal function private() end\nfunction p.nested() local q = {}; function q.fake() end end\nreturn p";
+    var f = profiling::Facts {}; var e: u8[>..] = [];
+    t.truth(maintainer::scan_code(f, e, "Module:X", 9, source));
+    for key in ["main", "other", "nested"] { t.truth(find(f.rows, str("LuaFunction:Module:X#", key, "\tdeclared_by\tPage:Module:X")) >= 0, key); }
+    for key in ["overwritten", "dynamic", "private", "fake"] { t.truth(find(f.rows, str("LuaFunction:Module:X#", key)) < 0, key); }
+    observed(t, f, e, "Module:X", 9);
+}
+
+fn test_scope_abstains_on_nondominating_mutation(t: Test&) {
+    let source = "local c = require('Module:Cargo')\nlocal defs = {}\ndefs.static={table='stale'}\ndefs=other\nfunction a()\n local fields={'id'}\n local tables={'safe'}\n if cond then table.insert(tables,1,'maybe') end\n c.query(tables,fields)\n c.query({defs.static.table},fields)\nend\nfunction b()\n local fields={'id'}\n local tables={'another'}\n table.insert(tables,computed_position,'unknown')\n c.query(tables,fields)\nend";
+    var f = profiling::Facts {}; var e: u8[>..] = [];
+    t.truth(maintainer::scan_code(f, e, "Module:X", 7, source));
+    for name in ["stale", "maybe", "unknown"] { t.truth(find(f.rows, str("CargoTable:", name)) < 0, name); }
+    observed(t, f, e, "Module:X", 7);
+}
+
+fn test_multilhs_and_block_alias_safety(t: Test&) {
+    let source = "local p={}\nfunction p.foo() end\np.foo, other = nil,nil\nlocal c, x = {query=function()return {} end},nil\ndo local c=require('Module:Cargo') end\nc.query('ghost','id')\ndo local a=require('Module:Cargo') end\na.query('ghost2','id')\nrequire, unused = local_loader, nil\nrequire('Module:Fake')\nreturn p";
+    var f = profiling::Facts {}; var e: u8[>..] = [];
+    t.truth(maintainer::scan_code(f, e, "Module:X", 7, source));
+    for false_edge in ["LuaFunction:Module:X#foo", "CargoTable:ghost", "Page:Module:Fake"] {
+        t.truth(find(f.rows, false_edge) < 0, false_edge);
+    }
+    observed(t, f, e, "Module:X", 7);
+    f.rows.clear(); e.clear();
+    let rebound = "local tables={}\ntables.static={table='old'}\ntables={static={table='new'}}\nlocal c=require('Module:Cargo')\nc.store{_table=tables.static.table,id=1}";
+    t.truth(maintainer::scan_code(f, e, "Module:X", 8, rebound));
+    t.truth(find(f.rows, "CargoField:old.id") < 0);
+    t.truth(find(f.rows, "CargoTable:old") < 0);
+    observed(t, f, e, "Module:X", 8);
+}
+
+fn test_review_shortcircuit_and_fake_writers(t: Test&) {
+    for source in ["local fields = {'id'}\nlocal skipped = false and table.insert(fields, 'ghost')\nmw.ext.cargo.query('skill', fields)",
+        "table.insert, other = function() end, nil\nlocal fields = {'id'}\ntable.insert(fields, 'ghost')\nmw.ext.cargo.query('skill', fields)",
+        "mw, other = {ext={cargo={query=function() end}}}, nil\nmw.ext.cargo.query('ghost','id')",
+        "local fake={callParserFunction=function() return '' end}\nfake:callParserFunction('#cargo_store:', {_table='ghost',id=1})",
+        "local c=require('Module:Cargo')\nc.store{_table='old',['_table']='new',id=42}",
+        "local c=require('Module:Cargo')\nc.store{_table='skill',id=1,id=nil}"] {
+        var f = profiling::Facts {}; var e: u8[>..] = [];
+        t.truth(maintainer::scan_code(f, e, "Module:X", 7, source));
+        for forbidden in ["CargoTable:ghost", "CargoField:skill.ghost", "CargoTable:old", "CargoTable:new", "populated_by"] {
+            t.truth(find(f.rows, forbidden) < 0, forbidden);
+        }
+        observed(t, f, e, "Module:X", 7);
+    }
+    var f = profiling::Facts {}; var e: u8[>..] = [];
+    let actual = "mw.getCurrentFrame():callParserFunction('#cargo_store:', {['_table']='real',id=3})";
+    t.truth(maintainer::scan_code(f, e, "Module:X", 7, actual));
+    t.truth(find(f.rows, "CargoField:real.id\tpopulated_by\tPage:Module:X") >= 0);
+    observed(t, f, e, "Module:X", 7);
+}

@@ -1,4 +1,5 @@
 namespace maintainer;
+import .lua_scope;
 import std;
 import dictionary;
 import profiling from "../profiling";
@@ -198,13 +199,27 @@ fn dotted_path(text: u8[:], ts: CodeToken[:], r: CodeRange) -> u8[>..] {
     if (r.end - r.first) % 2 == 0 { result.clear(); }
     return result;
 }
+fn object_key_end(text: u8[:], ts: CodeToken[:], r: CodeRange) -> i64 {
+    if r.end <= r.first + 2 { return -1; }
+    if ts[r.first].kind == CodeTokenKind.Word && token_is(text, ts, r.first + 1, "=") { return r.first + 1; }
+    if token_is(text, ts, r.first, "[") && ts[r.first].mate == r.first + 2 && token_is(text, ts, r.first + 3, "=") && r.end > r.first + 4
+        && code_literal(text, ts[r.first + 1]).len > 0 { return r.first + 3; }
+    return -1;
+}
+fn object_key(text: u8[:], ts: CodeToken[:], r: CodeRange, eq: i64) -> const u8[:] {
+    return if eq == r.first + 1 { code_raw(text, ts[r.first]) } else if eq == r.first + 3 { code_literal(text, ts[r.first + 1]) } else { text[..0] };
+}
 fn code_value(text: u8[:], ts: CodeToken[:], r: CodeRange, name: u8[:]) -> CodeRange {
     if r.end < r.first + 2 || !token_is(text, ts, r.first, "{") || ts[r.first].mate != r.end - 1 { return CodeRange {-1, -1}; }
     var result = CodeRange {-1, -1};
     for arg in code_args(text, ts, r.first + 1, r.end - 1) {
-        if arg.end >= arg.first + 3 && token_is(text, ts, arg.first, name) && token_is(text, ts, arg.first + 1, "=") {
+        let eq = object_key_end(text, ts, arg);
+        if eq >= 0 && object_key(text, ts, arg, eq) == name {
             if result.first >= 0 { return CodeRange {-1, -1}; }
-            result = CodeRange { arg.first + 2, arg.end };
+            result = CodeRange { eq + 1, arg.end };
+        } else if eq < 0 && token_is(text, ts, arg.first, "[") {
+            // A computed table key may overwrite the requested member.
+            return CodeRange {-1, -1};
         }
     }
     return result;
@@ -335,16 +350,17 @@ root struct CodeDefs {
     names: u8[>..] = [],
     values: dictionary<const u8[:], CodeRange> = dictionary<const u8[:], CodeRange> {},
 }
-fn literal_definitions(text: u8[:], ts: CodeToken[:], defs: CodeDefs&) {
+fn literal_definitions(text: u8[:], ts: CodeToken[:], defs: CodeDefs&, locals: LuaLocals&) {
     var i = 0;
     while i < ts.len {
         if ts[i].kind != CodeTokenKind.Word || token_is(text, ts, i - 1, ".") || token_is(text, ts, i - 1, ":") { i++; continue; }
         var end = i + 1;
         while end + 1 < ts.len && token_is(text, ts, end, ".") && ts[end + 1].kind == CodeTokenKind.Word { end += 2; }
-        if token_is(text, ts, end, "=") && !token_is(text, ts, end + 1, "=") && end + 1 < ts.len {
+        let assignment = lhs_assignment(text, ts, i, end);
+        if assignment >= 0 && assignment + 1 < ts.len {
             let path = dotted_path(text, ts, CodeRange {i, end});
-            let value = end + 1;
-            let good = token_is(text, ts, value, "{") && ts[value].mate > value;
+            let value = assignment + 1;
+            let good = assignment == end && !token_is(text, ts, i - 1, ",") && locals.valid && locals.owner[i] == 0 && token_is(text, ts, value, "{") && ts[value].mate > value;
             let hit = defs.values.get(path);
             if hit { hit.first = -1; hit.end = -1; }
             else {
@@ -355,20 +371,30 @@ fn literal_definitions(text: u8[:], ts: CodeToken[:], defs: CodeDefs&) {
         i = end;
     }
 }
+fn config_ancestors(defs: CodeDefs&, path: u8[:]) -> bool {
+    for ch, i in path {
+        if ch != '.' { continue; }
+        let parent = defs.values.get(path[..i]);
+        if parent && parent.first < 0 { return false; }
+    }
+    return true;
+}
 fn resolve_object(text: u8[:], ts: CodeToken[:], defs: CodeDefs&, r: CodeRange) -> CodeRange {
     if r.first < 0 || r.end <= r.first { return CodeRange {-1, -1}; }
     if token_is(text, ts, r.first, "{") && ts[r.first].mate == r.end - 1 { return r; }
     let path = dotted_path(text, ts, r);
     let hit = defs.values.get(path);
-    if hit && hit.first >= 0 { return hit; }
+    if hit && hit.first >= 0 && config_ancestors(defs, path) { return hit; }
     return CodeRange {-1, -1};
 }
-fn resolved_table(text: u8[:], ts: CodeToken[:], defs: CodeDefs&, r: CodeRange) -> const u8[:] {
+fn resolved_table(text: u8[:], ts: CodeToken[:], defs: CodeDefs&, locals: LuaLocals&, r: CodeRange) -> const u8[:] {
     let literal = literal_expr(text, ts, r);
     if literal.len > 0 { return literal; }
     if r.first < 0 || r.end <= r.first { return ""; }
+    let owner = binding_at(locals, text, ts, r.first);
+    if owner >= 0 && locals.bindings[owner].scope != 0 { return ""; }
     let path = dotted_path(text, ts, r);
-    if !ends_with(path, ".table") || defs.values.contains(path) { return ""; }
+    if !ends_with(path, ".table") || defs.values.contains(path) || !config_ancestors(defs, path) { return ""; }
     let hit = defs.values.get(path[..path.len - 6]);
     if !hit || hit.first < 0 { return ""; }
     return literal_expr(text, ts, code_value(text, ts, hit, "table"));
@@ -388,18 +414,20 @@ fn schema_fields(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], 
         }
     }
 }
-fn lua_schema(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: CodeToken[:], defs: CodeDefs&, args: CodeRange[:], line: i64, factory: bool, certainty: u8[:]) {
+fn lua_schema(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: CodeToken[:], defs: CodeDefs&, locals: LuaLocals&, args: CodeRange[:], line: i64, factory: bool, certainty: u8[:]) {
     if args.len == 0 { return; }
     if factory {
         let data = code_value(text, ts, args[0], "data");
-        let object = resolve_object(text, ts, defs, data);
+        let root = if data.first >= 0 { binding_at(locals, text, ts, data.first) } else { -1 };
+        let scoped = literal_object(text, ts, locals, data);
+        let object = if scoped.first >= 0 { scoped } else if root < 0 || locals.bindings[root].scope == 0 && data.end > data.first + 1 { resolve_object(text, ts, defs, data) } else { CodeRange {-1, -1} };
         let table_field = code_value(text, ts, object, "table");
         let name = literal_expr(text, ts, table_field);
         if !cidentifier(name) { code_unknown(f, e, s, line, "cargo_declare", code_expression(text, ts, args[0])); return; }
         owned_table(f, e, s, ts[table_field.first].line, name, "candidate");
         schema_fields(f, e, s, text, ts, code_value(text, ts, object, "fields"), name, true, "candidate");
     } else {
-        let object = resolve_object(text, ts, defs, args[0]);
+        let object = literal_object(text, ts, locals, args[0]);
         let name = if object.first >= 0 { literal_expr(text, ts, code_value(text, ts, object, "_table")) } else { literal_expr(text, ts, args[0]) };
         if !cidentifier(name) { code_unknown(f, e, s, line, "cargo_declare", code_expression(text, ts, args[0])); return; }
         let status = if object.first >= 0 && object.first != args[0].first { "candidate" } else { certainty };
@@ -408,14 +436,17 @@ fn lua_schema(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts:
         else if args.len > 1 { schema_fields(f, e, s, text, ts, args[1], name, false, status); }
     }
 }
-fn lua_query(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: CodeToken[:], defs: CodeDefs&, args: CodeRange[:], line: i64, certainty: u8[:]) {
+fn lua_query(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: CodeToken[:], defs: CodeDefs&, locals: LuaLocals&, args: CodeRange[:], line: i64, certainty: u8[:]) {
     if args.len == 0 { return; }
     var tables: QueryTable[>..] = [];
-    let source = args[0];
+    var additions: CodeRange[>..] = [];
+    let resolved = local_source(locals, text, ts, args[0], additions);
+    let source = if resolved.first >= 0 { resolved } else { args[0] };
+    let source_status = if resolved.first >= 0 { "candidate" } else { certainty };
     if token_is(text, ts, source.first, "{") && ts[source.first].mate == source.end - 1 {
         for arg in code_args(text, ts, source.first + 1, source.end - 1) {
-            let table = resolved_table(text, ts, defs, arg);
-            let status = if literal_expr(text, ts, arg).len > 0 { certainty } else { "candidate" };
+            let table = resolved_table(text, ts, defs, locals, arg);
+            let status = if literal_expr(text, ts, arg).len > 0 { source_status } else { "candidate" };
             if table.len > 0 { table_list(f, e, s, table, ts[arg.first].line, status, tables); }
             else {
                 code_unknown(f, e, s, ts[arg.first].line, "cargo_tables", code_expression(text, ts, arg));
@@ -423,31 +454,48 @@ fn lua_query(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: 
             }
         }
     } else {
-        let table = resolved_table(text, ts, defs, source);
-        if table.len > 0 { table_list(f, e, s, table, line, if literal_expr(text, ts, source).len > 0 { certainty } else { "candidate" }, tables); }
+        let table = resolved_table(text, ts, defs, locals, source);
+        if table.len > 0 { table_list(f, e, s, table, if resolved.first >= 0 { ts[source.first].line } else { line }, if literal_expr(text, ts, source).len > 0 { source_status } else { "candidate" }, tables); }
         else {
-            code_unknown(f, e, s, line, "cargo_tables", code_expression(text, ts, source));
+            code_unknown(f, e, s, line, "cargo_tables", code_expression(text, ts, args[0]));
             tables.push(QueryTable { "", "", "unresolved" });
         }
     }
+    for addition in additions {
+        table_list(f, e, s, literal_expr(text, ts, addition), ts[addition.first].line, "candidate", tables);
+    }
+
     if args.len > 1 {
-        let fields = args[1];
+        additions.clear();
+        let resolved_fields = local_source(locals, text, ts, args[1], additions);
+        let fields = if resolved_fields.first >= 0 { resolved_fields } else { args[1] };
+        let status = if resolved_fields.first >= 0 { "candidate" } else { certainty };
         if token_is(text, ts, fields.first, "{") && ts[fields.first].mate == fields.end - 1 {
             for arg in code_args(text, ts, fields.first + 1, fields.end - 1) {
                 let value = literal_expr(text, ts, arg);
-                if value.len > 0 { field_list(f, e, s, tables, value, ts[arg.first].line, certainty); }
+                if value.len > 0 { field_list(f, e, s, tables, value, ts[arg.first].line, status); }
                 else { code_unknown(f, e, s, ts[arg.first].line, "cargo_fields", code_expression(text, ts, arg)); }
             }
         } else {
             let value = literal_expr(text, ts, fields);
-            if value.len > 0 { field_list(f, e, s, tables, value, ts[fields.first].line, certainty); }
+            if value.len > 0 { field_list(f, e, s, tables, value, ts[fields.first].line, status); }
             else { code_unknown(f, e, s, ts[fields.first].line, "cargo_fields", code_expression(text, ts, fields)); }
+        }
+        for addition in additions {
+            field_list(f, e, s, tables, literal_expr(text, ts, addition), ts[addition.first].line, "candidate");
         }
     }
     if args.len > 2 {
         let query = args[2];
+        let id = local_id(locals, text, ts, query);
+        if id >= 0 && local_value(locals, text, ts, query).first < 0 {
+            code_unknown(f, e, s, ts[query.first].line, "cargo_conditions", code_expression(text, ts, query));
+        } else if id < 0 && !token_is(text, ts, query.first, "{") {
+            code_unknown(f, e, s, ts[query.first].line, "cargo_conditions", code_expression(text, ts, query));
+        }
         for key in ["where", "join", "join on", "groupBy", "orderBy", "having"] {
-            let arg = code_value(text, ts, query, key);
+            let resolved_query = local_value(locals, text, ts, query, key);
+            let arg = code_value(text, ts, if resolved_query.first >= 0 { resolved_query } else { query }, key);
             if arg.first < 0 { continue; }
             let value = literal_expr(text, ts, arg);
             if value.len > 0 { qualified_fields(f, e, s, tables, value, ts[arg.first].line); }
@@ -455,25 +503,55 @@ fn lua_query(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: 
         }
     }
 }
-fn lua_store(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: CodeToken[:], defs: CodeDefs&, args: CodeRange[:], line: i64, certainty: u8[:]) {
+
+fn populated_field(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, line: i64, table: u8[:], name: u8[:], status: u8[:]) {
+    code_link(f, e, s, line, "writes_field", "CargoField", str(table, ".", name), status);
+    code_owned(f, e, s, line, "CargoField", str(table, ".", name), "populated_by", "Page", s.title, "candidate");
+}
+fn literal_object(text: u8[:], ts: CodeToken[:], locals: LuaLocals&, r: CodeRange) -> CodeRange {
+    if token_is(text, ts, r.first, "{") && ts[r.first].mate == r.end - 1 { return r; }
+    return local_value(locals, text, ts, r, "", true);
+}
+fn lua_store(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: CodeToken[:], defs: CodeDefs&, locals: LuaLocals&, args: CodeRange[:], line: i64, certainty: u8[:]) {
     if args.len == 0 { return; }
-    var object = resolve_object(text, ts, defs, args[0]);
+    var object = literal_object(text, ts, locals, args[0]);
     var table = literal_expr(text, ts, args[0]);
     var status: const u8[:] = certainty;
     if object.first >= 0 {
-        table = resolved_table(text, ts, defs, code_value(text, ts, object, "_table"));
-        status = "candidate";
-    } else if args.len > 1 { object = resolve_object(text, ts, defs, args[1]); }
+        table = resolved_table(text, ts, defs, locals, code_value(text, ts, object, "_table"));
+        if object.first != args[0].first || literal_expr(text, ts, code_value(text, ts, object, "_table")).len == 0 { status = "candidate"; }
+    } else if args.len > 1 {
+        object = literal_object(text, ts, locals, args[1]);
+        if object.first != args[1].first { status = "candidate"; }
+    }
     if !cidentifier(table) { code_unknown(f, e, s, line, "cargo_store", code_expression(text, ts, args[0])); return; }
     code_link(f, e, s, line, "stores", "CargoTable", table, status);
     if object.first < 0 { return; }
-    for field in code_args(text, ts, object.first + 1, object.end - 1) {
-        if field.end <= field.first + 2 || !token_is(text, ts, field.first + 1, "=") { continue; }
-        let name = code_raw(text, ts[field.first]);
-        if name != "_table" && cidentifier(name) {
-            code_link(f, e, s, ts[field.first].line, "writes_field", "CargoField", str(table, ".", name), status);
+    let fields = code_args(text, ts, object.first + 1, object.end - 1);
+    var counts = dictionary<const u8[:], i64> {};
+    for field in fields {
+        let eq = object_key_end(text, ts, field);
+        if eq < 0 {
+            code_unknown(f, e, s, ts[field.first].line, "cargo_store_fields", code_expression(text, ts, field));
+            return; // a computed/list key could overwrite a named payload field
         }
+        counts.update(object_key(text, ts, field, eq), 0) { count => count++; };
     }
+    for field in fields {
+        let eq = object_key_end(text, ts, field);
+        let key = object_key(text, ts, field, eq);
+        if key == "_table" || !cidentifier(key) { continue; }
+        let count = counts.get(key);
+        if !count || count != 1 {
+            code_unknown(f, e, s, ts[field.first].line, "cargo_store_fields", code_expression(text, ts, field));
+            continue;
+        }
+        if field.end == eq + 2 && token_is(text, ts, eq + 1, "nil") { continue; }
+        // Literal constructor keys at an observed store call are writer
+        // evidence, not proof of a populated Cargo row.
+        populated_field(f, e, s, ts[field.first].line, table, key, "candidate");
+    }
+
 }
 
 fn code_call(text: u8[:], ts: CodeToken[:], i: i64, lua: bool) -> CodeRange[>..] {
@@ -511,13 +589,49 @@ fn binding_end(text: u8[:], ts: CodeToken[:], i: i64) -> i64 {
     }
     return end;
 }
+// A comma can continue an assignment's left-hand side. Treat a simple
+// chain ending in '=' as a write even for earlier targets; uncertainty is
+// deliberately an invalidation, never evidence of a stable binding.
+fn lua_statement_start(text: u8[:], ts: CodeToken[:], i: i64, local_name: bool = false) -> bool {
+    if i == 0 { return true; }
+    let previous = code_raw(text, ts[i - 1]);
+    if local_name && previous == "local" { return true; }
+    for boundary in [";", "then", "do", "else", "repeat", "end"] { if previous == boundary { return true; } }
+    if ts[i - 1].line >= ts[i].line { return false; }
+    for continuation in ["=", ",", "(", "[", "{", ".", ":", "+", "-", "*", "/", "%", "^", "<", ">", "~",
+        "and", "or", "not", "return", "if", "elseif", "while", "until", "in", "local"] {
+        if previous == continuation { return false; }
+    }
+    return true;
+}
+fn lhs_assignment(text: u8[:], ts: CodeToken[:], start: i64, end: i64) -> i64 {
+    var p = end;
+    if token_is(text, ts, p, ",") {
+        // Find an earlier simple target so a comma in a RHS/table
+        // constructor does not turn a value reference into a mutation.
+        var first = start;
+        while first >= 2 && token_is(text, ts, first - 1, ",") {
+            var j = first - 2;
+            if token_is(text, ts, j, "]") && ts[j].mate > 0 { j = ts[j].mate - 1; }
+            if ts[j].kind != CodeTokenKind.Word { return -1; }
+            while j >= 2 && token_is(text, ts, j - 1, ".") && ts[j - 2].kind == CodeTokenKind.Word { j -= 2; }
+            first = j;
+        }
+        if !lua_statement_start(text, ts, first, true) { return -1; }
+    }
+    while token_is(text, ts, p, ",") && p + 1 < ts.len && ts[p + 1].kind == CodeTokenKind.Word {
+        p = binding_end(text, ts, p + 1);
+    }
+    return if token_is(text, ts, p, "=") && !token_is(text, ts, p + 1, "=") { p } else { -1 };
+}
+
 fn shadowed(text: u8[:], ts: CodeToken[:], name: u8[:]) -> bool {
     for t, i in ts {
         if t.kind != CodeTokenKind.Word { continue; }
         let value = code_raw(text, t);
         if value == name && !token_is(text, ts, i - 1, ".") && !token_is(text, ts, i - 1, ":") {
             let end = binding_end(text, ts, i);
-            if token_is(text, ts, end, "=") && !token_is(text, ts, end + 1, "=")
+            if lhs_assignment(text, ts, i, end) >= 0
                 || token_is(text, ts, i - 1, "function") || token_is(text, ts, i - 1, "local")
                 || token_is(text, ts, i - 1, "let") || token_is(text, ts, i - 1, "var") || token_is(text, ts, i - 1, "const") { return true; }
         }
@@ -545,7 +659,10 @@ fn expression_end(text: u8[:], ts: CodeToken[:], stop: i64) -> bool {
     // value. Restrict aliases to a complete simple RHS.
     if token_is(text, ts, stop, ".") || token_is(text, ts, stop, ":") || token_is(text, ts, stop, "(") ||
         token_is(text, ts, stop, "[") || token_is(text, ts, stop, "{") || token_is(text, ts, stop, "and") || token_is(text, ts, stop, "or") ||
-        token_is(text, ts, stop, "+") || token_is(text, ts, stop, "-") { return false; }
+        ts[stop].kind == CodeTokenKind.String { return false; }
+    for op in ["+", "-", "*", "/", "%", "^", "<", ">", "=", "~", ","] {
+        if token_is(text, ts, stop, op) { return false; }
+    }
     return token_is(text, ts, stop, ";") || ts[stop].line > ts[stop - 1].line || token_is(text, ts, stop, "end") || token_is(text, ts, stop, "local");
 }
 fn cargo_binding(text: u8[:], ts: CodeToken[:], rhs: i64, require_shadow: bool, mw_shadow: bool) -> bool {
@@ -561,11 +678,11 @@ fn cargo_aliases(text: u8[:], ts: CodeToken[:], aliases: dictionary<const u8[:],
         if t.kind != CodeTokenKind.Word || token_is(text, ts, i - 1, ".") || token_is(text, ts, i - 1, ":") { continue; }
         let name = code_raw(text, t);
         let end = binding_end(text, ts, i);
-        let written = token_is(text, ts, end, "=") && !token_is(text, ts, end + 1, "=");
+        let written = lhs_assignment(text, ts, i, end) >= 0;
         if !written && !token_is(text, ts, i - 1, "function") { continue; }
         if aliases.contains(name) { aliases.insert(name, 0); continue; }
         let rhs = end + 1;
-        let cargo = written && end == i + 1 && token_is(text, ts, i - 1, "local") &&
+        let cargo = written && end == i + 1 && token_is(text, ts, end, "=") && token_is(text, ts, i - 1, "local") &&
             cargo_binding(text, ts, rhs, require_shadow, mw_shadow);
         aliases.insert(name, if cargo { 1 } else { 0 });
     }
@@ -603,11 +720,15 @@ fn code_classes(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, line: i64, raw
 }
 fn scan_lua(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: CodeToken[:]) {
     var defs = CodeDefs {};
-    literal_definitions(text, ts, defs);
+    var locals = LuaLocals {};
+    index_lua_locals(locals, text, ts);
+    literal_definitions(text, ts, defs, locals);
     let require_shadow = shadowed(text, ts, "require");
     let mw_shadow = shadowed(text, ts, "mw");
     var aliases = dictionary<const u8[:], i64> {};
     cargo_aliases(text, ts, aliases, require_shadow, mw_shadow);
+    local_readonly(locals, text, ts, aliases, require_shadow, mw_shadow);
+    scan_lua_exports(f, e, s, text, ts, locals);
     for token, i in ts {
         if token.kind != CodeTokenKind.Word { continue; }
         let value = code_raw(text, token);
@@ -631,20 +752,20 @@ fn scan_lua(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: C
                 }
             }
         }
-        let alias = aliases.get(value);
+        let alias = cargo_alias_at(locals, text, ts, i, aliases, require_shadow, mw_shadow);
         let native = mw_cargo(text, ts, i);
         if native && mw_shadow {
             let args = code_call(text, ts, i + 7, true);
             if args.len > 0 { code_unknown(f, e, s, token.line, "cargo_binding", code_expression(text, ts, args[0])); }
             continue;
         }
-        if native || alias && alias == 1 {
+        if native || alias {
             let member = if native { i + 6 } else { i + 2 };
             if member < ts.len && token_is(text, ts, member - 1, ".") {
                 let method = code_raw(text, ts[member]);
                 let args = code_call(text, ts, member + 1, true);
                 let certainty = if native { "direct" } else { "candidate" };
-                if method == "query" { lua_query(f, e, s, text, ts, defs, args, token.line, certainty); }
+                if method == "query" { lua_query(f, e, s, text, ts, defs, locals, args, token.line, certainty); }
                 else if method == "table_query" && args.len > 0 {
                     let main = code_value(text, ts, args[0], "main_table");
                     let name = literal_expr(text, ts, main);
@@ -659,9 +780,9 @@ fn scan_lua(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: C
                             }
                         }
                     } else { code_unknown(f, e, s, token.line, "cargo_tables", code_expression(text, ts, args[0])); }
-                } else if method == "store" { lua_store(f, e, s, text, ts, defs, args, token.line, certainty); }
+                } else if method == "store" { lua_store(f, e, s, text, ts, defs, locals, args, token.line, certainty); }
                 else if method == "declare" || method == "declare_factory" {
-                    lua_schema(f, e, s, text, ts, defs, args, token.line, method == "declare_factory", certainty);
+                    lua_schema(f, e, s, text, ts, defs, locals, args, token.line, method == "declare_factory", certainty);
                 } else if method == "attach" && args.len > 0 {
                     let name = literal_expr(text, ts, args[0]);
                     if cidentifier(name) { code_link(f, e, s, token.line, "attaches", "CargoTable", name, certainty); }
@@ -677,8 +798,12 @@ fn scan_lua(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:], ts: C
                     // The actual wrapper may receive a dynamic map. Preserve
                     // that unresolved callsite rather than inventing a table.
                     let operation = name[1..name.len - 1];
-                    if operation == "cargo_declare" { lua_schema(f, e, s, text, ts, defs, args[1..], token.line, false, "candidate"); }
-                    else if operation == "cargo_store" { lua_store(f, e, s, text, ts, defs, args[1..], token.line, "candidate"); }
+                    let frame = !mw_shadow && token_is(text, ts, i - 6, "mw") && !token_is(text, ts, i - 7, ".")
+                        && token_is(text, ts, i - 5, ".") && token_is(text, ts, i - 4, "getCurrentFrame")
+                        && token_is(text, ts, i - 3, "(") && token_is(text, ts, i - 2, ")");
+                    if !frame { code_unknown(f, e, s, token.line, "cargo_binding", code_expression(text, ts, args[1])); continue; }
+                    if operation == "cargo_declare" { lua_schema(f, e, s, text, ts, defs, locals, args[1..], token.line, false, "candidate"); }
+                    else if operation == "cargo_store" { lua_store(f, e, s, text, ts, defs, locals, args[1..], token.line, "candidate"); }
                     else { code_unknown(f, e, s, token.line, operation, code_expression(text, ts, args[1])); }
                 }
             }
@@ -921,7 +1046,14 @@ fn code_wiki_cargo(f: profiling::Facts&, e: u8[>..]&, s: CodeSource, text: u8[:]
                                         let field = trim(k);
                                         if !ok || field == "_table" || !cidentifier(field) { continue; }
                                         if operation == "#cargo_declare" { owned_field(f, e, s, part.line, table, field, "direct"); }
-                                        else { code_link(f, e, s, part.line, "writes_field", "CargoField", str(table, ".", field)); }
+                                        else {
+                                            let value = trim(v);
+                                            if value.len > 0 {
+                                                populated_field(f, e, s, part.line, table, field, "direct");
+                                            } else {
+                                                code_link(f, e, s, part.line, "writes_field", "CargoField", str(table, ".", field));
+                                            }
+                                        }
                                     }
                                 }
                             } else { code_unknown(f, e, s, line, operation[1..], if table.len > 0 { table } else { "missing or ambiguous _table argument" }); }

@@ -251,3 +251,58 @@ def test_invalid_response_rejected(rows: list[dict[str, object]], match: str) ->
     targets = dependency_targets(wire(plan(["Page:Article"])))
     with pytest.raises(ValueError, match=match):
         _ = inspect_response(response(rows), targets)
+
+
+def test_literal_candidate_acquisition_keeps_confidence_and_pinned_scope(tmp_path: Path) -> None:
+    p = plan(["Page:Template:Table"])
+    seed = {
+        "entity": "Page:Template:Table",
+        "intent": "code",
+        "first_line": 5,
+        "last_line": 8,
+        "revision": 101,
+        "content_sha256": "1" * 64,
+    }
+    p["queries"] = [seed]
+    why: dict[str, object] = {
+        "kind": "lexical_observation",
+        "source": "Page:Template:Table",
+        "predicate": "invokes",
+        "target": "Page:Module:Library",
+        "page": "Template:Table",
+        "pageid": 1,
+        "revision": 101,
+        "line": 6,
+        "claim_confidence": "candidate",
+        "source_sha256": "0" * 64,
+        "content_sha256": "1" * 64,
+    }
+    row = target("Page:Module:Library", 1, depth=1, reason=why)
+    row["status"] = "candidate_literal_not_in_supplied_sources"
+    p["frontier"] = [row]
+    t = dependency_targets(wire(p))[0]
+    assert t.basis == "candidate_literal"
+    assert t.key == "Module:Library"
+    plan_path = tmp_path / "plan.json"
+    _ = plan_path.write_bytes(wire(p))
+
+    def transport(values: dict[str, str | int]) -> bytes:
+        assert values["titles"] == "Module:Library"
+        return response([page("Module:Library", 11, ns=828)])
+
+    result = capture_dependencies(plan_path, tmp_path / "capture", transport)
+    ledger = strict_object(result.read_bytes())
+    row_result = cast("list[dict[str,object]]", ledger["results"])[0]
+    assert row_result["request_basis"] == "candidate_literal"
+    assert ledger["plan_witness_validation"] == "declared_metadata_not_reextracted"
+    why["line"] = 9
+    with pytest.raises(ValueError, match="outside pinned scope"):
+        _ = dependency_targets(wire(p))
+    why["line"] = 6
+    why["content_sha256"] = "2" * 64
+    with pytest.raises(ValueError, match="differs from pinned line scope"):
+        _ = dependency_targets(wire(p))
+    why["content_sha256"] = "1" * 64
+    why["predicate"] = "links"
+    with pytest.raises(ValueError, match="literal structural target"):
+        _ = dependency_targets(wire(p))

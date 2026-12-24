@@ -61,3 +61,22 @@ fn test_dependency_budget_and_duplicate_source_atomic(t:Test&) {
     t.is_false(maintainer::dependency_page(ix,"Hub",0,1,1,1,"wikitext",raw,pin));
     var keep=str("keep");t.is_false(maintainer::plan_dependencies(ix,q,2,3,8192,keep));t.equal(keep[..],"keep");
 }
+
+fn test_dependency_pinned_line_scope_and_literal_candidate(t:Test&) {
+    var ix=maintainer::DependencyIndex{};let pin=source::sha256_hex("capture");
+    let raw="{{Header}}\n<includeonly>{{#invoke:Tool|render}}</includeonly>\n{{#invoke:{{{mod}}}|f}}\n{{Footer}}\n";
+    let hash=source::sha256_hex(raw);
+    t.truth(maintainer::dependency_page(ix,"Template:Table",10,10,100,100,"wikitext",raw,pin));
+    let q=[maintainer::DependencyQuery {"Page:Template:Table","code",2,3,100,hash}];var out=str("");
+    t.truth(maintainer::plan_dependencies(ix,q,3,20,65536,out));
+    t.truth(find(out,"\"title\":\"Module:Tool\"")>=0);t.truth(find(out,"candidate_literal_not_in_supplied_sources")>=0);
+    t.truth(find(out,"\"claim_confidence\":\"candidate\"")>=0);
+    t.truth(find(out,"\"title\":\"Template:Header\"")<0);t.truth(find(out,"\"title\":\"Template:Footer\"")<0);
+    t.truth(find(out,"\"title\":\"Module:{{{")<0);t.truth(find(out,"\"unresolved_dependency\"")>=0);
+    var bad=str("keep");let wrong=[maintainer::DependencyQuery {"Page:Template:Table","code",2,3,101,hash}];
+    t.is_false(maintainer::plan_dependencies(ix,wrong,3,20,65536,bad));t.equal(bad[..],"keep");
+    let past=[maintainer::DependencyQuery {"Page:Template:Table","code",2,100,100,hash}];
+    t.is_false(maintainer::plan_dependencies(ix,past,3,20,65536,bad));t.equal(bad[..],"keep");
+    let unpinned=[maintainer::DependencyQuery {"Page:Template:Table","code",2,3}];
+    t.is_false(maintainer::plan_dependencies(ix,unpinned,3,20,65536,bad));
+}

@@ -70,6 +70,17 @@ AUTO_RELATIONS = {
     "links",
 }
 
+CANDIDATE_STRUCTURAL = {
+    "transcludes",
+    "invokes",
+    "requires",
+    "loads_data",
+    "loads_json_data",
+    "calls function",
+    "passes parameter",
+}
+RANGE_FIELDS = ("first_line", "last_line", "revision", "content_sha256")
+
 
 @dataclass(frozen=True, slots=True)
 class DependencyTarget:
@@ -78,6 +89,7 @@ class DependencyTarget:
     selector: str
     key: str
     ns: int = -1
+    basis: str = "explicit_seed"
 
     @property
     def scope_key(self) -> str:
@@ -96,24 +108,51 @@ def _entity_title(entity: str) -> str:
     return owner if kind == "LuaFunction" and owner.startswith("Module:") else ""
 
 
-def _source_reason(
-    row: dict[str, object], seed: dict[str, object], depth: int, entity: str
-) -> bool:
+def _range_scope(seed: dict[str, object], why: dict[str, object], depth: int) -> None:
+    if not any(k in seed for k in RANGE_FIELDS):
+        return
+    first = positive_id(seed, "first_line")
+    last = positive_id(seed, "last_line")
+    revision = positive_id(seed, "revision")
+    pin = sha_pin(seed.get("content_sha256"))
+    if last < first or depth == 0:
+        raise ValueError("Invalid pinned dependency line scope")
+    if depth == 1:
+        owner = string_field(seed, "entity")
+        if (
+            owner not in {f"Page:{why.get('page')}", f"PageId:{why.get('pageid')}"}
+            or why.get("revision") != revision
+            or why.get("content_sha256") != pin
+        ):
+            raise ValueError("Dependency root source differs from pinned line scope")
+        if not first <= positive_id(why, "line") <= last:
+            raise ValueError("Dependency root line outside pinned scope")
+
+
+def _source_reason(row: dict[str, object], seed: dict[str, object], depth: int, entity: str) -> str:
     why = capture_object(row.get("reason"))
+    _range_scope(seed, why, depth)
     if why.get("kind") == "explicit_seed":
         if depth != 0 or seed.get("entity") != entity:
             raise ValueError("Explicit dependency seed differs from plan")
-        return True
+        return "explicit_seed"
+    confidence = string_field(why, "claim_confidence")
     if (
         why.get("kind") != "lexical_observation"
         or depth == 0
-        or why.get("claim_confidence") != "direct"
+        or confidence not in {"direct", "candidate"}
         or why.get("target") != entity
     ):
         raise ValueError("Dependency is not an explicit or directly observed target")
     role = string_field(why, "predicate")
     if role not in AUTO_RELATIONS and not role.startswith("passes function argument:"):
         raise ValueError("Unexpected acquisition predicate")
+    if (
+        confidence == "candidate"
+        and role not in CANDIDATE_STRUCTURAL
+        and not role.startswith("passes function argument:")
+    ):
+        raise ValueError("Candidate acquisition requires a literal structural target")
     if role == "links" and string_field(seed, "intent") not in {"links", "link", "navigation"}:
         raise ValueError("Ordinary links require an explicit links intent")
     _ = string_field(why, "source")
@@ -123,7 +162,7 @@ def _source_reason(
     _ = positive_id(why, "line")
     _ = sha_pin(why.get("source_sha256"))
     _ = sha_pin(why.get("content_sha256"))
-    return False
+    return "direct_lexical" if confidence == "direct" else "candidate_literal"
 
 
 def _target(
@@ -132,13 +171,17 @@ def _target(
     entity = string_field(row, "entity")
     seed = positive_id(row, "seed")
     depth = integer_field(row, "depth")
-    if (
-        seed > len(seeds)
-        or not 0 <= depth <= max_depth
-        or row.get("status") != "not_in_supplied_sources"
-    ):
+    if seed > len(seeds) or not 0 <= depth <= max_depth:
         raise ValueError("Invalid dependency frontier scope")
-    explicit = _source_reason(row, capture_object(seeds[seed - 1]), depth, entity)
+    basis = _source_reason(row, capture_object(seeds[seed - 1]), depth, entity)
+    explicit = basis == "explicit_seed"
+    status = (
+        "candidate_literal_not_in_supplied_sources"
+        if basis == "candidate_literal"
+        else "not_in_supplied_sources"
+    )
+    if row.get("status") != status:
+        raise ValueError("Dependency status differs from observation confidence")
     if row.get("kind") == "pageid":
         pid = positive_id(row, "pageid")
         if not explicit or entity != f"PageId:{pid}":
@@ -154,7 +197,7 @@ def _target(
         or title.endswith(("/doc", "/sandbox", "/testcases"))
     ):
         raise ValueError("Auxiliary or namespace dependency needs explicit scope")
-    return DependencyTarget(index, entity, "titles", title, ns)
+    return DependencyTarget(index, entity, "titles", title, ns, basis)
 
 
 def dependency_targets(raw: bytes) -> list[DependencyTarget]:
@@ -360,6 +403,7 @@ class _Acquired:
         t = observation.target
         row: dict[str, object] = {
             "entity": t.scope_key,
+            "request_basis": t.basis,
             "status": observation.status,
             "response_sha256": raw_pin,
         }
@@ -459,6 +503,7 @@ def capture_dependencies(
             "plan_sha256": pin,
             "publish_authorized": False,
             "complete_namespace_claim": False,
+            "plan_witness_validation": "declared_metadata_not_reextracted",
             "source": "replay" if replay is not None else "declared_read",
             "requests": recorder.requests,
             "results": [r for _, r in sorted(state.reports, key=itemgetter(0))],

@@ -15,9 +15,9 @@ const dependency_max_visits=512;
 const dependency_max_fanout=32;
 const dependency_max_depth=6;
 const dependency_max_bytes=16*1024*1024;
-struct DependencyQuery {entity:const u8[:],intent:const u8[:]}
+struct DependencyQuery {entity:const u8[:],intent:const u8[:],first_line:i64=0,last_line:i64=0,revision:i64=0,content_sha256:const u8[:]=""}
 enum DependencyPageState { Extracted, Opaque, Failed }
-struct DependencyPage {entity:const u8[:],model:const u8[:],ns:i32,id:i64,revision:i64,latest:i64,digest:u8[32],source_sha:const u8[:],state:DependencyPageState}
+struct DependencyPage {entity:const u8[:],model:const u8[:],ns:i32,id:i64,revision:i64,latest:i64,digest:u8[32],source_sha:const u8[:],state:DependencyPageState,lines:i32}
 struct DependencyEdge {src:const u8[:],role:const u8[:],target:const u8[:],owner:i32,line:i32,kind:PlanEvidenceKind,next:i32=-1,reverse:i32=-1}
 root struct DependencyIndex {
     pages:DependencyPage[>..]=[],edges:DependencyEdge[>..]=[],arena:u8[>..]=[],
@@ -62,10 +62,10 @@ fn dependency_page(ix:DependencyIndex&,title:u8[:],ns:i64,pageid:i64,latest:i64,
     var f=profiling::Facts{};var proof=str("");
     let supported=contains(["wikitext","Scribunto","javascript","css"],model);
     let state=if !supported {DependencyPageState.Opaque}else if extract_wiki_page(f,proof,title,ns,revision,model,content) {DependencyPageState.Extracted}else{DependencyPageState.Failed};
-    ix.pages.push(DependencyPage {entity,stored_model,ns as i32,pageid,revision,latest,source::sha256_bytes(content),pin,state});
+    ix.pages.push(DependencyPage {entity,stored_model,ns as i32,pageid,revision,latest,source::sha256_bytes(content),pin,state,(wiki_lines(content)+1) as i32});
     ix.titles.insert(entity[5..],owner);ix.ids.insert(pageid,owner);ix.revisions.insert(revision,true);
     if state!=DependencyPageState.Extracted {return true;}
-    var tail:const u8[:]=proof;var rows:const u8[:]=f.rows;let lines=wiki_lines(content)+1;
+    var tail:const u8[:]=proof;var rows:const u8[:]=f.rows;let lines=ix.pages[owner].lines;
     while tail.len>0 {
         let row,rest,more=split_once(tail,'\n');tail=rest;
         let fields=split(row,'\t');
@@ -116,7 +116,7 @@ fn dependency_better(a:DependencyNext,b:DependencyNext,ix:DependencyIndex&)->boo
     if x.owner!=y.owner {return compare(ix.pages[x.owner].entity,ix.pages[y.owner].entity)<0;}
     return x.line<y.line;
 }
-fn dependency_next(ix:DependencyIndex&,entity:u8[:],intent:RetrievalIntent,out:DependencyNext[..dependency_max_fanout]&,limits:DependencyLimits&) {
+fn dependency_next(ix:DependencyIndex&,entity:u8[:],intent:RetrievalIntent,out:DependencyNext[..dependency_max_fanout]&,limits:DependencyLimits&,first_line:i64=0,last_line:i64=0) {
     fn add(candidate:DependencyNext) {
         for &stored in out {if dependency_same(stored.entity,candidate.entity) {if dependency_better(candidate,stored,ix){stored=candidate;}return;}}
         if out.len<dependency_max_fanout {out.push(candidate);return;}
@@ -127,7 +127,7 @@ fn dependency_next(ix:DependencyIndex&,entity:u8[:],intent:RetrievalIntent,out:D
     let head=ix.heads.get(entity);var cursor=if head{head}else{-1};
     while cursor>=0 {
         let e=ix.edges[cursor];let weight=dependency_weight(intent,e);
-        if weight>0 {add(DependencyNext {e.target,cursor,weight});}cursor=e.next;
+        if weight>0 && (first_line==0 || (e.line>=first_line && e.line<=last_line)) {add(DependencyNext {e.target,cursor,weight});}cursor=e.next;
     }
     let reverse=ix.identities.get(entity);cursor=if reverse{reverse}else{-1};
     while cursor>=0 {
@@ -142,6 +142,23 @@ fn dependency_entity(s:u8[:])->bool {
     let title=dependency_title(s);
     return if title.len>0 {dependency_namespace(title)>=0}else{!starts_with(s,"Page:") && !starts_with(s,"TemplateParam:") && !starts_with(s,"LuaFunction:")};
 }
+fn dependency_candidate_literal(e:DependencyEdge)->bool {
+    // Candidate means this exact literal is conditional/ambiguous in source,
+    // not that it is executed. Reading the referenced public structural page
+    // is useful without turning the reference into a stronger claim.
+    return e.kind==PlanEvidenceKind.Candidate && dependency_title(e.target).len>0 &&
+        (contains(["transcludes","invokes","requires","loads_data","loads_json_data","calls function","passes parameter"],e.role) || starts_with(e.role,"passes function argument:"));
+}
+fn dependency_query_scope(ix:DependencyIndex&,q:DependencyQuery)->bool {
+    if q.first_line==0 && q.last_line==0 && q.revision==0 && q.content_sha256.len==0 {return true;}
+    if q.first_line<1 || q.last_line<q.first_line || q.revision<=0 || !source::valid_sha256(q.content_sha256) {return false;}
+    let found:i32?=if starts_with(q.entity,"PageId:"){ix.ids.get(canonical_natural(q.entity[7..]))}
+        else if starts_with(q.entity,"Page:"){ix.titles.get(q.entity[5..])}else{null};
+    if !found {return false;}
+    let p=ix.pages[found];var digest=str("");corpus_digest_text(digest,p.digest);
+    return p.revision==q.revision && digest==q.content_sha256 && q.last_line<=p.lines;
+}
+
 fn dependency_reason(out:u8[>..]&,ix:DependencyIndex&,edge:i32) {
     if edge<0 {out.append("{\"kind\":\"explicit_seed\"}");return;}
     let e=ix.edges[edge];let p=ix.pages[e.owner];out.append("{\"kind\":\"lexical_observation\",\"source\":");json::format_string(out,e.src);
@@ -199,22 +216,25 @@ fn plan_dependencies(ix:DependencyIndex&,queries:DependencyQuery[:],max_depth:i6
         let at=keys.len;format(keys,if id>0{"I:"}else{"T:"});if id>0{format(keys,id);}else{keys.append(title);}
         if !fkeys.insert(keys[at..],true){return;}
         if frontier.len>=page_limit{limits.frontier_omitted++;return;}
-        frontier.push(DependencyEntry {visit:v,status:"not_in_supplied_sources",ns:ns as i32,pageid:id});
+        frontier.push(DependencyEntry {visit:v,status:if v.edge>=0 && ix.edges[v.edge].kind==PlanEvidenceKind.Candidate{"candidate_literal_not_in_supplied_sources"}else{"not_in_supplied_sources"},ns:ns as i32,pageid:id});
     }
     for q,i in queries {
-        if !dependency_entity(q.entity) || !dependency_intent(q.intent) {return false;}
+        if !dependency_entity(q.entity) || !dependency_intent(q.intent) || !dependency_query_scope(ix,q) {return false;}
         intents.push(retrieval_intent(q.intent));queue.push(DependencyVisit {q.entity,i as i32,0});
     }
     var cursor=0;
     while cursor<queue.len {
         let v=queue[cursor];cursor++;
-        var entity=v.entity;var title=dependency_title(entity);var id:i64=0;var page:i32=-1;
-        if starts_with(entity,"PageId:") {
-            id=canonical_natural(entity[7..]);let found=ix.ids.get(id);if found {page=found;entity=ix.pages[page].entity;title=entity[5..];}
-        } else if title.len>0 {let found=ix.titles.get(title);if found {page=found;entity=ix.pages[page].entity;}}
+        let requested_title=dependency_title(v.entity);var id:i64=0;var page:i32=-1;
+        if starts_with(v.entity,"PageId:") {
+            id=canonical_natural(v.entity[7..]);let found=ix.ids.get(id);if found {page=found;}
+        } else if requested_title.len>0 {let found=ix.titles.get(requested_title);if found {page=found;}}
+        // Both independently owned input roots may reach this lookup key.
+        // A small local string avoids re-binding either borrowed reference.
+        let entity=str(if page>=0{ix.pages[page].entity}else{v.entity});let title=dependency_title(entity);
         if v.edge>=0 {
             let e=ix.edges[v.edge];
-            if e.kind!=PlanEvidenceKind.Direct {hold(v,if e.kind==PlanEvidenceKind.Unresolved{"unresolved_dependency"}else{"candidate_dependency"});continue;}
+            if e.kind!=PlanEvidenceKind.Direct && !dependency_candidate_literal(e) {hold(v,if e.kind==PlanEvidenceKind.Unresolved{"unresolved_dependency"}else{"candidate_dependency"});continue;}
             let owner=ix.pages[e.owner];if owner.latest>owner.revision {hold(v,"historical_dependency_observation");continue;}
         }
         if seen_visit(v,entity,title){continue;}
@@ -230,7 +250,7 @@ fn plan_dependencies(ix:DependencyIndex&,queries:DependencyQuery[:],max_depth:i6
             if title.len>0 && ns<0 {hold(v,"unsupported_or_noncanonical_title");continue;}
             missing(v,title,ns,id);continue;
         } else if starts_with(entity,"=") {hold(v,"unresolved_dependency");continue;}
-        var next:DependencyNext[..dependency_max_fanout]=[];dependency_next(ix,entity,intents[v.seed],next,limits);
+        var next:DependencyNext[..dependency_max_fanout]=[];dependency_next(ix,entity,intents[v.seed],next,limits,if v.depth==0{queries[v.seed].first_line}else{0},if v.depth==0{queries[v.seed].last_line}else{0});
         if page<0 && next.len==0 {hold(v,"typed_observation_needed");continue;}
         for child in next {
             if v.depth>=max_depth {limits.depth_omitted++;continue;}
@@ -241,7 +261,7 @@ fn plan_dependencies(ix:DependencyIndex&,queries:DependencyQuery[:],max_depth:i6
     var prefix=str("{\"format\":\"maintainer.dependency_plan.v1\",\"site\":");json::format_string(prefix,corpus_site);
     prefix.append(",\"scope\":\"supplied_revisions_and_explicit_literal_frontier\",\"publish_authorized\":false,\"complete_namespace_claim\":false");
     format(prefix,",\"depth_limit\":",max_depth,",\"page_limit\":",page_limit,",\"byte_limit\":",byte_limit,",\"queries\":[");
-    for q,i in queries {if i>0 {prefix.push(',');}prefix.append("{\"entity\":");json::format_string(prefix,q.entity);context_field(prefix,"intent",q.intent);prefix.push('}');}
+    for q,i in queries {if i>0 {prefix.push(',');}prefix.append("{\"entity\":");json::format_string(prefix,q.entity);context_field(prefix,"intent",q.intent);if q.first_line>0{format(prefix,",\"first_line\":",q.first_line,",\"last_line\":",q.last_line,",\"revision\":",q.revision);context_field(prefix,"content_sha256",q.content_sha256);}prefix.push('}');}
     prefix.append("],\"excluded_targets\":[");for key,i in excluded {if i>0{prefix.push(',');}json::format_string(prefix,key);}
     prefix.append("],\"frontier\":[");let mid="],\"selected\":[";let end="],\"holds\":[";
     var reserve=str("");var upper=limits;upper.frontier_omitted+=frontier.len;upper.selected_omitted+=selected.len;upper.held_omitted+=holds.len;

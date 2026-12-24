@@ -43,6 +43,15 @@ mv "$out/review.tmp" "$out/review.html"
 echo "Editor report: $out/review.html"
 if [[ $mode == --entities ]]; then
     tools/goose build goose/bench/explore.goose --offline -o "$out/explore"
-    "$out/explore" "$1" "$out/old.gem.facts.tsv" "$3" "$out/new.gem.facts.tsv" "$out/graph"
+    evidence=()
+    if [[ -n ${WIKI_SNAPSHOTS:-} ]]; then
+        tools/goose build goose/bench/catalogue.goose --offline -o "$out/catalogue"
+        "$out/catalogue" "$3" "$out/new.gem" "$out/wiki" "$out/old.gem" "$WIKI_SNAPSHOTS"/*.json
+        evidence+=("$out/wiki.articles.tsv")
+        if [[ -n ${VERSION_SNAPSHOT:-} ]]; then evidence+=("$VERSION_SNAPSHOT"); fi
+    elif [[ -n ${VERSION_SNAPSHOT:-} ]]; then
+        echo 'VERSION_SNAPSHOT requires WIKI_SNAPSHOTS' >&2; exit 2
+    fi
+    "$out/explore" "$1" "$out/old.gem.facts.tsv" "$3" "$out/new.gem.facts.tsv" "$out/graph" "${evidence[@]}"
     echo "Relationship explorer: $out/graph.html"
 fi

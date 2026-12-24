@@ -786,3 +786,48 @@ prior: 1.27 s / 168 MiB before, 1.64 s / 212 MiB after. Existing outputs matched
 Two native comparisons took 0.33–0.43 s / 115–116 MiB, all three outputs identical.
 Native-only coverage: `tools/goose-test verify goose/tests/graph.goose` (duplicate counts, ordering,
 invalid input, impact, stat joins) and `goose/tests/semantic.goose`; no Python migration assignments.
+
+## Phase 3.30 — Skill progression and article impact
+
+`--explore` now extracts raw, level-keyed skill costs, timing, reservation,
+crit, damage, stat sets (including secondary sets), quality and support type
+constraints. Equal consecutive values are compressed; gaps break a run. Values
+are raw DAT units, not wiki percentages. For example `BaseMultiplier` 6000
+means `(10000 + 6000) / 100 = 160%`. `Mechanic` refers to `ActiveSkillType`;
+`GemTag` is separate. Neither an allowed type nor a trigger flag establishes
+actual compatibility. `Topic:Poison` is a curated starting point (three named
+stat IDs), not an exhaustive mechanic or capability classifier.
+
+To include editorial destinations, give the patch script a directory containing
+only saved gem API batches and optionally a **separate** single-page MediaWiki
+formatversion=2 snapshot of `Version X.Y.Z` (revision ID and main-slot content):
+
+```sh
+WIKI_SNAPSHOTS="$batches" VERSION_SNAPSHOT="$notes" \
+  tools/ci/goose-patch.sh --explore "$old" "$old_root" "$new" "$new_root"
+```
+
+Or append `"$out/wiki.articles.tsv" "$notes"` to the Phase 3.29 `explore`
+command, using the new `catalogue` identity file. No network access is required.
+The current catalogue determines identity from metadata, variant, skill, class
+and format, including unchanged articles. Its revision overlay is applied equally
+to both graphs; it does not claim that a revision existed during the older patch.
+`graph.articles.tsv` reports one predecessor path per side, preferring a changed
+skill or stat set over a changed draft. It is not exhaustive. Holds remain in
+that file, but not the browser's **Review articles** filter. The first matching
+bullet is a case-sensitive title mention in the wiki copy, including hotfixes.
+It neither verifies a number nor establishes that unmatched changes were undocumented.
+
+Replayed 1.0.0.5.3 → 1.0.1.1 with 1,212 gem revisions and version revision
+155351. 68,487 current IDs, 206,455 distinct relationships, 692 direct changes
+and 546 additional dependents. Of 62 article paths, 59 reached a skill/stat set;
+Cyclone was held (`is_in_game=false`), 31 other titles matched bullets, 30 did
+not. Eight TrapThrowPlayer records added `UsableWhileMoving`; verify behaviour
+in game. Fire Trap and Shadow Extraction both have separate damaging effects.
+
+Warm current native extraction: 1.60 s / 215 MiB before, 1.98 s / 235 MiB after.
+Expanded comparison and browser generation: 0.72–0.94 s / 230 MiB. Both existing
+entity reports and all prior catalogue outputs matched byte-for-byte, as did old
+snapshot deltas/impacts and two runs of the four new reports. Firefox rendered
+the Fire Trap paths. Native-only tests: graph (9/56), semantic (13/69), articles
+(46/406) cases/assertions in debug and compiled modes; no Python cases reassigned.

@@ -8,22 +8,38 @@ import std;
 
 fn main() {
     let a = args();
-    if a.len != 6 { abort("explore OLD_PATCH OLD_FACTS NEW_PATCH NEW_FACTS OUTPUT_PREFIX"); }
+    if a.len < 6 || a.len > 8 { abort("explore OLD_PATCH OLD_FACTS NEW_PATCH NEW_FACTS OUTPUT_PREFIX [ARTICLES_TSV [VERSION_SNAPSHOT_JSON]]"); }
     var left = str(""); var right = str("");
     var g = profiling::Graph {}; var h = profiling::Graph {};
     var old = profiling::Snapshot { g }; var now = profiling::Snapshot { h };
-    if !read_file(a[2], left) || !old.load_facts(left) { abort(a[2]); }
-    if !read_file(a[4], right) || !now.load_facts(right) { abort(a[4]); }
+    if !read_file(a[2], left) || !read_file(a[4], right) { abort("snapshot"); }
+    var articles = str("");
+    if a.len >= 7 {
+        var overlay = profiling::Facts {};
+        if !read_file(a[6], articles) || !overlay.article_facts(articles) { abort(a[6]); }
+        left.push('\n'); right.push('\n'); left.append(overlay.rows); right.append(overlay.rows);
+    }
+    if !old.load_facts(left) || !now.load_facts(right) { abort("invalid graph"); }
     var delta = str("side\tcount\tentity\tproperty\ttarget_or_literal\n");
     var impact = str("side\thops\tdependent\tvia\n");
-    old.differences(now, "removed", delta, impact);
-    now.differences(old, "added", delta, impact);
+    var focus = str("");
+    old.differences(now, "removed", delta, impact, focus);
+    now.differences(old, "added", delta, impact, focus);
+    var bullets = str(""); var rev: i64 = 0;
+    if a.len == 8 {
+        var raw = str(""); if !read_file(a[7], raw) { abort(a[7]); }
+        rev = profiling::version_bullets(raw, a[3], bullets);
+        if rev <= 0 { abort("missing or mismatched release notes"); }
+    }
+    var report = str(""); profiling::article_paths(articles, impact, bullets, rev, report, focus);
+    if !write_file(str(a[5], ".articles.tsv"), report) { abort(a[5]); }
     let head, tail, found = split_once(embed_file("explore.html"), "<!--graph-->"); if !found { abort("template"); }
     var html = str(head);
     patch_report::escape(html, a[1]); html.append(" → "); patch_report::escape(html, a[3]);
     html.append("</span></header><pre hidden id=facts>"); patch_report::escape(html, right);
     html.append("</pre><pre hidden id=delta>"); patch_report::escape(html, delta);
     html.append("</pre><pre hidden id=impact>"); patch_report::escape(html, impact);
+    html.append("</pre><pre hidden id=articles>"); patch_report::escape(html, report);
     html.append("</pre>"); html.append(tail);
     if !write_file(str(a[5], ".changes.tsv"), delta) || !write_file(str(a[5], ".impact.tsv"), impact) || !write_file(str(a[5], ".html"), html) { abort(a[5]); }
     print("prior nodes ", old.names.len, " links ", g.edges.len, "; current nodes ", now.names.len, " links ", h.edges.len);

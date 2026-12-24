@@ -18,6 +18,7 @@ root struct Catalogue {
     uniques: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
     internal: u8[>..] = [], actors: u8[>..] = [],
     grants: u8[>..] = [],
+    articles: u8[>..] = [],
     seen: bool[>..] = [],
     text: u8[>..] = [], holds: u8[>..] = [],
     numbers: u8[>..] = [], tables: u8[>..] = [],
@@ -73,6 +74,7 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
         if saved && !old.parse_fields(saved) { abort(key); }
     }
     let hold = article_hold(live, raw, title);
+    format(c.articles, title, "\t", rev, "\t", key, "\t", hold, "\n");
     fn enqueue(priority: u8[:], field: u8[:], before: u8[:], after: u8[:], why: u8[:]) {
         if priority.len == 0 || hold.len > 0 || before.len == 0 || after.len == 0 || !queue_edit(field, before, after) { return; }
         let from = str("|", field, " = ", before); let to = str("|", field, " = ", after);
@@ -258,6 +260,7 @@ fn main() {
     var prior = profiling::ItemDrafts {}; var previous = str("");
     if a[4] != "-" && (!read_file(a[4], previous) || !prior.index_items(previous, "gem")) { abort(a[4]); }
     c.seen.resize(index.ids.len, false);
+    c.articles.append("article\trevision\tdraft\thold\n");
     c.holds.append("article\trevision\tdraft\treason\n");
     c.internal.append("article\trevision\trule\tresult\thold\tevidence\n"); c.actors.append("article\trevision\tprimary\tcommanded\twiki_seconds\tclient_times\tmatch\thold\n");
     c.text.append("article\trevision\tdraft\tfield\tcategory\tdifference\thold\tevidence\n");
@@ -276,6 +279,7 @@ fn main() {
     c.cards.append("</table>"); save(".queue.html", c.cards); save(".queue.tsv", c.queue); save(".effects.tsv", c.effects);
     save(".internal.tsv", c.internal); save(".actors.tsv", c.actors);
     save(".grants.tsv", c.grants);
+    save(".articles.tsv", c.articles);
     save(".holds.tsv", c.holds); save(".descriptions.tsv", c.text);
     save(".numbers.tsv", c.numbers); save(".tables.tsv", c.tables);
     save(".html", c.html); save(".pages.tsv", c.log); save(".fields.tsv", c.fields); save(".unmatched.txt", unmatched);

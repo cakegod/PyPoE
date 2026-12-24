@@ -7,7 +7,7 @@
 <main><aside>
 <input id=q type=search aria-label="Search by name or ID" placeholder="Name or game ID">
 <select id=kind aria-label="Entity type"><option value="">All types</option></select>
-<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option></select>
+<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option></select>
 <small id=count></small><ul id=results></ul></aside>
 <article id=detail></article></main>
 <script>
@@ -38,6 +38,11 @@ rows('delta',1,(side,num,id,key,value)=>{
   get(id).direct.push([`${side} ${key}${num==='1'?'':' ×'+num}`,value]);
 });
 rows('impact',1,(side,hops,id,via)=>get(id).via.push([`${side==='added'?'Current':'Previous'} patch · ${hops} hop(s) via`,via]));
+rows('articles',1,(title,revision,hold,previous,current,source,evidence,quote)=>{
+  const n=get('Article:'+title);
+  n.review={previous,current,source,evidence,quote};
+  if(!hold) n.candidate=[title];
+});
 function add(parent,tag,text){const item=document.createElement(tag);item.textContent=text;parent.append(item);return item}
 for(const type of [...types].sort()) add(el('kind'),'option',type);
 function link(parent,n){
@@ -57,7 +62,7 @@ function search(){
   const query=el('q').value.trim().toLowerCase(), type=el('kind').value, filter=el('status').value;
   const matches=[];
   for(const n of nodes.values()){
-    if(type&&type!==n.type||filter&&!n[filter].length) continue;
+    if(type&&type!==n.type||filter&&!n[filter]?.length) continue;
     if(!query||n.name.toLowerCase().includes(query)||n.id.toLowerCase().includes(query)) matches.push(n);
   }
   el('count').textContent=`${matches.length.toLocaleString()} results`;
@@ -74,6 +79,27 @@ function show(){
     return;
   }
   add(panel,'a','← Overview').href='#';add(panel,'h1',n.name||n.id);if(n.name)add(panel,'small',n.id);
+  if(n.type==='Article'){
+    const revision=n.props.find(([k])=>k==='revision')[1].slice(1);
+    add(panel,'a','Open saved wiki revision '+revision).href='https://www.poe2wiki.net/index.php?oldid='+encodeURIComponent(revision);
+    const hold=n.props.find(([k])=>k==='hold');
+    if(hold)add(panel,'p','Preserve · '+hold[1].slice(1));
+    if(n.review){
+      const r=n.review;
+      add(panel,'p','Review lead only. The paths show one skill or stat-set change when available, otherwise the nearest change, not proof this article is wrong.');
+      for(const [label,path] of [['Previous',r.previous],['Current',r.current]]){
+        if(!path)continue;
+        const line=add(panel,'p',label+': ');
+        for(const key of path.split(' → ')) {if(nodes.has(key)){link(line,nodes.get(key));line.append(' ');}}
+      }
+      if(r.source!=='0'){
+        add(panel,'a','Wiki copy of patch notes · '+r.evidence).href='https://www.poe2wiki.net/index.php?oldid='+encodeURIComponent(r.source);
+        add(panel,'p','A name mention does not confirm a specific change. No match does not mean undocumented.');
+        if(r.quote)add(panel,'p',r.quote);
+      }
+    }
+  }
+  if(n.type==='StatSet'||n.type==='Skill')add(panel,'p','Raw game values. A series such as 1–3:10 means levels 1 to 3 share the value 10. Type lists are constraints, not proof of compatibility.');
   function section(title,entries){
     if(!entries.length)return;
     const counts=new Map();for(const [k,v] of entries){const key=k+'\t'+v;counts.set(key,(counts.get(key)||0)+1)}

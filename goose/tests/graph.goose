@@ -118,3 +118,39 @@ fn test_skill_paths(t: Test&) {
     now.differences(old, "added", delta, impact);
     t.equal(impact[..], "added\t1\tSkill:S\tStatSet:fire\nadded\t2\tGem:Fire\tSkill:S\n");
 }
+
+fn test_revision_impact(t: Test&) {
+    var f = profiling::Facts {};
+    let header = "article\trevision\tdraft\thold\n";
+    let record = "Arc\t42\tMetadata/Items/Gems/A#Arc\tHistorical\n";
+    t.truth(f.article_facts(str(header, record)));
+    t.truth(find(f.rows, "Article:Arc\tdraft\tGem:Metadata/Items/Gems/A#Arc") >= 0);
+    t.truth(find(f.rows, "Article:Arc\thold\t=Historical") >= 0);
+    t.is_false(f.article_facts(str(header, record, record)));
+    t.is_false(f.article_facts(str(header, "Arc\t0\tMetadata/Items/Gems/A#Arc\t\n")));
+    t.is_false(profiling::mentions("Arcane Surge and Arctic Armour", "Arc"));
+    t.truth(profiling::mentions("Arcane Surge and {{il|Arc}}’s cast speed", "Arc"));
+}
+
+fn test_article_paths(t: Test&) {
+    let notes = "{\"query\":{\"pages\":[{\"ns\":0,\"title\":\"Version 1.0.1\",\"revisions\":[{\"revid\":7,\"slots\":{\"main\":{\"content\":\"* Arc costs more\"}}}]}]}}";
+    var bullets = str("");
+    t.equal(profiling::version_bullets(notes, "1.0.10", bullets), 0);
+    t.equal(profiling::version_bullets(notes, "1.0.1.1", bullets), 7);
+    var report = str("");
+    profiling::article_paths("header\nArc\t91\tA#Arc\tHistorical\n", "header\nremoved\t1\tArticle:Arc\tGem:A#Arc\nadded\t1\tGem:A#Arc\tSkill:S\n", bullets, 7, report);
+    t.truth(find(report, "Arc\t91\tHistorical\tGem:A#Arc\t\t7\tName mention\tArc costs more") >= 0);
+}
+
+fn test_skill_path_beats_rendered_text(t: Test&) {
+    var a = profiling::Graph {}; var b = profiling::Graph {};
+    var old = profiling::Snapshot { a }; var now = profiling::Snapshot { b };
+    let links = "Article:Trap\tdraft\tGem:T\nGem:T\tadditional effect\tSkill:S\nSkill:S\tprimary\tStatSet:F\n";
+    let before = str(links, "Gem:T\ttext\t=old\nStatSet:F\tvalue\t=10\n");
+    let after = str(links, "Gem:T\ttext\t=new\nStatSet:F\tvalue\t=20\n");
+    t.truth(old.load_facts(before)); t.truth(now.load_facts(after));
+    var delta = str(""); var impact = str("header\n"); var focused = str(""); var report = str("");
+    now.differences(old, "added", delta, impact, focused);
+    profiling::article_paths("header\nTrap\t12\tT\t\n", impact, "", 0, report, focused);
+    t.truth(find(report, "Gem:T → Skill:S → StatSet:F") >= 0);
+}

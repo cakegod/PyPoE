@@ -2,11 +2,12 @@ import std;
 import os;
 import json;
 import regex;
+import .selection.selection;
 
 struct RowOptions {
-    alternate: bool = false,
-    start:  i64         = 0, stop: i64 = 0,
-    domain: const u8[:] = "", generation: const u8[:] = "", mode: const u8[:] = "",
+    alternate: bool        = false,
+    start:     i64         = 0, stop: i64 = 0,
+    domain:    const u8[:] = "", generation: const u8[:] = "", mode: const u8[:] = "",
 }
 
 fn validate_selection(r: WikiRequest&, rows: RowOptions&, filters: bool, has_re_id: bool) {
@@ -54,10 +55,22 @@ fn select_rows(t: game::Table&, r: WikiRequest&, rows: RowOptions&, build: u8[:]
     let stop = if suffix { r.filter.len - 1 } else { r.filter.len };
     var error: u8[>..] = [];
     let pattern = regex::compile(r.filter[start..stop], error);
-    if error.len > 0 { usage(str(r.topic, " export"), str("argument --filter-id: invalid regular expression: ", error)); }
+    var extended_error: u8[512] = [0; 512];
+    let extended = if error.len > 0 && selection::supports_lookahead(r.filter) { selection::compile(r.filter, extended_error[..]) } else { 0 };
+    defer selection::close(extended);
+    if error.len > 0 && extended == 0 { usage(str(r.topic, " export"), str("argument --filter-id: invalid regular expression: ", error)); }
     fn matches_id(row: i64) -> bool {
         if r.filter.len == 0 { return true; }
         let key = field_text(t, row, id);
+        if extended != 0 {
+            let result = selection::match_start(extended, key, extended_error[..]);
+            if result < 0 {
+                var end = 0;
+                while end < extended_error.len && extended_error[end] != 0 { end++; }
+                fail(str("--filter-id: regular expression matching failed: ", extended_error[..end]));
+            }
+            return result == 1;
+        }
         let a, b = regex::find(pattern, key);
         return a == 0 && (!suffix || b == key.len);
     }

@@ -19,3 +19,28 @@ fn match_start(handle: u64, subject: u8[:], error: u8[:]) -> i32 {
 }
 
 fn close(handle: u64) { selection_regex_close(handle); }
+
+// Only opt rejected DFA patterns into the compatible lookahead subset. This
+// excludes PCRE-only constructs, flags, shorthand classes and Unicode escapes;
+// it is intentionally narrower than Python's full grammar. PCRE2 still checks
+// grouping, quantifier placement and the rest of the syntax before execution.
+fn supports_lookahead(source: u8[:]) -> bool {
+    var lookahead = false;
+    var i = 0;
+    while i < source.len {
+        let c = source[i];
+        if c < 32 || c >= 127 || contains("[]{}", c) { return false; }
+        if c == '\\' {
+            i++;
+            if i == source.len || !contains("\\.^$*+?()[]{}|", source[i]) { return false; }
+        } else if c == '(' && i + 1 < source.len {
+            if source[i + 1] == '*' { return false; }
+            if source[i + 1] == '?' {
+                if i + 2 >= source.len || !contains("=!:", source[i + 2]) { return false; }
+                if source[i + 2] != ':' { lookahead = true; }
+            }
+        }
+        i++;
+    }
+    return lookahead;
+}

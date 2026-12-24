@@ -73,3 +73,23 @@ fn test_regex_errors_are_not_silent_nonmatches(t: Test&) {
     t.equal(selection::match_start(0, "Any", error[..]), -1);
     t.equal(error[0] != 0, true);
 }
+
+fn test_extended_selector_accepts_only_the_lookahead_subset(t: Test&) {
+    for supported in ["(?=Any)Any$", "^(?!Other)(?:Any|AnyOther)$", "(?=A.)A.*", "(?=\\$)\\$"] {
+        t.truth(selection::supports_lookahead(supported));
+        var error: u8[512] = [0; 512];
+        let handle = selection::compile(supported, error[..]);
+        defer selection::close(handle);
+        t.truth(handle != 0);
+    }
+    for rejected in ["Any$", "(?=A)(*ACCEPT)", "(?=Any)\\K", "(?=Any)\\w+", "(?i)(?=Any)Any", "(?=A)(?<name>A)", "(?=A)(?<=A)", "(?=A)[AB]", "(?=A)A{2}", "(?=é)é", "\\(?=A)"] {
+        t.equal(selection::supports_lookahead(rejected), false, rejected);
+    }
+    // The safe alphabet alone does not establish a syntactically valid pattern.
+    t.truth(selection::supports_lookahead("(?=Any"));
+    var error: u8[512] = [0; 512];
+    let invalid = selection::compile("(?=Any", error[..]);
+    defer selection::close(invalid);
+    t.equal(invalid, 0);
+    t.truth(error[0] != 0);
+}

@@ -31,6 +31,7 @@ uint64_t selection_regex_open(Utf8 source, Buffer error) {
     Pattern *pattern = calloc(1, sizeof(*pattern));
     if (!compile || !pattern) goto allocation_failed;
     pcre2_set_parens_nest_limit(compile, 128);
+    pcre2_set_newline(compile, PCRE2_NEWLINE_LF);
     int code;
     PCRE2_SIZE offset;
     pattern->code = pcre2_compile(source.len ? source.data : (const uint8_t *)"",

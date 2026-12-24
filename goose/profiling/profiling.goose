@@ -3,6 +3,7 @@ import .graph;
 import .payload;
 import .evolution;
 import .recovery;
+import .discovery;
 import .history;
 import .items;
 import .render_inputs;

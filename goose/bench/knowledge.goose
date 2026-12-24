@@ -380,3 +380,37 @@ fn assets(v: View&, node: i32) {
         }
     };
 }
+
+// A single feature against the table costs one pass per column, not all
+// possible column pairs. Nulls and malformed values are excluded pairwise.
+fn mine(root: u8[:], specs: game::TableSpec[:], id: i64, a: u8[:][:]) {
+    for spec in specs {
+        if spec.name != a[6] { continue; }
+        let options = game::candidates(spec.name, spec.name, id, "English");
+        var index = storage::Index {};
+        if !storage::index_data(root, options, index) { abort("invalid bundle index"); }
+        for path in options {
+            var data: u8[>..] = []; var present = false;
+            if !storage::load_checked(root, path, index, data, present) { if present { abort(path); } continue; }
+            let word = if ends_with(path, ".dat") { 4 } else { 8 };
+            let fields = game::layout(spec.description, word); let t = game::open_dat(data, fields, word);
+            if t.width == 0 { abort(path); }
+            let c = required(t, a[7]); let x = profiling::categories(t, c);
+            let costs = profiling::information_costs(t.count);
+            print("build\t", id, "\t", a[2], "\t", game::layout_digest_for(id, a[2]));
+            print("feature\t", path, "\t", t.count, "\t", c.name, "\t", if c.many { "length" } else { "value" });
+            for field, column in fields {
+                if field.name == c.name { continue; }
+                let y = profiling::categories(t, field);
+                let r = profiling::association(x, y, costs);
+                let pair = r.rows == t.count && r.rows > 1 && r.pairs == r.rows && r.left < r.rows && r.right < r.rows;
+                print("association\t", column, "\t", field.name, "\t", if field.many { "length" } else { "value" },
+                    "\t", r.rows, "\t", r.left, "\t", r.right, "\t", r.pairs, "\t", pair, "\t", r.entropy, "\t", r.bits, "\t", r.gain,
+                    "\t", r.forward.first, "\t", r.forward.second, "\t", r.reverse.first, "\t", r.reverse.second);
+            }
+            print("end\t", t.columns.len - 1); return;
+        }
+        abort("table unavailable");
+    }
+    abort("unknown table");
+}

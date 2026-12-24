@@ -595,3 +595,15 @@ fn test_browser_drafts(t: Test&) {
     t.contains(page, "Vow of Naoma");
     t.contains(page, "Review before publishing");
 }
+
+fn test_browser_sources(t: Test&) {
+    var data: u8[>..] = [];
+    browser_row(data, "Ice Nova", "Active Skill Gem", "Nova", "Check <level>", "{{Item}}", "Ice Nova - review.wiki");
+    t.contains(data, "Check \\u003clevel>");
+    t.contains(data, "{{Item}}\\n");
+    t.contains(data, "Ice Nova - review.wiki");
+    var batch = GemBatch {};
+    projection_failed(batch, "Failed", "ID", "Gem", "bad");
+    var jobs: GemFile[>..] = [];
+    t.truth(gem_jobs(batch, jobs) == 0 && jobs.len == 0);
+}

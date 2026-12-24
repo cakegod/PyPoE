@@ -10,8 +10,13 @@ your computer. **It never publishes a wiki edit.**
 `.cache/goose/pypoe web`. Search the included PoE 2 uniques, check any
 review note and copy or save the draft. Press Ctrl+C to stop the local server.
 
-To share the whole catalogue without running a server, use
-`.cache/goose/pypoe web --html > items.html` and open the file in a browser.
+For base items and gems too, point the browser at a local PoE 2 build:
+
+```sh
+.cache/goose/pypoe web --data-dir /path/to/build
+```
+
+Add `--html > drafts.html` to either command to share a standalone catalogue.
 
 ## Make your first draft
 

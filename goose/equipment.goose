@@ -86,6 +86,15 @@ fn accepts(filter: ItemFilter&, text: u8[:]) -> bool {
 
 struct Parts { req: i64 = -1, weapon: i64 = -1, shield: i64 = -1, armour: i64 = -1, flask: i64 = -1 }
 fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&, maps: MapItem[:], images: bool, art: Drafts&, name_filter: ItemFilter&, id_filter: ItemFilter&) {
+    equipment_rows(root, build, lang, r, lua, maps, images, art, name_filter, id_filter) { name, kind, id, body, hold, mapping =>
+        let stem = str(if mapping { "map_" } else { "item_" }, if mapping { filename(map_label(id, name)) } else { filename(name) });
+        let label = str(stem, if lua { ".lua" } else { ".txt" });
+        if hold.len > 0 { page_review(out, label, body, hold, str(stem, ".txt")); }
+        else { page(out, label, body); }
+    };
+}
+
+fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, maps: MapItem[:], images: bool, art: Drafts&, name_filter: ItemFilter&, id_filter: ItemFilter&) {
     let first = r.game_id == 1;
     let requirements = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" };
     let tables: const u8[:][] = ["BaseItemTypes", "ItemClasses", requirements, "WeaponTypes", "ShieldTypes", "ArmourTypes", "Flasks", "ComponentCharges", "FlavourText", "Tags", "ItemVisualIdentity"];
@@ -186,7 +195,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
         }
     }
     for n in max(1, terms.len) {
-        let before = out.pages.len;
+        var found_item = false;
         var rows: i64[>..] = [];
         if indexed {
             let group = groups.get(terms[n]);
@@ -435,11 +444,9 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 }
             }
             if range_issue.len > 0 { issue(range_issue); }
-            let stem = str(if mapping { "map_" } else { "item_" }, if mapping { filename(map_label(id, name)) } else { filename(name) });
-            let label = str(stem, if lua { ".lua" } else { ".txt" });
-            if hold.len > 0 { page_review(out, label, body, hold, str(stem, ".txt")); }
-            else { page(out, label, body); }
+            F(name, kind, id, body[..], hold[..], mapping);
+            found_item = true;
         }
-        if terms.len > 0 && out.pages.len == before { fail(str("Unknown item: ", terms[n])); }
+        if terms.len > 0 && !found_item { fail(str("Unknown item: ", terms[n])); }
     }
 }

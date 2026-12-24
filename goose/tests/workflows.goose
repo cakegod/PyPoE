@@ -600,6 +600,16 @@ fn test_local_items(t: Test&) {
     local_items(s, client);
 }
 
+fn test_browser_options(t: Test&) {
+    let repo = project_root(t);
+    var s = Suite { test: t, repo: repo[..] };
+    for args in ["--data-dir", "--patch|1.2.3", "--language|German", "--html|--no-open", "--data-dir|--html"] {
+        let out, err = s.run(str("web|", args), 2);
+        t.empty(out);
+        t.contains(err, "Usage: pypoe web");
+    }
+}
+
 fn test_guided_gem(t: Test&) {
     var roots: u8[>..] = [];
     if !env("PYPOE_TEST_POE2_CLIENT", roots) || roots.len == 0 {

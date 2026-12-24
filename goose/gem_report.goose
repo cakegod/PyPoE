@@ -7,7 +7,7 @@ import dictionary;
 struct GemRecord {
     name:     const u8[:], metadata: const u8[:], effect: const u8[:], variant: const u8[:], kind: const u8[:],
     fields:   GemField[:], findings: const u8[:], checks: const u8[:][:], missing: const u8[:][:],
-    internal: const u8[:], status: const u8[:], error: const u8[:], body: const u8[:],
+    internal: const u8[:], status: const u8[:], reasons: const u8[:], body: const u8[:],
 }
 struct GemCount { key: const u8[:], count: i64 }
 root struct GemBatch {

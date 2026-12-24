@@ -36,7 +36,7 @@ fn collect_variant(batch: GemBatch&, pending: GemRecord[>..]&, data: SkillData&,
     let text = if keep_drafts && status != "internal" && status != "error" { retain(batch.bytes, wiki_gem(page)) } else { "" };
     pending.push(GemRecord { name, id, effect, variant, kind, fields, findings, checks,
         batch.strings[missing..], retain(batch.bytes, audit.internal), status,
-        if audit.failed { retain(batch.bytes, audit.reasons) } else { "" }, text });
+        retain(batch.bytes, audit.reasons), text });
     return true;
 }
 
@@ -133,19 +133,24 @@ fn gem_filename(name: u8[:], ordinal: i64, review: bool) -> u8[>..] {
 
 struct GemFile { row: i64, ordinal: i64 }
 
-fn export_all_gems(client: GemBuild&, target: u8[:], quiet: bool, debug: bool) {
-    if !quiet { write_stderr("Building gems and checking client values…\n"); }
-    var batch = GemBatch {};
-    batch.project_catalogue(client, true, debug && !quiet);
+fn gem_jobs(batch: GemBatch&, jobs: GemFile[>..]&) -> i64 {
     var failed = dictionary<const u8[:], bool> {};
     for row in batch.records { if row.status == "error" { failed.insert(row.metadata, true); } }
-    var jobs: GemFile[>..] = [];
     var held = 0;
     for row, i in batch.records {
         if row.status == "internal" || failed.contains(row.metadata) { continue; }
         if row.status == "review" { held++; }
         jobs.push(GemFile { i, jobs.len + 1 });
     }
+    return held;
+}
+
+fn export_all_gems(client: GemBuild&, target: u8[:], quiet: bool, debug: bool) {
+    if !quiet { write_stderr("Building gems and checking client values…\n"); }
+    var batch = GemBatch {};
+    batch.project_catalogue(client, true, debug && !quiet);
+    var jobs: GemFile[>..] = [];
+    let held = gem_jobs(batch, jobs);
     let count = jobs.len;
     jobs.push(GemFile { -1, 0 });
     publish(jobs[..], target, true, true) { job, label, draft =>

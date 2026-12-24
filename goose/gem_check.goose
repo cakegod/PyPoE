@@ -27,7 +27,7 @@ fn gem_summary(out: u8[>..]&, batch: GemBatch&, build: u8[:], warnings: bool) {
     }
     if warnings && batch.warnings > 0 { write_stderr(str(batch.warnings, " rendering warnings. Use --debug for details.\n")); }
     for row in batch.records {
-        if row.status == "error" { format(out, "\n  ", row.name, " (", row.metadata, "): ", row.error); }
+        if row.status == "error" { format(out, "\n  ", row.name, " (", row.metadata, "): ", row.reasons); }
     }
     if batch.total("review") > 0 { out.append("\nAdd --format json -o audit.json to save all findings."); }
 }

@@ -2,88 +2,191 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Find, review and save Path of Exile 2 wiki drafts from local data.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Unique items · PyPoE</title>
+<title>PoE 2 wiki drafts | PyPoE</title>
 <style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Console (deal 2/3, seed poe-wiki-editors-local-20c5·76c1b9db·2026-12-24·r0)
+ * nav: resource bar · signature: searchable wiki drafts · states: full, empty, warning, copy failure · console: offline system faces
+ * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V3 · weakest: V, made the review queue a filter instead of another screen */
+:root {
+  color-scheme:dark; --paper:oklch(17% .008 250); --panel:oklch(21% .009 250); --code:oklch(13.5% .007 250);
+  --ink:oklch(95% .005 250); --muted:oklch(74% .01 250); --line:oklch(34% .01 250); --edge:oklch(62% .012 250);
+  --amber:oklch(82% .15 80); --selected:oklch(29% .05 80); --blue:oklch(77% .12 245);
+  --body:system-ui,sans-serif; --mono:ui-monospace,monospace; --radius:6px; --clear:transparent;
+}
 * { box-sizing:border-box }
-:root { color-scheme:dark; font:16px/1.5 system-ui; color:#eceae5; background:#101518 }
-body { max-width:76rem; margin:auto; padding:clamp(1rem,4vw,3rem) }
-header, footer, nav { display:flex; flex-wrap:wrap; align-items:center; gap:1rem }
-header { justify-content:space-between; border-bottom:1px solid #394348; padding-bottom:1rem }
-strong, h2 { color:#ffc58c } small, label, p, footer { color:#b9c6cb }
-h1,h2 { font:normal 2rem Georgia,serif; margin:0 0 .4rem }
-main { display:grid; grid-template-columns: minmax(17rem, 1fr) minmax(0, 2fr); gap:2rem; margin:2rem 0 }
-input,select,button,a { font:inherit; border:1px solid #48565d; color:inherit; background:#172025; border-radius:.4rem; padding:.55rem .8rem }
-select,input { display:block; width:100%; margin:.5rem 0 }
-#items { padding:.2rem; height:23rem } option { padding:.4rem }
-option:checked { background:#375252; color:white }
-article { border:1px solid #394348; background:#192125; border-radius:.7rem; padding:1.5rem }
-pre { background:#0f1518; padding:1rem; border-radius:.4rem; white-space:pre-wrap; overflow-wrap:anywhere; min-height:15rem; font: .94rem/1.6 monospace }
-button,a { cursor:pointer; text-decoration:none } a { background:#edb681; color:#161616; font-weight:600 }
-button:hover,a:hover { border-color:white } :focus-visible { outline:2px solid #ffca8d }
-#note { border-left:3px solid #edb681; padding-left:1rem; color:#ffdaae }
-@media (max-width:45rem) { main { grid-template-columns:100%; gap:1rem } #items { height:9rem } article { padding:1rem } }
+html,body { overflow-x:clip }
+body { background:var(--paper); color:var(--ink); font:1rem/1.5 var(--body); max-width:90rem; margin:auto; padding:0 3%; scrollbar-color:var(--edge) var(--paper); caret-color:var(--amber) }
+::selection { background:var(--amber); color:var(--code) }
+[hidden] { display:none }
+header,nav,.tools,.heading,.filters,footer { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+header,.heading,footer { justify-content:space-between }
+header { min-height:72px; border-bottom:1px solid var(--line) }
+h1,h2 { text-wrap:balance; margin:0; font-size:1.2rem; font-weight:550; overflow-wrap:break-word; min-width:0 }
+button:disabled,input:disabled,select:disabled { opacity:.55; cursor:not-allowed }
+h2 { font-size:1.44rem }
+main { display:grid; grid-template-columns:minmax(18rem, 29%) minmax(0,1fr); gap:28px; padding:24px 0; height:calc(100dvh - 128px); min-height:34rem }
+section,article { display:flex; flex-direction:column; gap:12px; min-height:0; min-width:0 }
+small,footer,button,a,select { font-size:.875rem }
+small,footer,label { color:var(--muted) }
+small { overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+input,button,select,a { color:var(--ink); background:var(--panel); font-family:var(--body); padding:0 12px; min-height:40px; border:1px solid var(--edge); border-radius:var(--radius) }
+button,a,select,label { cursor:pointer }
+button,a { display:inline-flex; align-items:center; font-weight:550; text-decoration:none }
+button:hover,a:hover,select:hover,input:hover { border-color:var(--ink) }
+button:active,a:active { background:var(--selected) }
+nav button { background:var(--clear); border-color:var(--clear); color:var(--muted) }
+nav button[aria-pressed=true],option:checked { background:var(--selected); color:var(--amber) }
+a { background:var(--amber); border-color:var(--amber); color:var(--code) }
+a:active { color:var(--ink) }
+:focus-visible { outline:2px solid var(--amber); outline-offset:2px }
+input { font-size:1rem; width:100% }
+#type { flex:1; min-width:0 }
+label { font-size:.875rem; display:flex; align-items:center; gap:8px; min-height:44px }
+input[type=checkbox] { width:1rem; min-height:1rem; margin:0; accent-color:var(--amber) }
+#items,pre { flex:1; min-height:0; width:100%; overflow:auto; border:1px solid var(--line); border-radius:var(--radius) }
+#items { border-color:var(--edge); padding:0; font-size:1rem }
+option { padding:8px 12px; white-space:normal; overflow-wrap:anywhere; border-bottom:1px solid var(--line) }
+option:hover { color:var(--amber) }
+.heading>div { min-width:0 }
+.heading>div:first-child { flex:1 1 15rem }
+#note { padding:12px 16px; background:var(--selected); margin:0; overflow-wrap:anywhere }
+pre { margin:0; padding:16px; background:var(--code); white-space:pre-wrap; overflow-wrap:anywhere; font:.94rem/1.6 var(--mono) }
+pre span { color:var(--blue) }
+footer { min-height:56px; border-top:1px solid var(--line) }
+@media (max-width:48rem) {
+  header,footer { padding:12px 0 } nav { gap:2px } nav button { padding:0 8px }
+  main { display:block; height:auto; min-height:0; padding:16px 0 }
+  #items { flex:none; height:10rem } article { margin-top:20px }
+  pre { flex:none; max-height:65dvh; padding:12px } select,button,a { font-size:1rem; min-height:44px }
+}
 </style>
-<header><strong>PyPoE &nbsp; / &nbsp; Path of Exile 2</strong><small id="source"></small></header>
+<header>
+<h1>PyPoE / PoE 2 wiki drafts</h1>
+<nav aria-label="Draft catalogue">
+<button type="button" value="items" aria-pressed="true">Unique items</button>
+<button type="button" value="bases" hidden>Base items</button>
+<button type="button" value="gems" hidden>Gems</button>
+</nav>
+</header>
+<noscript>Enable JavaScript to search, or use the PyPoE command line to export a draft.</noscript>
 <main>
-<section>
-<h1>Unique items</h1>
-<label>Find by name or base item<input id="query" type="search" placeholder="Try Widowhail" autofocus></label>
-<select id="type" aria-label="Item class"><option value="">All classes</option></select>
-<small id="count" role="status"></small>
-<select id="items" size="12" aria-label="Matching unique items"></select>
+<section aria-label="Find drafts">
+<input id="query" type="search" name="query" autocomplete="off" aria-label="Search drafts" placeholder="Search drafts">
+<div class="filters"><select id="type" aria-label="Class"></select>
+<label><input id="review" type="checkbox" name="review">Needs review</label></div>
+<small id="count" role="status">Loading drafts…</small>
+<select id="items" size="12" aria-label="Matching drafts"></select>
 </section>
-<article id="detail">
-<h2 id="title"></h2><small id="base"></small>
+<article id="detail" hidden>
+<div class="heading"><div><h2 id="title"></h2><small id="base"></small></div>
+<div class="tools"><small id="status" role="status"></small><button type="button" id="copy">Copy wikitext</button><a id="save">Save .wiki</a></div></div>
 <p id="note" hidden></p>
 <pre id="draft" tabindex="0" aria-label="Wiki draft"></pre>
-<nav><a id="save">Save .wiki</a><button id="copy">Copy wikitext</button><small id="status" role="status"></small></nav>
 </article>
 </main>
-<footer><small>Review before publishing. These drafts use saved data, not the live game. Nothing is sent to the wiki.</small></footer>
+<footer><small id="source"></small><small>Review before publishing. Nothing is sent to the wiki.</small></footer>
 <script type="application/json" id="data"><!--catalog--></script>
 <script>
 'use strict';
 const el = id => document.getElementById(id);
-const {items, aliases, date} = JSON.parse(el('data').textContent);
-el('source').textContent = `PoE2DB snapshot · ${date.slice(0,10)}`;
-const query = el('query'), type = el('type'), list = el('items'), save = el('save');
-for (const item of items) item.search = `${item.name} ${item.base_item}`.toLowerCase();
-for (const [name, index] of aliases) items[index].search += ' ' + name.toLowerCase();
-items.sort((a,b) => a.name.localeCompare(b.name));
-for (const name of [...new Set(items.map(item => item.class_id))].sort()) type.add(new Option(name,name));
+const query = el('query'), type = el('type'), review = el('review'), list = el('items');
+const save = el('save'), draft = el('draft'), statusLine = el('status');
+const data = JSON.parse(el('data').textContent);
+const tabs = document.querySelectorAll('nav button');
+let group, items;
+const fold = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+for (const tab of tabs) {
+  const rows = data[tab.value];
+  if (!rows) continue;
+  tab.hidden = false;
+  for (const [i,item] of rows.entries()) {
+    item.search = fold(`${item.name} ${item.base_item}`);
+    item.ordinal = i+1;
+  }
+  if (tab.value === 'items') for (const [name, i] of data.aliases) rows[i].search += ' ' + fold(name);
+  rows.sort((a,b) => a.name.localeCompare(b.name));
+  rows.forEach((item,i) => {
+    const duplicate = rows[i-1]?.name === item.name || rows[i+1]?.name === item.name;
+    const suffix = duplicate ? ` (${item.ordinal})` : '';
+    item.label = item.name + suffix + (item.review_note ? ' — review' : '');
+    item.file ||= item.name.replace(/[<>:"/\\|?*]/g,'_') + suffix + (item.review_note ? ' - review.wiki' : '.wiki');
+  });
+  tab.onclick = () => { if (group !== tab.value) { openGroup(tab.value); query.focus(); } };
+}
+function openGroup(key, params = new URLSearchParams()) {
+  group = key;
+  items = data[group];
+  for (const tab of tabs) tab.setAttribute('aria-pressed', tab.value === group);
+  el('source').textContent = group === 'items' ? `PoE2DB snapshot, ${data.date.slice(0,10)}` : `PoE 2 build ${data.build}, ${data.language}`;
+  review.disabled = !items.some(item => item.review_note);
+  query.placeholder = {items:'Find a unique or base item', bases:'Find a name or metadata ID', gems:'Find a gem or effect ID'}[group];
+  query.value = params.get('q') || '';
+  review.checked = !review.disabled && params.has('review');
+  type.replaceChildren(new Option('All classes',''));
+  for (const name of [...new Set(items.map(item => item.class_id))].sort()) type.add(new Option(name,name));
+  type.value = params.get('class') || '';
+  if (type.selectedIndex < 0) type.selectedIndex = 0;
+  filter(params.get('row'));
+}
 function show() {
   const item = items[list.value];
+  const params = new URLSearchParams({group});
+  if (query.value) params.set('q', query.value);
+  if (type.value) params.set('class', type.value);
+  if (review.checked) params.set('review','1');
+  if (item) params.set('row',list.value);
+  history.replaceState(null,'','#'+params);
   el('detail').hidden = !item;
-  el('status').textContent = '';
+  statusLine.textContent = '';
   if (save.href) URL.revokeObjectURL(save.href);
   if (!item) return;
   el('title').textContent = item.name;
-  el('base').textContent = `${item.base_item} · ${item.class_id}`;
+  el('base').textContent = `${item.class_id} / ${item.base_item}`;
   el('note').hidden = !item.review_note;
-  el('note').textContent = item.review_note;
-  el('draft').textContent = item.draft;
-  save.download = item.name.replace(/[<>:"/\\|?*]/g,'_') + '.wiki';
+  el('note').textContent = `Needs review: ${item.review_note}`;
+  draft.replaceChildren();
+  const parts = item.draft.split(/^(\|[\w]+\s*=)/gm);
+  for (let i=0; i<parts.length; i++) {
+    if (i%2) {
+      const field = document.createElement('span');
+      field.textContent = parts[i];
+      draft.append(field);
+    } else draft.append(parts[i]);
+  }
+  draft.scrollTop = 0;
+  save.download = item.file;
   save.href = URL.createObjectURL(new Blob([item.draft], {type:'text/plain;charset=utf-8'}));
 }
-function filter() {
-  const term = query.value.trim().toLowerCase(), previous = list.value;
+function filter(previous) {
+  const term = fold(query.value.trim());
   const options = [];
   items.forEach((item,i) => {
-    if ((!type.value || item.class_id === type.value) && item.search.includes(term))
-      options.push(new Option(item.name, i, false, previous === String(i)));
+    if (type.value && item.class_id !== type.value || review.checked && !item.review_note || !item.search.includes(term)) return;
+    options.push(new Option(item.label, i, false, previous === String(i)));
   });
   list.replaceChildren(...options);
   if (list.selectedIndex < 0 && options.length) list.selectedIndex = 0;
-  el('count').textContent = options.length ? `${options.length} of ${items.length} items` : 'No matches. Try another name or class.';
+  list.hidden = !options.length;
+  if (previous == null) list.scrollTop = 0;
+  el('count').textContent = options.length ? `${options.length} of ${items.length} drafts` : 'No matches. Change your search or clear the filters.';
   show();
 }
-query.oninput = type.onchange = filter;
+query.oninput = type.onchange = review.onchange = () => filter(list.value);
 list.onchange = show;
 el('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(el('draft').textContent); el('status').textContent = 'Copied'; }
-  catch { window.getSelection().selectAllChildren(el('draft')); el('status').textContent = 'Use your browser’s Copy command.'; }
+  const item = items[list.value];
+  try { await navigator.clipboard.writeText(item.draft); if (item === items[list.value]) statusLine.textContent = 'Copied'; }
+  catch { if (item === items[list.value]) { window.getSelection().selectAllChildren(draft); statusLine.textContent = 'Use your browser’s Copy command.'; } }
 };
-filter();
+function restore() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const tab = [...tabs].find(tab => !tab.hidden && tab.value === params.get('group'));
+  openGroup(tab?.value || 'items', params);
+}
+window.onhashchange = restore;
+restore();
 </script>
 </html>

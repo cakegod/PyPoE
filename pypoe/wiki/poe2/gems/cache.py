@@ -90,8 +90,6 @@ _GEM_ONLY_DEPENDENCIES = (
     "cli/destinations.py",
     "export/__init__.py",
     "export/jobs.py",
-    "game/formats/languages.py",
-    "game/formats/mat_table.py",
     "game/formats/passive_graph.py",
     "game/formats/stat_filters.py",
     "game/installation.py",

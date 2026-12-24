@@ -11,6 +11,7 @@ mw = {
     end,
 }
 local reader = dofile(arg[1])
+local special_binary = dofile(arg[4])
 local catalog = mw.loadData('Module:PyPoE/catalog')
 local function load(hash) return mw.loadData('Module:PyPoE/data/' .. hash) end
 -- Compare actual Lua values with the DAT stream, preserving false, nil,
@@ -52,11 +53,15 @@ while true do
     end
     local fields = wire(header.fields)
     assert(expected:read(#fields) == fields, name .. ' fields')
-    for i = 0, entry[2] - 1 do
-        local row, parts = assert(reader.get(name, nil, nil, i)), {}
-        for j, field in ipairs(header.fields) do parts[j] = wire(row[field]) end
-        local actual = table.concat(parts)
-        assert(expected:read(#actual) == actual, name .. ' row ' .. i)
+    if name == 'mat_table' or name == 'languages' then
+        special_binary(name, reader, entry[2], arg[5])
+    else
+        for i = 0, entry[2] - 1 do
+            local row, parts = assert(reader.get(name, nil, nil, i)), {}
+            for j, field in ipairs(header.fields) do parts[j] = wire(row[field]) end
+            local actual = table.concat(parts)
+            assert(expected:read(#actual) == actual, name .. ' row ' .. i)
+        end
     end
 end
 expected:close()

@@ -13,8 +13,6 @@ import pytest
 from pypoe.export.context import DataContext
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, DatFile, DatRecord, Table
 from pypoe.game.formats.identity import Language
-from pypoe.game.formats.languages import LANGUAGE_SPEC, read_languages
-from pypoe.game.formats.mat_table import MAT_SPEC, MatRecord, read_mat_table
 from pypoe.game.formats.table_paths import table_is_64bit
 from pypoe.game.source.builds import PatchVersion
 from pypoe.game.source.manifest import download_needed, pinned_index_sha256
@@ -56,7 +54,6 @@ _EXPECTED_PINS = 803
 _EXPECTED_LANGUAGES = 13
 _EXPECTED_EMPTY_LAYOUTS = 9
 _EXPECTED_LANGUAGE_SKIPPED = 18
-_EXPECTED_SECTION = 2
 
 
 pytestmark = pytest.mark.slow
@@ -1053,32 +1050,19 @@ def _wire_value(value: object) -> str:
     return "[" + "".join(map(_wire_value, items)) + "]"
 
 
-def _check_mat_table(raw: bytes) -> list[MatRecord]:
-    records = read_mat_table(raw)
-    pairs, spans, words = bytearray(), bytearray(), bytearray()
-    for section, key, value, offset, values in records:
-        if section == 1:
-            assert not spans
-            assert offset is None
-            assert values is None
-            pairs.extend(struct.pack("<QQ", key, value))
-        else:
-            assert section == _EXPECTED_SECTION
-            assert value is None
-            assert offset is not None
-            assert values is not None
-            assert offset * 2 == len(words)
-            spans.extend(struct.pack("<QIH", key, offset, len(values)))
-            words.extend(struct.pack(f"<{len(values)}H", *values))
+def _check_mat_binary(directory: Path, raw: bytes) -> None:
+    pairs = (directory / "mat_pairs.bin").read_bytes()
+    spans = (directory / "mat_spans.bin").read_bytes()
+    words = (directory / "mat_words.bin").read_bytes()
+    assert len(pairs) % 16 == len(spans) % 14 == len(words) % 2 == 0
     assert raw == (
-        struct.pack("<II", 2, 355758)
+        struct.pack("<II", 2, len(pairs) // 16)
         + pairs
-        + struct.pack("<I", 120114)
+        + struct.pack("<I", len(spans) // 14)
         + spans
-        + struct.pack("<I", 2218596)
+        + struct.pack("<I", len(words) // 2)
         + words
     )
-    return records
 
 
 def test_pinned_table_reader(
@@ -1093,6 +1077,7 @@ def test_pinned_table_reader(
     # Compare by physical row, including empty and duplicate keys. Stream one
     # table at a time; the Python and Lua processes need not share memory.
     expected = tmp_path / "rows.bin"
+    special: dict[str, bytes] = {}
     with expected.open("wb") as stream:
         assert inventory.catalog is not None
         for name in sorted(inventory.catalog.tables):
@@ -1105,30 +1090,31 @@ def test_pinned_table_reader(
                 assert raw == bytes(4) + DAT_FILE_MAGIC_NUMBER
                 write_stream(stream, b"[]")
                 continue
-            if name == "mat_table":
-                fields = list(MAT_SPEC.fields)
-                records = _check_mat_table(raw)
-            elif name == "languages":
-                fields = list(LANGUAGE_SPEC.fields)
-                records = read_languages(raw)
-                # Prove every source byte is accounted for, including empty codes.
-                rebuilt = bytearray(struct.pack("<I", len(records)))
-                for key, *values in records:
-                    rebuilt.extend(struct.pack("<I", key))
-                    for text in values[:4]:
-                        assert isinstance(text, str)
-                        rebuilt.extend((text + "\0").encode("utf-16-le"))
-                    rebuilt.extend(struct.pack("<III", *values[4:]))
-                assert rebuilt == raw
-            else:
-                table = DatFile(name + ".dat", context.specification).read(
-                    raw, use_dat_value=False, x64=table_is_64bit(path)
+            if name in {"mat_table", "languages"}:
+                fields = (
+                    ["Section", "Key", "Unknown0", "Offset", "Words"]
+                    if name == "mat_table"
+                    else [
+                        "Id",
+                        "Name",
+                        "NativeName",
+                        "Locale",
+                        "ShortCode",
+                        "Unknown0",
+                        "Unknown1",
+                        "Unknown2",
+                    ]
                 )
-                fields, records = list(table.specification.fields), table.table_data
-                del table
+                write_stream(stream, _wire_value(fields).encode())
+                special[name] = raw
+                continue
+            table = DatFile(name + ".dat", context.specification).read(
+                raw, use_dat_value=False, x64=table_is_64bit(path)
+            )
+            fields, records = list(table.specification.fields), table.table_data
+            del table
             assert len(records) == _number(info["count"]), name
-            if name != "mat_table":
-                assert len(records) == int.from_bytes(raw[:4], "little"), name
+            assert len(records) == int.from_bytes(raw[:4], "little"), name
             write_stream(stream, _wire_value(fields).encode())
             for row in records:
                 write_stream(stream, "".join(map(_wire_value, row)).encode())
@@ -1136,12 +1122,24 @@ def test_pinned_table_reader(
     reader = Path(__file__).resolve().parents[2] / "pypoe/wiki/poe2/site/PyPoE.lua"
     assert (
         run_process(
-            [lua, Path(__file__).with_name("wiki_tables.lua"), reader, directory, expected],
+            [
+                lua,
+                Path(__file__).with_name("wiki_tables.lua"),
+                reader,
+                directory,
+                expected,
+                Path(__file__).with_name("wiki_special_binary.lua"),
+                tmp_path,
+            ],
             check=True,
             timeout=120,
         ).returncode
         == 0
     )
+    # Unlike normal pointer DATs, these two layouts round-trip from the
+    # published Lua reader to exact source bytes without a second parser.
+    _check_mat_binary(tmp_path, special["mat_table"])
+    assert (tmp_path / "languages.bin").read_bytes() == special["languages"]
 
 
 def test_pinned_table_preview_keeps_reports_and_proposes_no_rewrites(

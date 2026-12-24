@@ -1,4 +1,4 @@
-"""Time DAT decoding with the same fixtures across checkouts. Run from the repo root."""
+"""Time legacy DAT decoding across checkouts. MAT is benchmarked in goose/formats/bench/."""
 
 import gc
 import hashlib
@@ -8,10 +8,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import numpy as np
-
 from pypoe.game.formats.dat import DAT_FILE_MAGIC_NUMBER, Table
-from pypoe.game.formats.mat_table import read_mat_table
 from pypoe.game.schemas import load, load_for_poe2_patch
 from pypoe.game.schemas.fields import Field, Specification, TableSpec
 
@@ -21,9 +18,6 @@ if TYPE_CHECKING:
     from pypoe.game.formats.dat import DatCell
 
 _RUNS = 7
-_MATERIAL_PAIRS = 355_758
-_MATERIAL_SPANS = 120_114
-_MATERIAL_WORDS = 2_218_596
 
 
 def measure(label: str, count: int, run: Callable[[], object]) -> None:
@@ -39,28 +33,6 @@ def measure(label: str, count: int, run: Callable[[], object]) -> None:
                 raise ValueError(f"{label} produced no benchmark result")
         times.append((time.process_time_ns() - start) / 1e6)
     print(label, count, f"{statistics.median(times):.3f}", digest, flush=True)
-
-
-def material_data() -> bytes:
-    """Synthetic sections with the counts from the 1.0.0.4.3 audit.
-
-    Returns:
-        Raw mat_table bytes for benchmarking.
-    """
-    pairs, spans, words = _MATERIAL_PAIRS, _MATERIAL_SPANS, _MATERIAL_WORDS
-    limits = np.arange(spans + 1, dtype="<u8") * words // spans
-    index = np.empty(spans, dtype=[("key", "<u8"), ("start", "<u4"), ("size", "<u2")])
-    index["key"] = np.arange(spans)
-    index["start"] = limits[:-1]
-    index["size"] = limits[1:] - limits[:-1]
-    return (
-        struct.pack("<II", 2, pairs)
-        + np.arange(2 * pairs, dtype="<u8").tobytes()
-        + struct.pack("<I", spans)
-        + index.tobytes()
-        + struct.pack("<I", words)
-        + np.arange(words, dtype="<u2").tobytes()
-    )
 
 
 def main() -> None:
@@ -103,12 +75,6 @@ def main() -> None:
     for kind, code in (("float", "f"), ("int", "i"), ("ushort", "H")):
         for size in (2, 64):
             measure(f"{kind}-{size}", 3, numeric_reader(kind, code, size))
-    material = material_data()
-
-    def mat() -> object:
-        return read_mat_table(material)
-
-    measure("mat_table", 1, mat)
 
 
 def numeric_reader(kind: str, code: str, size: int) -> Callable[[], list[list[DatCell]]]:

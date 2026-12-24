@@ -357,6 +357,7 @@ fn entity_sources(facts: profiling::Facts&, root_path: u8[:], patch: u8[:], pref
         if value.len == 0 { return; }
         format(html, "<b>", label, "</b><code>"); patch_report::escape(html, value); html.append("</code>");
     }
+    var last_report: i64[>..] = []; last_report.resize(areas.count, -1);
     for row in overrides.count {
         let source = gem_ref(overrides, row, "Monster"); let target = gem_ref(overrides, row, "Spectre");
         if source < 0 || target < 0 { continue; }
@@ -376,7 +377,7 @@ fn entity_sources(facts: profiling::Facts&, root_path: u8[:], patch: u8[:], pref
         }
         format(pairs, a, "\t", b, "\t");
         var names = str("");
-        encounters.each_area(source) { area, kind, first =>
+        encounters.each_area(source, row, last_report) { area, kind, first =>
             let id = gem_text(areas, area, "Id");
             format(pairs, id, " (", kind, "); ");
             if first { format(names, gem_text(areas, area, "Name"), " [", id, "]; "); }

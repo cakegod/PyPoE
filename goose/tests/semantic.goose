@@ -142,9 +142,13 @@ fn test_monster_areas(t: Test&) {
     index.record(2, 1, "boss"); index.record(3, 5, "pack");
     index.record(2, 1, "pack"); index.record(2, 7, "pack");
     var result = str("");
-    index.each_area(2) { area, kind, first => format(result, area, ":", kind, ":", first, ";"); };
-    index.each_area(0) { area, kind, first => t.fail("unrelated area"); };
-    t.equal(result[..], "1:boss:true;1:pack:false;7:pack:true;");
+    var marks: i64[>..] = []; marks.resize(8, -1);
+    for report in 2 {
+        result.clear();
+        index.each_area(2, report, marks) { area, kind, first => format(result, area, ":", kind, ":", first, ";"); };
+        t.equal(result[..], "1:boss:true;1:pack:false;7:pack:true;");
+    }
+    index.each_area(0, 2, marks) { area, kind, first => t.fail("unrelated area"); };
 }
 
 fn test_fact_snapshot_order(t: Test&) {

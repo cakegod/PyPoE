@@ -1,5 +1,11 @@
 import std;
 import dictionary;
+import module_leagues;
+import module_bench;
+import module_harvest;
+import module_packs;
+import module_quests;
+import module_mercenaries;
 import json;
 
 struct Rows { first: bool, count: i64, body: u8[>..] }
@@ -14,14 +20,14 @@ fn raw_field(r: Rows&, key: u8[:], value: u8[:]) {
     format(r.body, "\t\t", key, " = ", value, if r.first { ", \n" } else { ",\n" });
 }
 fn string_field(r: Rows&, key: u8[:], value: u8[:]) {
-    if !r.first { raw_field(r, key, lua_quote(value)); return; }
-    var s: u8[>..] = []; json::format_string(s, value); raw_field(r, key, s);
+    if r.first { raw_field(r, key, first_quote(value, true)); }
+    else { raw_field(r, key, module_string(value)); }
 }
 fn module_page(out: Drafts&, first: bool, file: u8[:], route: u8[:], body: u8[:]) {
     page_review(out, str(if first { "" } else { "lua_module_" }, file, ".lua"), body, "", str("Module:", route));
 }
 fn close_rows(r: Rows&) {
-    if !r.first { r.body.push('\n'); }
+    if !r.first { if r.count == 0 { r.body.push('\n'); } r.body.push('\n'); }
     r.body.append("}\nreturn data");
 }
 fn finish_rows(r: Rows&, out: Drafts&, name: u8[:]) {
@@ -217,6 +223,9 @@ fn monster_module(t: game::Table[:], first: bool, out: Drafts&) {
     if first { scaling(t[5], t[6], first, true, out); }
 }
 fn module_drafts(root: u8[:], build: u8[:], lang: u8[:], id: i64, topic: u8[:], out: Drafts&) -> i64 {
+    var none = Drafts { [], [] }; return module_drafts(root, build, lang, id, topic, out, none, false);
+}
+fn module_drafts(root: u8[:], build: u8[:], lang: u8[:], id: i64, topic: u8[:], out: Drafts&, art: Drafts&, images: bool) -> i64 {
     var data: u8[>..] = []; var fields: game::Column[>..] = []; var loaded: game::Table[>..] = [];
     if topic == "ot" { object_stats(root, id == 1, lang, out); }
     else if id == 2 && (topic == "tags" || topic == "gemtags" || topic == "keywords") {
@@ -228,6 +237,37 @@ fn module_drafts(root: u8[:], build: u8[:], lang: u8[:], id: i64, topic: u8[:], 
         let names = ["MonsterPacks", "MonsterPackEntries", "MonsterVarieties", "WorldAreas"];
         wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
         return pack_module(loaded[..], out);
+    } else if id == 1 && topic == "packs" {
+        let names = ["MonsterPacks", "MonsterPackEntries", "MonsterVarieties", "WorldAreas", "NecropolisPacks", "CorpseTypeTags", "Tags", "Mods", "ItemisedNecropolisPacks", "BaseItemTypes"];
+        wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
+        legacy_packs(loaded[..], out);
+    } else if id == 1 && topic == "synthesis" {
+        let names = ["SynthesisAreas", "SynthesisGlobalMods", "Mods"];
+        wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
+        synthesis_module(loaded[..], out);
+    } else if id == 1 && (topic == "heist" || topic == "pantheon" || topic == "mercenaries") {
+        var names: const u8[:][>..] = [];
+        if topic == "heist" { for k in ["HeistAreas", "WorldAreas", "HeistJobs", "BaseItemTypes", "HeistNPCs", "MonsterVarieties", "HeistNPCStats", "Stats", "ClientStrings"] { names.push(k); } }
+        else if topic == "pantheon" { for k in ["PantheonPanelLayout", "PantheonSouls", "WorldAreas", "MonsterVarieties", "BaseItemTypes", "Stats", "ClientStrings"] { names.push(k); } }
+        else { for k in ["MercenaryClasses", "MercenaryAttributes", "MercenaryBuilds", "MercenarySkills", "Tags", "MercenaryWieldableTypes", "ItemClasses", "MercenaryBuildExtraStats", "Stats", "MercenaryBuildStatsCategories", "GrantedEffects", "MercenarySupportCounts", "MercenarySupports", "MercenarySkillFamilies", "MercenarySupportFamilies", "ClientStrings"] { names.push(k); } }
+        wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
+        translated_modules(root, build, lang, topic, names[..], loaded[..], out, art, images);
+    } else if id == 1 && topic == "harvest" {
+        let names = ["HarvestCraftOptions", "BaseItemTypes", "Words", "ItemClassCategories"];
+        wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
+        harvest_module(loaded[..], out);
+    } else if id == 1 && topic == "crafting-bench" {
+        let names = ["CraftingBenchOptions", "HideoutNPCs", "NPCs", "NPCMaster", "Mods", "ItemClasses", "RecipeUnlockDisplay", "WorldAreas", "CraftingItemClassCategories", "CraftingBenchSortCategories", "BaseItemTypes"];
+        wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
+        bench_modules(loaded[..], out);
+    } else if id == 1 && topic == "delve" {
+        let names = ["DelveLevelScaling", "DelveResourcePerLevel", "DelveUpgrades", "DelveCraftingModifiers", "Stats", "BaseItemTypes", "Mods", "DelveCraftingTags", "Tags"];
+        wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
+        delve_module(loaded[..], out);
+    } else if id == 1 && topic == "blight" {
+        let names = ["BlightCraftingRecipes", "BlightCraftingResults", "BlightCraftingTypes", "BlightCraftingItems", "BaseItemTypes", "Mods", "PassiveSkills", "BlightTowers", "BlightTowersPerLevel"];
+        wiki_tables(root, build, lang, id, names[..], names.len, data, fields, loaded);
+        blight_module(loaded[..], out);
     } else if topic == "minimap" {
         let names = ["MinimapIcons"];
         wiki_tables(root, build, lang, id, names[..], 1, data, fields, loaded); minimap(loaded[0], id == 1, out);

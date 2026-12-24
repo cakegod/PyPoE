@@ -194,7 +194,10 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     else if r.topic == "area" { area_export(root, build, language, r, rows, lua, out, quiet, options.debug); }
     else if r.topic == "mastery" { mastery_export(root, build, language, r, rows, lua, out, art, m.images.len > 0, quiet); }
     else if r.topic == "map" { if r.game_id != 1 { usage("map export", "Maps require --game 1"); } map_export(root, build, language, r, m, lua, out, art); }
-    else if module { module_drafts(root, build, language, r.game_id, r.names[0], out); }
+    else if module {
+        if m.images.len > 0 && (r.game_id != 1 || r.names[0] != "mercenaries") { usage("module export", "Only PoE 1 mercenaries provides module artwork."); }
+        module_drafts(root, build, language, r.game_id, r.names[0], out, art, m.images.len > 0);
+    }
     else if r.topic == "item" { equipment(root, build, language, r, lua, out, no_maps[..], m.images.len > 0, art, name_filter, id_filter); } else {
         let table = "Ascendancy";
         var paths: u8[][>..] = [];

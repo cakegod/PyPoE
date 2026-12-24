@@ -8,7 +8,6 @@ import msgspec
 import pytest
 
 from pypoe.cli.frontend import main_cli
-from pypoe.export import batch
 from pypoe.export import context as export_context
 from pypoe.export.context import DataContext, get_language, use_data_context
 from pypoe.export.jobs import release_jobs
@@ -264,7 +263,7 @@ def test_ascendancy_export_only_needs_its_own_table(
     [("0.5.5.10", None), ("1.0.0.1", "18")],
     indirect=["item_data"],
 )
-def test_single_and_batch_item_builders_render_same_page(
+def test_single_item_export_uses_selected_schema(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     item_data: DataContext,
@@ -277,8 +276,6 @@ def test_single_and_batch_item_builders_render_same_page(
             {"BaseItemType": 0, "ReqStr": 0, "ReqInt": 18, "ReqDex": 0},
         )
     )
-    job = next(release_jobs())
-    command = batch.Batch([job])
     monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(export_context, "DataContext", _context_factory(item_data))
     # The fixture exposes both spellings read by the two layers, as the real
@@ -290,10 +287,6 @@ def test_single_and_batch_item_builders_render_same_page(
     assert result.returncode == 0, result.stderr
     single = target.read_text(encoding="utf-8").rstrip("\n")
 
-    output = tmp_path / "batch"
-    assert command.run(fail_fast=True, directory=output) == 0
-    [page] = output.glob("*.wiki")
-    assert page.read_text(encoding="utf-8") == single
     fields = article_fields(single)
     assert fields["spirit"] == "0"
     assert fields["inherent_skill1_id"] == "FixtureSpellPlayer"

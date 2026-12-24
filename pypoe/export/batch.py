@@ -1,4 +1,4 @@
-"""Stream a local export suite through one shared data context."""
+"""Remaining PoE 1 batch path until its item and skill projectors are native."""
 
 import gc
 import json
@@ -9,8 +9,7 @@ import sys
 import threading
 import time
 import traceback
-from contextlib import ExitStack, contextmanager
-from contextvars import ContextVar
+from contextlib import ExitStack
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
@@ -34,7 +33,7 @@ from pypoe.support.progress import report_progress
 from pypoe.support.sites import SITES, Site
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterable, Sequence
+    from collections.abc import Callable, Iterable, Sequence
     from collections.abc import Set as AbstractSet
     from typing import BinaryIO, TextIO
 
@@ -42,11 +41,9 @@ if TYPE_CHECKING:
     from pypoe.export.jobs import BatchJob
     from pypoe.game.source.builds import PatchVersion
 
-__all__ = ["Batch", "PageDigest", "capture_pages", "encode_page"]
+__all__ = ["Batch", "PageFiles"]
 
 
-_capture: ContextVar[PageDigest | None] = ContextVar("page_digest", default=None)
-_POE2 = 2
 _BUILD_FAILURES = (
     OSError,
     ValueError,
@@ -81,21 +78,6 @@ def _schedule_exit(stack: ExitStack, callback: Callable[[], object]) -> None:
         raise TypeError("ExitStack did not return the registered callback")
 
 
-@contextmanager
-def capture_pages(digest: PageDigest | None = None) -> Generator[PageDigest]:
-    """Measure a CLI run in this context, including summary-only exports.
-
-    Yields:
-        The computed value.
-    """
-    digest = digest or PageDigest()
-    token = _capture.set(digest)
-    try:
-        yield digest
-    finally:
-        _capture.reset(token)
-
-
 class PageFiles:
     directory: Path
     stream: BinaryIO
@@ -107,7 +89,7 @@ class PageFiles:
         self.directory = directory
         self.stream = stack.enter_context((directory / "pages.stream").open("wb"))
         self.manifest = stack.enter_context((directory / "pages.jsonl").open("w", encoding="utf-8"))
-        self.digest = _capture.get() or PageDigest()
+        self.digest = PageDigest()
 
     def write(self, title: str | None, body: bytes, row: Draft) -> None:
         # Empty stream titles designate local drafts, never wiki destinations.
@@ -217,7 +199,6 @@ def _peak_mb(value: float, platform: str = sys.platform) -> float:
 
 
 class BatchRunOptions(TypedDict, total=False):
-    game: int
     data_dir: str | None
     patch: PatchVersion | None
     title_snapshot: Path | None
@@ -228,7 +209,6 @@ class BatchRunOptions(TypedDict, total=False):
 
 @dataclass(frozen=True, slots=True)
 class _RunConfig:
-    game: int = 2
     data_dir: str | None = None
     patch: PatchVersion | None = None
     title_snapshot: Path | None = None
@@ -250,7 +230,6 @@ class _RunSetup:
 
 @dataclass(frozen=True, slots=True)
 class _FinalizeContext:
-    game: int
     directory: Path | None
     titles_supplied: bool
 
@@ -270,7 +249,6 @@ class _BuildEnvironment:
 
 def _run_config(options: BatchRunOptions) -> _RunConfig:
     return _RunConfig(
-        game=options.get("game", 2),
         data_dir=options.get("data_dir"),
         patch=options.get("patch"),
         title_snapshot=options.get("title_snapshot"),
@@ -314,18 +292,12 @@ def _write_trace(trace: str | None, job_name: str) -> None:
         _stderr(f"TRACE {stat}")
 
 
-def _coverage_report(
-    results: list[BuilderReport], game: int, jobs: Sequence[BatchJob]
-) -> tuple[dict[str, object], bool]:
+def _coverage_report(results: list[BuilderReport]) -> tuple[dict[str, object], bool]:
     failed = any(row.counts.failures for row in results)
-    exclusions = (
-        ["skill gems"] if game == _POE2 and any(job.name == "items" for job in jobs) else []
-    )
     report: dict[str, object] = {
         "execution_complete": not failed,
-        "coverage_complete": not exclusions
-        and not any(r.not_run or r.counts.gaps for r in results),
-        "excluded": exclusions,
+        "coverage_complete": not any(r.not_run or r.counts.gaps for r in results),
+        "excluded": [],
         "jobs": [asdict(r) for r in results],
     }
     return report, failed
@@ -356,7 +328,7 @@ class Batch:
     def __init__(self, jobs: Sequence[BatchJob]) -> None:
         self.jobs = jobs
 
-    def _existing_titles(self, path: Path | None, site: Site = SITES[2]) -> set[str] | None:
+    def _existing_titles(self, path: Path | None, site: Site = SITES[1]) -> set[str] | None:
         if not path:
             return None
         try:
@@ -380,7 +352,7 @@ class Batch:
         return titles
 
     @staticmethod
-    def _title_key(title: str, site: Site = SITES[2]) -> str:
+    def _title_key(title: str, site: Site = SITES[1]) -> str:
         return site.normalize(title)[0]
 
     @staticmethod
@@ -405,26 +377,21 @@ class Batch:
         files: PageFiles | None = None,
         site: Site | None = None,
     ) -> PageCounts:
-        site = site or SITES[2]
+        site = site or SITES[1]
         skipped = self._result_issues(result, "skipped")
         failures = self._result_issues(result, "failures")
         counts = PageCounts(skipped=len(skipped), failures=len(failures))
-        capture = _capture.get()
         for name, reason in failures:
             console(f"Failed to render {name}: {reason}", msg=Msg.error)
         for row in result:
             if not row.title:
                 counts.skipped += 1
                 continue
-            body = row.text.encode() if files or capture else b""
+            body = row.text.encode() if files else b""
             for title in row.titles or (None,):
                 if files:
                     files.write(title, body, row)
-                elif capture:
-                    capture.update(encode_page(title or "", body))
                 self._count_title(counts, row, title, titles, site)
-        if capture:
-            capture.failures += counts.failures
         return counts
 
     @staticmethod
@@ -439,8 +406,6 @@ class Batch:
         counts.held += int(bool(row.hold))
         if title is None:
             counts.local_drafts += 1
-        elif row.game == _POE2 and title.startswith(("Skill:", "Monster:")):
-            counts.blocked += 1
         elif titles is not None:
             if Batch._title_key(title, site) in titles:
                 counts.updated += 1
@@ -454,9 +419,7 @@ class Batch:
         counts: PageCounts,
         env: _BuildEnvironment,
     ) -> str | None:
-        source, args = job.open(
-            data, item_scope="items" if data.game == _POE2 and job.name == "items" else None
-        )
+        source, args = job.open(data)
         if env.sampler:
             _stderr(f"INIT {job.name} {env.sampler.current:.1f} MB")
         try:
@@ -530,15 +493,11 @@ class Batch:
 
     def _make_setup(self, options: BatchRunOptions) -> _RunSetup | None:
         config = _run_config(options)
-        site = SITES[config.game]
+        site = SITES[1]
         titles = self._existing_titles(config.title_snapshot, site)
-        base_path = str(
-            resolve_data_root(
-                poe2=config.game == _POE2, data_dir=config.data_dir, patch=config.patch
-            )
-        )
-        console(f"PoE {config.game} data: {base_path}")
-        data = export_context.DataContext(base_path, get_language(), config.patch, game=config.game)
+        base_path = str(resolve_data_root(poe2=False, data_dir=config.data_dir, patch=config.patch))
+        console(f"PoE 1 data: {base_path}")
+        data = export_context.DataContext(base_path, get_language(), config.patch, game=1)
         directory = config.directory
         if directory is not None and directory.exists() and any(directory.iterdir()):
             console(f"Output directory is not empty: {directory}", msg=Msg.error)
@@ -560,10 +519,8 @@ class Batch:
             BuilderReport(job.name, PageCounts(), 0, "stopped after failure")
             for job in self.jobs[len(results) :]
         )
-        self._print_summary(
-            results, total_time, peak, context.game, titles_supplied=context.titles_supplied
-        )
-        report, failed = _coverage_report(results, context.game, self.jobs)
+        self._print_summary(results, total_time, peak, titles_supplied=context.titles_supplied)
+        report, failed = _coverage_report(results)
         if not report["coverage_complete"]:
             _stdout("Coverage incomplete. Check skipped, held, local-only and excluded records.")
         if files:
@@ -594,7 +551,6 @@ class Batch:
         # Rows refer back to their tables. Release those cycles once the shared
         # context is no longer needed, before another export can start.
         context = _FinalizeContext(
-            game=setup.config.game,
             directory=setup.config.directory,
             titles_supplied=setup.titles is not None,
         )
@@ -608,11 +564,10 @@ class Batch:
         results: Sequence[BuilderReport],
         total_time: float,
         peak_mb: float,
-        game: int,
         *,
         titles_supplied: bool,
     ) -> None:
-        _stdout(f"PoE {game} builder summary")
+        _stdout("PoE 1 builder summary")
         _stdout(
             f"{'Builder':<22} {'Pages':>8} {'New':>7} {'Update':>7} {'Blocked':>8} {'Failures':>8} {'Time':>9}"
         )
@@ -643,7 +598,5 @@ class Batch:
                 )
             if row.not_run:
                 _stdout(f"Not run: {row.name} ({row.not_run})")
-        if game == _POE2 and any(row.name == "items" for row in results):
-            _stdout("For PoE 2 gems use pypoe gem export --all --output-dir gems.")
         if not titles_supplied:
             _stdout("Created and updated are '-' because no --wiki-titles snapshot was supplied.")

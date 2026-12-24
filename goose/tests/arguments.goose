@@ -659,3 +659,15 @@ fn test_batch_title_snapshot_keys(t: Test&) {
     t.equal(batch_key("mastery:test", 1)[..], "Mastery:Test");
     t.equal(batch_key("mastery:test", 2)[..], "Mastery:test");
 }
+
+fn test_snapshot_counts_do_not_change_rendered_titles(t: Test&) {
+    let dir = t.sandbox();
+    t.write_fixture(dir,"titles.json","{\"items\":[\"aegis__Aurora\",\"New title\",\"Skill:Blocked\"],\"module\":\"module:game/gem tags\"}");
+    var data=str(""); var known=dictionary<const u8[:],bool>{};
+    batch_snapshot(str(dir,"/titles.json"),2,data,known);
+    var job=BatchPages { directory:dir, offset:0 }; job.titles .= known;
+    for name in ["Aegis Aurora","Module:Game/gem_tags","New Title","Skill:Blocked"] {
+        job.add_batch_entry(name,"draft","",false); t.contains(job.manifest[..],str("\"title\": \"",name,"\""));
+    }
+    t.equal(job.pages,4); t.equal(job.created,1); t.equal(job.updated,2); t.equal(job.blocked,1);
+}

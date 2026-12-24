@@ -12,6 +12,7 @@ from pypoe.export.catalog import BuilderCommand, BuilderParserFactory
 from pypoe.export.draft import Draft
 from pypoe.export.jobs import BatchJob
 from pypoe.export.options import BuilderOptions
+from pypoe.export.page_stream import encode_page
 from pypoe.export.render import ExporterResult
 from pypoe.support import diagnostics
 from pypoe.wiki.model import POE2, Record
@@ -46,12 +47,11 @@ def _load_json(data: str | bytes) -> dict[str, object]:
 
 
 @pytest.fixture
-def run_batch(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[..., int]:
-    monkeypatch.setenv("PYPOE2_DATA_DIR", str(tmp_path))
+def run_batch(tmp_path: Path) -> Callable[..., int]:
 
     def run(*builders: BatchJob, fail_fast: bool = False) -> int:
         command = batch.Batch(builders)
-        return command.run(fail_fast=fail_fast)
+        return command.run(data_dir=str(tmp_path), fail_fast=fail_fast)
 
     return run
 
@@ -208,14 +208,10 @@ def test_batch_hashes_the_exact_stream_written_to_disk(
 
     job = BatchJob("unicode", _command(Source, Source.build))
     output = tmp_path / "output"
-    with batch.capture_pages() as digest:
-        assert batch.Batch([job]).run(directory=output, fail_fast=True) == 0
+    assert batch.Batch([job]).run(data_dir=str(tmp_path), directory=output, fail_fast=True) == 0
     stream = (output / "pages.stream").read_bytes()
-    assert digest.pages == TWO
-    assert digest.byte_count == len(stream)
-    assert digest.sha256 == hashlib.sha256(stream).hexdigest()
     assert (
-        f"WROTE 2 pages STREAM_BYTES {len(stream)} SHA256 {digest.sha256}"
+        f"WROTE 2 pages STREAM_BYTES {len(stream)} SHA256 {hashlib.sha256(stream).hexdigest()}"
         in capsys.readouterr().out
     )
     rows = (output / "pages.jsonl").read_text(encoding="utf-8").splitlines()
@@ -232,53 +228,8 @@ def test_nonempty_output_directory_preserves_console_state(
     del run_batch
     monkeypatch.setattr(diagnostics, "quiet", False)
     (tmp_path / "existing").touch()
-    assert batch.Batch([]).run(directory=tmp_path, fail_fast=True) == 1
+    assert batch.Batch([]).run(data_dir=str(tmp_path), directory=tmp_path, fail_fast=True) == 1
     assert not diagnostics.quiet
-
-
-def test_title_snapshot_counts_equivalent_titles_without_rewriting_pages(
-    exporter_cli: Callable[..., CliResult], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    names = ["Aegis Aurora", "Module:Game/gem_tags", "New Title", "Skill:Blocked"]
-
-    class Source:
-        def __init__(self, **kwargs: object) -> None:
-            del kwargs
-
-        def build(self, args: BuilderOptions) -> Iterator[Draft]:
-            del self
-            del args
-            yield Draft("items", names[0], "draft", alternatives=tuple(names[1:]))
-
-    job = BatchJob("sample", _command(Source, Source.build))
-
-    def jobs(game: int) -> tuple[BatchJob, ...]:
-        del game
-        return (job,)
-
-    monkeypatch.setattr("pypoe.export.jobs.release_jobs", jobs)
-    snapshot = tmp_path / "titles.json"
-    # Namespaces ignore case, but the second word of an article title does not.
-    _write_text(
-        snapshot,
-        json.dumps(
-            {
-                "items": ["aegis__Aurora", "New title", "Skill:Blocked"],
-                "module": "module:game/gem tags",
-            }
-        ),
-    )
-    out = tmp_path / "out"
-    result = exporter_cli(
-        "batch", "export", "--data-dir", tmp_path, "--wiki-titles", snapshot, "--output-dir", out
-    )
-    assert result.returncode == 0, result.stderr
-    manifest = (out / "pages.jsonl").read_text(encoding="utf-8").splitlines()
-    assert [json.loads(row)["title"] for row in manifest] == names
-    for label in ("sample", "TOTAL"):
-        row = next(line for line in result.stdout.splitlines() if line.startswith(label))
-        # Pages, New, Update, Blocked, Failures.
-        assert [int(cell) for cell in row.split()[1:6]] == [4, 1, 2, 1, 0]
 
 
 @pytest.mark.parametrize("broken", [False, True])
@@ -293,7 +244,7 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
 
         def build(self, args: BuilderOptions) -> ExporterResult:
             del self
-            assert args.item_scope == "items"
+            assert args.item_scope is None
             result = ExporterResult(
                 [Draft("items", "Ring (A)", "Data", match_only=True, hold="Missing tags")]
             )
@@ -309,7 +260,9 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
         monkeypatch.setattr(batch.PageFiles, "write", fail)
     job = BatchJob("items", _command(Source, Source.build))
     output = tmp_path / "drafts"
-    assert batch.Batch([job]).run(directory=output, fail_fast=True) == int(broken)
+    assert batch.Batch([job]).run(data_dir=str(tmp_path), directory=output, fail_fast=True) == int(
+        broken
+    )
     report = _load_json((output / "report.json").read_text())
     assert report["execution_complete"] is not broken
     assert not report["coverage_complete"]
@@ -319,7 +272,7 @@ def test_local_batch_drafts_do_not_gain_wiki_titles_or_claim_complete_coverage(
         assert row["draft_name"] == "Ring (A)"
         assert row["review"] == "Missing tags"
         assert (output / str(row["file"])).read_text() == "Data"
-        assert (output / "pages.stream").read_bytes() == batch.encode_page("", b"Data")
+        assert (output / "pages.stream").read_bytes() == encode_page("", b"Data")
         jobs = cast("list[dict[str, object]]", report["jobs"])
         counts = cast("dict[str, object]", jobs[0]["counts"])
         assert counts["held"] == counts["local_drafts"] == counts["skipped"] == 1

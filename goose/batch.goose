@@ -172,6 +172,10 @@ fn batch_project(root: u8[:], build: u8[:], lang: u8[:], name: u8[:], job: Batch
     var r = WikiRequest { name, job.game, none[..], none[..], none[..], none[..], "", true };
     var out = Drafts { [], [] };
     var rows = RowOptions {};
+    if !first && name == "items" { item_batch(root, build, lang, job); return; }
+    if first && (name == "passives" || name == "alt-passives") {
+        passive1_batch(root, build, lang, name == "alt-passives", job); return;
+    }
     if name == "uniques" { batch_uniques(job); return; }
     if name == "area" || name == "areas" { area_batch(root, build, lang, job.game, job); return; }
     if name == "mods" { mod_export(root, build, lang, r, rows, false, out, true, job); return; }

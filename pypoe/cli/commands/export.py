@@ -459,11 +459,15 @@ def _batch(parser: argparse.ArgumentParser) -> None:
 
 
 def run_batch(args: ExportArgs) -> int:
+    if args.game == _POE2:
+        from pypoe.cli.commands import _native
+
+        return _native(cast("argparse.Namespace", args))
+
     from pypoe.export.batch import Batch
     from pypoe.export.jobs import release_jobs
 
-    return Batch(tuple(release_jobs(game=args.game))).run(
-        game=args.game,
+    return Batch(tuple(release_jobs(game=1))).run(
         data_dir=args.data_dir,
         patch=args.patch,
         title_snapshot=args.wiki_titles,

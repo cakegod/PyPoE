@@ -74,7 +74,7 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
     }
     let hold = article_hold(live, raw, title);
     fn enqueue(priority: u8[:], field: u8[:], before: u8[:], after: u8[:], why: u8[:]) {
-        if priority.len == 0 || hold.len > 0 || before.len == 0 || after.len == 0 || before == after { return; }
+        if priority.len == 0 || hold.len > 0 || before.len == 0 || after.len == 0 || !queue_edit(field, before, after) { return; }
         let from = str("|", field, " = ", before); let to = str("|", field, " = ", after);
         fn multiline(v: u8[:]) -> bool { return find(v, "\n") >= 0 || find(v, "\r") >= 0 || find(v, "\t") >= 0; }
         if multiline(from) || multiline(to) || multiline(why) { return; }

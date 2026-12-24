@@ -146,3 +146,15 @@ fn test_effect_alignment(t: Test&) {
     t.equal(queue_priority("", "Prior client", false), "Patch");
     t.equal(queue_priority("", "Number", true), "Actor");
 }
+
+fn test_queue_markup(t: Test&) {
+    t.truth(queue_edit("stat_text", "[[Fire]] (5-8)<br>65%", "[[Fire]] (6-9)<br>85%"));
+    t.truth(queue_edit("cast_time", "1.0", "0.4"));
+    t.is_false(queue_edit("stat_text", "[[Fire 1|Fire]] 5", "[[Fire 2|Fire]] 6"));
+    t.is_false(queue_edit("stat_text", "{{skill|1}} 5", "{{skill|2}} 6"));
+    t.is_false(queue_edit("stat_text", "{{x|{{y}}|1}} 4", "{{x|{{y}}|2}} 5"));
+    t.is_false(queue_edit("stat_text", "<ref>5</ref> 4", "<ref>6</ref> 5"));
+    t.is_false(queue_edit("stat_text", "5% less", "6% more"));
+    t.is_false(queue_edit("stat_text", "5%", "5%"));
+    t.is_false(queue_edit("cast_time", "1", "1..2"));
+}

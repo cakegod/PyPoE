@@ -300,3 +300,33 @@ fn item_grants<F>(text: u8[:]) {
         F(name);
     }
 }
+
+// Visible text hides link targets and other wiki syntax. Never replace a
+// description unless its raw markup and all non-numeric text survive intact.
+fn queue_edit(field: u8[:], before: u8[:], after: u8[:]) -> bool {
+    if before == after { return false; }
+    if !ends_with(field, "stat_text") { return gem_number(before, true) && gem_number(after, true); }
+    fn protected(text: u8[:]) -> u8[>..] {
+        var out = str(""); var pos = 0; var depth = 0;
+        while pos < text.len {
+            let rest = text[pos..];
+            if depth == 0 && digit(rest[0]) {
+                out.push('#');
+                while pos < text.len && digit(text[pos]) { pos++; }
+                continue;
+            }
+            var size = 1;
+            if rest[0] == '<' { size = literal_end(rest); }
+            if rest[0] == '[' || rest[0] == '{' { depth++; }
+            if rest[0] == ']' || rest[0] == '}' { depth--; }
+            if rest[0] == '&' || size == 0 {
+                let close = if rest[0] == '&' { ';' } else { '>' };
+                size = 1;
+                while size < rest.len && rest[size-1] != close { size++; }
+            }
+            out.append(rest[..size]); pos += size;
+        }
+        return out;
+    }
+    return text_delta(before, after) == "Numbers" && protected(before) == protected(after);
+}

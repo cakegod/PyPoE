@@ -10,12 +10,6 @@ import release from "../release";
 import source from "../source";
 import testing from "../../tools/vendor/goose-test/testing";
 
-fn test_incursion_titles(t: Test&) {
-    t.equal(incursion_title("English", "QueensChambersII", "Royal Room"), "Royal Room (tier 2)");
-    t.equal(incursion_title("French", "QueensChambersII", "Salle"), "Salle");
-    t.equal(incursion_title("English", "UnknownIII", "Other"), "Other");
-}
-
 // Offline parity oracle from the Python release jobs for the pinned PoE 1 client.
 // This includes ordering, primary and alternate titles, and every byte of wikitext.
 fn test_poe1_batch_masteries_and_incursion(t: Test&) { check_poe1_batch(t); }

@@ -9,7 +9,7 @@ import records;
 import batch;
 import skill1;
 import monsters.exporter;
-import incursion;
+import incursion.incursion;
 import settings;
 import maps.exporter;
 import modules;

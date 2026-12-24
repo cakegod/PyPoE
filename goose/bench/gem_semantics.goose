@@ -1,4 +1,5 @@
 // Audit actual numbered drafts, not the renderer’s intermediate representation.
+import patch_report from "../patch_report";
 import gems from "../gems";
 import game from "../game";
 import profiling from "../profiling";
@@ -265,13 +266,19 @@ fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage:
     let areas_raw = load("WorldAreas"); let areas_schema = game::schema(2, patch, "WorldAreas");
     let areas = game::open_dat(areas_raw, areas_schema, 8);
     if areas.width == 0 { abort("WorldAreas"); }
+    var encounters = profiling::MonsterAreas {};
+    encounters.start(monsters.count);
+    fn encounter(monster: i64, kind: u8[:], area: i64, via: u8[:]) {
+        let id = gem_text(areas, area, "Id");
+        link(monster, kind, id, via);
+        if id != "NULL" { encounters.record(monster, area, kind); }
+    }
     for key in ["Bosses_MonsterVarietiesKeys", "Monsters_MonsterVarietiesKeys"] {
         for row in areas.count {
             let refs, ok = gem_list(areas, row, key); if !ok { abort(key); }
             if refs.count == 0 { continue; }
-            let area = gem_text(areas, row, "Id");
             for i in refs.count {
-                if !refs.missing(i) { link(refs.integer(i), if starts_with(key, "Bosses") { "boss" } else { "monster" }, area, key); }
+                if !refs.missing(i) { encounter(refs.integer(i), if starts_with(key, "Bosses") { "boss" } else { "monster" }, row, key); }
             }
         }
     }
@@ -289,7 +296,7 @@ fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage:
         for i in refs.count {
             if refs.missing(i) { continue; }
             let row = refs.integer(i); if row < 0 || row >= areas.count { abort(id); }
-            link(monster, kind, gem_text(areas, row, "Id"), id);
+            encounter(monster, kind, row, id);
         }
     }
     for row in entries.count {
@@ -320,7 +327,12 @@ fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage:
         }
         return out;
     }
-    let area_end = locations.len;
+    var details = str("monster_id\tmonster_name\tspectre_id\tspectre_name\tarea_references\tremoved_skills_ms\tadded_skills_ms\tchanged_columns\n");
+    var html = str("<!doctype html><meta charset=utf-8><title>Spectre substitutions</title><style>body{max-width:85rem;margin:2em auto;padding:0 1em;color:#18323c;font:16px/1.5 system-ui}summary{cursor:pointer;color:#064775;font-weight:bold}details{border-bottom:1px solid #ccc;padding:.6em;overflow-wrap:anywhere}code{display:block;color:#465c66;white-space:pre-wrap}b{color:#953d1f}body:has(#names:checked) details:not(.renamed),body:has(#skills:checked) details:not(.changed){display:none}label{display:block;padding:1em;background:#edf5f5}</style><h1>Spectre substitutions · ", patch, "</h1><p>Encountered monster → Spectre record. Areas include developer references, not guaranteed spawns. A substitution does not establish binding eligibility or AI behaviour. Skill IDs show raw cast time in milliseconds after @. Modifier numbers are local to this patch.</p><label><input id=skills type=checkbox checked> Only show changed skill lists (ignoring order)</label><label><input id=names type=checkbox> Only show different monster names</label>");
+    fn show(label: u8[:], value: u8[:]) {
+        if value.len == 0 { return; }
+        format(html, "<b>", label, "</b><code>"); patch_report::escape(html, value); html.append("</code>");
+    }
     for row in overrides.count {
         let source = gem_ref(overrides, row, "Monster"); let target = gem_ref(overrides, row, "Spectre");
         if source < 0 || target < 0 { continue; }
@@ -338,13 +350,29 @@ fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage:
             profiling::spectre_diff(changes, field, refs(source, field), refs(target, field));
         }
         format(pairs, a, "\t", b, "\t");
-        for line in split(locations[..area_end], '\n') {
-            let id, rest, ok = split_once(line, '\t'); if !ok || id != a { continue; }
-            let kind, info, found = split_once(rest, '\t'); let area, via, valid = split_once(info, '\t');
-            if found && valid { format(pairs, area, " (", kind, "); "); }
+        var names = str("");
+        encounters.each_area(source) { area, kind, first =>
+            let id = gem_text(areas, area, "Id");
+            format(pairs, id, " (", kind, "); ");
+            if first { format(names, gem_text(areas, area, "Name"), " [", id, "]; "); }
+        };
+        let left = gem_text(monsters, source, "Name"); let right = gem_text(monsters, target, "Name");
+        var removed = str(""); var added = str("");
+        if comparison == "Changed" {
+            profiling::extra_skills(removed, before, after); profiling::extra_skills(added, after, before);
         }
+        for value in [left[..], right[..], names[..]] { if contains(value, '\t') || contains(value, '\n') || contains(value, '\r') { abort(a); } }
+        format(details, a, "\t", left, "\t", b, "\t", right, "\t", names, "\t", removed, "\t", added, "\t", changes, "\n");
+        format(html, "<details class='", if comparison == "Changed" { "changed" } else { "" }, if left != right { " renamed" } else { "" }, "'>");
+        html.append("<summary>"); patch_report::escape(html, left); html.append(" → "); patch_report::escape(html, right);
+        format(html, " · ", comparison, "</summary>");
+        show("Encountered", a); show("Spectre", b); show("Area references", names);
+        show("Only on encountered record", removed); show("Only on Spectre record", added);
+        show("Encountered skills", before); show("Spectre skills", after); show("Raw differences", changes);
+        html.append("</details>\n");
         format(pairs, "\t", before, "\t", after, "\t", comparison, "\t", changes, "\n");
     }
+    if !write_file(str(prefix, ".spectres.html"), html) || !write_file(str(prefix, ".spectre-changes.tsv"), details) { abort(prefix); }
     if !write_file(str(prefix, ".spectres.tsv"), pairs) { abort(prefix); }
     if !write_file(str(prefix, ".locations.tsv"), locations) { abort(prefix); }
     let w = load("Words"); let wc = game::schema(2, patch, "Words"); let words = game::open_dat(w, wc, 8);

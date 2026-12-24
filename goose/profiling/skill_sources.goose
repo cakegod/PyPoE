@@ -69,3 +69,41 @@ fn monster_link(rows: u8[>..]&, monster: u8[:], kind: u8[:], target: u8[:], sour
     format(rows, monster, "\t", kind, "\t", target, "\t", source, "\n");
     return true;
 }
+
+// Keep encounter edges in client order without scanning the entire locations
+// export once per substitution. A pack and a boss may reference the same area.
+struct AreaEdge { area: i64, kind: const u8[:], next: i64 = -1, first: bool = true }
+root struct MonsterAreas {
+    heads: i64[>..] = [], tails: i64[>..] = [], edges: AreaEdge[>..] = [],
+}
+fn start(index: MonsterAreas&, count: i64) {
+    index.heads.resize(count, -1); index.tails.resize(count, -1);
+}
+fn each_area<F>(index: MonsterAreas&, monster: i64) {
+    var i = index.heads[monster];
+    while i >= 0 {
+        let edge = index.edges[i]; F(edge.area, edge.kind, edge.first); i = edge.next;
+    }
+}
+fn record(index: MonsterAreas&, monster: i64, area: i64, kind: u8[:]) {
+    var first = true;
+    index.each_area(monster) { prior, label, initial => if prior == area { first = false; } };
+    let last = index.tails[monster];
+    if last < 0 { index.heads[monster] = index.edges.len; }
+    else { index.edges[last].next = index.edges.len; }
+    index.tails[monster] = index.edges.len;
+    index.edges.push(AreaEdge { area, kind, -1, first });
+}
+
+// Multiset subtraction: preserve repeated grants, ignore order-only changes.
+fn extra_skills(out: u8[>..]&, skills: u8[:], other: u8[:]) {
+    for skill, i in split(skills, ',') {
+        if skill.len == 0 { continue; }
+        var remaining = 0;
+        for entry in split(other, ',') { if entry == skill { remaining++; } }
+        for entry, j in split(skills, ',') { if j >= i { break; } if entry == skill { remaining--; } }
+        if remaining > 0 { continue; }
+        if out.len > 0 { out.append(", "); }
+        out.append(skill);
+    }
+}

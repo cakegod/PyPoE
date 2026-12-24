@@ -122,3 +122,27 @@ fn test_spectre_skills(t: Test&) {
     t.equal(profiling::spectre_skills("a,b", "b,c"), "Changed");
     t.equal(profiling::spectre_skills("a,b", "a,b"), "Same");
 }
+
+fn test_spectre_skill_delta(t: Test&) {
+    var result = str("");
+    profiling::extra_skills(result, "a@10,b@20,a@10,c@30", "b@20,a@10");
+    t.equal(result[..], "a@10, c@30");
+    result.clear();
+    profiling::extra_skills(result, "b@20,a@10", "a@10,b@20");
+    t.equal(result[..], "");
+    profiling::extra_skills(result, "", "a@10");
+    t.equal(result[..], "");
+    profiling::extra_skills(result, "a@10", "");
+    t.equal(result[..], "a@10");
+}
+
+fn test_monster_areas(t: Test&) {
+    var index = profiling::MonsterAreas {};
+    index.start(4);
+    index.record(2, 1, "boss"); index.record(3, 5, "pack");
+    index.record(2, 1, "pack"); index.record(2, 7, "pack");
+    var result = str("");
+    index.each_area(2) { area, kind, first => format(result, area, ":", kind, ":", first, ";"); };
+    index.each_area(0) { area, kind, first => t.fail("unrelated area"); };
+    t.equal(result[..], "1:boss:true;1:pack:false;7:pack:true;");
+}

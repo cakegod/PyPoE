@@ -1,5 +1,6 @@
 namespace profiling;
 import std;
+import dictionary;
 
 // Read the run-length encoding written by LevelSeries. Never interpolate gaps.
 struct SpanValue { first: i64, last: i64, value: i64 }
@@ -92,4 +93,25 @@ fn change_groups(old: Snapshot&, now: Snapshot&, delta: u8[:], out: u8[>..]&) {
         if n < 2 { continue; }
         for r in ops[start..at] { format(out, n, "\t", r.kind, "\t", r.key, "\t", r.entity, "\t", r.role, "\t", r.before, "\t", r.after, "\n"); }
     }
+}
+
+// A reviewed topic is a navigation aid, not proof of infliction or support.
+// Link only identifiers that actually occur in this client's source tables.
+root struct TopicRules {
+    stats: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
+    mechanics: dictionary<const u8[:], const u8[:]> = dictionary<const u8[:], const u8[:]> {},
+}
+fn load_topics(t: TopicRules&) {
+    for row in split(embed_file("../data/mechanic-topics.tsv"), '\n') {
+        if row.len == 0 { continue; }
+        let c = split(row, '\t');
+        if c.len != 3 || c[0].len == 0 || c[2].len == 0 { abort(row); }
+        if c[1] == "Stat" { if !t.stats.insert(c[2], c[0]) { abort(row); } }
+        else if c[1] == "Mechanic" { if !t.mechanics.insert(c[2], c[0]) { abort(row); } }
+        else { abort(row); }
+    }
+}
+fn topic_link(t: TopicRules&, f: Facts&, kind: u8[:], id: u8[:]) {
+    let name = if kind == "Stat" { t.stats.get(id) } else { t.mechanics.get(id) };
+    if name { f.fact_link(kind, id, "curated topic", "Topic", name); }
 }

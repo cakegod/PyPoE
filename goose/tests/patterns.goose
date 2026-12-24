@@ -104,3 +104,14 @@ fn test_note_ambiguity(t: Test&) {
         t.truth(find(report, "Unresolved") >= 0);
     }
 }
+
+fn test_topic_links(t: Test&) {
+    var topics = profiling::TopicRules {}; topics.load_topics();
+    var f = profiling::Facts {};
+    for id in ["base_chance_to_poison_on_hit_%", "base_chance_to_poison_on_hit_%_vs_non_poisoned_enemies", "can_perform_skill_while_moving", "UsableWhileMoving"] {
+        topics.topic_link(f, "Stat", id);
+    }
+    topics.topic_link(f, "Mechanic", "UsableWhileMoving");
+    t.equal(f.rows[..], "Stat:base_chance_to_poison_on_hit_%\tcurated topic\tTopic:Poison\nStat:can_perform_skill_while_moving\tcurated topic\tTopic:Movement while using skills\nMechanic:UsableWhileMoving\tcurated topic\tTopic:Movement while using skills\n");
+    t.truth(topics.mechanics.contains("Triggered")); t.truth(topics.stats.contains("companion_maximum_life_+%"));
+}

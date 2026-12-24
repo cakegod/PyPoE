@@ -41,16 +41,13 @@ fn skill_facts(f: profiling::Facts&, s: SkillData&) {
             if stat >= 0 { f.fact_link("GemTag", name, field, "Stat", stat_id(stat)); }
         }
     }
+    var topics = profiling::TopicRules {}; topics.load_topics();
     for row in types.count {
-        let stat = gem_ref(types, row, "FlagStat");
-        if stat >= 0 { f.fact_link("Mechanic", gem_text(types, row, "Id"), "FlagStat", "Stat", stat_id(stat)); }
+        let stat = gem_ref(types, row, "FlagStat"); let name = gem_text(types, row, "Id");
+        if stat >= 0 { f.fact_link("Mechanic", name, "FlagStat", "Stat", stat_id(stat)); }
+        topics.topic_link(f, "Mechanic", name);
     }
-    // Explicit, reviewed stat IDs; never infer poison capability from free text.
-    for name in s.index.stats {
-        if name == "base_chance_to_poison_on_hit_%" || name == "global_poison_on_hit" || name == "active_skill_poison_effect_+%_final" {
-            f.fact_link("Stat", name, "curated topic", "Topic", "Poison");
-        }
-    }
+    for name in s.index.stats { topics.topic_link(f, "Stat", name); }
     fn pairs(kind: u8[:], id: u8[:], t: game::Table&, row: i64, field: u8[:], amounts: u8[:]) {
         let ids = refs_at(t, row, field); let vals = refs_at(t, row, amounts);
         if ids.count != vals.count { f.note(kind, id, "incomplete", field); }

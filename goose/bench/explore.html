@@ -43,6 +43,7 @@ rows('articles',1,(title,revision,hold,previous,current,source,evidence,quote)=>
   n.review={previous,current,source,evidence,quote};
   if(!hold) n.candidate=[title];
 });
+const topics=[...nodes.values()].filter(n=>n.type==='Topic').sort((a,b)=>a.id.localeCompare(b.id));
 const checks=[];
 rows('claims',1,(title,revision,property,level,old,now,left,right,result,entity,quote)=>{
   const article=nodes.get('Article:'+title),check={title,article,revision,property,level,old,now,left,right,result,entity,quote};
@@ -148,6 +149,10 @@ function show(){
       const d=add(panel,'details','');add(d,'summary','Numeric note checks · '+checks.length+' ('+checks.filter(c=>c.result==='Discrepancy').length+' discrepancies)');
       evidence(d,checks);
     }
+    if(!id&&topics.length){
+      const d=add(panel,'details','');add(d,'summary','Mechanic topics · '+topics.length);
+      list(add(d,'ul',''),topics,link);
+    }
     if(!id&&groups.size){
       add(panel,'h2','Repeated skill changes');
       add(panel,'p','Existing records grouped by type membership or direction of numeric change. Different roles can share a type. Groups are leads, not proof of undocumented changes.');
@@ -185,6 +190,14 @@ function show(){
       const [key,value]=row.split('\t');add(li,'b',key+(num>1?` ×${num}`:'')+' · ');
       if(value.startsWith('='))add(li,'span',value.slice(1));else link(li,nodes.get(value));
     });
+  }
+  if(n.type==='Topic'){
+    add(panel,'p','Curated links to client stats and types, not an exhaustive list. A reference can grant, consume, modify or exclude a mechanic.');
+    const leads=[];
+    for(const [,key] of n.incoming)for(const [role,id] of get(key).incoming){
+      if(get(id).direct.length)leads.push([role+' · '+key,id]);
+    }
+    section('Changed records referencing these topics',leads);
   }
   evidence(panel,n.checks);
   if(n.type==='Skill')supports(panel,n);

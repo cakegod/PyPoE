@@ -1,0 +1,95 @@
+Poison	Stat	global_poison_on_hit
+Poison	Stat	base_chance_to_poison_on_hit_%
+Poison	Stat	active_skill_poison_effect_+%_final
+Poison	Stat	base_poison_duration_+%
+Poison	Mechanic	SkillConsumesPoison
+Bleeding	Stat	global_bleed_on_hit
+Bleeding	Stat	bleed_chance_+%
+Bleeding	Stat	base_bleed_duration_+%
+Bleeding	Stat	active_skill_bleeding_effect_+%_final
+Bleeding	Mechanic	SkillConsumesBleeding
+Ignite	Stat	base_chance_to_ignite_%
+Ignite	Stat	active_skill_ignite_chance_+%_final
+Ignite	Stat	active_skill_ignite_effect_+%_final
+Ignite	Stat	active_skill_ignite_duration_+%_final
+Ignite	Mechanic	SkillConsumesIgnite
+Shock	Stat	base_chance_to_shock_%
+Shock	Stat	active_skill_shock_effect_+%_final
+Shock	Stat	active_skill_shock_duration_+%_final
+Shock	Mechanic	SkillConsumesShock
+Chill	Stat	chill_effect_+%
+Chill	Stat	active_skill_chill_effect_+%_final
+Chill	Stat	chill_duration_+%
+Chill	Mechanic	ChillingArea
+Freeze	Stat	base_chance_to_freeze_%
+Freeze	Stat	active_skill_freeze_duration_+%_final
+Freeze	Stat	freeze_threshold_+%
+Freeze	Mechanic	SkillConsumesFreeze
+Electrocution	Stat	electrocute_duration_+%
+Electrocution	Stat	active_skill_electrocute_duration_+%_final
+Electrocution	Stat	electrocute_threshold_+%_final
+Critical strikes	Stat	critical_strike_chance_+%
+Critical strikes	Stat	active_skill_critical_strike_chance_+%_final
+Critical strikes	Stat	base_critical_strike_multiplier_+
+Damage conversion	Stat	active_skill_base_physical_damage_%_to_convert_to_fire
+Damage conversion	Stat	active_skill_base_physical_damage_%_to_convert_to_cold
+Damage conversion	Stat	active_skill_base_physical_damage_%_to_convert_to_lightning
+Damage conversion	Stat	active_skill_base_physical_damage_%_to_convert_to_chaos
+Damage conversion	Stat	active_skill_base_cold_damage_%_to_convert_to_fire
+Damage conversion	Stat	active_skill_base_fire_damage_%_to_convert_to_chaos
+Damage conversion	Stat	active_skill_base_cold_damage_%_to_convert_to_chaos
+Damage conversion	Stat	active_skill_base_lightning_damage_%_to_convert_to_chaos
+Impale	Stat	impale_magnitude_+%
+Impale	Stat	active_skill_impale_magnitude_+%_final
+Impale	Stat	number_of_additional_maximum_impale_stacks
+Armour break	Stat	armour_break_amount_+%
+Armour break	Stat	armour_break_and_sundered_armour_duration_+%
+Armour break	Stat	armour_break_physical_damage_%_dealt_as_armour_break
+Armour break	Mechanic	ConsumesFullyBrokenArmour
+Projectiles	Stat	base_number_of_projectiles
+Projectiles	Stat	number_of_additional_projectiles
+Projectiles	Stat	base_projectile_speed_+%
+Projectiles	Mechanic	Projectile
+Projectiles	Mechanic	ProjectileNumber
+Projectiles	Mechanic	ProjectileSpeed
+Chaining	Stat	number_of_chains
+Chaining	Stat	projectile_chain_from_terrain_chance_%
+Chaining	Mechanic	Chains
+Chaining	Mechanic	CannotChain
+Piercing	Stat	base_chance_to_pierce_%
+Piercing	Stat	projectile_base_number_of_targets_to_pierce
+Piercing	Stat	base_arrows_always_pierce
+Forking	Stat	projectiles_fork
+Forking	Stat	number_of_additional_forks_base
+Forking	Stat	chance_to_fork_extra_projectile_%
+Charges	Stat	active_skill_requires_X_power_charges
+Charges	Stat	active_skill_requires_X_frenzy_charges
+Charges	Stat	active_skill_requires_X_endurance_charges
+Charges	Mechanic	RequiresCharges
+Charges	Mechanic	ConsumesCharges
+Charges	Mechanic	GeneratesCharges
+Spirit reservation	Stat	base_spirit_reservation
+Spirit reservation	Stat	base_spirit_reservation_efficiency_+%
+Minions	Stat	active_skill_minion_damage_+%_final
+Minions	Stat	active_skill_minion_life_+%_final
+Minions	Mechanic	Minion
+Minions	Mechanic	CreatesMinion
+Minions	Mechanic	CommandsMinions
+Companions	Stat	companion_damage_+%
+Companions	Stat	companion_maximum_life_+%
+Companions	Mechanic	Companion
+Companions	Mechanic	CreatesCompanion
+Companions	Mechanic	CreatesPackCompanion
+Triggered skills	Stat	skill_is_triggerable
+Triggered skills	Stat	skill_is_triggered_by_trap
+Triggered skills	Mechanic	Triggerable
+Triggered skills	Mechanic	Triggered
+Triggered skills	Mechanic	TriggersOtherSkill
+Triggered skills	Mechanic	InbuiltTrigger
+Traps	Stat	skill_throws_trap
+Traps	Stat	base_number_of_additional_traps_to_attempt_to_throw
+Traps	Mechanic	ThrowsTrap
+Traps	Mechanic	TriggeredByTrap
+Movement while using skills	Stat	can_perform_skill_while_moving
+Movement while using skills	Stat	movement_speed_+%_final_while_performing_action
+Movement while using skills	Mechanic	UsableWhileMoving

@@ -1,4 +1,5 @@
 import std;
+import .icons;
 import batch;
 import wiki;
 import passives.masteries;
@@ -18,7 +19,6 @@ fn incursion_batch(root: u8[:], build: u8[:], lang: u8[:], job: BatchPages&) {
     let names = ["IncursionRooms", "Mods", "IncursionArchitect", "MonsterVarieties"];
     wiki_tables(root, build, lang, 1, names, names.len, bytes, fields, tables);
     let rooms = tables[0]; let mods = tables[1]; let architects = tables[2]; let monsters = tables[3];
-    let icon_prefix = "Art/2DArt/UIImages/InGame/Incursion/Rooms/";
     for i in rooms.count {
         let id = text_at(rooms, i, "Id"); let name = text_at(rooms, i, "Name");
         if find(id, "TEMPLATE") >= 0 || name.len == 0 { continue; }
@@ -34,7 +34,7 @@ fn incursion_batch(root: u8[:], build: u8[:], lang: u8[:], job: BatchPages&) {
         let upgrade = reference(rooms, i, "RoomUpgrade_IncursionRoomsKey");
         if upgrade >= 0 { if upgrade >= rooms.count { fail("Invalid incursion room upgrade."); } put("upgrade_room_id", text_at(rooms, upgrade, "Id")); }
         let icon, ok = rooms.text(i, rooms.column("UIIcon"));
-        if ok { put("icon", if starts_with(icon, icon_prefix) { icon[icon_prefix.len..] } else { icon[..] }); }
+        if ok { put("icon", room_icon(icon)); }
         let level = integer_at(rooms, i, "MinLevel"); if level != 0 { put("min_level", str(level)); }
         let refs, valid = rooms.list(i, rooms.column("Mods"));
         if !valid { fail("Invalid incursion room modifier list."); }

@@ -1,7 +1,7 @@
 import std;
-import game from "../game";
-import profiling from "../profiling";
-import testing from "../../tools/vendor/goose-test/testing";
+import game from "../../game";
+import profiling from "..";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_decimal_oracle(t: Test&) {
     fn check(rule: u8[:], lo: i64, hi: i64, expected: u8[:], quality: bool = false) {

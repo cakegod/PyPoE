@@ -1,7 +1,7 @@
-import formats from "../formats";
+import formats from "..";
 import std;
 import os;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_idl_read(t: Test&) {
     var raw: u8[>..] = [];

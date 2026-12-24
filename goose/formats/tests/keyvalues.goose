@@ -1,8 +1,8 @@
-import formats from "../formats";
+import formats from "..";
 import std;
 import os;
-import testing from "../../tools/vendor/goose-test/testing";
-import process from "../../tools/vendor/goose-test/process";
+import testing from "../../../tools/vendor/goose-test/testing";
+import process from "../../../tools/vendor/goose-test/process";
 
 let KEYVALUES_RULES = formats::KvRules { ".kv", "Hash\tkey", "Append\tkey" };
 

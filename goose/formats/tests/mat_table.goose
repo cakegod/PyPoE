@@ -1,7 +1,7 @@
-import formats from "../formats";
+import formats from "..";
 import std;
 import binary;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn sample() -> u8[>..] {
     var raw: u8[>..] = [];

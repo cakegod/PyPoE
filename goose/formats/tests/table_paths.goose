@@ -1,8 +1,8 @@
 import os;
-import game from "../game";
-import formats from "../formats";
+import game from "../../game";
+import formats from "..";
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_table_paths(t: Test&) {
     t.equal(formats::table_key("Data\\Balance\\Foo.datc64"), "Foo.dat");

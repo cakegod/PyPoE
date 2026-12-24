@@ -1,6 +1,6 @@
-import game from "../game";
-import profiling from "../profiling";
-import testing from "../../tools/vendor/goose-test/testing";
+import game from "../../game";
+import profiling from "..";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_blind_recovery(t: Test&) {
     let rows = [10, 10, 10, 9, 0, -1];

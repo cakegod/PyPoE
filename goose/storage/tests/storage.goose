@@ -1,8 +1,8 @@
-import storage from "../storage";
-import fixtures_dat from "./fixtures_dat";
+import storage from "..";
+import fixtures_dat from "../../tests/fixtures_dat";
 import binary;
 import os;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn put_chunk<T>(t: T&, cache: storage::BlockCache&, bundle: i64, pos: i64, text: u8[:]) {
     var packed: u8[>..] = [0x4c, 6];

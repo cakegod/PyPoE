@@ -1,9 +1,9 @@
 import std;
-import profiling from "../profiling";
-import game from "../game";
-import fixtures_dat from "./fixtures_dat";
+import profiling from "..";
+import game from "../../game";
+import fixtures_dat from "../../tests/fixtures_dat";
 import binary;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_reference_profile(t: Test&) {
     let fields = game::layout("Keys:ref|list|ref|out", 4);

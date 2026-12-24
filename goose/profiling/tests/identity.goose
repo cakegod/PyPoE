@@ -1,7 +1,7 @@
-import profiling from "../profiling";
-import game from "../game";
-import fixtures_dat from "./fixtures_dat";
-import testing from "../../tools/vendor/goose-test/testing";
+import profiling from "..";
+import game from "../../game";
+import fixtures_dat from "../../tests/fixtures_dat";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_translated_key(t: Test&) {
     let fields = game::layout("Item:ref|out", 8);

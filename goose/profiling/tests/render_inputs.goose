@@ -1,7 +1,7 @@
-import fixtures_dat from "./fixtures_dat";
-import profiling from "../profiling";
-import game from "../game";
-import testing from "../../tools/vendor/goose-test/testing";
+import fixtures_dat from "../../tests/fixtures_dat";
+import profiling from "..";
+import game from "../../game";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_rule_inputs(t: Test&) {
     var a = game::Descriptions {}; var b = game::Descriptions {};

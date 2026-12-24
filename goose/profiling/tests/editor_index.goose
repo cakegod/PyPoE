@@ -1,6 +1,6 @@
-import game from "../game";
-import profiling from "../profiling";
-import testing from "../../tools/vendor/goose-test/testing";
+import game from "../../game";
+import profiling from "..";
+import testing from "../../../tools/vendor/goose-test/testing";
 import std;
 
 fn test_editor_evidence_index(t: Test&) {

@@ -40,32 +40,35 @@ root struct Snapshot {
     records: const u8[:][>..] = [],
 }
 fn intern(s: Snapshot&, name: u8[:]) -> i32 {
-    let found = s.nodes.get(name); if found { return found; }
-    let n = s.names.len as i32;
-    s.nodes.insert(name, n); s.names.push(name);
-    return n;
+    let id: i32& = s.nodes.get_or_insert(name, -1);
+    if id < 0 {
+        if s.names.len >= 2147483647 { abort("graph row limit"); }
+        id = s.names.len as i32;
+        s.names.push(name); s.graph.heads.push(Heads {});
+    }
+    return id;
 }
 fn load_facts(s: Snapshot&, text: u8[:]) -> bool {
-    for row in split(text, '\n') {
+    // All entities share one table. Interning a name creates its graph row, so
+    // an edge can be linked immediately without saving and reparsing the input.
+    s.graph.table(0); s.graph.relation(0, 0, 0);
+    var tail: const u8[:] = text;
+    while tail.len > 0 {
+        let row, next, more = split_once(tail, '\n'); tail = next;
         if row.len == 0 { continue; }
         let source, rest, ok = split_once(row, '\t'); let label, target, valid = split_once(rest, '\t');
         if !ok || !valid || find(source, ":") <= 0 || label.len == 0 || target.len < 2 || contains(target, '\t') { return false; }
-        let repeated = s.counts.get(row);
-        if repeated { repeated++; continue; }
-        s.counts.insert(row, 1); s.records.push(row);
-        s.intern(source);
+        let count: i64& = s.counts.get_or_insert(row, 0);
+        count++; if count > 1 { continue; }
+        let src = s.intern(source);
         if target[0] != '=' {
             if find(target, ":") <= 0 { return false; }
-            s.intern(target);
+            let dst = s.intern(target);
+            s.graph.add(src, dst, s.records.len);
         }
+        s.records.push(row);
     }
-    if s.names.len == 0 { return false; }
-    s.graph.table(s.names.len); s.graph.relation(0, 0, 0);
-    for row, i in s.records {
-        let source, rest, ok = split_once(row, '\t'); let label, target, valid = split_once(rest, '\t');
-        if target[0] != '=' { s.graph.add(s.intern(source), s.intern(target), i); }
-    }
-    return s.graph.valid();
+    return s.names.len > 0 && s.graph.valid();
 }
 
 // Compare multisets rather than row positions. Walk each patch independently:

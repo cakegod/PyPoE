@@ -146,3 +146,17 @@ fn test_monster_areas(t: Test&) {
     index.each_area(0) { area, kind, first => t.fail("unrelated area"); };
     t.equal(result[..], "1:boss:true;1:pack:false;7:pack:true;");
 }
+
+fn test_fact_snapshot_order(t: Test&) {
+    let link = "Skill:B\tuses\tSkill:A";
+    let rows = str("\nSkill:A\tname\t=Arc\n", link, "\n\n", link, "\nSkill:A\tuses\tSkill:A\nSkill:C\tname\t=isolated");
+    var g = profiling::Graph {}; var s = profiling::Snapshot { g };
+    t.truth(s.load_facts(rows));
+    t.equal(s.records.len, 4); t.equal(s.names.len, 3); t.equal(s.names[2], "Skill:C");
+    let count = s.counts.get(link); guard count else { t.fail("missing repeated link"); return; }
+    t.equal(count, 2);
+    var edges = str("");
+    g.each(0, true) { e => format(edges, e.src, ":", e.dst, "@", e.element, ";"); };
+    t.equal(edges[..], "0:0@2;1:0@1;");
+    t.equal(g.heads[2].incoming, -1); t.equal(g.heads[2].outgoing, -1);
+}

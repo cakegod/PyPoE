@@ -19,38 +19,44 @@ fn source_kind(g: SkillSources&, skill: u8[:]) -> const u8[:] {
 }
 
 fn read_sources(g: SkillSources&, mods: u8[:], items: u8[:]) -> bool {
-    var m = ItemDrafts {}; var b = ItemDrafts {};
-    if !m.index_items(mods, "mod") || !b.index_items(items, "item") { return false; }
     var grants = dictionary<const u8[:], const u8[:]> {};
     g.edges.append("skill\tkind\tsource\tvia\n");
     g.table.append("{| class=\"wikitable sortable\"\n! Base item !! Granted skill\n");
-    for id in m.ids {
-        let page = m.pages.get(id); guard page else { return false; }
-        if find(page, "|granted_skill") < 0 { continue; }
-        var f = DraftFields {}; if !f.parse_fields(page) { return false; }
-        let list = f.values.get("granted_skill"); guard list else { continue; }
-        grants.insert(id, list[..]);
+    fn collect_mod(id: u8[:], page: u8[:], fields: DraftFields&) -> bool {
+        let list = fields.values.get("granted_skill"); guard list else { return true; }
+        if find(page, "|granted_skill") < 0 { return true; }
+        let offset = g.keys.len; g.keys.append(list); grants.insert(id, g.keys[offset..]);
         for entry in split(list, ',') {
             let skill = trim(entry); if skill.len == 0 { return false; }
-            let start = g.keys.len; g.keys.append(skill); g.mods.insert(g.keys[start..], true); format(g.edges, skill, "\tmodifier\t", id, "\t\n");
+            if !g.mods.contains(skill) { let start = g.keys.len; g.keys.append(skill); g.mods.insert(g.keys[start..], true); }
+            format(g.edges, skill, "\tmodifier\t", id, "\t\n");
         }
+        return true;
     }
-    for id in b.ids {
-        let page = b.pages.get(id); guard page else { return false; }
-        if find(page, "|implicit") < 0 { continue; }
-        var f = DraftFields {}; if !f.parse_fields(page) { return false; }
-        let name = f.values.get("name"); guard name else { return false; }
-        for key in f.names {
+    let mod_valid = each_record(mods, "mod") { id, page, fields => collect_mod(id, page, fields) };
+    if !mod_valid { return false; }
+    fn collect_item(id: u8[:], page: u8[:], fields: DraftFields&) -> bool {
+        let name = fields.values.get("name"); guard name else { return find(page, "|implicit") < 0; }
+        var marked = false;
+        for key in fields.names {
             if !starts_with(key, "implicit") { continue; }
-            let mod = f.values.get(key); guard mod else { return false; }
+            if !marked {
+                if find(page, "|implicit") < 0 { return true; }
+                marked = true;
+            }
+            let mod = fields.values.get(key); guard mod else { return false; }
             let list = grants.get(mod); guard list else { continue; }
             for entry in split(list, ',') {
-                let skill = trim(entry); let start = g.keys.len; g.keys.append(skill); g.items.insert(g.keys[start..], true);
+                let skill = trim(entry);
+                if !g.items.contains(skill) { let start = g.keys.len; g.keys.append(skill); g.items.insert(g.keys[start..], true); }
                 format(g.edges, skill, "\titem\t", id, "\t", mod[..], "\n");
                 format(g.table, "|-\n| [[", name[..], "]] || {{sl|id=", skill, "}}\n");
             }
         }
+        return true;
     }
+    let item_valid = each_record(items, "item") { id, page, fields => collect_item(id, page, fields) };
+    if !item_valid { return false; }
     g.table.append("|}\n"); return true;
 }
 

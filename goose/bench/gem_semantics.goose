@@ -504,13 +504,10 @@ fn main() {
     var rows: profiling::QualityRow[>..] = [];
     if entities {
         for kind, i in ["Modifier", "Passive"] {
-            var records = profiling::ItemDrafts {};
-            if !records.index_items(if i == 0 { mod[..] } else { passive[..] }, if i == 0 { "mod" } else { "passive" }) { abort(kind); }
-            for key in records.ids {
-                let record = records.pages.get(key); guard record else { abort(key); }
-                var values = profiling::DraftFields {}; if !values.parse_fields(record) { abort(key); }
-                facts.attributes(kind, key, values);
-            }
+            let valid = profiling::each_record(if i == 0 { mod[..] } else { passive[..] }, if i == 0 { "mod" } else { "passive" }) { key, record, values =>
+                facts.attributes(kind, key, values); true
+            };
+            if !valid { abort(kind); }
         }
         for line in split(graph.edges, '\n') {
             let parts = split(line, '\t'); if parts.len != 4 { continue; }

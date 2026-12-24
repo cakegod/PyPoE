@@ -17,8 +17,10 @@ root struct DraftFields {
 
 fn parse_fields(fields: DraftFields&, page: u8[:]) -> bool {
     if !ends_with(page, "\n}}") { return false; }
-    let parts = split(page[..page.len - 3], "\n|");
-    for part in parts[1..] {
+    let prefix, remaining, separator = split_once(page[..page.len - 3], "\n|");
+    var tail = remaining; var more = separator;
+    while more {
+        let part, next, has = split_once(tail, "\n|"); tail = next; more = has;
         let raw, text, ok = split_once(part, '=');
         let key = trim(raw);
         if !ok || key.len == 0 || !fields.values.insert(key, trim(text)) { return false; }
@@ -27,37 +29,55 @@ fn parse_fields(fields: DraftFields&, page: u8[:]) -> bool {
     return fields.names.len > 0;
 }
 
-fn index_items(d: ItemDrafts&, text: u8[:], topic: u8[:] = "item") -> bool {
+// A callback sees each validated page once. Keep the fields scoped to its
+// iteration; consumers that only need the records needn't retain pages.
+fn visit_drafts<F>(text: u8[:], topic: u8[:]) -> bool {
     let header = if topic == "mod" { "{{Mod\n" } else if topic == "passive" { "{{Passive skill\n" } else { "{{Item\n" };
     let boundary = str("\n\n", header);
     let metadata = topic == "gem" || topic == "item";
     var start = 0;
+    var count = 0; var fields = DraftFields {};
     while start < text.len {
         let tail = text[start..];
         if !starts_with(tail, header) { return false; }
         let next = find(tail, boundary);
         let end = if next >= 0 { next } else if ends_with(tail, "\n") { tail.len - 1 } else { tail.len };
         let page = tail[..end];
-        var fields = DraftFields {};
+        fields.names.clear(); fields.values.clear();
         if !fields.parse_fields(page) { return false; }
         let id = fields.values.get(if metadata { "metadata_id" } else { "id" });
         guard id else { return false; }
         if id.len == 0 || contains(id, '\n') || (metadata && !starts_with(id, "Metadata/Items/") && !(topic == "gem" && starts_with(id, "Metadata/items/"))) { return false; }
         if topic == "gem" {
             let variant = fields.values.get("gem_effect_id");
-            if contains(id, '#') { return false; }
+            if contains(id, '#') || (variant && (variant.len == 0 || contains(variant, '#') || contains(variant, '\n'))) { return false; }
+        }
+        if !F(id[..], page, fields) { return false; }
+        count++; start += end + 2;
+    }
+    return count > 0;
+}
+fn index_items(d: ItemDrafts&, text: u8[:], topic: u8[:] = "item") -> bool {
+    if text.len == 0 { return d.ids.len > 0; }
+    return visit_drafts(text, topic) { id, page, fields =>
+        if topic == "gem" {
+            let variant = fields.values.get("gem_effect_id");
             let offset = d.keys.len;
             d.keys.append(id);
-            if variant {
-                if variant.len == 0 || contains(variant, '#') || contains(variant, '\n') { return false; }
-                d.keys.push('#'); d.keys.append(variant);
-            }
+            if variant { d.keys.push('#'); d.keys.append(variant); }
             d.ids.push(d.keys[offset..]);
         } else { d.ids.push(id); }
-        if !d.pages.insert(d.ids[d.ids.len - 1], page) { return false; }
-        start += end + 2;
-    }
-    return d.ids.len > 0;
+        d.pages.insert(d.ids[d.ids.len - 1], page)
+    };
+}
+
+// These streams have one record per identity rather than gem variants.
+fn each_record<F>(text: u8[:], topic: u8[:]) -> bool {
+    if topic == "gem" { abort(topic); }
+    var seen = dictionary<const u8[:], bool> {};
+    return visit_drafts(text, topic) { id, page, fields =>
+        seen.insert(id, true) && F(id, page, fields)
+    };
 }
 
 // Integer components consumed by equipment.goose in PoE 2, by owner.

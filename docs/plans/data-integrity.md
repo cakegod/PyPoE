@@ -904,3 +904,51 @@ covers series validation, membership vs. ordering, postfix gates, matrix and
 roster alignment, claim grammar, ambiguity, discrepancies and topic IDs.
 `tools/goose-test verify-many goose/tests/{patterns,graph,semantic,articles}.goose`
 passed 77 cases and 590 assertions per backend. No Python cases reclassified.
+
+## Phase 3.32 — Wiki evidence and support validation
+
+`tools/ci/goose-patch.sh --explore` writes `graph.html` and the TSVs below.
+Use `WIKI_SNAPSHOTS` for saved gem pages and optionally `VERSION_SNAPSHOT`
+for the release article. This is a read-only comparison, never a wiki edit.
+
+- `wiki.prose` captures narrow, literal statements after the Item template,
+  with line, revision, exact variant and hold. `graph.editor` checks selected
+  lead names, commands, cooldowns, level damage, weapons and support claims.
+  `graph.review` filters out holds and unresolved statements. Unknown wording
+  isn't verified. A support type like Hit is not proof of gameplay behaviour.
+- `graph.contexts` and `graph.context-changes` supplement the primary matrix.
+  Never combine two effects to satisfy a conjunction. 926 effects and 50
+  minion contexts × 700 supports: 193 newly passing checks, 30 newly excluded
+  (15 each for Azmerian Swarms and Ravenous Swarm). Not 223 confirmed
+  gameplay changes. `graph.client-{old,new}` checks SkillGemSupports separately;
+  the client list does not feed the predictor. An incomplete list cannot
+  establish removal. The wiki may reproduce the client's suggestions.
+- Copy `graph.playtest.tsv` elsewhere and set `SUPPORT_OBSERVATIONS` to the
+  filled TSV. Preserve patch and exact IDs; source `gem`, `item` or `passive`,
+  optional weapon class, quality type additions `on`/`off` or unknown (blank),
+  optional single eligible linked support, observed `pass`/`fail` and evidence.
+  `graph.observations` compares predictions with and without that link. No
+  playtests supplied. The schema exposes type additions and exclusions, not
+  arbitrary type removal or runtime conditions. No guessed removals.
+- `graph.integrity`: 44 movement penalty leads, two supports with no passing
+  base actor (both have unresolved minions), 30 secondary change paths to
+  24 articles lacking a matching version row. This doesn't prove the page
+  wasn't edited. No new spell minimum damage without its type or retained
+  quality stat losing a previously shared dependency triggered these checks.
+
+1.0.0.5.3 → 1.0.1.1: 1,212 revisions, 7,407 statements, 135 held. The
+26 findings on 23 articles include 16 lead differences, one command and nine
+recommendations. Azmerian Swarms revision 150267 lines 168, 173 and 174
+still list Meat Shield I, Feeding Frenzy I and Meat Shield II. All three
+were removed from the client list and now explicitly excluded. The other
+six recommendations are still listed: investigate the model first. Current
+client: 7,237 consistent, 255 unresolved, seven disagreements out of 7,499.
+
+Native-only inventory: `goose/tests/evidence.goose` (11 cases, 84 assertions)
+adds prose boundaries, holds, command targeting, context and minion gates,
+playtest validation, five integrity rules and suggestion reconciliation.
+No Python cases reclassified. Three paired native runs (median wall time,
+maximum RSS): catalogue 0.816 → 0.842 s, 29 → 30 MiB; explorer 1.180 →
+1.579 s, 233 → 246 MiB. All 32 graph and catalogue files checked reproduced
+byte-for-byte. Existing graph TSVs and catalogue TSVs matched the baseline;
+replaying the blank playtest sheet produced identical results.

@@ -11,9 +11,11 @@ import json
 import os
 import re
 import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO, cast, final
+lazy from collections.abc import Generator
 
 from pypoe.support.invalid import invalid
 
@@ -275,18 +277,38 @@ def write_json(path: Path, value: object) -> None:
     _ = path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
 
 
+@contextmanager
+def fresh_stage(destination: Path, prefix: str) -> Generator[tuple[Path, Path]]:
+    """Publish a private directory only after all of its writers succeed.
+
+    Yields:
+        Staging path and absolute publication destination.
+
+    Raises:
+        FileExistsError: Destination already exists or appears during staging.
+    """
+    destination = destination.absolute()
+    if os.path.lexists(destination):
+        raise FileExistsError(destination)
+    temp = tempfile.TemporaryDirectory(prefix=prefix, dir=destination.parent)
+    try:
+        stage = Path(temp.name)
+        yield stage, destination
+        if os.path.lexists(destination):
+            raise FileExistsError(destination)
+        _ = stage.rename(destination)
+    finally:
+        temp.cleanup()
+
+
 def prepare_archive(audit: Path, destination: Path, shard_bytes: int = DEFAULT_SHARD) -> Path:
     if not 1 <= shard_bytes <= MAX_SHARD:
         raise ValueError("Invalid shard byte limit")
     report_raw, expected, pages = _audit_report(audit)
-    destination = destination.absolute()
-    if os.path.lexists(destination):
-        raise FileExistsError(destination)
-    # Exclusive publication directory; all work stays private until complete EOF,
-    # compressed digest and declared page count have passed.
-    with tempfile.TemporaryDirectory(prefix=".wiki-archive-", dir=destination.parent) as temp:
-        stage = Path(temp)
-        shards = _Shards(stage, destination, shard_bytes)
+    # All work stays private until complete EOF, compressed digest and the
+    # declared page count have passed.
+    with fresh_stage(destination, ".wiki-archive-") as (stage, published):
+        shards = _Shards(stage, published, shard_bytes)
         count, total = _decode_archive(audit / "pages.jsonl.gz", shards, pages, expected)
         spec = {"site": SITE, "batches": shards.batches}
         manifest = {
@@ -300,10 +322,7 @@ def prepare_archive(audit: Path, destination: Path, shard_bytes: int = DEFAULT_S
         }
         write_json(stage / "source-spec.json", spec)
         write_json(stage / "archive-binding.json", manifest)
-        if os.path.lexists(destination):
-            raise FileExistsError(destination)
-        _ = stage.rename(destination)
-    return destination / "source-spec.json"
+    return published / "source-spec.json"
 
 
 class _Options(argparse.Namespace):

@@ -634,6 +634,16 @@ python -m tools.wiki_gem_review --data-dir CLIENT --binary .cache/goose/pypoe Sp
 
 This queries up to 20 public page titles in one GET. `--snapshot RESPONSE.json` instead of titles replays a saved MediaWiki formatversion 2 query response (revisions with IDs and main-slot content) without a network request. Each page is compared by metadata ID and revision using offline native `gem inspect`. JSON lines contain raw differences or a skip reason. Do not interpret field counts as error counts. The patch workflow remains offline.
 
+The later native review workflow in phase 3.23 is preferred for immutable
+snapshot directories, but is not a drop-in replacement for this historical
+helper: the Python command follows MediaWiki redirects, accepts a single
+`--snapshot` and custom `--binary`, and emits per-page JSONL differences or
+skip reasons; the native workflow does not follow redirects and writes
+revision-keyed report files and TSV diagnostics. Retain the Python helper
+while those contracts differ. Separately, the shipped Python `gem inspect`
+command remains the executable reference; the optional Linux Goose build
+is not an installed-wheel replacement.
+
 A selected sample of 12 pages yielded 84 differences against 1.0.1.1. All 12 had quality differences (wiki lower endpoint at 1% vs draft 0%, plus extra wording), missing variant IDs and wiki-only release metadata. Shield Charge revision 150628 had reordered static slots, identical ID/value pairs. Spark 155295 and Fireball 150406 had projectile text from alternate stats alongside the standard effect in the drafts. Fireball also displays level 1 vs tier 3 damage minima. Flame Wall 150410 level 18 says 45 vs draft 45.1 Fire damage per second (2,703 per minute, 45.05 rounded to one decimal). Verify tooltip and editorial conventions before changing output. Other sampled revisions: Lightning Arrow 155272, Raise Zombie 150584, Comet 150326, Ice Nova 155268, Leap Slam 150503, Arc 150255, Frostbolt 150429 and Snap 150651. This sample is not a wiki-wide error estimate.
 
 ## Phase 3.22 — Advanced Thaumaturgy (Goose only)

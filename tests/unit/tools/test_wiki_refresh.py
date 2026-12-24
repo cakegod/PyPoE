@@ -7,6 +7,7 @@ from typing import cast
 
 import pytest
 
+from tools import wiki_refresh
 from tools.wiki_archive import SITE, strict_object
 from tools.wiki_refresh import capture_refresh, plan_targets, validate_response
 
@@ -228,4 +229,17 @@ def test_late_batch_failure_is_atomic(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="Incomplete or failed API capture"):
         _ = capture_refresh(plan_path, tmp_path / "capture", recorded)
     assert calls == TWO_BATCHES
+    assert set(tmp_path.iterdir()) == {plan_path}
+
+
+def test_refresh_validation_precedes_shared_recorder_bound(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan_path = tmp_path / "plan.json"
+    _ = plan_path.write_bytes(wire(plan([task()])))
+    monkeypatch.setattr(wiki_refresh, "MAX_TOTAL", 1)
+    with pytest.raises(ValueError, match="Incomplete or failed API capture"):
+        _ = capture_refresh(plan_path, tmp_path / "malformed", lambda _: b"{}")
+    with pytest.raises(ValueError, match="Capture exceeds aggregate byte bound"):
+        _ = capture_refresh(plan_path, tmp_path / "bounded", transport)
     assert set(tmp_path.iterdir()) == {plan_path}

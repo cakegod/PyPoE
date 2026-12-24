@@ -7,23 +7,19 @@ No redirect following, namespace enumeration, login, wiki writes or inferred
 absence; the caller explicitly initiates each acquisition round.
 """
 
-import argparse
 import hashlib
-import os
-import tempfile
 from dataclasses import dataclass, field
 from operator import itemgetter
-from pathlib import Path
 from typing import cast
 from urllib.parse import urlencode
 lazy from collections.abc import Callable, Iterator
+lazy from pathlib import Path
 
 from pypoe.support.invalid import invalid
 from tools.wiki_archive import (
     HIDDEN,
-    MAX_SHARD,
-    MAX_TOTAL,
     SITE,
+    fresh_stage,
     integer_field,
     sha_pin,
     strict_object,
@@ -35,16 +31,18 @@ from tools.wiki_refresh import (
     BATCH_PAGES,
     PLAN_MAX,
     CapturedRevision,
+    CaptureRecorder,
+    capture_cli,
     capture_list,
     capture_object,
     current_revision,
     positive_id,
     read_bounded,
     read_request,
-    replay_response,
+    replay_entries,
     response_query,
     revision_request,
-    validate_response,
+    validated_revisions,
 )
 
 PLAN_FORMAT = "maintainer.dependency_plan.v1"
@@ -334,41 +332,6 @@ def inspect_response(raw: bytes, targets: list[DependencyTarget]) -> list[Observ
 
 
 @dataclass(slots=True)
-class _Recorder:
-    stage: Path
-    destination: Path
-    transport: Callable[[dict[str, str | int]], bytes] | None
-    replay: Path | None
-    prior: list[object]
-    requests: list[dict[str, object]] = field(default_factory=list)
-    total: int = 0
-
-    def read(self, params: dict[str, str | int]) -> tuple[bytes, str]:
-        if self.replay is not None:
-            if len(self.requests) >= len(self.prior):
-                raise ValueError("Incomplete replay request ledger")
-            raw = replay_response(self.replay, self.prior[len(self.requests)], params)
-        elif self.transport is not None:
-            raw = self.transport(params)
-        else:
-            raise ValueError("Missing dependency read transport")
-        if not raw or len(raw) > MAX_SHARD or self.total > MAX_TOTAL - len(raw):
-            raise ValueError("Dependency capture exceeds byte bound")
-        self.total += len(raw)
-        digest = hashlib.sha256(raw).hexdigest()
-        name = f"{digest}.api.json"
-        path = self.stage / name
-        if not path.exists():
-            with path.open("xb") as f:
-                if f.write(raw) != len(raw):
-                    raise OSError("Incomplete raw dependency response")
-        self.requests.append(
-            {"request": params, "response": name, "bytes": len(raw), "sha256": digest}
-        )
-        return raw, digest
-
-
-@dataclass(slots=True)
 class _Acquired:
     revisions: dict[int, CapturedRevision] = field(default_factory=dict)
     titles: set[str] = field(default_factory=set)
@@ -392,10 +355,8 @@ class _Acquired:
         self.ids.add(key.revision)
         return True
 
-    def source(self, rows: list[CapturedRevision], pin: str, destination: Path) -> None:
-        self.batches.append(
-            {"path": str(destination / f"{pin}.api.json"), "format": "api", "sha256": pin}
-        )
+    def source(self, rows: list[CapturedRevision], pin: str, recorder: CaptureRecorder) -> None:
+        self.batches.append(recorder.source(pin))
         for row in rows:
             self.source_pins[row.target.pageid] = pin
 
@@ -430,20 +391,19 @@ class _Acquired:
         self.reports.append((t.index, row))
 
 
-def _exact_recapture(recorder: _Recorder, rows: list[CapturedRevision]) -> str:
+def _exact_recapture(recorder: CaptureRecorder, rows: list[CapturedRevision]) -> str:
     targets = [r.target for r in rows]
     raw, pin = recorder.read(revision_request(targets))
-    validate_response(raw, targets)
-    server, query = response_query(raw)
     original = {r.target.pageid: r for r in rows}
-    for p in capture_list(query.get("pages")):
-        row = current_revision(capture_object(p), server)
+    for row in validated_revisions(raw, targets):
         if original.get(row.target.pageid) != row:
             raise ValueError("Exact recapture differs from first observation")
     return pin
 
 
-def _acquire_batch(recorder: _Recorder, state: _Acquired, targets: list[DependencyTarget]) -> None:
+def _acquire_batch(
+    recorder: CaptureRecorder, state: _Acquired, targets: list[DependencyTarget]
+) -> None:
     raw, pin = recorder.read(_request(targets))
     observations = inspect_response(raw, targets)
     added: set[int] = set()
@@ -454,23 +414,9 @@ def _acquire_batch(recorder: _Recorder, state: _Acquired, targets: list[Dependen
             fresh.append(item.current)
     if fresh:
         source_pin = pin if len(fresh) == len(targets) else _exact_recapture(recorder, fresh)
-        state.source(fresh, source_pin, recorder.destination)
+        state.source(fresh, source_pin, recorder)
     for item in observations:
         state.report(item, pin, added=item.target.index in added)
-
-
-def _replay_ledger(path: Path | None, plan_sha: str) -> list[object]:
-    if path is None:
-        return []
-    prior = capture_object(strict_object(read_bounded(path, PLAN_MAX)))
-    if (
-        prior.get("format") != CAPTURE_FORMAT
-        or prior.get("site") != SITE
-        or prior.get("plan_sha256") != plan_sha
-        or prior.get("publish_authorized") is not False
-    ):
-        raise ValueError("Replay does not bind to exact dependency plan")
-    return capture_list(prior.get("requests"))
 
 
 def capture_dependencies(
@@ -485,13 +431,11 @@ def capture_dependencies(
     raw = read_bounded(plan, PLAN_MAX)
     targets = dependency_targets(raw)
     pin = hashlib.sha256(raw).hexdigest()
-    prior = _replay_ledger(replay, pin)
-    destination = destination.absolute()
-    if os.path.lexists(destination):
-        raise FileExistsError(destination)
-    with tempfile.TemporaryDirectory(prefix=".wiki-dependencies-", dir=destination.parent) as temp:
-        stage = Path(temp)
-        recorder = _Recorder(stage, destination, transport, replay, prior)
+    prior = replay_entries(
+        replay, pin, CAPTURE_FORMAT, "Replay does not bind to exact dependency plan"
+    )
+    with fresh_stage(destination, ".wiki-dependencies-") as (stage, published):
+        recorder = CaptureRecorder(stage, published, transport, replay, prior)
         state = _Acquired()
         for batch in _batches(targets):
             _acquire_batch(recorder, state, batch)
@@ -513,56 +457,16 @@ def capture_dependencies(
         }
         write_json(stage / "capture.json", ledger)
         write_json(stage / "source-spec.json", {"site": SITE, "batches": state.batches})
-        if os.path.lexists(destination):
-            raise FileExistsError(destination)
-        _ = stage.rename(destination)
-    return destination / "capture.json"
-
-
-def _live_capture(plan: Path, destination: Path) -> Path:
-    from pypoe.wiki.api import WikiAPI
-
-    api = WikiAPI()
-    api.session.trust_env = False
-
-    def transport(values: dict[str, str | int]) -> bytes:
-        return (
-            api.capture_revision_bytes(values)
-            if "revids" in values
-            else api.capture_dependency_bytes(values)
-        )
-
-    try:
-        return capture_dependencies(plan, destination, transport)
-    finally:
-        api.session.close()
-
-
-class _Options(argparse.Namespace):
-    plan: Path = Path()
-    destination: Path = Path()
-    replay: Path | None = None
+    return published / "capture.json"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("plan", type=Path)
-    _ = parser.add_argument("destination", type=Path)
-    modes = parser.add_mutually_exclusive_group(required=True)
-    _ = modes.add_argument("--replay", type=Path)
-    _ = modes.add_argument(
-        "--live", action="store_true", help="Explicit anonymous exact frontier read"
+    capture_cli(
+        __doc__,
+        capture_dependencies,
+        "Explicit anonymous exact frontier read",
+        (OSError, ValueError, UnicodeError),
     )
-    args = parser.parse_args(namespace=_Options())
-    try:
-        result = (
-            capture_dependencies(args.plan, args.destination, replay=args.replay)
-            if args.replay is not None
-            else _live_capture(args.plan, args.destination)
-        )
-    except (OSError, ValueError, UnicodeError) as exc:
-        parser.error(str(exc))
-    print(result)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ from typing import cast
 
 import pytest
 
+from tools import wiki_dependencies, wiki_refresh
 from tools.wiki_archive import SITE, strict_object
 from tools.wiki_dependencies import (
     PLAN_FORMAT,
@@ -306,3 +307,37 @@ def test_literal_candidate_acquisition_keeps_confidence_and_pinned_scope(tmp_pat
     why["predicate"] = "links"
     with pytest.raises(ValueError, match="literal structural target"):
         _ = dependency_targets(wire(p))
+
+
+def test_dependency_bound_precedes_semantic_inspection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan_path = tmp_path / "plan.json"
+    _ = plan_path.write_bytes(wire(plan(["Page:Article"])))
+    monkeypatch.setattr(wiki_refresh, "MAX_TOTAL", 1)
+    with pytest.raises(ValueError, match="Dependency capture exceeds byte bound"):
+        _ = capture_dependencies(plan_path, tmp_path / "malformed", lambda _: b"{}")
+    assert set(tmp_path.iterdir()) == {plan_path}
+
+
+def test_mixed_recapture_decodes_each_response_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan_path = tmp_path / "plan.json"
+    _ = plan_path.write_bytes(wire(plan(["Page:Article", "Page:Missing"])))
+    body = response([page("Article", 1)])
+    initial = response([page("Article", 1), {"title": "Missing", "ns": 0, "missing": True}])
+    decoded: list[bytes] = []
+    original = wiki_refresh.response_query
+
+    def counted(raw: bytes) -> tuple[str, dict[str, object]]:
+        decoded.append(raw)
+        return original(raw)
+
+    monkeypatch.setattr(wiki_refresh, "response_query", counted)
+    monkeypatch.setattr(wiki_dependencies, "response_query", counted)
+    result = capture_dependencies(
+        plan_path, tmp_path / "capture", lambda values: initial if "titles" in values else body
+    )
+    assert result.is_file()
+    assert decoded == [initial, body]

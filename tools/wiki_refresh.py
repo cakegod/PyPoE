@@ -6,13 +6,11 @@ response holds the entire refresh; successful artifacts retain raw API bytes.
 
 import argparse
 import hashlib
-import os
 import re
-import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import cast
+from typing import Protocol, cast
 lazy from collections.abc import Callable
 
 from pypoe.support.invalid import invalid
@@ -23,6 +21,7 @@ from tools.wiki_archive import (
     MAX_SHARDS,
     MAX_TOTAL,
     SITE,
+    fresh_stage,
     integer_field,
     sha_pin,
     strict_object,
@@ -285,15 +284,17 @@ def current_revision(page: dict[str, object], server: str) -> CapturedRevision:
     )
 
 
-def _validate_page(page: dict[str, object], target: RefreshTarget, server: str) -> None:
+def _validate_page(page: dict[str, object], target: RefreshTarget, server: str) -> CapturedRevision:
     if (
         page.get("title") != target.title
         or integer_field(page, "ns") != target.namespace
         or positive_id(page, "lastrevid") != target.revision
     ):
         raise ValueError("Revision is stale, moved or ahead of the plan")
-    if current_revision(page, server).target != target:
+    current = current_revision(page, server)
+    if current.target != target:
         raise ValueError("Revision timestamp or ID differs from plan")
+    return current
 
 
 def response_query(raw: bytes) -> tuple[str, dict[str, object]]:
@@ -307,34 +308,41 @@ def response_query(raw: bytes) -> tuple[str, dict[str, object]]:
     return capture_timestamp(root.get("curtimestamp")), capture_object(root.get("query"))
 
 
-def validate_response(raw: bytes, targets: list[RefreshTarget]) -> None:
+def validated_revisions(raw: bytes, targets: list[RefreshTarget]) -> list[CapturedRevision]:
     server, query = response_query(raw)
     if any(key in query for key in ("badrevids", "normalized", "redirects", "converted")):
         raise ValueError("Unexpected revision identity remapping")
     expected = {target.pageid: target for target in targets}
+    result: list[CapturedRevision] = []
     for value in capture_list(query.get("pages")):
         page = capture_object(value)
         target = expected.pop(positive_id(page, "pageid"), None)
         if target is None:
             raise ValueError("Extra or repeated page in capture")
-        _validate_page(page, target, server)
+        result.append(_validate_page(page, target, server))
     if expected:
         raise ValueError("Missing requested revision")
+    return result
 
 
-def _replay_entries(replay: Path, plan_sha: str, count: int) -> list[object]:
+def validate_response(raw: bytes, targets: list[RefreshTarget]) -> None:
+    _ = validated_revisions(raw, targets)
+
+
+def replay_entries(
+    replay: Path | None, plan_sha: str, format_name: str, error: str
+) -> list[object]:
+    if replay is None:
+        return []
     old = capture_object(strict_object(read_bounded(replay, PLAN_MAX)))
     if (
-        old.get("format") != CAPTURE_FORMAT
+        old.get("format") != format_name
         or old.get("site") != SITE
         or old.get("plan_sha256") != plan_sha
         or old.get("publish_authorized") is not False
     ):
-        raise ValueError("Replay does not match exact declared plan")
-    entries = capture_list(old.get("requests"))
-    if len(entries) != count:
-        raise ValueError("Incomplete replay requests")
-    return entries
+        raise ValueError(error)
+    return capture_list(old.get("requests"))
 
 
 def replay_response(replay: Path, value: object, params: dict[str, str | int]) -> bytes:
@@ -353,52 +361,61 @@ def replay_response(replay: Path, value: object, params: dict[str, str | int]) -
 
 
 @dataclass(slots=True)
-class _CaptureWriter:
+class CaptureRecorder:
+    """Shared exact raw response ledger; validation order is capture-specific."""
+
     stage: Path
     destination: Path
+    transport: Callable[[dict[str, str | int]], bytes] | None
+    replay: Path | None
+    prior: list[object]
+    requests: list[dict[str, object]] = field(default_factory=list)
+    total: int = 0
 
-    def write(
-        self,
-        batches: list[list[RefreshTarget]],
-        transport: Callable[[dict[str, str | int]], bytes],
-        plan_sha: str,
-        *,
-        replay: bool,
-    ) -> None:
-        entries: list[dict[str, object]] = []
-        sources: list[dict[str, object]] = []
-        total = 0
-        for batch in batches:
-            params = revision_request(batch)
-            raw = transport(params)
-            validate_response(raw, batch)
-            total += len(raw)
-            if total > MAX_TOTAL:
-                raise ValueError("Capture exceeds aggregate byte bound")
-            digest = hashlib.sha256(raw).hexdigest()
-            name = f"{digest}.api.json"
-            with (self.stage / name).open("xb") as f:
+    def read(
+        self, params: dict[str, str | int], targets: list[RefreshTarget] | None = None
+    ) -> tuple[bytes, str]:
+        refresh = targets is not None
+        if self.replay is not None:
+            if len(self.requests) >= len(self.prior):
+                raise ValueError("Incomplete replay request ledger")
+            raw = replay_response(self.replay, self.prior[len(self.requests)], params)
+        elif self.transport is not None:
+            raw = self.transport(params)
+        else:
+            raise ValueError(
+                "Missing dependency read transport" if not refresh else "Missing capture transport"
+            )
+        # Refresh validates exact current revisions before aggregate accounting;
+        # dependency capture retains bounded raw bytes before inspecting the
+        # possibly mixed response. Both stage privately until the whole batch.
+        if targets is not None:
+            validate_response(raw, targets)
+        if not raw or len(raw) > MAX_SHARD or self.total > MAX_TOTAL - len(raw):
+            raise ValueError(
+                "Capture exceeds aggregate byte bound"
+                if refresh
+                else "Dependency capture exceeds byte bound"
+            )
+        self.total += len(raw)
+        digest = hashlib.sha256(raw).hexdigest()
+        name = f"{digest}.api.json"
+        path = self.stage / name
+        if refresh or not path.exists():
+            with path.open("xb") as f:
                 if f.write(raw) != len(raw):
-                    raise OSError("Incomplete response write")
-            entries.append(
-                {"request": params, "response": name, "bytes": len(raw), "sha256": digest}
-            )
-            sources.append(
-                {"path": str(self.destination / name), "format": "api", "sha256": digest}
-            )
-        capture = {
-            "format": CAPTURE_FORMAT,
-            "site": SITE,
-            "plan_sha256": plan_sha,
-            "publish_authorized": False,
-            "source": "replay" if replay else "declared_read",
-            "requests": entries,
-            "scope": "exact_requested_current_revisions_only",
-            "complete_namespace_claim": False,
-            "retention_continuity": "not_established",
-        }
-        write_json(self.stage / "capture.json", capture)
-        write_json(self.stage / "source-spec.json", {"site": SITE, "batches": sources})
+                    raise OSError(
+                        "Incomplete response write"
+                        if refresh
+                        else "Incomplete raw dependency response"
+                    )
+        self.requests.append(
+            {"request": params, "response": name, "bytes": len(raw), "sha256": digest}
+        )
+        return raw, digest
+
+    def source(self, pin: str) -> dict[str, object]:
+        return {"path": str(self.destination / f"{pin}.api.json"), "format": "api", "sha256": pin}
 
 
 def capture_refresh(
@@ -415,37 +432,59 @@ def capture_refresh(
     batches = [targets[i : i + BATCH_PAGES] for i in range(0, len(targets), BATCH_PAGES)]
     if len(batches) > MAX_SHARDS:
         raise ValueError("Too many capture requests")
-    if replay is not None:
-        entries = iter(_replay_entries(replay, plan_sha, len(batches)))
-        path = replay
+    prior = replay_entries(
+        replay, plan_sha, CAPTURE_FORMAT, "Replay does not match exact declared plan"
+    )
+    if replay is not None and len(prior) != len(batches):
+        raise ValueError("Incomplete replay requests")
+    with fresh_stage(destination, ".wiki-refresh-") as (stage, published):
+        recorder = CaptureRecorder(stage, published, transport, replay, prior)
+        sources: list[dict[str, object]] = []
+        for batch in batches:
+            _, digest = recorder.read(revision_request(batch), batch)
+            sources.append(recorder.source(digest))
+        capture = {
+            "format": CAPTURE_FORMAT,
+            "site": SITE,
+            "plan_sha256": plan_sha,
+            "publish_authorized": False,
+            "source": "replay" if replay is not None else "declared_read",
+            "requests": recorder.requests,
+            "scope": "exact_requested_current_revisions_only",
+            "complete_namespace_claim": False,
+            "retention_continuity": "not_established",
+        }
+        write_json(stage / "capture.json", capture)
+        write_json(stage / "source-spec.json", {"site": SITE, "batches": sources})
+    return published / "source-spec.json"
 
-        def replay_transport(values: dict[str, str | int]) -> bytes:
-            return replay_response(path, next(entries), values)
 
-        transport = replay_transport
-    if transport is None:
-        raise ValueError("Missing capture transport")
-    destination = destination.absolute()
-    if os.path.lexists(destination):
-        raise FileExistsError(destination)
-    with tempfile.TemporaryDirectory(prefix=".wiki-refresh-", dir=destination.parent) as temp:
-        stage = Path(temp)
-        _CaptureWriter(stage, destination).write(
-            batches, transport, plan_sha, replay=replay is not None
-        )
-        if os.path.lexists(destination):
-            raise FileExistsError(destination)
-        _ = stage.rename(destination)
-    return destination / "source-spec.json"
+class CaptureCommand(Protocol):
+    def __call__(
+        self,
+        plan: Path,
+        destination: Path,
+        transport: Callable[[dict[str, str | int]], bytes] | None = None,
+        *,
+        replay: Path | None = None,
+    ) -> Path: ...
 
 
-def _live_capture(plan: Path, destination: Path) -> Path:
+def _anonymous_capture(operation: CaptureCommand, plan: Path, destination: Path) -> Path:
     from pypoe.wiki.api import WikiAPI
 
     api = WikiAPI()
     api.session.trust_env = False
+
+    def transport(values: dict[str, str | int]) -> bytes:
+        return (
+            api.capture_revision_bytes(values)
+            if "revids" in values
+            else api.capture_dependency_bytes(values)
+        )
+
     try:
-        return capture_refresh(plan, destination, api.capture_revision_bytes)
+        return operation(plan, destination, transport)
     finally:
         api.session.close()
 
@@ -456,25 +495,37 @@ class _Options(argparse.Namespace):
     replay: Path | None = None
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+def capture_cli(
+    description: str | None,
+    operation: CaptureCommand,
+    live_help: str,
+    errors: tuple[type[Exception], ...],
+) -> None:
+    parser = argparse.ArgumentParser(description=description)
     _ = parser.add_argument("plan", type=Path)
     _ = parser.add_argument("destination", type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
     _ = mode.add_argument("--replay", type=Path)
-    _ = mode.add_argument(
-        "--live", action="store_true", help="Explicit anonymous read-only revision capture"
-    )
+    _ = mode.add_argument("--live", action="store_true", help=live_help)
     args = parser.parse_args(namespace=_Options())
     try:
         result = (
-            capture_refresh(args.plan, args.destination, replay=args.replay)
+            operation(args.plan, args.destination, replay=args.replay)
             if args.replay is not None
-            else _live_capture(args.plan, args.destination)
+            else _anonymous_capture(operation, args.plan, args.destination)
         )
-    except (OSError, EOFError, ValueError, UnicodeError) as exc:
+    except errors as exc:
         parser.error(str(exc))
     print(result)
+
+
+def main() -> None:
+    capture_cli(
+        __doc__,
+        capture_refresh,
+        "Explicit anonymous read-only revision capture",
+        (OSError, EOFError, ValueError, UnicodeError),
+    )
 
 
 if __name__ == "__main__":

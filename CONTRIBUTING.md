@@ -104,9 +104,20 @@ export PYPOE_DATA_DIR="$PWD/.cache/pypoe2/1.0.0.5.2"
 uv run --locked pytest -q -m "slow or not slow" tests/integration/test_table_specifications.py tests/integration/test_cached_tables.py
 ```
 
-Keep the offline tests independent of the cache. To compare export performance,
-run `uv run --locked python tools/release/bench_wiki.py --patch 1.0.0.5.2 --runs 3`
-on each revision on the same host after building its native CLI (`make build`).
+Keep offline tests independent of the client cache. Build the native CLI and
+release verifier on each revision, then measure on the same host:
+
+```sh
+make build
+tools/goose build goose/bench/batch_check.goose --offline -o .cache/goose/batch-check
+.cache/goose/batch-check bench --patch 1.0.0.5.2 --runs 3
+```
+
+Use `batch-check hash` with the same batch options for a single verified
+export. Use `batch-check check DIR` to validate an existing batch without
+regenerating it. Add `--page-list NEW_FILE` for digest-and-title rows sorted
+by title; the ordered aggregate always hashes the unmodified stream.
+
 Each run writes drafts into a fresh temporary directory under `.cache/goose`.
 The benchmark measures the native process and its workers, then checks the
 ordered page-stream digest outside the timed interval. Pass `--expect-sha256 HASH`

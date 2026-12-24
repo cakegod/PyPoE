@@ -2,12 +2,15 @@
 set -euo pipefail
 out=.cache/goose/maintainer-ci
 mkdir -p "$out"
-tools/goose build goose/bench/maintainer.goose --offline -o "$out/maintainer"
-python3 - "$out/maintainer" "$out" <<'PY'
+binary=${1:-$out/maintainer}
+if [[ $# == 0 ]]; then tools/goose build goose/bench/maintainer.goose --offline -o "$binary"; fi
+run_dir=$(mktemp -d "$out/run.XXXXXX")
+python3 - "$binary" "$run_dir" <<'PY'
 import copy
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -419,7 +422,11 @@ def capture_spec(value):
     return raw, capture
 
 observed = root / "observed"
+observe_number = 0
 def observe(value):
+    global observed, observe_number
+    observe_number += 1
+    observed = root / f"observed-{observe_number}"
     raw, capture = capture_spec(value)
     run("observe", save("capture.json", capture), raw, facts, evidence, observed)
     return [list(csv.DictReader(observed.with_suffix(suffix).read_text().splitlines(), delimiter="\t"))
@@ -440,5 +447,194 @@ capture["sha256"] = "0"*64
 run("observe", save("bad-capture.json", capture), raw, facts, evidence, observed, success=False)
 assert prior_observed == [observed.with_suffix(suffix).read_bytes() for suffix in
                           (".observed.tsv", ".coverage.tsv", ".comparison.tsv")]
+# Fresh prefixes are essential: alias spelling and existing symlinks must
+# not clobber a caller-owned source file; a failed set has no completion marker.
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+def pinned_spec(name, entries):
+    return save(name, {"site": site, "batches": [dict(path=str(path), format=fmt, sha256=digest(path)) for path, fmt in entries]})
+
+assert prefix.with_suffix(".complete.json").is_file()
+protected = root / "protected.facts.tsv"
+protected.write_bytes(api.read_bytes())
+original = protected.read_bytes()
+run("index", root / "protected", str(root) + "/./protected.facts.tsv", success=False)
+assert protected.read_bytes() == original and not (root / "protected.complete.json").exists()
+blocked = root / "blocked.evidence.tsv"
+blocked.symlink_to(root / "absent-target")
+run("index", root / "blocked", api, success=False)
+assert blocked.is_symlink() and not (root / "blocked.facts.tsv").exists()
+run("index", prefix, api, success=False)
+assert (facts.read_bytes(), evidence.read_bytes()) == prior
+
+# One historical shard includes two pages. A later exact RC change replaces
+# Alpha while retaining Beta's old row from that same immutable shard.
+archive = root / "active.jsonl"
+archive.write_text("".join(json.dumps(dict(page_id=p["pageid"], namespace=p["ns"], title=p["title"],
+    revision=p["revisions"][0]["revid"], model="wikitext", text=p["revisions"][0]["slots"]["main"]["content"],
+    server_time="2026-01-01T00:00:00Z"), ensure_ascii=False)+"\n" for p in (alpha,beta)))
+archive_spec = pinned_spec("active-spec.json", [(archive,"jsonl")])
+complete = root / "source-index"
+run("index-source", complete, archive_spec)
+source_facts = complete.with_suffix(".facts.tsv")
+source_evidence = complete.with_suffix(".evidence.tsv")
+base_index = root / "base-index"
+run("index-incremental", base_index, "restore-tests-scanner", "-", "--source-spec", archive_spec)
+assert source_facts.read_bytes() == base_index.with_suffix(".facts.tsv").read_bytes()
+assert source_evidence.read_bytes() == base_index.with_suffix(".evidence.tsv").read_bytes()
+hot = root / "hot-index"
+run("index-incremental", hot, "restore-tests-scanner", base_index, "--source-spec", archive_spec)
+for suffix in (".facts.tsv", ".evidence.tsv"):
+    assert hot.with_suffix(suffix).read_bytes() == base_index.with_suffix(suffix).read_bytes()
+fallback = root / "fallback-index"
+run("index-incremental", fallback, "other-scanner", base_index, "--source-spec", archive_spec)
+assert fallback.with_suffix(".facts.tsv").read_bytes() == source_facts.read_bytes()
+corrupt = root / "corrupt-spec.json"
+wrong = json.loads(archive_spec.read_text()); wrong["batches"][0]["sha256"] = "0" * 64
+corrupt.write_text(json.dumps(wrong))
+run("index-source", root / "tampered", corrupt, success=False)
+assert not (root / "tampered.complete.json").exists()
+
+locator = root / "locator"
+run("source-locator", locator, archive_spec)
+loc = locator.with_suffix(".source-locator.bin")
+located_query = root / "active-query.tsv"
+located_query.write_bytes(run("query", game, source_facts, source_evidence,"Page:Alpha",100))
+assert run("context-located", located_query,8192,loc,archive_spec) == run("context",located_query,8192,old_batch,beta_batch)
+
+base_gen = root / "base-generation"
+run("generation-base",base_gen,archive_spec)
+base_manifest = base_gen.with_suffix(".generation.bin")
+base_spec = base_gen.with_suffix(".source-spec.json")
+active_before = root / "active-before"
+run("index-generation",active_before,"restore-tests-scanner","-",base_manifest,base_spec)
+assert active_before.with_suffix(".facts.tsv").read_bytes() == source_facts.read_bytes()
+assert active_before.with_suffix(".evidence.tsv").read_bytes() == source_evidence.read_bytes()
+assert run("context",located_query,8192,"--generation",base_manifest,base_spec) == run("context",located_query,8192,old_batch,beta_batch)
+
+when="2026-01-01T00:01:00Z"
+rc = save("active-rc.json", {"batchcomplete":True,"query":{"recentchanges":[dict(type="edit",ns=0,title="Alpha",pageid=1,revid=4001,old_revid=3001,rcid=9,timestamp=when)]}})
+rc_spec = save("active-rc-spec.json",dict(site=site,start="2026-01-01T00:00:00Z",end="2026-01-01T00:02:00Z",prior_cursor=dict(through="2026-01-01T00:00:00Z",rcid=0),batches=[dict(path=str(rc),sha256=digest(rc),request_continue="",request_rccontinue="")]))
+plan_path = root / "active-plan.json"
+plan_path.write_bytes(run("recent-changes",rc_spec,archive_spec,100,65536))
+plan = json.loads(plan_path.read_text())
+assert plan["tasks"][0]["generation_eligible"] is True and plan["tasks"][0]["highest_observed_revision"] == 4001, plan
+changed_alpha = copy.deepcopy(new_alpha)
+changed_alpha["revisions"][0]["timestamp"] = when
+changed_alpha["revisions"][0]["slots"]["main"]["content"] = "Équipement 魔\n{{Item\n|metadata_id = Metadata/Items/Ring\n|class_id = Ring\n|required_level =   5   \n|required_strength = 12\n|required_dexterity = 6\n}}\n[[Updated]]\n"
+changed_api = save("current-alpha.json",dict(response([changed_alpha]), batchcomplete=True,curtimestamp="2026-01-01T00:02:01Z"))
+changed_spec = pinned_spec("changed-spec.json", [(changed_api,"api")])
+next_gen = root / "next-generation"
+run("generation-apply",next_gen,base_manifest,base_spec,changed_spec,plan_path,digest(plan_path))
+next_manifest = next_gen.with_suffix(".generation.bin")
+next_spec = next_gen.with_suffix(".source-spec.json")
+active_after = root / "active-after"
+run("index-generation",active_after,"restore-tests-scanner",active_before,next_manifest,next_spec)
+# An independent current source reconstruction excludes the historical Alpha.
+retained = root / "retained-beta.jsonl"
+retained.write_text(archive.read_text().splitlines()[1]+"\n")
+current_spec = pinned_spec("current-spec.json",[(retained,"jsonl"),(changed_api,"api")])
+current = root / "independent-current"
+run("index-source",current,current_spec)
+for suffix in (".facts.tsv", ".evidence.tsv"):
+    assert active_after.with_suffix(suffix).read_bytes() == current.with_suffix(suffix).read_bytes(), suffix
+assert b"=3001" not in active_after.with_suffix(".facts.tsv").read_bytes()
+current_facts = current.with_suffix(".facts.tsv"); current_cites = current.with_suffix(".evidence.tsv")
+new_query=root/"current-query.tsv";new_query.write_bytes(run("query",game,current_facts,current_cites,"Page:Alpha",100))
+assert run("context",new_query,8192,"--generation",next_manifest,next_spec)==run("context",new_query,8192,beta_batch,changed_api)
+req = save("investigation-requests.json", [dict(query="Page:Alpha",limit=10),dict(query="Page:Beta",limit=10)])
+assert run("investigate",game,current_facts,current_cites,req,100,65536,"--generation",next_manifest,next_spec)==run("investigate",game,current_facts,current_cites,req,100,65536,beta_batch,changed_api)
+coverage = json.loads(run("coverage-verified","--generation",next_manifest,next_spec,game,current_facts,current_cites,100))
+assert coverage["schema"] == "maintainer.coverage.v1" and coverage["source_verification"]["checked_sources"] == 2, coverage
+# Current exact field-edit proof from the mixed active generation, including
+# literal doubled-angle flavor in the exporter draft but not wiki markup.
+old_item=root/"old-ring.wiki";new_item=root/"new-ring.wiki"
+old_item.write_text("{{Item\n|metadata_id = Metadata/Items/Ring\n|class_id = Ring\n|required_level = 5\n|required_strength = 10\n|required_dexterity = 5\n|flavour_text = On the edge <<Whispers>>\n}}")
+new_item.write_text(old_item.read_text().replace("required_level = 5","required_level = 8").replace("required_strength = 10","required_strength = 12").replace("required_dexterity = 5","required_dexterity = 7"))
+field_raw=run("field-edits","item",old_item,new_item,100,65536,"--generation",next_manifest,next_spec)
+assert field_raw==run("field-edits","item",old_item,new_item,100,65536,beta_batch,changed_api)
+field=json.loads(field_raw); frows={r["field"]:r for r in field["rows"]}
+assert frows["required_level"]["status"]=="stale_exact" and frows["required_level"]["proposal"]["replacement"]=="8", field
+assert frows["required_strength"]["status"]=="current" and frows["required_dexterity"]["status"]=="conflict", field
+# Repeated refreshes must consume ACTIVE rows, not union retained historic
+# and changed captures. Compare against an independently rebuilt current view.
+second_when="2026-01-01T00:03:00Z"
+second_rc=save("second-rc.json",dict(batchcomplete=True,query=dict(recentchanges=[dict(type="edit",ns=0,title="Alpha",pageid=1,revid=5001,old_revid=4001,rcid=10,timestamp=second_when)])))
+second_spec=save("second-rc-spec.json",dict(site=site,start="2026-01-01T00:02:00Z",end="2026-01-01T00:04:00Z",prior_cursor=dict(through="2026-01-01T00:02:00Z",rcid=9),batches=[dict(path=str(second_rc),sha256=digest(second_rc),request_continue="",request_rccontinue="")]))
+active_plan=run("recent-changes-generation",second_spec,next_manifest,next_spec,100,65536)
+assert active_plan==run("recent-changes",second_spec,current_spec,100,65536)
+assert json.loads(active_plan)["tasks"][0]["prior_revision"]==4001
+# Alter one retained row without changing its declared artifact pin.
+changed_archive=root/"altered-history.jsonl"
+changed_archive.write_bytes(archive.read_bytes().replace(b"Unicode",b"Xnicode"))
+assert changed_archive.stat().st_size==archive.stat().st_size and digest(changed_archive)!=digest(archive)
+wrong_next=json.loads(next_spec.read_text());wrong_next["batches"][0]["path"]=str(changed_archive)
+wrong_next_spec=save("altered-next-spec.json",wrong_next)
+run("recent-changes-generation",second_spec,next_manifest,wrong_next_spec,100,65536,success=False)
+run("field-edits","item",old_item,new_item,100,65536,"--generation",next_manifest,wrong_next_spec,success=False)
+# A complete generation is identified by its immutable manifest and sibling
+# completion publication; source specs must use exact manifest order and
+# absolute paths even when all individual raw pins would verify.
+orphan=root/"orphan"
+orphan.with_suffix(".generation.bin").write_bytes(next_manifest.read_bytes())
+orphan.with_suffix(".source-spec.json").write_bytes(next_spec.read_bytes())
+run("recent-changes-generation",second_spec,orphan.with_suffix(".generation.bin"),next_spec,100,65536,success=False)
+marker=json.loads(next_gen.with_suffix(".complete.json").read_text());marker["files"][0]["bytes"]+=1
+orphan.with_suffix(".complete.json").write_text(json.dumps(marker))
+run("recent-changes-generation",second_spec,orphan.with_suffix(".generation.bin"),next_spec,100,65536,success=False)
+reordered=json.loads(next_spec.read_text());reordered["batches"].reverse()
+run("recent-changes-generation",second_spec,next_manifest,save("reordered-active-spec.json",reordered),100,65536,success=False)
+relative=json.loads(archive_spec.read_text());relative["batches"][0]["path"]=os.path.relpath(archive)
+run("generation-base",root/"relative-generation",save("relative-source-spec.json",relative),success=False)
+assert not (root/"relative-generation.complete.json").exists()
+for latest in (-1,3000):
+    invalid_latest=copy.deepcopy(alpha);invalid_latest["lastrevid"]=latest
+    run("index-incremental",root/f"bad-latest-{latest}","restore-tests-scanner","-",save("bad-latest.json",response([invalid_latest])),success=False)
+    assert not (root/f"bad-latest-{latest}.complete.json").exists()
+run("index-generation",root/"bad-index","restore-tests-scanner","-",next_manifest,corrupt,success=False)
+assert not (root/"bad-index.complete.json").exists()
+
+# Review packets must bind exact input bytes. Keep synthetic game patch
+# fixtures separate from captured sources, never imply an actual patch.
+triage_capture = save("patch-triage-capture.json",dict(old_build="1.0.0.1",new_build="1.0.0.2.1",old_sha256=digest(game),new_sha256=digest(new),wiki_sha256=digest(facts),evidence_sha256=digest(evidence)))
+triage = json.loads(run("patch-triage",triage_capture,game,new,facts,evidence,100,65536))
+assert triage["format"] == "maintainer.patch_triage.v1", triage
+run("patch-triage",triage_capture,new,game,facts,evidence,100,65536,success=False)
+# Explicit evidence-only retrieval is an opt-in projection. The supplied
+# synthetic index has an evidence occurrence for every fact.
+assert run("query-cited",game,evidence,gem_id,100)==run("query",game,facts,evidence,gem_id,100)
+assert run("query-batch-cited",game,evidence,request_file)==run("query-batch",game,facts,evidence,request_file)
+# Exported artifacts and inferred identities are separate evidence domains.
+old_gem = root / "old-variant.wiki"
+new_gem = root / "new-variant.wiki"
+old_gem.write_text("{{Item\n|metadata_id=Metadata/Items/Gems/F\n|class_id=Active Skill Gem\n|skill_id=Fire\n|gem_effect_id=Variant\n|gem_tier=1\n}}")
+new_gem.write_text(old_gem.read_text().replace("gem_tier=1", "gem_tier=2"))
+old_cap = save("old-draft-cap.json",dict(topic="gem",build="1.0.0.1",records=1,sha256=digest(old_gem)))
+new_cap = save("new-draft-cap.json",dict(topic="gem",build="1.0.0.2.6",records=1,sha256=digest(new_gem)))
+projected = root / "projected"
+run("project-drafts",old_cap,old_gem,projected)
+assert b"Gem:Metadata/Items/Gems/F#Variant\tdraft skill\tSkill:Fire\n" in projected.with_suffix(".facts.tsv").read_bytes()
+run("project-drafts",old_cap,new_gem,root/"bad-projected",success=False)
+variant_api = save("variant-api.json",response([corpus_page(222,"Fire",777,"{{Item\n|class_id=Active Skill Gem\n|metadata_id=Metadata/Items/Gems/F\n|skill_id=Fire\n}}")]))
+variant_result = root / "variant-binding"
+run("bind-variants",old_cap,old_gem,new_cap,new_gem,variant_result,variant_api)
+bindings = list(csv.DictReader(variant_result.with_suffix(".bindings.tsv").read_text().splitlines(),delimiter="\t",quoting=csv.QUOTE_NONE))
+assert len(bindings)==1 and bindings[0]["status"]=="review_unique_same_variant", bindings
+candidate = variant_result.with_suffix(".candidate.facts.tsv").read_text()
+assert "Page:Fire\tgame variant candidate\tGem:Metadata/Items/Gems/F#Variant\n" == candidate and "game identity" not in candidate
+# Bind the candidate directly from pinned source and both draft streams,
+# never accept a candidate TSV as authority for the triage graph.
+projected_new=root/"projected-new"
+run("project-drafts",new_cap,new_gem,projected_new)
+variant_wiki=root/"variant-wiki"
+run("index",variant_wiki,variant_api)
+vf=variant_wiki.with_suffix(".facts.tsv");ve=variant_wiki.with_suffix(".evidence.tsv")
+variant_spec=pinned_spec("variant-spec.json",[(variant_api,"api")])
+vold=projected.with_suffix(".facts.tsv");vnew=projected_new.with_suffix(".facts.tsv")
+vcap=save("variant-triage.json",dict(old_build="1.0.0.1",new_build="1.0.0.2.6",old_sha256=digest(vold),new_sha256=digest(vnew),wiki_sha256=digest(vf),evidence_sha256=digest(ve)))
+bound=json.loads(run("patch-triage-bound",vcap,vold,vnew,vf,ve,100,65536,old_cap,old_gem,new_cap,new_gem,variant_spec))
+assert bound["variant_candidates"] == 1, bound
+assert any(row["entity"]=="Page:Fire" and row["classification"]=="held_review" and any(side.get("variant_binding") for side in row["sides"]) for row in bound["reviews"]), bound
+print("restored acceptance: fresh-prefix controls, pinned archive/locator/cache, RC plan → captured generation → exact current index/context/investigation, verified active coverage and pinned patch triage")
 print(f"maintainer acceptance: {len(triples)} unique wiki facts, {len(cites)} citations; indexed, queried, planned, packed, batch/prose/corpus/observed validated")
 PY

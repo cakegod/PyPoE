@@ -50,10 +50,13 @@ scanner traversal order:
 
 Every indexed fact has citation coverage, even when multiple occurrences
 produce citations of the same triple. Invalid input is rejected before either
-file is written. Each file is replaced atomically, but two distinct filesystem
-paths are not a single transaction if interrupted while publishing; use a new
-prefix per batch rather than mixing revisions. Output paths must be different
-from the saved input paths.
+file is written. Output prefixes are immutable: all destination names must be
+fresh, including symlinks and existing files. The command stages all members,
+renames each, and publishes `PREFIX.complete.json` last with member names and
+byte lengths. Use one exclusive writer per prefix and consume only completed
+sets. A crash or competing filesystem writer is not a multi-file database
+transaction; a missing completion marker must never be treated as success.
+An existing input must not be used as an output destination.
 
 Query emits a bounded TSV view of neighboring facts/citations. The
 `claim_confidence` column preserves the supplied witness label; `confidence`
@@ -117,7 +120,7 @@ inventory of current page identities:
   "site": "https://www.poe2wiki.net/api.php",
   "batches": [
     {"path": "snapshot-1.json", "format": "api"},
-    {"path": "snapshot-2.jsonl", "format": "jsonl"}
+    {"path": "snapshot-2.jsonl", "format": "jsonl", "sha256": "<64 lowercase hex characters>"}
   ],
   "inventory": {
     "path": "inventory.json",
@@ -127,7 +130,10 @@ inventory of current page identities:
 ```
 
 The `api` format requires page IDs and exact revision content; `jsonl`
-accepts decompressed Python snapshot rows. An inventory is a consolidated
+accepts decompressed Python snapshot rows. An optional `sha256` pins the
+exact unchanged batch bytes and is checked when reading a source. Legacy
+specifications without a pin remain explicitly unpinned; active-generation
+sources always require pins and absolute paths in exact manifest order. The aggregate source limit is 8 GiB. An inventory is a consolidated
 saved `query.pages` response containing pageid, ns, title and lastrevid,
 without continuation. A missing page in a partial corpus is unobserved, not
 deleted; `absent_from_after_scope` or `absent_from_before_scope` requires
@@ -147,8 +153,8 @@ response. Outputs are `PREFIX.observed.tsv`, `PREFIX.coverage.tsv` and
 proof of the revisions of transcluded pages. Missing properties, warnings
 and continuation cannot establish absence. Pass two empty static files
 for ingestion without a static comparison. All inputs are validated
-before output; the three individual atomic file replacements are not a
-single filesystem transaction.
+before publication; the fresh-prefix completion marker records the complete
+set. No whole-site or transcluded revision claim follows.
 
 Patch emits a
 JSON report of changed game facts and bounded wiki review candidates, applying
@@ -259,3 +265,155 @@ and negative queries at 2 KiB and 8 KiB with and without graph hints.
 Optional `--real-json` adds two questions on the one article in the
 ten-revision real sample. This small, manually labeled evaluation does not
 establish whole-wiki recall, gameplay correctness, or answer quality.
+
+
+## Reconstructed maintenance workflows
+
+These offline commands extend the earlier graph viewer. Their output is a
+review aid, not a writing tool. Game, exported-draft, lexical wiki, saved
+parse/Cargo, and raw data sidecars retain distinct evidence scopes. Never feed
+candidate variant sidecars into the ordinary lexical index as direct facts.
+
+### Exact source selection
+
+```sh
+# Native index from a saved API/JSONL source specification.
+maintainer index-source wiki source-spec.json
+maintainer index-incremental wiki-next SCANNER_KEY wiki --source-spec source-spec.json
+maintainer source-locator local-sources source-spec.json
+maintainer context-located ranked.tsv 32768 local-sources.source-locator.bin source-spec.json
+# Explicit evidence-only projection; no implied uncited triples.
+maintainer query-cited game.tsv wiki.evidence.tsv 'Skill:FireballPlayer | game' 64
+maintainer query-batch-cited game.tsv wiki.evidence.tsv requests.json
+maintainer investigate game.tsv wiki.facts.tsv wiki.evidence.tsv requests.json 100 65536 snapshot.json
+maintainer investigate-located game.tsv wiki.facts.tsv wiki.evidence.tsv requests.json 100 65536 local-sources.source-locator.bin source-spec.json
+```
+
+Incremental indexing requires a caller-selected scanner/build key, not an
+auto-detected version. Supply `-` instead of a prior prefix for a cold build.
+The cache is an optimization: version/key mismatch, unavailable prior file,
+or failed proof-partition hash causes re-extraction. The new output retains
+`.index-cache.bin`, `.facts.tsv`, `.evidence.tsv` and a completion marker.
+Indexing never establishes complete namespace inventory. Local locator files
+are metadata-only, require JSONL shards, and verify exact selected row bytes
+and source identity against the indexed offsets; they are not an authenticated
+proof of unselected shard membership. Investigation accepts up to 32 typed
+query objects with `query`, `limit` and optional paired `prose_query` and
+`prose_limit`, within aggregate row and UTF-8 output budgets. Located and
+active-source investigations are graph-only (no global prose search).
+
+### Immutable refresh
+
+```sh
+maintainer generation-base old-generation source-spec.json
+maintainer recent-changes rc-spec.json source-spec.json 1000 1048576 > refresh-plan.json
+# Later refreshes plan from the sealed active generation, not all historical rows:
+maintainer recent-changes-generation rc-spec.json next.generation.bin next.source-spec.json 1000 1048576 > next-plan.json
+# Supply an independent pinned current API response per eligible task.
+maintainer generation-apply next old-generation.generation.bin old-generation.source-spec.json changed-source-spec.json refresh-plan.json PLAN_SHA256
+maintainer index-generation next-index SCANNER_KEY wiki-next next.generation.bin next.source-spec.json
+maintainer context ranked.tsv 32768 --generation next.generation.bin next.source-spec.json
+maintainer investigate game.tsv next-index.facts.tsv next-index.evidence.tsv requests.json 100 65536 --generation next.generation.bin next.source-spec.json
+maintainer field-edits item old.wiki new.wiki 100 65536 --generation next.generation.bin next.source-spec.json
+maintainer coverage-verified --generation next.generation.bin next.source-spec.json game.tsv next-index.facts.tsv next-index.evidence.tsv 100
+```
+
+RecentChanges spec fields: `site`, fixed UTC `start` and `end`, `prior_cursor`
+(`through`, `rcid`), and `batches` with `path`, the **sent**
+`request_continue` and `request_rccontinue` (empty for the initial request),
+and optional `sha256`. A terminal saved capture chain with no declared gap is
+not a guarantee that the server retained every change. Review-only eligible
+transitions require exact old identity and a current-format API capture with
+positive latest revision and matching timestamp. Historical/shard rows are
+retained unchanged; only active rows feed the next generation index. The
+manifest cannot inherit completeness. Full replay verifies all named sources
+before publishing. Sparse contexts and all-row field/coverage verification
+choose different source paths; outputs remain staged until verification
+succeeds. The source spec emitted by generation operations references the
+unchanged files instead of rewriting their bytes. Paths resolve from the
+process working directory except generation sources, which must be absolute.
+A generation manifest and its original sibling source spec also need their
+completion marker; a separately supplied source spec may relocate the exact
+pinned artifacts only in manifest order.
+
+### Review specific evidence, not inferred game behavior
+
+```sh
+maintainer coverage source-spec.json game.tsv wiki.facts.tsv wiki.evidence.tsv 100
+maintainer coverage-verified source-spec.json game.tsv wiki.facts.tsv wiki.evidence.tsv 100
+maintainer invalidate old-spec.json new-spec.json old.facts.tsv old.evidence.tsv new.facts.tsv new.evidence.tsv changes.json 100
+maintainer cargo-observed source-spec.json wiki.facts.tsv wiki.evidence.tsv cargo-capture.json request.json response.json 100
+maintainer patch-triage triage-capture.json old-game.tsv new-game.tsv wiki.facts.tsv wiki.evidence.tsv 100 65536
+maintainer patch-triage-bound triage-capture.json old-game.tsv new-game.tsv wiki.facts.tsv wiki.evidence.tsv 100 65536 old-cap.json old-gems.wiki new-cap.json new-gems.wiki source-spec.json
+maintainer project-drafts draft-capture.json item.wiki drafts
+maintainer bind-variants old-cap.json old-gems.wiki new-cap.json new-gems.wiki binding captured-wiki.json
+maintainer field-edits item old-item.wiki new-item.wiki 100 65536 captured-wiki.json
+maintainer field-lineage draft-capture.json item.wiki field-sources.json 100 65536
+```
+
+Coverage can accept the optional pair `CAPTURE_JSON PARSE_JSON`. Verified
+coverage re-extracts supplied source and rejects unsupported claims rather
+than inventing completeness. `changes.json` is `{"changes":[...],"captures":[...]}`:
+changes have explicit `pageid`, `old_revision`, `new_revision` and optional
+three-part RC witness `observed_at`, `source_capture_sha256`, `source_capture`
+(path); captures have inline parse capture metadata plus `path`. This is a
+review-only invalidation report. A Cargo capture uses `site`, `captured_at`,
+`request_sha256`, `response_sha256`, and only explicit supported saved query
+shapes. Returned rows are positive observations, not live query semantics or
+complete SQL results. Patch triage has distinct `old_build`, `new_build`, the
+four SHA256 pins `old_sha256`, `new_sha256`, `wiki_sha256`, `evidence_sha256`,
+and optional declared `generation_sha256`; it preserves side-specific proof
+and reports bounded omissions. A draft capture has `topic` (`item`, `gem`,
+`mod`, `passive`), `build`, `sha256`, `records`. Projection retains exported
+fields as declared export data. Variant binding requires a unique consistent
+metadata+skill+class combination across distinct pinned builds and supplied
+current article scope; emitted candidate facts are **not direct identities**.
+Bound patch triage derives candidate routes from the supplied source and both
+pinned draft streams, not arbitrary candidate TSVs. Candidate identities stay
+held reviews even when their raw draft and source coordinates match.
+Numeric field edits are review proposals against the exact captured fields;
+no automatic edits. Field lineage consumes `language`, `sources` containing
+`table`, `logical_path`, `path`, `sha256` for exact game data; only supported
+source fields and native transform semantics are reproduced. Unknown data
+and unsupported transforms remain unresolved.
+
+### Raw client/official artifact source coordinates
+
+```sh
+maintainer passive-topology topology-spec.json topology
+maintainer world-lineage world-spec.json world
+maintainer quest-lineage quest-spec.json quest [captured-wiki.json ...]
+maintainer crafting-lineage crafting-spec.json crafting
+maintainer official-tree tree-capture.json data.json tree
+```
+
+Raw specifications have the exact declared `build`, `layout_sha256`,
+`language` (omitted for passive topology), and `tables` array of
+`{ "name": "<logical DAT table>", "path": "<saved bytes>", "sha256": "<pin>" }`.
+Passive topology additionally uses `graphs` with logical graph names. Each
+command requires its explicit schema-derived source table set, verifies each
+file's digest and joins by raw row/identity coordinates. Optional authored
+quest review reads captured exact current wiki fields and never infers
+eligibility, vendor inventory, or a grant. Official tree metadata is declared
+Git `revision` and exact file `sha256`, not an installed client build. Sidecar
+output uses `.sources.tsv` and `.topology.tsv`/`.world.tsv`/`.quest.tsv`/
+`.crafting.tsv`/`.tree.tsv`; optional quest `.authored.tsv`. A graph position,
+source row, property or description literal is not a playable prerequisite,
+mechanic confirmation or edit instruction. All publication is to new local
+paths only.
+
+## Recovery scope and verification
+
+The restored implementation was reconstructed from recorded interfaces and
+previous validated behavior because its original private working copy was
+lost. Its source, local binary artifacts, and timings are **not** identical
+to the missing version. Current verification uses the published baseline's
+in-tree synthetic questions, focused reconstructed tests, and an independent
+synthetic pinned refresh fixture. The original captured ten-page sample and
+installed-client data are not reconstructed or represented as a real test.
+Run `tools/ci/goose-maintainer.sh /path/to/built-native-maintainer` to check a
+specific native executable; without an argument it builds one. The harness
+uses a fresh scratch run directory each time. Run the existing native test
+runner for all maintainer suites (`tools/goose-test verify-many
+goose/tests/maintainer_*.goose --jobs 1 --suite-jobs 1`); the standard runner
+keeps debug/native assertion and failure reporting intact.

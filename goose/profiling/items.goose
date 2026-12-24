@@ -45,7 +45,10 @@ fn visit_drafts<F>(text: u8[:], topic: u8[:]) -> bool {
         let page = tail[..end];
         fields.names.clear(); fields.values.clear();
         if !fields.parse_fields(page) { return false; }
-        let id = fields.values.get(if metadata { "metadata_id" } else { "id" });
+        let primary = fields.values.get(if metadata { "metadata_id" } else { "id" });
+        let alias = fields.values.get("base_item_id");
+        if topic == "gem" && primary && alias { return false; }
+        let id = if topic == "gem" && !primary { alias } else { primary };
         guard id else { return false; }
         if id.len == 0 || contains(id, '\n') || (metadata && !starts_with(id, "Metadata/Items/") && !(topic == "gem" && starts_with(id, "Metadata/items/"))) { return false; }
         if topic == "gem" {

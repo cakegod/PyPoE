@@ -219,10 +219,13 @@ def test_article_review_preserves_input_bytes_and_compares_named_parameters(
     root = gem_client(tmp_path / _BUILD)
     generated = _uncut_article(root, exporter_cli)
     nested = "{{Cite|link=[[Some page|a=b]]|value=<nowiki>|x=y</nowiki>}}"
+    name = f"|{'name':<40}= Uncut Prism\n"
+    size_x = f"|{'size_x':<40}= 1\n"
+    assert generated.count(name) == generated.count(size_x) == 1
     changed = (
         generated.replace("{{Item", "{{Template:Item")
-        .replace("|name = Uncut Prism", f"|name = Éclat\n|notes = {nested}")
-        .replace("|size_x = 1\n", "")
+        .replace(name, f"|{'name':<40}= Éclat\n|notes = {nested}\n")
+        .replace(size_x, "")
     )
     original = f"<!-- {{{{Item|ignored}}}} -->\n{changed}\nAfterword.\n".replace(
         "\n", "\r\n"

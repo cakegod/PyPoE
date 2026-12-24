@@ -243,12 +243,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 if value == 0 && label == "movement_speed" { return; }
                 if lua { format(body, "    [\"", label, "\"] = \""); }
                 else { prefix(label); }
-                if value < 0 { body.push('-'); }
-                let n = abs(value);
-                format(body, n / scale);
-                if n % scale != 0 { body.push('.'); }
-                var place = scale;
-                while n % place != 0 { place /= 10; body.push(('0' + n / place % 10) as u8); }
+                game::append_equipment_number(body, value, scale);
                 if lua { body.append("\",\n"); }
             }
             if ordered { put("rarity_id", "normal"); }
@@ -385,10 +380,10 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
             }
             if p.shield >= 0 { number("block", linked(shield, p.shield, shield.column("Block"))); }
             if p.weapon >= 0 {
-                let speed = linked(weapon, p.weapon, weapon.column("Speed"));
+                let speed = game::weapon_numeric_value(weapon, p.weapon, 2);
                 let crit = linked(weapon, p.weapon, weapon.column(if first { "Critical" } else { "CritChance" }));
                 if lua { number("critical_strike_chance", crit, 100); }
-                if speed > 0 { number("attack_speed", (100000 + speed / 2) / speed, 100); }
+                if speed > 0 { number("attack_speed", speed, 100); }
                 if !lua { number("critical_strike_chance", crit, 100); }
             }
             fn recovery() {
@@ -412,8 +407,8 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
                 flavour();
             }
             if p.weapon >= 0 {
-                let low = linked(weapon, p.weapon, weapon.column("DamageMin"));
-                let high = linked(weapon, p.weapon, weapon.column("DamageMax"));
+                let low = game::weapon_numeric_value(weapon, p.weapon, 0);
+                let high = game::weapon_numeric_value(weapon, p.weapon, 1);
                 let reach = linked(weapon, p.weapon, weapon.column("RangeMax"));
                 if lua { number("physical_damage_min", low); }
                 number("physical_damage_max", high);

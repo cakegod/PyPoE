@@ -95,6 +95,12 @@ fn support_fields(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemL
     }
 }
 
+// These literal header inputs are also used by captured-source review.
+const gem_header_tier_column = "CraftingLevel";
+const gem_header_cast_column = "CastTime";
+fn gem_header_tier(t:game::Table&,row:i64)->i64 { return gem_int(t,row,gem_header_tier_column); }
+fn gem_header_cast_time(t:game::Table&,row:i64)->u8[>..] { return str(gem_int(t,row,gem_header_cast_column)/1000.0); }
+
 fn skill_header(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemLevels&, files: storage::Index&, links: game::Links&, expected: u8[>..]&) -> bool {
     let base = gem_table(s.client, "BaseItemTypes");
     let classes = gem_table(s.client, "ItemClasses");
@@ -143,7 +149,7 @@ fn skill_header(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemLev
     var names: u8[>..] = [];
     for i in refs.count { gem_comma(names, gem_text(tags, refs.integer(i), "Name")); }
     page.field("gem_tags", links.keywords(names, false, true));
-    let tier = gem_int(s.skills, pick.gem, "CraftingLevel");
+    let tier = gem_header_tier(s.skills,pick.gem);
     page.field("gem_tier", tier);
     if levels.first > 1 { page.field("gem_min_level", levels.first); }
     let weights = [gem_int(s.skills, pick.gem, "StrengthRequirementPercent"), gem_int(s.skills, pick.gem, "DexterityRequirementPercent"), gem_int(s.skills, pick.gem, "IntelligenceRequirementPercent")];
@@ -160,8 +166,7 @@ fn skill_header(page: SkillPage&, s: SkillData&, pick: GemChoice, levels: GemLev
             page.field("drop_level", drop);
             page.field("required_level", drop);
         }
-        let cast = gem_int(s.effects, pick.effect, "CastTime");
-        page.field("cast_time", str(cast / 1000.0));
+        page.field("cast_time", gem_header_cast_time(s.effects,pick.effect));
     }
     let speed = s.index.projectiles.get(id);
     if speed { if speed != 0 { page.field("projectile_speed", scaled_gem_number(speed, 100)); } }

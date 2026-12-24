@@ -153,15 +153,25 @@ fn retrieved_revision(ix: Retrieval&, page: u8[:]) -> u8 {
 
 // Reuse the compact snapshot indexes. Store literals in a separate adjacency
 // list so retrieving a node's properties never rescans the complete corpus.
-fn scan_facts(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:], origin: u8) -> bool {
+fn scan_facts(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:], origin: u8, cited:bool=false, byte_limit:i64=max_fact_bytes) -> bool {
     var tail: const u8[:] = input;
+    var bytes=0; var first=true;
     while tail.len > 0 {
-        let row, rest, more = split_once(tail, '\n'); tail = rest;
-        if row.len == 0 { continue; }
+        let raw, rest, more = split_once(tail, '\n'); tail = rest;
+        if raw.len == 0 { continue; }
+        if cited && first && raw==evidence_header { first=false; continue; }
+        first=false;
+        let entity, suffix, ok = split_once(raw,'\t');
+        let predicate, after, valid = split_once(suffix,'\t');
+        if !ok || !valid { return false; }
+        var target:const u8[:]=after;
+        if cited {
+            let value,citation,found=split_once(after,'\t'); if !found { return false; } target=value;
+        }
+        let row=if cited {raw[..entity.len+predicate.len+target.len+2]}else{raw};
+        if cited { bytes+=row.len+1; if bytes>byte_limit { return false; } }
         ix.input_rows++;
-        if row.len > max_row_bytes || ix.input_rows > max_fact_rows { return false; }
-        let entity, suffix, ok = split_once(row, '\t');
-        let predicate, target, valid = split_once(suffix, '\t');
+        if raw.len > max_row_bytes || ix.input_rows > max_fact_rows { return false; }
         let literal = starts_with(target, "=");
         if !ok || !valid || !entity_id(entity) || !clean_field(predicate) || trim(predicate) != predicate ||
             !clean_field(target) || target.len < 2 || (!literal && !entity_id(target)) { return false; }
@@ -378,12 +388,12 @@ fn route_expands(role: EdgeRole, intent: RetrievalIntent, depth: i32, degree: i3
 // A batch builds one read-only index over borrowed, validated input bytes.
 // Query parsing and every traversal/output buffer are scoped per request.
 struct RetrievalQuery { query: const u8[:], limit: i64 }
-fn load_retrieval(snapshot: profiling::Snapshot&, ix: Retrieval&, game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:]) -> bool {
-    if game_facts.len + wiki_facts.len > max_fact_bytes || evidence.len > max_fact_bytes ||
+fn load_retrieval(snapshot: profiling::Snapshot&, ix: Retrieval&, game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], cited_only:bool=false) -> bool {
+    if (cited_only && (wiki_facts.len>0 || (evidence.len>0 && !ends_with(evidence,"\n")))) || game_facts.len + wiki_facts.len > max_fact_bytes || evidence.len > max_fact_bytes ||
         !source::valid_utf8(game_facts) || !source::valid_utf8(wiki_facts) || !source::valid_utf8(evidence) { return false; }
     let graph = snapshot.graph;
     graph.table(0); graph.relation(0, 0, 0);
-    if !scan_facts(ix, snapshot, game_facts, 1) || !scan_facts(ix, snapshot, wiki_facts, 2) ||
+    if !scan_facts(ix, snapshot, game_facts, 1) || !scan_facts(ix, snapshot, if cited_only {evidence}else{wiki_facts}, 2,cited_only,max_fact_bytes-game_facts.len) ||
         snapshot.names.len == 0 || !graph.valid() || !scan_evidence(ix, snapshot, evidence) { return false; }
     observe_evidence(ix.revisions, evidence);
     review_citations(ix, snapshot, evidence);
@@ -611,7 +621,7 @@ fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:],
 // False means invalid batch size or shared corpus (no callbacks). A malformed
 // individual request reports false and an empty result, then the batch proceeds.
 // The result slice is borrowed for this callback only; copy it to retain it.
-fn retrieve_many<F>(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], queries: RetrievalQuery[:]) -> bool {
+fn retrieve_many<F>(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], queries: RetrievalQuery[:], cited_only:bool=false) -> bool {
     if queries.len == 0 || queries.len > max_queries { return false; }
     var rows = 0;
     for request in queries {
@@ -621,7 +631,7 @@ fn retrieve_many<F>(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], queri
     var graph = profiling::Graph {};
     var snapshot = profiling::Snapshot { graph };
     var ix = Retrieval {};
-    if !load_retrieval(snapshot, ix, game_facts, wiki_facts, evidence) { return false; }
+    if !load_retrieval(snapshot, ix, game_facts, wiki_facts, evidence,cited_only) { return false; }
     var result: u8[>..] = [];
     for request, i in queries {
         result.clear();
@@ -629,4 +639,13 @@ fn retrieve_many<F>(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], queri
         F(i, ok, result[..]);
     }
     return true;
+}
+
+
+// Cited-only mode derives each fact row directly as a borrowed exact prefix
+// of its seven-column witness. It never asserts coverage of uncited facts.
+fn retrieve_cited(game_facts:u8[:],evidence:u8[:],query:u8[:],limit:i64,out:u8[>..]&)->bool {
+    if !valid_request(query,limit) { return false; }
+    var graph=profiling::Graph {}; var snapshot=profiling::Snapshot {graph}; var ix=Retrieval {};
+    return load_retrieval(snapshot,ix,game_facts,"",evidence,true) && query_retrieval(snapshot,ix,query,limit,out);
 }

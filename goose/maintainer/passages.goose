@@ -248,6 +248,10 @@ fn context_fact(out: u8[>..]&, h: PassageHit, passage: i64, status: SourceStatus
     format(out, "{\"rank\":", f[0], ",\"distance\":", f[1]);
     context_field(out, "matched_entity", f[2]); context_field(out, "match_kind", f[3]);
     format(out, ",\"match_count\":", f[4]);
+    context_fact_fields(out,h,passage,status);
+}
+fn context_fact_fields(out:u8[>..]&,h:PassageHit,passage:i64,status:SourceStatus) {
+    let f = split(h.row,'\t');
     context_field(out, "source", f[5]); context_field(out, "predicate", f[6]); context_field(out, "target", f[7]);
     context_field(out, "target_kind", if f[7][0] == '=' { "literal" } else { "entity" });
     context_field(out, "origin", f[8]);
@@ -290,12 +294,9 @@ fn context_counts(c: PackCounts, status: SourceStatus, new_passage: bool) -> Pac
     return next;
 }
 
-fn pack_context(retrieval_tsv: u8[:], snapshots: const u8[:][:], limit_bytes: i64, out: u8[>..]&) -> bool {
-    if limit_bytes < 256 || limit_bytes > context_max_bytes || snapshots.len > 4096 { return false; }
-    var hits: PassageHit[>..] = [];
-    var by_page = dictionary<const u8[:], i32> {};
-    let valid, coverage = context_hits(retrieval_tsv, hits, by_page); if !valid { return false; }
-    var passages: Passage[>..] = []; var bytes = str("");
+fn prepare_context(hits: PassageHit[>..]&, by_page: dictionary<const u8[:], i32>&,
+                   snapshots: const u8[:][:], passages: Passage[>..]&, bytes: u8[>..]&) -> bool {
+    if snapshots.len > 4096 { return false; }
     var seen = dictionary<const u8[:], bool> {}; var revisions = dictionary<i64, bool> {};
     var titles = str(""); var batch = 0;
     for raw in snapshots {
@@ -319,6 +320,22 @@ fn pack_context(retrieval_tsv: u8[:], snapshots: const u8[:][:], limit_bytes: i6
         if !parsed || !accepted { return false; }
     }
     review_context(hits);
+    return true;
+}
+
+fn pack_context(retrieval_tsv: u8[:], snapshots: const u8[:][:], limit_bytes: i64, out: u8[>..]&) -> bool {
+    return pack_context_with(retrieval_tsv,limit_bytes,out) { hits,pages,passages,bytes =>
+        prepare_context(hits,pages,snapshots,passages,bytes)
+    };
+}
+
+fn pack_context_with<F>(retrieval_tsv: u8[:], limit_bytes: i64, out: u8[>..]&) -> bool {
+    if limit_bytes < 256 || limit_bytes > context_max_bytes { return false; }
+    var hits: PassageHit[>..] = [];
+    var by_page = dictionary<const u8[:], i32> {};
+    let valid, coverage = context_hits(retrieval_tsv, hits, by_page); if !valid { return false; }
+    var passages: Passage[>..] = []; var bytes = str("");
+    if !F(hits,by_page,passages,bytes) { return false; }
     var facts_json = str(""); var passages_json = str(""); var footer = str("");
     let prefix = str("{\"format\":\"maintainer.context.v1\",\"untrusted_data\":true,\"byte_limit\":", limit_bytes,
                      ",\"retrieval_coverage\":\"", coverage, "\",\"facts\":[");

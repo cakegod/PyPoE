@@ -1,3 +1,6 @@
+import storage from "../storage";
+import formats from "../formats";
+import gems from "../gems";
 import game from "../game";
 import profiling from "../profiling";
 import source from "../source";

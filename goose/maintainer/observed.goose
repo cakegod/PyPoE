@@ -98,9 +98,9 @@ fn observed_parse(raw: u8[:], c: ParseCapture, o: ObservedSet&) -> bool {
     if raw.len == 0 || raw.len > observation_max || !source::valid_utf8(raw) || !observed_capture(c) { return false; }
     var nodes: json::Node[>..] = []; var decoded: u8[>..] = [];
     let root, error = json::parse(raw, nodes, decoded);
-    if !profiling::snapshot_object(root) || json::member(root, "error") || json::member(root, "errors") { return false; }
+    if !profiling::snapshot_visible(root) || json::member(root, "error") || json::member(root, "errors") { return false; }
     let parse = json::member(root, "parse");
-    if !profiling::snapshot_object(parse) { return false; }
+    if !profiling::snapshot_visible(parse) { return false; }
     let title, title_ok = json::as_string(json::member(parse, "title"));
     let pageid, page_ok = json::as_i64(json::member(parse, "pageid"));
     let revision, revision_ok = json::as_i64(json::member(parse, "revid"));
@@ -113,6 +113,19 @@ fn observed_parse(raw: u8[:], c: ParseCapture, o: ObservedSet&) -> bool {
     if warnings {
         if !profiling::snapshot_object(warnings) && !profiling::snapshot_array(warnings) { return false; }
         o.warned = true;
+    }
+    // MediaWiki parsewarnings and parsewarningshtml are response properties,
+    // not necessarily top-level API warnings. Keep positive observations.
+    for name in ["parsewarnings", "parsewarningshtml"] {
+        let nested = json::member(parse, name);
+        if !nested { continue; }
+        if profiling::snapshot_array(nested) {
+            if nested.first { o.warned = true; }
+        } else {
+            let warning, ok = json::as_string(nested);
+            if !ok { return false; }
+            if warning.len > 0 { o.warned = true; }
+        }
     }
     let continuation = json::member(root, "continue");
     if continuation {
@@ -131,7 +144,7 @@ fn observed_parse(raw: u8[:], c: ParseCapture, o: ObservedSet&) -> bool {
                 if !ok || !observed_rl(module) { return false; }
                 if !collect_observation(o, index, property, str("ResourceLoader:", module), ObservedExistence.NotApplicable) { return false; }
             } else {
-                if !profiling::snapshot_object(entry) { return false; }
+                if !profiling::snapshot_visible(entry) { return false; }
                 if property == 2 {
                     let category, found = json::as_string(json::member(entry, "category"));
                     if !found || !wiki_api_title_chars(category) || !source::valid_utf8(category) { return false; }

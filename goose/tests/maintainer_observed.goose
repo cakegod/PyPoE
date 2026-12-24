@@ -136,3 +136,24 @@ fn test_capture_guards(t: Test&) {
     t.is_false(maintainer::compare_observed(raw,wrong,"","",obs,cov,cmp,source::sha256_hex));
     t.equal(obs[..],"untouched"); t.equal(cov[..],"untouched"); t.equal(cmp[..],"untouched");
 }
+
+fn test_observed_nested_warnings_and_visibility(t: Test&) {
+    for name in ["parsewarnings", "parsewarningshtml"] {
+        let raw = str(base_start, ",\"", name, "\":[\"warning\"],\"templates\":[]", base_end);
+        var obs = str(""); var cov = str(""); var cmp = str("");
+        t.truth(compare_fixture(raw, page_facts, page_evidence, obs, cov, cmp));
+        t.truth(find(cmp, "\tPage:Template:Unlisted\tstatic_unconfirmed\t") >= 0);
+        obs.clear(); cov.clear(); cmp.clear();
+        let empty = str(base_start, ",\"", name, "\":[],\"templates\":[]", base_end);
+        t.truth(compare_fixture(empty, page_facts, page_evidence, obs, cov, cmp));
+        t.truth(find(cmp, "\tPage:Template:Unlisted\tstatic_only\t") >= 0);
+    }
+    for key in ["missing","invalid","suppressed","titlehidden","revidhidden","actionhidden","loghidden","texthidden","contenthidden"] {
+        for value in ["true","false"] {
+            let raw = str(base_start, ",\"", key, "\":", value, base_end);
+            var obs = str("untouched"); var cov = str(""); var cmp = str("");
+            t.is_false(compare_fixture(raw, "", "", obs, cov, cmp));
+            t.equal(obs[..], "untouched");
+        }
+    }
+}

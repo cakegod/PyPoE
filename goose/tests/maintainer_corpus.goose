@@ -1,3 +1,5 @@
+import formats from "../formats";
+import gems from "../gems";
 import maintainer from "../maintainer";
 import game from "../game";
 import profiling from "../profiling";
@@ -229,4 +231,31 @@ fn test_corpus_delta_historical_scopes(t: Test&) {
     d.clear(); earlier.corpus_delta(later, d);
     t.truth(find(d, "absent_from_before_scope\t2") >= 0);
     t.truth(find(d, "added_to_scope") < 0);
+}
+
+fn test_corpus_decoder_coordinates_and_visibility(t:Test&) {
+    let body="{\"page_id\":7,\"title\":\"Alpha\",\"namespace\":0,\"revision\":17,\"model\":\"wikitext\",\"text\":\"a\\nb\",\"server_time\":\"2026-01-01T00:00:00Z\"}";
+    // Quote the supplied JSON exactly; decoded page content contains newline.
+    let raw=str(body,"\n"); var n=0;
+    t.truth(maintainer::corpus_pages(raw,maintainer::CorpusFormat.JsonLines) { title,ns,id,latest,revision,model,content,offset,length =>
+        n++; t.equal(title,"Alpha"); t.equal(ns,0); t.equal(id,7); t.equal(latest,0); t.equal(revision,17);
+        t.equal(model,"wikitext"); t.equal(content,"a\nb"); t.equal(offset,0); t.equal(length,raw.len);
+    });
+    t.equal(n,1);
+    var c=maintainer::Corpus {}; t.equal(c.corpus_add(maintainer::corpus_site,raw,maintainer::CorpusFormat.JsonLines),maintainer::CorpusResult.Added);
+    t.equal(c.pages[0].lines,2);
+    for key in ["suppressed","titlehidden","revidhidden","actionhidden","loghidden","texthidden","contenthidden","missing","invalid"] {
+        let hidden=str("{\"",key,"\":false,",body[1..],"\n");
+        t.is_false(maintainer::corpus_pages(hidden,maintainer::CorpusFormat.JsonLines) { title,ns,id,latest,revision,model,content,offset,length=>n++; });
+    }
+    let api=api_page(7,"Alpha",0,17,"wikitext","a\nb",17);
+    t.truth(maintainer::corpus_pages(api,maintainer::CorpusFormat.Api) { title,ns,id,latest,revision,model,content,offset,length =>
+        n++; t.equal(offset,-1);t.equal(length,0);t.equal(latest,17);
+    });
+    for key in ["suppressed","errors","warning"] {
+        let hidden_api=str("{\"",key,"\":false,",api[1..]);
+        t.is_false(maintainer::corpus_pages(hidden_api,maintainer::CorpusFormat.Api) { title,ns,id,latest,revision,model,content,offset,length=>n++; });
+    }
+    t.is_false(maintainer::corpus_pages(body,maintainer::CorpusFormat.JsonLines) { title,ns,id,latest,revision,model,content,offset,length=>n++; });
+    t.equal(n,2);
 }

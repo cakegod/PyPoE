@@ -212,6 +212,45 @@ def response(
     return reply
 
 
+def test_raw_revision_capture_reuses_read_retry_and_preserves_wire_bytes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    api = WikiAPI()
+    api.session.trust_env = False
+    raw = b'{ "batchcomplete": true, "query": {"pages": []} }\n'
+    reply = response()
+    reply.raw = BytesIO(raw)
+    request = Mock(side_effect=[response({"error": {"code": "maxlag"}}), reply])
+    monkeypatch.setattr(api.session, "request", request)
+    monkeypatch.setattr(update_api, "_wait", Mock())
+    values: dict[str, str | int] = {
+        "action": "query",
+        "prop": "info|revisions",
+        "revids": "101|102",
+        "rvprop": "ids|content|contentmodel|timestamp",
+        "rvslots": "main",
+        "curtimestamp": 1,
+        "format": "json",
+        "formatversion": "2",
+        "maxlag": 5,
+    }
+    assert api.capture_revision_bytes(values) == raw
+    expected = call(
+        "GET",
+        API_URL,
+        params=values,
+        data=None,
+        files=None,
+        timeout=(10, 60),
+        allow_redirects=False,
+        stream=True,
+    )
+    assert request.call_args_list == [expected, expected]
+    with pytest.raises(ValueError, match="anonymous fixed-site"):
+        expect_result(api.capture_revision_bytes({**values, "action": "edit"}))
+    assert request.call_count == TWO
+
+
 @pytest.mark.parametrize(
     ("base", "bot", "target"),
     [

@@ -8,6 +8,7 @@ import .description;
 import .index;
 import .reader;
 import .passive_rows;
+import .equipment_numbers;
 import math;
 import binary;
 import std;

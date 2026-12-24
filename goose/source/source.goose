@@ -23,26 +23,22 @@ fn sha256_bytes(text: u8[:]) -> u8[32] {
         0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
         0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
     ];
-    var msg: u8[>..] = [];
-    msg.append(text);
-    msg.push(0x80);
-    while msg.len % 64 != 56 { msg.push(0); }
+    let complete = text.len / 64;
+    let rest = text.len % 64;
+    var padding: u8[128] = [0; 128];
+    padding[..rest].copy_from(text[complete * 64..]);
+    padding[rest] = 0x80;
+    let final_blocks = if rest < 56 { 1 } else { 2 };
     let bitlen: u64 = (text.len as u64) * 8;
-    msg.push(((bitlen >> 56) & 0xff) as u8);
-    msg.push(((bitlen >> 48) & 0xff) as u8);
-    msg.push(((bitlen >> 40) & 0xff) as u8);
-    msg.push(((bitlen >> 32) & 0xff) as u8);
-    msg.push(((bitlen >> 24) & 0xff) as u8);
-    msg.push(((bitlen >> 16) & 0xff) as u8);
-    msg.push(((bitlen >> 8) & 0xff) as u8);
-    msg.push((bitlen & 0xff) as u8);
+    for i in 8 { padding[final_blocks * 64 - 8 + i] = ((bitlen >> (56 - i * 8)) & 0xff) as u8; }
     var w: u32[64] = [0; 64];
-    var offset = 0;
-    while offset < msg.len {
+    for chunk in complete + final_blocks {
+        let bytes: const u8[:] = if chunk < complete { text[chunk * 64..(chunk + 1) * 64] }
+            else { padding[(chunk - complete) * 64..(chunk - complete + 1) * 64] };
         for i in 16 {
-            let at = offset + i * 4;
-            w[i] = ((msg[at] as u32) << 24) | ((msg[at + 1] as u32) << 16)
-                | ((msg[at + 2] as u32) << 8) | msg[at + 3];
+            let at = i * 4;
+            w[i] = ((bytes[at] as u32) << 24) | ((bytes[at + 1] as u32) << 16)
+                | ((bytes[at + 2] as u32) << 8) | bytes[at + 3];
         }
         for i in 16..64 {
             let s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
@@ -63,7 +59,6 @@ fn sha256_bytes(text: u8[:]) -> u8[32] {
         }
         h[0] += a; h[1] += b; h[2] += c; h[3] += d;
         h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
-        offset += 64;
     }
     var digest: u8[32] = [0; 32];
     for i in 8 {

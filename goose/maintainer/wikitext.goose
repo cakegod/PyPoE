@@ -169,7 +169,7 @@ fn wiki_html(text: u8[:], start: i64) -> i64, i64, const u8[:] {
 
 // One iterative lexical walk. Separators belong only to the current frame;
 // outer argument splitting uses the same opaque/nesting rules.
-fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malformed_line: i64&) -> bool {
+fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malformed_line: i64&, draft: bool) -> bool {
     var frames: WikiFrame[>..<] = [];
     let redirect = if locate_redirect { wiki_redirect(text) } else { -1 };
     var at = 0;
@@ -197,6 +197,17 @@ fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malf
     while at < text.len {
         let c = text[at]; let rest = text[at..];
         if c == '<' {
+            // Exported flavour text has literal <<Whispers>> markers. Only
+            // draft parsing opts in; never reinterpret wiki HTML identity.
+            if draft && starts_with(rest, "<<") {
+                var end = at + 2;
+                while end < text.len && (ascii::is_alnum(text[end]) || text[end]==' ' || text[end]=='-' || text[end]=='_') { end++; }
+                if end==at+2 || end+2>text.len || text[end..end+2]!=">>" || (end+2<text.len && text[end+2]=='>') {
+                    malformed_line=line; return false;
+                }
+                if frames.len>0 && frames[frames.len-1].head_end<0 { frames[frames.len-1].dynamic=true; }
+                skip_region(end+2,false); continue;
+            }
             let end = wiki_opaque(text, at, identity_only);
             if end > text.len { malformed_line = if frames.len > 0 { frames[0].line } else { line }; return false; }
             if end >= 0 {
@@ -291,12 +302,12 @@ fn wiki_walk<F, S>(text: u8[:], locate_redirect: bool, identity_only: bool, malf
     if identity_only && (html.len > 0 || table_depth > 0) { malformed_line = line; return false; }
     return true;
 }
-fn each_construct<F>(text: u8[:], identity_only: bool = false) -> bool {
+fn each_construct<F>(text: u8[:], identity_only: bool = false, draft: bool = false) -> bool {
     fn ignore(at: i64, line: i64, c: u8) {}
     var malformed_line = 1;
-    return wiki_walk(text, true, identity_only, malformed_line, F, ignore);
+    return wiki_walk(text, true, identity_only, malformed_line, draft, F, ignore);
 }
-fn each_argument<F>(text: u8[:], span: WikiSpan) -> bool {
+fn each_argument<F>(text: u8[:], span: WikiSpan, draft: bool = false) -> bool {
     if span.kind != WikiKind.Template || span.start < 0 || span.end > text.len
         || span.head_start != span.start + 2 || span.head_end < span.head_start || span.head_end > span.end - 2 { return false; }
     let limit = span.end - 2;
@@ -316,7 +327,7 @@ fn each_argument<F>(text: u8[:], span: WikiSpan) -> bool {
     }
     fn skip(s: WikiSpan) {}
     var malformed_line = 1;
-    let complete = wiki_walk(body, false, true, malformed_line, skip) { at, local_line, token =>
+    let complete = wiki_walk(body, false, true, malformed_line, draft, skip) { at, local_line, token =>
         if token == '|' {
             emit(at); start = at + 1; equal = -1; line = first_line + local_line - 1;
         } else if equal < 0 { equal = at; }
@@ -667,7 +678,7 @@ fn scan_wikitext(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisio
     }
     fn ignore(at: i64, line: i64, token: u8) {}
     var malformed_line = 1;
-    let complete = wiki_walk(text, true, false, malformed_line, extract, ignore);
+    let complete = wiki_walk(text, true, false, malformed_line, false, extract, ignore);
     if !complete { literal("unresolved", "incomplete lexical construct", malformed_line, "unresolved"); }
     return true;
 }

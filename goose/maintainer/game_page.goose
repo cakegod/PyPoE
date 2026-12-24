@@ -86,7 +86,7 @@ fn game_internal_effect(skill: u8[:], description: u8[:]) -> bool {
 fn game_provenance(f: profiling::Facts&, evidence: u8[>..]&, offset: i64, title: u8[:], rev: i64, line: i64, certainty: u8[:]) {
     format(evidence, f.rows[offset..f.rows.len-1], "\t", title, "\t", rev, "\t", line, "\t", certainty, "\n");
 }
-fn scan_game_page(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revision: i64, text: u8[:]) -> bool {
+fn scan_game_page(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revision: i64, text: u8[:], draft: bool = false) -> bool {
     if title.len == 0 || revision <= 0 { return false; }
     for c in title { if c < 32 || c == 127 { return false; } }
     let ns = game_page_namespace(title);
@@ -105,7 +105,7 @@ fn scan_game_page(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisi
     var selected = default<WikiSpan>(); var selected_box = GameBox.Other;
     var boxes = 0; var eligible = 0; var first_eligible_line = 0; var redirect = false;
     var page_hold: const u8[:] = ""; var hold_line = 0;
-    let balanced = each_construct(text, true) { span =>
+    let balanced = each_construct(text, true, draft) { span =>
         if span.redirect { redirect = true; }
         if span.kind == WikiKind.Template {
             let raw = text[span.head_start..span.head_end];
@@ -145,7 +145,7 @@ fn scan_game_page(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisi
     var fields: GameParam[>..] = [];
     var keys = dictionary<const u8[:], i64> {};
     var valid = true;
-    let parsed = each_argument(text, selected) { argument =>
+    let parsed = each_argument(text, selected, draft) { argument =>
         let key = trim(text[argument.key_start..argument.key_end]);
         let raw = text[argument.value_start..argument.value_end];
         let value = trim(raw);

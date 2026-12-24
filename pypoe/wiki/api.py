@@ -1,6 +1,7 @@
 """Revision-pinned MediaWiki reads and writes, scoped to one English wiki."""
 
 import hashlib
+import json
 import os
 import re
 import time
@@ -25,6 +26,8 @@ if TYPE_CHECKING:
 
 API_URL = POE2.api
 MAX_TITLES = 50
+MAX_CAPTURE_REVISIONS = 20
+MAX_CAPTURE_BYTES = 64 * 1024**2
 MAX_URL_LENGTH = 6000
 MAX_ATTEMPTS = 4
 HTTP_OK = 200
@@ -558,6 +561,10 @@ def _image_index_more(
     return more
 
 
+class _StreamOption(TypedDict, total=False):
+    stream: bool
+
+
 @dataclass(slots=True)
 class _SendRequest:
     api: WikiAPI
@@ -568,6 +575,7 @@ class _SendRequest:
     reading: bool
     writing: bool
     action: object
+    stream: bool = False
 
     def attempt(self, attempt: int, delay: float) -> tuple[requests.Response | None, float]:
         if self.reading and self.method == "GET":
@@ -580,6 +588,7 @@ class _SendRequest:
         if self.writing and isinstance(self.action, str):
             interval = self.api.write_intervals.get(self.action, 1.0)
             self.api.next_write = time.monotonic() + interval
+        options: _StreamOption = {"stream": True} if self.stream else {}
         try:
             response = self.api.session.request(
                 self.method,
@@ -588,6 +597,7 @@ class _SendRequest:
                 data=self.data if self.method == "POST" else None,
                 timeout=(10, 60),
                 allow_redirects=False,
+                **options,
                 files={"file": (str(self.values["filename"]), self.upload, "image/png")}
                 if self.upload is not None
                 else None,
@@ -601,6 +611,8 @@ class _SendRequest:
             return None, delay
         delay = _retry_delay(response, delay)
         if response.status_code != HTTP_OK:
+            if self.stream:
+                response.close()
             retry_delay = _retryable_status(
                 reading=self.reading, attempt=attempt, status=response.status_code, delay=delay
             )
@@ -720,6 +732,18 @@ def _snapshot_parameters(
     return params
 
 
+def _read_capture(response: requests.Response) -> bytes:
+    with response:
+        raw = bytearray()
+        for chunk in response.iter_content(chunk_size=65536):
+            if (stop := read_stop.get()) is not None and stop.is_set():
+                raise ValueError("Wiki read stopped.")
+            if len(chunk) > MAX_CAPTURE_BYTES - len(raw):
+                raise ValueError("Raw revision response exceeds byte limit")
+            raw.extend(chunk)
+        return bytes(raw)
+
+
 class WikiAPI:
     preview_cache: PreviewCache | None = None
     site: Site = POE2
@@ -817,6 +841,83 @@ class WikiAPI:
             if not error_value:
                 return result
             request.handle_error(error_value, attempt, delay)
+        raise AssertionError("unreachable")
+
+    def _revision_capture_request(self, values: dict[str, str | int]) -> _SendRequest:
+        revids = values.get("revids")
+        if not isinstance(revids, str):
+            invalid("Expected exact revision IDs")
+        ids = revids.split("|")
+        if (
+            not 1 <= len(ids) <= MAX_CAPTURE_REVISIONS
+            or len(ids) != len(set(ids))
+            or any(not re.fullmatch(r"[1-9][0-9]{0,18}", rid) for rid in ids)
+        ):
+            raise ValueError("Invalid revision IDs")
+        expected: dict[str, str | int] = {
+            "action": "query",
+            "prop": "info|revisions",
+            "revids": revids,
+            "rvprop": "ids|content|contentmodel|timestamp",
+            "rvslots": "main",
+            "curtimestamp": 1,
+            "format": "json",
+            "formatversion": "2",
+            "maxlag": 5,
+        }
+        error = "Raw capture requires an anonymous fixed-site exact revision request"
+        if values != expected or self.site != POE2 or self._reader or self.account:
+            raise ValueError(error)
+        if (
+            self.session.auth is not None
+            or self.session.cookies
+            or self.session.trust_env
+            or any(key.lower() in {"authorization", "cookie"} for key in self.session.headers)
+        ):
+            raise ValueError(error)
+        return _SendRequest(
+            self,
+            "GET",
+            expected,
+            None,
+            expected,
+            reading=True,
+            writing=False,
+            action="query",
+            stream=True,
+        )
+
+    def capture_revision_bytes(self, values: dict[str, str | int]) -> bytes:
+        """Anonymous exact-revision GET preserving bounded response bytes.
+
+        Returns:
+            Unmodified response body bytes.
+
+        Raises:
+            ValueError: Invalid request or response, interrupted or exhausted read.
+            AssertionError: Unreachable retry loop exit.
+        """
+        request = self._revision_capture_request(values)
+        for attempt in range(MAX_ATTEMPTS):
+            delay = float(5 << attempt)
+            try:
+                response, delay = request.attempt(attempt, delay)
+                if response is None:
+                    continue
+                body = _read_capture(response)
+            except requests.RequestException as exc:
+                if not _retryable_network(reading=True, attempt=attempt, exc=exc):
+                    raise ValueError("Could not capture exact wiki revision bytes") from exc
+                _wait(delay)
+                continue
+            finally:
+                # Prevent a response's Set-Cookie from authorizing a later request.
+                self.session.cookies.clear()
+            result = _dict(cast("object", json.loads(body)), "Invalid revision capture")
+            error = result.get("error")
+            if not error:
+                return body
+            request.handle_error(error, attempt, delay)
         raise AssertionError("unreachable")
 
     def snapshots(

@@ -697,8 +697,10 @@ def test_uncut_gem_without_skill_effect_tables(
     result = exporter_cli(*options, name)
     assert result.returncode == 0, result.stderr
     assert not result.stderr
-    assert f"|name = {name}\n" in result.stdout
-    assert f"|description = {description}\n|help_text = {help_text}\n" in result.stdout
+    assert f"|{'name':<40}= {name}\n" in result.stdout
+    assert (
+        f"|{'description':<40}= {description}\n|{'help_text':<40}= {help_text}\n" in result.stdout
+    )
     assert "|gem_level_count" not in result.stdout
     assert exporter_cli(*options, "--id", "Metadata/Items/Test/Gem") == result
 

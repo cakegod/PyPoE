@@ -378,14 +378,14 @@ def test_a_missing_table_never_replaces_prior_data_with_zero_rows(tmp_path: Path
 
 @pytest.mark.ported("catalog.goose")
 def test_incomplete_catalog_with_a_valid_current_index_cannot_be_activated(tmp_path: Path) -> None:
-    from pypoe.game.schemas import load_for_poe2_patch
-
     build = "1.0.0.4.3"
+    # Use the reviewed historical layout pin paired with the audited index.
+    # The current schema loader can evolve independently of this coverage test.
     catalog = Catalog(
         tmp_path,
         build,
         expected=frozenset({"Stats"}),
-        layout_digest=load_for_poe2_patch(build).layout_digest(),
+        layout_digest="55b061030c262a27cb9f810198b6ede05e515ae45fe2905e025f2b0b6d72130a",
     )
     expect_result(catalog.add_rows("Stats", TableSpec(), []))
     with pytest.raises(ValueError, match="Incomplete catalog"):

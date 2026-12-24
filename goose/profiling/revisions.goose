@@ -26,6 +26,15 @@ fn snapshot_object(n: json::Node?) -> bool {
     }
     return true;
 }
+// Visible captures must not contain any suppression/missing marker, even
+// when a malformed producer also supplied visible content or false flags.
+fn snapshot_visible(n: json::Node?) -> bool {
+    if !snapshot_object(n) { return false; }
+    for key in ["missing","invalid","suppressed","titlehidden","revidhidden","actionhidden","loghidden","texthidden","contenthidden"] {
+        if json::member(n,key) { return false; }
+    }
+    return true;
+}
 fn snapshot_array(n: json::Node?) -> bool {
     guard n else { return false; }
     return match n.val { Arr => true, _ => false };
@@ -39,13 +48,16 @@ fn wiki_snapshot_pages_ids<F>(text: u8[:], all_namespaces: bool) -> bool {
     if !root || json::member(root, "error") || json::member(root, "continue") || json::member(root, "warnings") { return false; }
     let query = json::member(root, "query");
     let pages = json::member(query, "pages"); guard pages else { return false; }
-    if all_namespaces && (!snapshot_object(root) || !snapshot_object(query) || !snapshot_array(pages)) { return false; }
+    if all_namespaces && (!snapshot_visible(root) || !snapshot_visible(query) || !snapshot_array(pages) ||
+        json::member(root,"errors") || json::member(root,"warning")) { return false; }
     var valid = true; var count = 0;
     json::each(pages) { page =>
         let title, ok = json::as_string(json::member(page, "title"));
         let ns, present = json::as_i64(json::member(page, "ns"));
         let revisions = json::member(page, "revisions");
-        let page_id, pid_ok = json::as_i64(json::member(page, "pageid"));
+        let page_id_node = json::member(page,"pageid");
+        let page_id, pid_ok = json::as_i64(page_id_node);
+        let observed_id = if !page_id_node { 0 } else if pid_ok && page_id > 0 { page_id } else { -1 };
         let latest_node = json::member(page, "lastrevid");
         let latest, latest_ok = json::as_i64(latest_node);
         let observed_latest = if !latest_node { 0 } else if latest_ok && latest > 0 { latest } else { -1 };
@@ -61,13 +73,11 @@ fn wiki_snapshot_pages_ids<F>(text: u8[:], all_namespaces: bool) -> bool {
             let model, known = json::as_string(json::member(slot, "contentmodel"));
             if !found || !number || id <= 0 { valid = false; }
             else if all_namespaces && (
-                ns < 0 || !known || model.len == 0 || !snapshot_object(page) ||
-                json::member(page, "missing") || json::member(page, "invalid") ||
-                !snapshot_array(revisions) || !snapshot_object(rev) ||
-                !snapshot_object(slots) || !snapshot_object(slot) ||
-                json::member(rev, "texthidden") || json::member(slot, "texthidden") || json::member(slot, "contenthidden")
+                ns < 0 || !known || model.len == 0 || !snapshot_visible(page) ||
+                !snapshot_array(revisions) || !snapshot_visible(rev) ||
+                !snapshot_visible(slots) || !snapshot_visible(slot)
             ) { valid = false; }
-            else { F(title, ns, if pid_ok { page_id } else { 0 }, observed_latest, id, model, content); count++; }
+            else { F(title, ns, observed_id, observed_latest, id, model, content); count++; }
         } else { valid = false; }
     };
     return valid && count > 0;

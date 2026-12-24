@@ -1,0 +1,232 @@
+namespace maintainer;
+import std;
+import json;
+import dictionary;
+import source;
+import profiling;
+
+// Captured Cargo result rows are observations, never authoritative live
+// schema, writer provenance, exact render revision, or a completeness claim.
+struct CargoCapture {
+    site:const u8[:], captured_at:const u8[:], request_sha256:const u8[:], response_sha256:const u8[:],
+}
+struct CargoAlias { table:const u8[:], alias:const u8[:] }
+struct CargoColumn { owner:i32, field:const u8[:], label:const u8[:] }
+struct CargoJoin { lhs:i32, lhs_field:const u8[:], rhs:i32, rhs_field:const u8[:] }
+fn cargo_alias_at(tables:CargoAlias[:],name:u8[:])->i64 {
+    for row,i in tables {if row.alias==name{return i;}}return -1;
+}
+fn cargo_qualified(tables:CargoAlias[:],raw:u8[:])->i64,const u8[:] {
+    let owner,field,ok=split_once(trim(raw),'.');
+    let table=cargo_alias_at(tables,trim(owner));let name=trim(field);
+    return if ok && cidentifier(name){table}else{-1},name;
+}
+fn cargo_request(root:json::Node?,tables:CargoAlias[>..]&,columns:CargoColumn[>..]&,joins:CargoJoin[>..]&)->i64 {
+    if !profiling::snapshot_visible(root) || change_text(root,"action")!="cargoquery" {return -1;}
+    guard root else{return -1;}
+    var node=root.first;
+    while node {
+        if !contains(["action","tables","fields","join_on","where","order_by","limit","offset","format","formatversion"],node.key){return -1;}
+        node.=node.next;
+    }
+    for key in ["where","order_by","join_on","format"] {
+        let v=json::member(root,key); if v{let s,ok=json::as_string(v);if !ok || (key=="format" && s!="json"){return -1;}}
+    }
+    let table_text=change_text(root,"tables");let field_text=change_text(root,"fields");
+    for token in split(table_text,',') {
+        let raw,alias,present=split_once(token,'=');
+        let table=trim(raw);let label=if present{trim(alias)}else{table};
+        if !cidentifier(table)||!cidentifier(label)||tables.len>=16{return -1;}
+        for existing in tables{if wiki_equal_ci(existing.alias,label){return -1;}}
+        tables.push(CargoAlias {table,label});
+    }
+    for token in split(field_text,',') {
+        let expr,label,present=split_once(token,'=');let name=trim(label);
+        let owner,field=cargo_qualified(tables,expr);
+        if !present||owner<0||!cidentifier(name)||columns.len>=32{return -1;}
+        for existing in columns{if wiki_equal_ci(existing.label,name){return -1;}}
+        columns.push(CargoColumn {owner as i32,field,name});
+    }
+    let join_text=change_text(root,"join_on");
+    if join_text.len>0 {
+        for token in split(join_text,',') {
+            let lhs,rhs,present=split_once(token,'=');
+            let a,af=cargo_qualified(tables,lhs);let b,bf=cargo_qualified(tables,rhs);
+            if !present||a<0||b<0||a==b||joins.len>=32{return -1;}
+            joins.push(CargoJoin {a as i32,af,b as i32,bf});
+        }
+    }
+    if tables.len==0||columns.len==0{return -1;}
+    var connected:u32=1;
+    for i in tables.len {
+        for j in joins {
+            let pair=(1 as u32<<j.lhs)|(1 as u32<<j.rhs);
+            if connected&pair!=0{connected|=pair;}
+        }
+    }
+    if connected!=(1 as u32<<tables.len)-1{return -1;}
+    var limit=10000;
+    for key in ["limit","offset","formatversion"] {
+        let value=json::member(root,key);if !value{continue;}
+        let text,is_text=json::as_string(value);let n,ok=json::as_i64(value);
+        let int=if is_text{plan_natural(text)}else if ok{n}else{-1};
+        if int<0|| (key=="formatversion" && int!=2 && int!=1){return -1;}
+        if key=="limit"{if int<=0||int>10000{return -1;}limit=int;}
+    }
+    return limit;
+}
+enum CargoValueKind { Null, Text, Integer, False, True }
+struct CargoValue { kind:CargoValueKind=CargoValueKind.Null, number:i64=0, at:i32=0,len:i32=0 }
+fn cargo_read_value(r:json::Reader&,arena:u8[>..]&,scratch:u8[>..]&,value:CargoValue&)->bool {
+    let next=json::peek(r);
+    if next=='"' {
+        scratch.clear();let v=json::read_string(r,scratch);
+        if !source::valid_utf8(v)||v.len>65536{return false;}
+        value.kind=CargoValueKind.Text;value.at=arena.len as i32;value.len=v.len as i32;arena.append(v);
+    }else if next=='n'{json::word(r,"null");}
+    else if next=='t'||next=='f'{value.kind=if json::read_bool(r){CargoValueKind.True}else{CargoValueKind.False};}
+    else if next=='-'||ascii::is_digit(next){value.kind=CargoValueKind.Integer;value.number=json::read_int(r);}
+    else{return false;}
+    return r.error.len==0;
+}
+fn cargo_value_json(out:u8[>..]&,v:CargoValue,arena:u8[:]) {
+    match v.kind {
+        Null=>out.append("null"),Text=>json::format_string(out,arena[v.at..v.at+v.len]),
+        Integer=>format(out,v.number),False=>out.append("false"),True=>out.append("true"),
+    };
+}
+fn cargo_id(v:CargoValue,arena:u8[:])->i64 {
+    return if v.kind==CargoValueKind.Integer{v.number}else if v.kind==CargoValueKind.Text{plan_natural(arena[v.at..v.at+v.len])}else{-1};
+}
+struct CargoClaim { fact:i32,next:i32 }
+fn cargo_write_row(out:u8[>..]&,c:Corpus&,w:PlanWiki&,tables:CargoAlias[:],columns:CargoColumn[:],
+    values:CargoValue[:],arena:u8[:],heads:i32[:],claims:CargoClaim[:],ordinal:i64,pids:i64[:]) {
+    format(out,"{\"ordinal\":",ordinal,",\"values\":{");
+    for col,i in columns {
+        if i>0{out.push(',');}json::format_key(out,col.label);cargo_value_json(out,values[i],arena);
+    }
+    out.append("},\"page_contexts\":[");var first=true;
+    for id,owner in pids {
+        if id<=0{continue;}
+        if !first{out.push(',');}first=false;
+        out.append("{\"alias\":");json::format_string(out,tables[owner].alias);format(out,",\"pageid\":",id);
+        let page=c.ids.get(id);
+        if page {
+            let p=c.pages[page];out.append(",\"title\":");json::format_string(out,c.corpus_title(p));
+            format(out,",\"captured_revision\":",p.revision,",\"revision_binding\":\"corpus_context_only_not_cargo_row_revision\",\"explicit_claims\":[");
+            var cursor=heads[page];var emitted=0;var exact=0;
+            while cursor>=0 {
+                let found=claims[cursor];let src,role,dst,valid=plan_triple(w.facts[found.fact].row);
+                if role=="game identity" && !plan_page_hold(w,src) && coverage_strength(c,w,found.fact,c.corpus_title(p))==2{exact++;}
+                if emitted<16 {
+                    if emitted>0{out.push(',');}emitted++;
+                    out.push('{');plan_write_triple(out,w.facts[found.fact].row);
+                    out.append(",\"revision_bound_lexical_claim\":");change_bool(out,coverage_strength(c,w,found.fact,c.corpus_title(p))>0);
+                    var equality=false;
+                    if starts_with(role,"game dependency ") {
+                        let kind,raw,colon=split_once(dst,':');
+                        for col,j in columns {
+                            let value=values[j];
+                            if col.owner==owner && role[16..]==col.field && value.kind==CargoValueKind.Text && arena[value.at..value.at+value.len]==raw {equality=true;}
+                        }
+                    }
+                    out.append(",\"same_name_selected_field_text_match\":");change_bool(out,equality);out.push('}');
+                }
+                cursor=found.next;
+            }
+            format(out,"],\"exact_identity_claims\":",exact,",\"identity_held\":");change_bool(out,plan_page_hold(w,str("Page:",c.corpus_title(p))));
+        }else{out.append(",\"captured_revision\":null,\"revision_binding\":\"pageid_not_in_supplied_corpus\"");}
+        out.push('}');
+    }
+    out.append("]}");
+}
+fn audit_cargo_capture(c:Corpus&,request:u8[:],response:u8[:],capture:CargoCapture,wiki_facts:u8[:],evidence:u8[:],limit:i64,out:u8[>..]&)->bool {
+    if (capture.site!=corpus_site && capture.site!="https://www.poe2wiki.net") || !observed_timestamp(capture.captured_at) ||
+       request.len==0||request.len>65536||response.len==0||response.len>16*1024*1024||limit<0||limit>10000||
+       !source::valid_utf8(request)||!source::valid_utf8(response)||
+       source::sha256_hex(request)!=capture.request_sha256||source::sha256_hex(response)!=capture.response_sha256||
+       !coverage_inputs(wiki_facts,evidence){return false;}
+    var nodes:json::Node[>..]=[];var decoded=str("");let root,error=json::parse(request,nodes,decoded);
+    var tables:CargoAlias[>..]=[];var columns:CargoColumn[>..]=[];var joins:CargoJoin[>..]=[];
+    let requested=cargo_request(root,tables,columns,joins);if requested<0{return false;}
+    var w=PlanWiki {};if !plan_load_wiki(w,wiki_facts,evidence){return false;}
+    var heads:i32[>..]=[];heads.resize(c.pages.len,-1);var claims:CargoClaim[>..]=[];
+    var stage=str("{\"schema\":\"maintainer.cargo_observed.v1\",\"semantic_completeness\":\"not_asserted\",\"site_binding\":\"declared\",\"policy\":\"review_only\",\"request_sha256\":");
+    json::format_string(stage,capture.request_sha256);stage.append(",\"response_sha256\":");json::format_string(stage,capture.response_sha256);
+    stage.append(",\"captured_at\":");json::format_string(stage,capture.captured_at);
+    stage.append(",\"tables\":[");for row,i in tables{if i>0{stage.push(',');}stage.append("{\"table\":");json::format_string(stage,row.table);stage.append(",\"alias\":");json::format_string(stage,row.alias);stage.push('}');}
+    stage.append("],\"fields\":[");for row,i in columns{if i>0{stage.push(',');}stage.append("{\"alias\":");json::format_string(stage,tables[row.owner].alias);stage.append(",\"field\":");json::format_string(stage,row.field);stage.append(",\"label\":");json::format_string(stage,row.label);stage.push('}');}
+    stage.append("],\"join_on\":");json::format_string(stage,change_text(root,"join_on"));
+    stage.append(",\"where_opaque\":");json::format_string(stage,change_text(root,"where"));stage.append(",\"order_by_opaque\":");json::format_string(stage,change_text(root,"order_by"));
+    stage.append(",\"schema_claims\":[");var declared=0;
+    for fact,i in w.facts {
+        let src,role,dst,valid=plan_triple(fact.row);
+        if starts_with(src,"Page:") && (plan_explicit_mapping(role)||role=="game identity unresolved") {
+            let p=c.titles.get(src[5..]);if p{claims.push(CargoClaim {i as i32,heads[p]});heads[p]=(claims.len-1) as i32;}
+        }
+        if role=="declared_by" && starts_with(dst,"Page:") {
+            var relevant=false;
+            for table in tables{if src==str("CargoTable:",table.table){relevant=true;break;}}
+            if !relevant{for col in columns{if src==str("CargoField:",tables[col.owner].table,".",col.field){relevant=true;break;}}}
+            if relevant && declared<256 {
+                if declared>0{stage.push(',');}declared++;
+                stage.push('{');plan_write_triple(stage,fact.row);stage.append(",\"wiki_evidence\":");plan_write_evidence(stage,w,i as i32);stage.push('}');
+                if stage.len>16*1024*1024{return false;}
+            }
+        }
+    }
+    stage.append("],\"rows\":[");
+    var reader=json::reader(response);var total=0;var emitted=0;var seen=false;var continued=false;var warned=false;
+    var arena=str("");var scratch=str("");var flags:u32=0;
+    json::each_member(reader){key=>
+        if key=="cargoquery" && !seen {
+            seen=true;
+            json::each_element(reader){
+                if total>=requested||total>=10000{json::fail(reader,"too many Cargo rows");}
+                else{
+                    arena.clear();scratch.clear();var values:CargoValue[32]=[CargoValue {};32];var mask:u32=0;var title_seen=false;
+                    json::each_member(reader){member=>
+                        if member!="title"||title_seen{json::fail(reader,"expected one row title object");}
+                        else{
+                            title_seen=true;
+                            json::each_member(reader){label=>
+                                var ix=-1;for column,i in columns{if column.label==label{ix=i;break;}}
+                                if ix<0||mask&(1 as u32<<ix)!=0{json::fail(reader,"missing or duplicate Cargo alias");}
+                                else{
+                                    mask|=1 as u32<<ix;
+                                    if !cargo_read_value(reader,arena,scratch,values[ix]){json::fail(reader,"invalid Cargo scalar");}
+                                }
+                            };
+                        }
+                    };
+                    let all_mask=if columns.len==32{4294967295 as u32}else{(1 as u32<<columns.len)-1};
+                    if !title_seen||mask!=all_mask{json::fail(reader,"incomplete Cargo row");}
+                    var pids:i64[16]=[0;16];
+                    for col,i in columns {
+                        if col.field=="_pageID"||col.field=="_ID"{
+                            let id=cargo_id(values[i],arena);
+                            if id<=0{json::fail(reader,"invalid Cargo ID");}
+                            else if col.field=="_pageID" {
+                                if pids[col.owner]!=0&&pids[col.owner]!=id{json::fail(reader,"conflicting Cargo page IDs");}
+                                pids[col.owner]=id;
+                            }
+                        }
+                    }
+                    total++;
+                    if reader.error.len==0&&emitted<limit{
+                        if emitted>0{stage.push(',');}emitted++;
+                        cargo_write_row(stage,c,w,tables,columns,values[..columns.len],arena,heads,claims,total-1,pids[..tables.len]);
+                        if stage.len>16*1024*1024{json::fail(reader,"Cargo report exceeds byte budget");}
+                    }
+                }
+            };
+        }else if key=="warnings"&&!warned{warned=true;json::skip(reader);}
+        else if key=="continue"&&!continued{continued=true;json::skip(reader);}
+        else if key=="batchcomplete"&&flags==0{flags=1;json::skip(reader);}
+        else{json::fail(reader,"unsupported or duplicate Cargo response key");}
+    };
+    if !seen||!json::finish(reader){return false;}
+    format(stage,"],\"counts\":{\"returned_rows\":",total,",\"emitted_rows\":",emitted,",\"withheld_rows\":",total-emitted,
+        "},\"warned\":");change_bool(stage,warned);stage.append(",\"continued\":");change_bool(stage,continued);
+    stage.append("}\n");if stage.len>16*1024*1024{return false;}out.append(stage);return true;
+}

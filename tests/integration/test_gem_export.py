@@ -21,6 +21,10 @@ _AUDIT_VERSION = 2
 _ID = "Metadata/Items/Gems/SkillGemPrism"
 
 
+def _item_field(key: str, value: str) -> str:
+    return f"|{key:<40}= {value}\n"
+
+
 @pytest.fixture
 def gems(tmp_path: Path) -> Path:
     return gem_client(tmp_path / "1.0.0.5.3")
@@ -39,18 +43,21 @@ def test_gem_variants_keep_source_order_and_review_only_the_missing_level(
     assert cold.returncode == 0
     assert not cold.stderr
     assert cold == exporter_cli(*args, "--id", _ID, "--effect", "Cold")
-    assert "|base_item_id = " + _ID in cold.stdout
-    assert "|gem_effect_id = PrismCold\n|skill_id = Cold\n" in cold.stdout
-    assert "|inventory_icon = Cold Prism\n" in cold.stdout
-    assert "|gem_description = Chill {{!}} freeze.\n" in cold.stdout
-    assert "|skill_section1_text =\nPower (4-7)\n" in cold.stdout
-    assert "|quality_type1_stat_text =\n(0-5)% bonus damage\n" in cold.stdout
-    assert "2     ; intelligence_requirement ; 19" in cold.stdout
+    assert _item_field("base_item_id", _ID) in cold.stdout
+    assert (
+        _item_field("gem_effect_id", "PrismCold") + _item_field("skill_id", "Cold") in cold.stdout
+    )
+    assert _item_field("inventory_icon", "Cold Prism") in cold.stdout
+    assert _item_field("gem_description", "Chill {{!}} freeze.") in cold.stdout
+    assert _item_field("stat_text", "Power (4-7)") in cold.stdout
+    assert _item_field("quality_type1_stat_text", "(0-5)% bonus damage") in cold.stdout
+    assert _item_field("level2", "2") in cold.stdout
+    assert _item_field("level2_intelligence_requirement", "19") in cold.stdout
     fire = exporter_cli(*args, "Prism", "--effect", "Fire")
     assert fire.returncode == 0
     assert fire.stderr == both.stderr
-    assert "|metadata_id = " + _ID in fire.stdout
-    assert "|gem_effect_id = PrismFire\n" in fire.stdout
+    assert _item_field("metadata_id", _ID) in fire.stdout
+    assert _item_field("gem_effect_id", "PrismFire") in fire.stdout
     assert both.stdout == cold.stdout + "\n" + fire.stdout
     mismatch = exporter_cli(*args, "Cold: Prism", "--effect", "Fire")
     assert mismatch.returncode == 1
@@ -68,7 +75,7 @@ def test_internal_gem_can_be_inspected_without_clobbering_files(
     assert first.returncode == 0
     assert not first.stdout
     assert "Review Test Prism (PrismTest) · Playtest skill" in first.stderr
-    assert "|skill_id = PlaytestSpell\n" in target.read_text(encoding="utf-8")
+    assert _item_field("skill_id", "PlaytestSpell") in target.read_text(encoding="utf-8")
     assert target.write_text("Edited", encoding="utf-8")
     second = exporter_cli(*args)
     assert second.returncode == 1
@@ -97,7 +104,7 @@ def test_active_skill_does_not_read_an_unrelated_support_family(
     write_bytes(gems / "Data" / "Balance" / "SupportGemFamily.datc64", b"unreadable")
     result = exporter_cli("--offline", "gem", "export", "--data-dir", gems, "Cold: Prism")
     assert result.returncode == 0, result.stderr
-    assert "|gem_effect_id = PrismCold\n" in result.stdout
+    assert _item_field("gem_effect_id", "PrismCold") in result.stdout
 
 
 @pytest.mark.ported("replay.goose")
@@ -132,8 +139,8 @@ def test_gem_export_resolves_each_table_per_locale_without_masking_damage(
     )
     result = exporter_cli(*args)
     assert result.returncode == 0, result.stderr
-    assert "|name = Gel: Prisme\n" in result.stdout
-    assert "|active_skill_name = Cold\n" in result.stdout
+    assert _item_field("name", "Gel: Prisme") in result.stdout
+    assert _item_field("active_skill_name", "Cold") in result.stdout
 
     # A corrupt preferred file is an error, even with a usable English copy.
     write_bytes(french / name, b"bad")
@@ -163,7 +170,7 @@ def test_gem_export_pins_the_index_and_build_before_writing(
     write_text(manifest, json.dumps(data))
     good = exporter_cli(*args)
     assert good.returncode == 0, good.stderr
-    assert "|gem_effect_id = PrismCold\n" in good.stdout
+    assert _item_field("gem_effect_id", "PrismCold") in good.stdout
 
     def rejected(reason: str, *extra: str) -> None:
         result = exporter_cli(*args, "-o", target, *extra)

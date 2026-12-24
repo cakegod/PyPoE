@@ -1,3 +1,5 @@
+import gems from "../gems";
+import formats from "../formats";
 import game from "../game";
 import storage from "../storage";
 import source from "../source";
@@ -58,6 +60,72 @@ fn citation_rows(facts: u8[:], citations: u8[:], title: u8[:], revision: i64, li
     covered.each() { key, cited => if !cited { complete = false; } };
     return complete;
 }
+// Local artifact generations are immutable. Publish a completion marker last
+// after staging all members; existing paths are never replaced. Exclusive
+// ownership of the prefix is required (Goose rename overwrites if raced).
+struct OutputPart { suffix: const u8[:], data: const u8[:] }
+fn path_parent(path: u8[:]) -> u8[>..] {
+    var slash = -1;
+    for ch, i in path { if ch == '/' { slash = i; } }
+    if slash < 0 { return str("."); }
+    if slash == 0 { return str("/"); }
+    return str(path[..slash]);
+}
+fn path_leaf(path: u8[:]) -> const u8[:] {
+    var at = 0;
+    for ch, i in path { if ch == '/' { at = i+1; } }
+    return path[at..];
+}
+fn path_free(path: u8[:]) -> bool {
+    if path.len == 0 || path_leaf(path).len == 0 { return false; }
+    for ch in path { if ch < 32 || ch == 127 { return false; } }
+    var entries = str("");
+    let parent = path_parent(path);
+    if !list_dir(parent, entries) { return false; }
+    return !contains(split(entries, '\n'), path_leaf(path));
+}
+fn publish_staged(prefix: u8[:], parts: OutputPart[:]) -> bool {
+    if prefix.len == 0 || parts.len == 0 { return false; }
+    let completion = str(prefix, ".complete.json");
+    if !path_free(completion) { return false; }
+    for part in parts {
+        let destination = str(prefix, part.suffix);
+        if !path_free(destination) { return false; }
+    }
+    let stage = str(prefix, ".stage-", time_ns(), "-", random_seed());
+    if !path_free(stage) || !make_dir(stage) { return false; }
+    var installed = 0;
+    var done = false;
+    defer {
+        for part, i in parts {
+            delete_file(str(stage, "/", i));
+            if !done && i < installed { delete_file(str(prefix, part.suffix)); }
+        }
+        delete_file(str(stage, "/complete"));
+        delete_dir(stage);
+    }
+    var marker = str("{\"format\":\"maintainer.output.v1\",\"files\":[");
+    for part, i in parts {
+        if !write_file_atomic(str(stage, "/", i), part.data) { return false; }
+        if i > 0 { marker.push(','); }
+        marker.append("{\"suffix\":"); json::format_string(marker, part.suffix);
+        format(marker, ",\"bytes\":", part.data.len, "}");
+    }
+    marker.append("]}\n");
+    if !write_file_atomic(str(stage, "/complete"), marker) { return false; }
+    for part, i in parts {
+        let destination = str(prefix, part.suffix);
+        if !path_free(destination) || !rename_file(str(stage, "/", i), destination) { return false; }
+        installed++;
+    }
+    if !path_free(completion) || !rename_file(str(stage, "/complete"), completion) { return false; }
+    done = true;
+    return true;
+}
+fn publish(prefix: u8[:], parts: OutputPart[:]) {
+    if !publish_staged(prefix, parts) { abort(str("Cannot publish fresh output generation: ", prefix)); }
+}
+
 fn index(args: u8[:][:]) {
     let prefix = args[0];
     if prefix.len == 0 || args.len < 2 || args.len > 4097 { abort("Expected an output prefix and 1 to 4096 API snapshots"); }
@@ -95,9 +163,7 @@ fn index(args: u8[:][:]) {
         if !valid { abort(str("Invalid or incomplete MediaWiki snapshot: ", path)); }
     }
     // Both files are prepared and validated before the first publish.
-    if !write_file_atomic(facts_path, facts.rows) || !write_file_atomic(evidence_path, evidence) {
-        abort("Cannot save the wiki index");
-    }
+    publish(prefix, [OutputPart { ".facts.tsv", facts.rows }, OutputPart { ".evidence.tsv", evidence }]);
 }
 fn json_fields(obj: json::Node?, allowed: const u8[:][:], minimum: i64) -> bool {
     if !profiling::snapshot_object(obj) { return false; }
@@ -160,9 +226,9 @@ fn read_retrieval_inputs(args: u8[:][:], game: u8[>..]&, wiki: u8[>..]&, evidenc
     read_bounded(args[1], maintainer::max_fact_bytes - game.len, wiki);
     read_bounded(args[2], maintainer::max_fact_bytes, evidence);
 }
-fn query_batch(args: u8[:][:]) {
+fn query_batch(args: u8[:][:], cited:bool=false) {
     var raw = str(""); var nodes: json::Node[>..] = []; var decoded = str("");
-    let requests .= parse_document(args[3], 256 * 1024, raw, nodes, decoded);
+    let requests .= parse_document(args[if cited {2}else{3}], 256 * 1024, raw, nodes, decoded);
     if !profiling::snapshot_array(requests) { abort("Expected JSON array of query requests"); }
     var queries: maintainer::RetrievalQuery[>..] = [];
     json::each(requests) { row =>
@@ -173,11 +239,11 @@ fn query_batch(args: u8[:][:]) {
     };
     if queries.len == 0 { abort("Expected at least one query request"); }
     var game = str(""); var wiki = str(""); var evidence = str("");
-    read_retrieval_inputs(args, game, wiki, evidence);
+    if cited { read_bounded(args[0],maintainer::max_fact_bytes,game);read_bounded(args[1],maintainer::max_fact_bytes,evidence); } else { read_retrieval_inputs(args, game, wiki, evidence); }
     var line = str("");
     // The native API validates the shared corpus and aggregate row allowance
     // before invoking any callback. Individual query failures remain local.
-    let ok = maintainer::retrieve_many(game, wiki, evidence, queries) { i, valid, result =>
+    let ok = maintainer::retrieve_many(game, wiki, evidence, queries,cited) { i, valid, result =>
         line.clear();
         format(line, "{\"index\":", i+1, ",\"query\":"); json::format_string(line, queries[i].query);
         format(line, ",\"limit\":", queries[i].limit, ",\"ok\":", if valid { "true" } else { "false" }, ",\"tsv\":");
@@ -186,25 +252,38 @@ fn query_batch(args: u8[:][:]) {
     };
     if !ok { abort("Invalid batch retrieval corpus or aggregate limit"); }
 }
-fn load_corpus(c: maintainer::Corpus&, path: u8[:], prior: maintainer::Corpus? = null) {
-    var spec = str(""); var nodes: json::Node[>..] = []; var decoded = str("");
-    let root .= parse_document(path, 4 * 1024 * 1024, spec, nodes, decoded);
-    if !json_fields(root, ["site", "batches", "inventory"], 2) { abort("Invalid corpus specification"); }
-    let site = json_string(root, "site");
+struct SourceBatch {
+    path: const u8[:], kind: maintainer::CorpusFormat, digest: const u8[:] = "",
+}
+fn valid_digest(value: u8[:]) -> bool {
+    if value.len != 64 { return false; }
+    for ch in value { if !((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f')) { return false; } }
+    return true;
+}
+fn read_pin(obj: json::Node&, key: u8[:], required: bool = true) -> const u8[:] {
+    if !required && !json::member(obj, key) { return ""; }
+    let pin = json_string(obj, key);
+    if !valid_digest(pin) { abort(str("Invalid SHA256 pin: ", key)); }
+    return pin;
+}
+fn with_source_spec<F>(path: u8[:]) {
+    var raw = str(""); var nodes: json::Node[>..] = []; var decoded = str("");
+    let root .= parse_document(path, 4 * 1024 * 1024, raw, nodes, decoded);
+    if !json_fields(root, ["site", "batches", "inventory"], 2) || json_string(root, "site") != maintainer::corpus_site { abort("Invalid corpus specification or site"); }
     let batches = json::member(root, "batches"); guard batches else { abort("Expected corpus batches array"); }
     if !profiling::snapshot_array(batches) { abort("Expected corpus batches array"); }
-    var count = 0;
+    var rows: SourceBatch[>..] = [];
+    var paths = dictionary<const u8[:], bool> {};
     json::each(batches) { batch =>
-        count++; if count > maintainer::corpus_max_batches || !json_fields(batch, ["path", "format"], 2) { abort("Invalid corpus batch"); }
+        if rows.len >= maintainer::corpus_max_batches || !json_fields(batch, ["path", "format", "sha256"], 2) { abort("Invalid corpus batch"); }
         let name = json_string(batch, "path"); let kind = json_string(batch, "format");
-        if name.len == 0 || contains(name, 0) { abort("Invalid corpus batch path"); }
+        if name.len == 0 || contains(name, 0) || paths.contains(name) { abort("Invalid or repeated corpus batch path"); }
+        paths.insert(name, true);
         let format = if kind == "api" { maintainer::CorpusFormat.Api } else if kind == "jsonl" { maintainer::CorpusFormat.JsonLines }
                      else { abort("Unsupported corpus batch format"); };
-        var raw = str(""); read_bounded(name, maintainer::corpus_max_batch, raw);
-        let result = maintainer::corpus_add(c, site, raw, format, prior);
-        if result != maintainer::CorpusResult.Added && result != maintainer::CorpusResult.Reused { abort(str("Corpus batch rejected: ", result, " (", name, ")")); }
+        rows.push(SourceBatch { name, format, read_pin(batch, "sha256", false) });
     };
-    if count == 0 { abort("Expected at least one corpus batch"); }
+    if rows.len == 0 { abort("Expected at least one corpus batch"); }
     let inventory = json::member(root, "inventory");
     if inventory {
         if !json_fields(inventory, ["path", "complete_namespaces"], 2) { abort("Invalid inventory specification"); }
@@ -218,10 +297,29 @@ fn load_corpus(c: maintainer::Corpus&, path: u8[:], prior: maintainer::Corpus? =
             if !ok || namespaces.len >= 128 { abort("Invalid complete namespace ID"); }
             namespaces.push(id);
         };
-        var raw = str(""); read_bounded(name, maintainer::corpus_max_batch, raw);
-        let result = maintainer::corpus_verify_inventory(c, site, raw, namespaces);
-        if result != maintainer::CorpusResult.Complete && result != maintainer::CorpusResult.Incomplete { abort(str("Inventory rejected: ", result)); }
-    }
+        F(rows[..], name, namespaces[..]);
+    } else { let empty: i64[0] = []; F(rows[..], "", empty[..]); }
+}
+fn read_batch(batch: SourceBatch, out: u8[>..]&) {
+    let at = out.len;
+    read_bounded(batch.path, MAX_SNAPSHOT, out);
+    if batch.digest.len > 0 && source::sha256_hex(out[at..]) != batch.digest { abort(str("Source SHA256 mismatch: ", batch.path)); }
+}
+fn load_corpus(c: maintainer::Corpus&, path: u8[:], prior: maintainer::Corpus? = null) {
+    with_source_spec(path) { batches, inventory, namespaces =>
+        var total = 0;
+        for batch in batches {
+            var raw = str(""); read_batch(batch, raw);
+            total += raw.len; if total > 8 * 1024 * 1024 * 1024 { abort("Corpus input exceeds 8 GiB"); }
+            let result = maintainer::corpus_add(c, maintainer::corpus_site, raw, batch.kind, prior);
+            if result != maintainer::CorpusResult.Added && result != maintainer::CorpusResult.Reused { abort(str("Corpus batch rejected: ", result, " (", batch.path, ")")); }
+        }
+        if inventory.len > 0 {
+            var raw = str(""); read_bounded(inventory, maintainer::corpus_max_batch, raw);
+            let result = maintainer::corpus_verify_inventory(c, maintainer::corpus_site, raw, namespaces);
+            if result != maintainer::CorpusResult.Complete && result != maintainer::CorpusResult.Incomplete { abort(str("Inventory rejected: ", result)); }
+        }
+    };
 }
 fn corpus(args: u8[:][:]) {
     var before = maintainer::Corpus {};
@@ -248,21 +346,590 @@ fn observe(args: u8[:][:]) {
     if !maintainer::compare_observed(raw, capture, wiki, evidence, observations, coverage, comparison, source::sha256_hex) {
         abort("Invalid parse capture or static index");
     }
-    fn save(suffix: u8[:], bytes: u8[:]) {
-        let path = str(args[4], suffix);
-        if contains(args[..4], path[..]) || !write_file_atomic(path, bytes) { abort(str("Cannot save ", path)); }
+    publish(args[4], [OutputPart { ".observed.tsv", observations }, OutputPart { ".coverage.tsv", coverage }, OutputPart { ".comparison.tsv", comparison }]);
+}
+// Source generation manifests select current rows from immutable historical
+// artifacts. Pins must be explicit, and the supplied paths must describe the
+// exact source set named in the manifest, not an ordinary corpus union.
+// Completion is a local publication check, not an authenticity certificate.
+// A separately supplied generation source spec may relocate raw artifacts,
+// but the original manifest/sibling publication must have completed.
+fn completed(prefix:u8[:],suffixes:const u8[:][:])->bool {
+    var raw=str("");let n=read_file(str(prefix,".complete.json"),0,65537,raw);
+    if n<=0 || n>65536 || !source::valid_utf8(raw) {return false;}
+    var nodes:json::Node[>..]=[];var decoded=str("");let root,error=json::parse(raw,nodes,decoded);
+    if !json_fields(root,["format","files"],2) {return false;}
+    let name,ok=json::as_string(json::member(root,"format"));let files=json::member(root,"files");
+    if !ok || name!="maintainer.output.v1" || !profiling::snapshot_array(files) {return false;}
+    guard files else {return false;}
+    var valid=true;var seen=dictionary<const u8[:],bool>{};
+    json::each(files) { entry =>
+        if valid {
+            let suffix,yes=json::as_string(json::member(entry,"suffix"));let bytes,good=json::as_i64(json::member(entry,"bytes"));
+            if !json_fields(entry,["suffix","bytes"],2) || !yes || !good || bytes<0 || bytes>MAX_TSV || !contains(suffixes,suffix) || !seen.insert(suffix,true) {valid=false;}
+            else {
+                var probe=str("");let at=max(bytes-1,0);
+                let expected=if bytes==0 {0}else{1};valid=read_file(str(prefix,suffix),at,2,probe)==expected;
+            }
+        }
+    };
+    return valid && seen.count==suffixes.len;
+}
+fn ordered_generation(g: maintainer::ActiveGeneration&, batches: SourceBatch[:], ordered: SourceBatch[>..]&) {
+    if batches.len != g.sources.len { abort("Generation source count mismatch"); }
+    for a,i in g.sources {
+        let batch=batches[i];var pin=str("");maintainer::corpus_digest_text(pin,a.digest);
+        if batch.digest!=pin || batch.kind!=a.format || !starts_with(batch.path,"/") {abort("Generation requires exact ordered source pins and absolute paths");}
+        ordered.push(batch);
     }
-    if args[4].len == 0 { abort("Expected nonempty observed output prefix"); }
-    // Validate all output paths before replacing any file.
-    for suffix in [".observed.tsv", ".coverage.tsv", ".comparison.tsv"] {
-        if contains(args[..4], str(args[4], suffix)[..]) { abort("Input and output paths overlap"); }
+}
+
+fn with_generation<F>(manifest: u8[:], spec: u8[:], verify: bool = true) {
+    if !ends_with(manifest,".generation.bin") || !completed(manifest[..manifest.len-".generation.bin".len],[".generation.bin",".source-spec.json"]) {abort("Missing or invalid active generation completion marker");}
+    var data = str(""); read_bounded(manifest, maintainer::generation_max, data);
+    var db = maintainer::Corpus {}; var g = maintainer::ActiveGeneration { active: db };
+    if !maintainer::generation_load_manifest(g,data) { abort("Invalid generation manifest"); }
+    with_source_spec(spec) { batches, inventory, namespaces =>
+        if inventory.len > 0 { abort("Active generation does not establish inventory completeness"); }
+        var ordered: SourceBatch[>..] = []; ordered_generation(g,batches,ordered);
+        if verify {
+            for batch,i in ordered {
+                var raw = str(""); read_bounded(batch.path,g.sources[i].bytes,raw);
+                if !maintainer::generation_verify_source(g,raw,batch.kind,batch.digest) { abort(str("Invalid generation source: ",batch.path)); }
+            }
+            if !maintainer::generation_seal(g) { abort("Cannot seal active generation"); }
+        }
+        F(g,ordered[..]);
+        if !g.ready { abort("Active generation was not fully verified"); }
+    };
+}
+fn collect_generation(g: maintainer::ActiveGeneration&,batches:SourceBatch[:],changed:bool = false) {
+    for batch in batches {
+        if batch.digest.len == 0 || !starts_with(batch.path,"/") { abort("Generation requires explicit SHA256 source pins and absolute source paths"); }
+        var raw = str(""); read_bounded(batch.path,MAX_SNAPSHOT,raw);
+        let ok = if changed { maintainer::generation_add_changed_source(g,raw,batch.kind,batch.digest) }
+                 else { maintainer::generation_add_source(g,raw,batch.kind,batch.digest) };
+        if !ok { abort(str("Invalid generation source: ",batch.path)); }
     }
-    save(".observed.tsv", observations); save(".coverage.tsv", coverage); save(".comparison.tsv", comparison);
+    if !maintainer::generation_seal(g) { abort("Cannot seal generation"); }
+}
+fn generation_output(prefix:u8[:],g:maintainer::ActiveGeneration&,batches:SourceBatch[:]) {
+    var manifest=str("");
+    if !maintainer::generation_manifest(g,manifest) { abort("Cannot serialize generation"); }
+    var spec=str("{\"site\":"); json::format_string(spec,maintainer::corpus_site); spec.append(",\"batches\":[");
+    for a,i in g.sources {
+        var pin=str(""); maintainer::corpus_digest_text(pin,a.digest);
+        var found=-1;
+        for b,j in batches { if b.digest==pin && b.kind==a.format { found=j; break; } }
+        if found<0 { abort("Generation output source unavailable"); }
+        if i>0 { spec.push(','); }
+        spec.append("{\"path\":"); json::format_string(spec,batches[found].path);
+        spec.append(",\"format\":"); json::format_string(spec,if a.format==maintainer::CorpusFormat.Api { "api" } else { "jsonl" });
+        spec.append(",\"sha256\":"); json::format_string(spec,pin); spec.push('}');
+    }
+    spec.append("]}\n");
+    publish(prefix,[OutputPart {".generation.bin",manifest},OutputPart {".source-spec.json",spec}]);
+}
+fn generation_base(args:u8[:][:]) {
+    with_source_spec(args[1]) { batches,inventory,namespaces =>
+        if inventory.len>0 { abort("Generation inventory unsupported"); }
+        var db=maintainer::Corpus {}; var g=maintainer::ActiveGeneration {active:db};
+        collect_generation(g,batches);
+        generation_output(args[0],g,batches);
+    };
+}
+fn generation_apply(args:u8[:][:]) {
+    var plan=str(""); read_bounded(args[4],16*1024*1024,plan);
+    if !valid_digest(args[5]) { abort("Expected exact refresh-plan SHA256"); }
+    with_generation(args[1],args[2],true) { prior,previous =>
+        with_source_spec(args[3]) { changed,inventory,namespaces =>
+            if inventory.len>0 { abort("Changed source inventory unsupported"); }
+            var db=maintainer::Corpus {}; var captured=maintainer::ActiveGeneration {active:db};
+            var current=maintainer::Corpus {}; var next=maintainer::ActiveGeneration {active:current};
+            collect_generation(captured,changed,true);
+            if !maintainer::generation_apply(prior,captured,plan,args[5],next) { abort("Refresh plan or changed capture does not bind to prior generation"); }
+            var sources:SourceBatch[>..]=[]; sources.append(previous); sources.append(changed);
+            generation_output(args[0],next,sources);
+        };
+    };
+}
+fn with_locator<F>(manifest:u8[:],spec:u8[:]) {
+    var raw=str(""); read_bounded(manifest,maintainer::locator_max,raw);
+    with_source_spec(spec) { batches,inventory,namespaces =>
+        if inventory.len>0 { abort("Locator does not consume inventory"); }
+        var paths:const u8[:][>..]=[]; var pins:const u8[:][>..]=[];
+        for b in batches {
+            if b.kind!=maintainer::CorpusFormat.JsonLines { abort("Located source requires JSONL shards"); }
+            paths.push(b.path); pins.push(b.digest);
+        }
+        var locator=maintainer::SourceLocator {};
+        if !maintainer::load_source_locator(locator,raw,paths,pins) { abort("Invalid source locator"); }
+        F(locator);
+    };
+}
+fn source_locator(args:u8[:][:]) {
+    with_source_spec(args[1]) { batches,inventory,namespaces =>
+        if inventory.len>0 { abort("Locator does not consume inventory"); }
+        var paths:const u8[:][>..]=[]; var pins:const u8[:][>..]=[];
+        for b in batches {
+            if b.kind!=maintainer::CorpusFormat.JsonLines { abort("Located source requires JSONL shards"); }
+            paths.push(b.path); pins.push(b.digest);
+        }
+        var out=str("");
+        if !maintainer::build_source_locator(paths,out,pins) { abort("Cannot build source locator"); }
+        publish(args[0],[OutputPart {".source-locator.bin",out}]);
+    };
+}
+fn generation_read(g:maintainer::ActiveGeneration&,paths:SourceBatch[:],i:i64,out:u8[>..]&) -> bool {
+    let at=out.len;
+    let n=read_file(paths[i].path,0,g.sources[i].bytes+1,out);
+    return n==g.sources[i].bytes && out.len-at==n;
+}
+fn located_context(args:u8[:][:]) {
+    let bytes=bounded_number(args[1],256,16*1024*1024);
+    var retrieval=str(""); var out=str(""); read_bounded(args[0],maintainer::max_fact_bytes,retrieval);
+    with_locator(args[2],args[3]) { locator =>
+        if !maintainer::pack_located_context(retrieval,locator,bytes,out) { abort("Cannot pack located context"); }
+    };
+    write_stdout(out);
+}
+fn active_context(args:u8[:][:]) {
+    let bytes=bounded_number(args[1],256,16*1024*1024);
+    var retrieval=str(""); var out=str(""); read_bounded(args[0],maintainer::max_fact_bytes,retrieval);
+    with_generation(args[3],args[4],true) { g,paths =>
+        fn read(i:i64,raw:u8[>..]&) -> bool { return generation_read(g,paths,i,raw); }
+        if !maintainer::pack_active_context(retrieval,g,bytes,out,read) { abort("Cannot pack active context"); }
+    };
+    write_stdout(out);
+}
+fn investigate(args:u8[:][:],located:bool = false) {
+    let rows=bounded_number(args[4],1,1000); let bytes=bounded_number(args[5],256,16*1024*1024);
+    var raw=str(""); var decoded=str(""); var nodes:json::Node[>..]=[];
+    let requests .= parse_document(args[3],256*1024,raw,nodes,decoded);
+    if !profiling::snapshot_array(requests) { abort("Expected investigation requests array"); }
+    var queries:maintainer::InvestigationQuery[>..]=[];
+    json::each(requests) { row =>
+        if queries.len>=32 || !json_fields(row,["query","limit","prose_query","prose_limit"],2) { abort("Invalid investigation request"); }
+        let prose=json::member(row,"prose_query"); let count=json::member(row,"prose_limit");
+        if (prose && !count) || (!prose && count) { abort("Optional prose fields must be paired"); }
+        queries.push(maintainer::InvestigationQuery { query:json_string(row,"query"), limit:json_int(row,"limit"),
+            prose_query:if prose {json_string(row,"prose_query")}else{""}, prose_limit:if count {json_int(row,"prose_limit")}else{0} });
+    };
+    var game=str("");var wiki=str("");var evidence=str("");var out=str("");read_retrieval_inputs(args[..3],game,wiki,evidence);
+    if located {
+        if args.len!=8 { abort("Expected locator and source spec"); }
+        with_locator(args[6],args[7]) { locator =>
+            if !maintainer::investigate_located(game,wiki,evidence,locator,queries,rows,bytes,out) {abort("Invalid located investigation");}
+        };
+    } else if args[6]=="--generation" {
+        if args.len!=9 { abort("Expected --generation MANIFEST SOURCE_SPEC"); }
+        with_generation(args[7],args[8],true) { g,paths =>
+            fn read(i:i64,b:u8[>..]&) -> bool { return generation_read(g,paths,i,b); }
+            if !maintainer::investigate_active(game,wiki,evidence,g,queries,rows,bytes,out,read) {abort("Invalid active investigation");}
+        };
+    } else {
+        with_snapshots(args[6..]) { snapshots =>
+            if !maintainer::investigate(game,wiki,evidence,snapshots,queries,rows,bytes,out) {abort("Invalid investigation");}
+        };
+    }
+    write_stdout(out);
+}
+fn field_edits(args:u8[:][:]) {
+    let limit=bounded_number(args[3],1,1000);let bytes=bounded_number(args[4],256,16*1024*1024);
+    var old=str("");var now=str("");var out=str("");read_bounded(args[1],MAX_TSV,old);read_bounded(args[2],MAX_TSV,now);
+    if args[5]=="--generation" {
+        if args.len!=8 { abort("Expected --generation MANIFEST SOURCE_SPEC"); }
+        with_generation(args[6],args[7],false) { g,paths =>
+            var last=-1;
+            fn read(i:i64,b:u8[>..]&) -> bool { last=i;return generation_read(g,paths,i,b); }
+            if !maintainer::plan_active_field_edits(args[0],old,now,g,limit,bytes,out,read) {
+                if !g.ready && last>=0 {abort(str("Invalid active field source: ",paths[last].path));}
+                abort("Invalid active field-edit request");
+            }
+        };
+    } else {
+        with_snapshots(args[5..]) { snapshots =>
+            if !maintainer::plan_field_edits(args[0],old,now,snapshots,limit,bytes,out) {abort("Invalid field-edit request");}
+        };
+    }
+    write_stdout(out);
+}
+fn with_parse_capture<F>(args:u8[:][:]) {
+    if args.len==0 { let none:maintainer::ParseCapture?=null; F(none,"");return; }
+    if args.len!=2 {abort("Expected paired capture metadata and parse JSON");}
+    var spec=str("");var decoded=str("");var nodes:json::Node[>..]=[];
+    let root .= parse_document(args[0],64*1024,spec,nodes,decoded);
+    if !json_fields(root,["title","ns","pageid","revid","captured_at","sha256","site"],7) {abort("Invalid parse capture metadata");}
+    let capture=maintainer::ParseCapture {title:json_string(root,"title"),ns:json_int(root,"ns"),pageid:json_int(root,"pageid"),revid:json_int(root,"revid"),captured_at:json_string(root,"captured_at"),sha256:read_pin(root,"sha256"),site:json_string(root,"site")};
+    var raw=str("");read_bounded(args[1],MAX_SNAPSHOT,raw);
+    let present:maintainer::ParseCapture?=capture;F(present,raw[..]);
+}
+fn coverage(args:u8[:][:],verified:bool) {
+    let active=args[0]=="--generation";
+    let at=if active {3}else{1};
+    if args.len!=at+4 && args.len!=at+6 {abort("Invalid coverage arguments");}
+    if active && !verified {abort("Active source coverage requires verification");}
+    let limit=bounded_number(args[at+3],0,10000);
+    var game=str("");var wiki=str("");var evidence=str("");var out=str("");read_retrieval_inputs(args[at..at+3],game,wiki,evidence);
+    with_parse_capture(args[at+4..]) { capture,parse_raw =>
+        if active {
+            with_generation(args[1],args[2],false) { g,paths =>
+                var v=maintainer::CoverageVerification {};
+                if !maintainer::init_active_coverage_verification(v,g,wiki,evidence) {abort("Invalid active coverage index");}
+                for batch,i in paths {
+                    var data=str("");
+                    if !generation_read(g,paths,i,data) || !maintainer::verify_active_coverage_source(v,g,i,data) {abort(str("Invalid active coverage source: ",batch.path));}
+                }
+                if !maintainer::generation_seal(g) || !maintainer::audit_verified_active_coverage(g,v,game,wiki,evidence,limit,out,capture,parse_raw) {abort("Invalid active coverage report");}
+            };
+        } else {
+            var c=maintainer::Corpus {}; load_corpus(c,args[0]);
+            if verified {
+                var v=maintainer::CoverageVerification {};
+                if !maintainer::init_coverage_verification(v,c,wiki,evidence) {abort("Invalid coverage index");}
+                with_source_spec(args[0]) { batches,inventory,namespaces =>
+                    for batch in batches {
+                        var data=str("");read_batch(batch,data);
+                        if !maintainer::verify_coverage_batch(v,c,data,batch.kind) {abort(str("Invalid coverage source: ",batch.path));}
+                    }
+                };
+                if !maintainer::audit_verified_coverage(c,v,game,wiki,evidence,limit,out,capture,parse_raw) {abort("Invalid verified coverage report");}
+            } else if !maintainer::audit_coverage(c,game,wiki,evidence,limit,out,capture,parse_raw) {abort("Invalid coverage report");}
+        }
+    };
+    write_stdout(out);
+}
+fn recent_changes(args:u8[:][:],active:bool=false) {
+    let at=if active {3}else{2};let limit=bounded_number(args[at],1,100000);let bytes=bounded_number(args[at+1],512,16*1024*1024);
+    var spec=str("");var decoded=str("");var nodes:json::Node[>..]=[];
+    let root .= parse_document(args[0],4*1024*1024,spec,nodes,decoded);
+    if !json_fields(root,["site","start","end","prior_cursor","batches"],5) {abort("Invalid RecentChanges specification");}
+    let cursor=json::member(root,"prior_cursor");guard cursor else {abort("Expected prior cursor");}
+    if !json_fields(cursor,["through","rcid"],2) {abort("Invalid prior cursor");}
+    let window=maintainer::ChangeWindow {site:json_string(root,"site"),start:json_string(root,"start"),end:json_string(root,"end"),prior:maintainer::ChangeCursor {json_string(cursor,"through"),json_int(cursor,"rcid")}};
+    let entries=json::member(root,"batches");guard entries else {abort("Expected capture array");}
+    if !profiling::snapshot_array(entries) {abort("Expected capture array");}
+    var raw=str("");var batches:maintainer::ChangeBatch[>..]=[];
+    json::each(entries) { row =>
+        if batches.len>=4096 || !json_fields(row,["path","request_continue","request_rccontinue","sha256"],3) {abort("Invalid RC capture input");}
+        let path=json_string(row,"path");let pin=read_pin(row,"sha256",false);let at=raw.len;
+        read_bounded(path,min(MAX_SNAPSHOT,MAX_BATCH-at),raw);
+        if pin.len>0 && source::sha256_hex(raw[at..])!=pin {abort(str("RecentChanges capture SHA256 mismatch: ",path));}
+        batches.push(maintainer::ChangeBatch {raw[at..],json_string(row,"request_continue"),json_string(row,"request_rccontinue")});
+    };
+    var out=str("");
+    fn plan(prior:maintainer::Corpus?) {
+        if !maintainer::plan_recent_changes(prior,window,batches,limit,bytes,out) {abort("Invalid RecentChanges capture chain");}
+    }
+    if active {
+        with_generation(args[1],args[2],true) {g,paths => plan(g.active);};
+    } else {
+        var c=maintainer::Corpus {};
+        if args[1]!="-" {load_corpus(c,args[1]);plan(c);}else{plan(null);}
+    }
+    write_stdout(out);
+}
+fn official_tree(args:u8[:][:]) {
+    var raw=str("");var decoded=str("");var nodes:json::Node[>..]=[];
+    let root .= parse_document(args[0],64*1024,raw,nodes,decoded);
+    if !json_fields(root,["revision","sha256"],2) {abort("Invalid official tree capture");}
+    let c=maintainer::OfficialTreeCapture {json_string(root,"revision"),read_pin(root,"sha256")};
+    var tree=str("");read_bounded(args[1],maintainer::official_tree_max,tree);
+    let valid=maintainer::with_official_tree(c,tree) { sources,rows => publish(args[2],[OutputPart {".sources.tsv",sources},OutputPart {".tree.tsv",rows}]); };
+    if !valid {abort("Invalid official passive tree artifact");}
+}
+// Source-index paths use one validated page decoder and optional local
+// scanner cache. A missing, incompatible or damaged prior cache is a cold
+// extraction, never authority or an excuse to omit current source checks.
+fn prior_cache(prior:maintainer::IndexCache&,prefix:u8[:],key:u8[:]) {
+    if !maintainer::index_key_valid(key) {abort("Invalid scanner key");}
+    if prefix=="-" {return;}
+    let manifest=str(prefix,".index-cache.bin");let evidence=str(prefix,".evidence.tsv");
+    var data=str("");
+    if completed(prefix,[".facts.tsv",".evidence.tsv",".index-cache.bin"]) &&
+       read_file(manifest,0,maintainer::index_max+1,data)>0 && data.len<=maintainer::index_max && maintainer::index_cache_load_file(prior,data,evidence,key) {return;}
+    write_stderr("Prior index cache unavailable or incompatible; extracting current sources.\n");
+}
+fn index_result(build:maintainer::IndexBuild&,prefix:u8[:],key:u8[:],hits:i64,scans:i64,cache:bool) {
+    if cache {
+        var manifest=str("");if !maintainer::index_cache_manifest(build,key,manifest) {abort("Cannot serialize index cache");}
+        publish(prefix,[OutputPart {".facts.tsv",build.facts.rows},OutputPart {".evidence.tsv",build.evidence},OutputPart {".index-cache.bin",manifest}]);
+    } else {publish(prefix,[OutputPart {".facts.tsv",build.facts.rows},OutputPart {".evidence.tsv",build.evidence}]);}
+    write_stderr(str("Index: ",hits," reused, ",scans," extracted\n"));
+}
+fn source_index(prefix:u8[:],key:u8[:],previous:u8[:],paths:u8[:][:],cache:bool, spec:bool=false) {
+    var prior=maintainer::IndexCache {}; var build=maintainer::IndexBuild {};prior_cache(prior,previous,key);
+    var hits=0;var scans=0;
+    fn add(title:u8[:],ns:i64,pageid:i64,revision:i64,model:u8[:],content:u8[:]) {
+        let canonical=maintainer::wiki_title(title);
+        if !maintainer::wiki_api_title_chars(title) {abort("Invalid page title");}
+        let result=maintainer::index_page(build,prior,key,canonical,ns,pageid,revision,model,content);
+        if result==maintainer::IndexResult.Invalid {abort(str("Invalid or repeated page: ",title));}
+        if result==maintainer::IndexResult.Hit {hits++;}else{scans++;}
+    }
+    if spec || (paths.len==2 && paths[0]=="--source-spec") {
+        with_source_spec(paths[paths.len-1]) { batches,inventory,namespaces =>
+            // Inventory and complete namespace scopes are separate audit
+            // inputs; extraction does not establish their completeness.
+            var total=0;
+            for b in batches {
+                var raw=str("");read_batch(b,raw);total+=raw.len;if total>8*1024*1024*1024 {abort("Corpus input exceeds 8 GiB");}
+                let valid=maintainer::corpus_pages(raw,b.kind) {title,ns,id,latest,revision,model,content,offset,length => add(title,ns,id,revision,model,content);};
+                if !valid {abort(str("Invalid source batch: ",b.path));}
+            }
+        };
+    } else {
+        if paths.len<1 || paths.len>4096 {abort("Expected API snapshots or --source-spec SPEC_JSON");}
+        var total=0;
+        for path in paths {
+            var raw=str("");read_bounded(path,MAX_SNAPSHOT,raw);total+=raw.len;if total>MAX_BATCH {abort("Snapshot batch exceeds 512 MiB");}
+            let valid=profiling::wiki_snapshot_pages_ids(raw,true) {title,ns,id,latest,revision,model,content =>
+                if latest<0 || (latest>0 && latest<revision) {abort(str("Invalid captured latest revision: ",title));}
+                add(title,ns,id,revision,model,content);
+            };
+            if !valid {abort(str("Invalid API source: ",path));}
+        }
+    }
+    index_result(build,prefix,key,hits,scans,cache);
+}
+fn index_generation(args:u8[:][:]) {
+    var prior=maintainer::IndexCache {};var build=maintainer::IndexBuild {};prior_cache(prior,args[2],args[1]);
+    var hits=0;var scans=0;
+    with_generation(args[3],args[4],false) {g,paths =>
+        var accepted=true;let selected:bool[0]=[];
+        fn read(i:i64,raw:u8[>..]&) -> bool {return generation_read(g,paths,i,raw);}
+        let ok=maintainer::generation_active_pages(g,selected[..],read) {i,title,ns,pageid,latest,revision,model,content,offset,length =>
+            if accepted {
+                let result=maintainer::index_page(build,prior,args[1],title,ns,pageid,revision,model,content);
+                if result==maintainer::IndexResult.Invalid {accepted=false;}
+                else if result==maintainer::IndexResult.Hit {hits++;}else{scans++;}
+            }
+        };
+        if !ok || !accepted {abort("Invalid active generation or index source");}
+    };
+    index_result(build,args[0],args[1],hits,scans,true);
+}
+fn raw_lineage(args:u8[:][:],kind:u8[:]) {
+    var specs=str("");var decoded=str("");var nodes:json::Node[>..]=[];
+    let root .= parse_document(args[0],1024*1024,specs,nodes,decoded);
+    if !json_fields(root,["build","layout_sha256","language","tables"],4) {abort("Invalid raw lineage source specification");}
+    let c=maintainer::WorldLineageCapture {json_string(root,"build"),read_pin(root,"layout_sha256"),json_string(root,"language")};
+    var bytes=str("");var inputs:maintainer::PassiveTopologyInput[>..]=[];
+    read_raw_sources(json::member(root,"tables"),bytes,inputs,32);
+    var ok=false;
+    if kind=="world-lineage" {
+        ok=maintainer::with_world_lineage(c,inputs) {sources,rows => publish(args[1],[OutputPart {".sources.tsv",sources},OutputPart {".world.tsv",rows}]);};
+    } else if kind=="crafting-lineage" {
+        ok=maintainer::with_crafting_lineage(c,inputs) {sources,rows => publish(args[1],[OutputPart {".sources.tsv",sources},OutputPart {".crafting.tsv",rows}]);};
+    } else {
+        ok=maintainer::with_quest_lineage(c,inputs) {sources,rows,index =>
+            if args.len>2 {
+                var authored=str(maintainer::quest_authored_header);quest_authored(index,args[2..],authored);
+                publish(args[1],[OutputPart {".sources.tsv",sources},OutputPart {".quest.tsv",rows},OutputPart {".authored.tsv",authored}]);
+            } else {publish(args[1],[OutputPart {".sources.tsv",sources},OutputPart {".quest.tsv",rows}]);}
+        };
+    }
+    if !ok {abort("Invalid raw source lineage input");}
+}
+fn invalidation(args:u8[:][:]) {
+    let limit=bounded_number(args[7],0,10000);
+    var before=maintainer::Corpus {};var after=maintainer::Corpus {};load_corpus(before,args[0]);load_corpus(after,args[1]);
+    var old=str("");var oldev=str("");var now=str("");var nowev=str("");var out=str("");
+    read_bounded(args[2],MAX_TSV,old);read_bounded(args[3],MAX_TSV,oldev);read_bounded(args[4],MAX_TSV,now);read_bounded(args[5],MAX_TSV,nowev);
+    var spec=str("");var decoded=str("");var nodes:json::Node[>..]=[];let root .= parse_document(args[6],4*1024*1024,spec,nodes,decoded);
+    if !json_fields(root,["changes","captures"],1) {abort("Invalid invalidation specification");}
+    let changed=json::member(root,"changes");guard changed else {abort("Expected changed page records");}
+    if !profiling::snapshot_array(changed) {abort("Expected changed page records");}
+    var changes:maintainer::InvalidationChange[>..]=[];var raw=str("");
+    json::each(changed) { row =>
+        if changes.len>=10000 || !json_fields(row,["pageid","old_revision","new_revision","observed_at","source_capture_sha256","source_capture"],3) {abort("Invalid changed page record");}
+        let timed=json::member(row,"observed_at");let pin=json::member(row,"source_capture_sha256");let path=json::member(row,"source_capture");
+        if (timed && (!pin || !path)) || (!timed && (pin || path)) {abort("Timestamp witnesses must be paired with exact capture bytes and SHA256");}
+        let at=raw.len;
+        if path {read_bounded(json_string(row,"source_capture"),MAX_SNAPSHOT-at,raw);}
+        changes.push(maintainer::InvalidationChange {pageid:json_int(row,"pageid"),old_revision:json_int(row,"old_revision"),new_revision:json_int(row,"new_revision"),observed_at:if timed {json_string(row,"observed_at")}else{""},source_capture_sha256:if pin {read_pin(row,"source_capture_sha256")}else{""},source_capture_raw:raw[at..]});
+    };
+    var captures:maintainer::InvalidationCapture[>..]=[];var capture_raw=str("");
+    let captured=json::member(root,"captures");
+    if captured {
+        if !profiling::snapshot_array(captured) {abort("Invalid captured parse list");}
+        json::each(captured) { row =>
+            if captures.len>=256 || !json_fields(row,["path","site","title","ns","pageid","revid","captured_at","sha256"],8) {abort("Invalid parse capture entry");}
+            let at=capture_raw.len;read_bounded(json_string(row,"path"),MAX_SNAPSHOT-at,capture_raw);
+            let c=maintainer::ParseCapture {title:json_string(row,"title"),ns:json_int(row,"ns"),pageid:json_int(row,"pageid"),revid:json_int(row,"revid"),captured_at:json_string(row,"captured_at"),sha256:read_pin(row,"sha256"),site:json_string(row,"site")};
+            captures.push(maintainer::InvalidationCapture {c,capture_raw[at..]});
+        };
+    }
+    if !maintainer::invalidate_sources(before,after,old,oldev,now,nowev,changes,captures,limit,out) {abort("Invalid source invalidation inputs");}
+    write_stdout(out);
+}
+fn read_raw_sources(rows:json::Node?,bytes:u8[>..]&,inputs:maintainer::PassiveTopologyInput[>..]&,limit:i64) {
+    if !profiling::snapshot_array(rows) {abort("Expected raw source array");}
+    guard rows else {abort("Missing raw source array");}
+    json::each(rows) { row =>
+        if inputs.len>=limit || !json_fields(row,["name","path","sha256"],3) {abort("Invalid raw source entry");}
+        let at=bytes.len;read_bounded(json_string(row,"path"),min(MAX_SNAPSHOT,MAX_BATCH-at),bytes);
+        inputs.push(maintainer::PassiveTopologyInput {json_string(row,"name"),read_pin(row,"sha256"),bytes[at..]});
+    };
+}
+fn passive_topology(args:u8[:][:]) {
+    var spec=str("");var decoded=str("");var nodes:json::Node[>..]=[];
+    let root .= parse_document(args[0],1024*1024,spec,nodes,decoded);
+    if !json_fields(root,["build","layout_sha256","tables","graphs"],4) {abort("Invalid topology source specification");}
+    let c=maintainer::PassiveTopologyCapture {json_string(root,"build"),read_pin(root,"layout_sha256")};
+    var bytes=str("");var tables:maintainer::PassiveTopologyInput[>..]=[];var graphs:maintainer::PassiveTopologyInput[>..]=[];
+    read_raw_sources(json::member(root,"tables"),bytes,tables,32);read_raw_sources(json::member(root,"graphs"),bytes,graphs,256);
+    let ok=maintainer::with_passive_topology(c,tables,graphs) {sources,rows => publish(args[1],[OutputPart {".sources.tsv",sources},OutputPart {".topology.tsv",rows}]);};
+    if !ok {abort("Invalid passive topology sources");}
+}
+fn cargo_observed(args:u8[:][:]) {
+    let limit=bounded_number(args[6],0,10000);
+    var c=maintainer::Corpus {};load_corpus(c,args[0]);
+    var spec=str("");var nodes:json::Node[>..]=[];var decoded=str("");
+    let root .= parse_document(args[3],64*1024,spec,nodes,decoded);
+    if !json_fields(root,["site","captured_at","request_sha256","response_sha256"],4) {abort("Invalid Cargo capture metadata");}
+    let capture=maintainer::CargoCapture {json_string(root,"site"),json_string(root,"captured_at"),read_pin(root,"request_sha256"),read_pin(root,"response_sha256")};
+    var request=str("");var response=str("");var wiki=str("");var evidence=str("");var out=str("");
+    read_bounded(args[4],64*1024,request);read_bounded(args[5],16*1024*1024,response);read_bounded(args[1],MAX_TSV,wiki);read_bounded(args[2],MAX_TSV,evidence);
+    if !maintainer::audit_cargo_capture(c,request,response,capture,wiki,evidence,limit,out) {abort("Invalid Cargo capture or index");}
+    write_stdout(out);
+}
+fn patch_triage(args:u8[:][:],bound:bool=false) {
+    let limit=bounded_number(args[5],1,1000);let bytes=bounded_number(args[6],1024,16*1024*1024);
+    var spec=str("");var nodes:json::Node[>..]=[];var decoded=str("");
+    let root .= parse_document(args[0],64*1024,spec,nodes,decoded);
+    if !json_fields(root,["old_build","new_build","old_sha256","new_sha256","wiki_sha256","evidence_sha256","generation_sha256"],6) {abort("Invalid triage capture metadata");}
+    let capture=maintainer::TriageCapture {old_build:json_string(root,"old_build"),new_build:json_string(root,"new_build"),old_sha256:read_pin(root,"old_sha256"),new_sha256:read_pin(root,"new_sha256"),wiki_sha256:read_pin(root,"wiki_sha256"),evidence_sha256:read_pin(root,"evidence_sha256"),generation_sha256:read_pin(root,"generation_sha256",false)};
+    var old=str("");var now=str("");var wiki=str("");var evidence=str("");var out=str("");
+    read_bounded(args[1],maintainer::max_fact_bytes,old);read_bounded(args[2],maintainer::max_fact_bytes,now);read_bounded(args[3],maintainer::max_fact_bytes,wiki);read_bounded(args[4],maintainer::max_fact_bytes,evidence);
+    if bound {
+        with_variant_audit(args[7],args[8],args[9],args[10],args[11..],true) { audit =>
+            if !maintainer::plan_triage(capture,old,now,wiki,evidence,limit,bytes,out,audit) {abort("Invalid or over-budget bound patch triage");}
+        };
+    } else if !maintainer::plan_triage(capture,old,now,wiki,evidence,limit,bytes,out) {abort("Invalid or over-budget patch triage");}
+    write_stdout(out);
+}
+fn draft_capture(root:json::Node&) -> maintainer::DraftCapture {
+    if !json_fields(root,["topic","build","sha256","records"],4) {abort("Invalid draft capture metadata");}
+    return maintainer::DraftCapture {topic:json_string(root,"topic"),build:json_string(root,"build"),sha256:read_pin(root,"sha256"),records:json_int(root,"records")};
+}
+fn project_drafts(args:u8[:][:]) {
+    var spec=str("");var nodes:json::Node[>..]=[];var decoded=str("");
+    let root .= parse_document(args[0],64*1024,spec,nodes,decoded);let capture=draft_capture(root);
+    var raw=str("");var fields=str("");var facts=profiling::Facts {};read_bounded(args[1],MAX_TSV,raw);
+    if !maintainer::project_drafts(raw,capture,facts,fields,source::sha256_hex) {abort("Invalid draft stream or capture pin");}
+    publish(args[2],[OutputPart {".facts.tsv",facts.rows},OutputPart {".fields.tsv",fields}]);
+}
+fn read_variant(index:maintainer::VariantIndex&,capture_path:u8[:],draft_path:u8[:]) {
+    var spec=str("");var decoded=str("");var nodes:json::Node[>..]=[];
+    let root .= parse_document(capture_path,64*1024,spec,nodes,decoded);let cap=draft_capture(root);
+    var raw=str("");read_bounded(draft_path,MAX_TSV,raw);
+    if !maintainer::variant_index(index,raw,cap,source::sha256_hex) {abort("Invalid pinned gem draft variant index");}
+}
+fn with_variant_audit<F>(old_capture:u8[:],old_drafts:u8[:],new_capture:u8[:],new_drafts:u8[:],paths:u8[:][:],spec:bool=false) {
+    var old=maintainer::VariantIndex {};var now=maintainer::VariantIndex {};
+    read_variant(old,old_capture,old_drafts);read_variant(now,new_capture,new_drafts);
+    var audit=maintainer::VariantAudit {old:old,now:now};
+    if old.build==now.build {abort("Variant binding needs distinct exact declared game builds");}
+    fn add(title:u8[:],ns:i64,id:i64,latest:i64,revision:i64,model:u8[:],content:u8[:]) {
+        if !maintainer::variant_page(audit,title,ns,id,latest,revision,model,content) {abort(str("Invalid variant-binding source: ",title));}
+    }
+    if spec || (paths.len==2 && paths[0]=="--source-spec") {
+        with_source_spec(paths[paths.len-1]) { batches,inventory,namespaces =>
+            var total=0;
+            for b in batches {
+                var raw=str("");read_batch(b,raw);total+=raw.len;if total>8*1024*1024*1024 {abort("Variant source exceeds 8 GiB");}
+                let valid=maintainer::corpus_pages(raw,b.kind) {title,ns,id,latest,revision,model,content,offset,length => add(title,ns,id,latest,revision,model,content);};
+                if !valid {abort(str("Invalid variant source: ",b.path));}
+            }
+        };
+    } else {
+        if paths.len<1 || paths.len>4096 {abort("Expected API snapshots or --source-spec SPEC_JSON");}
+        var total=0;
+        for path in paths {
+            var raw=str("");read_bounded(path,MAX_SNAPSHOT,raw);total+=raw.len;if total>MAX_BATCH {abort("Variant source batch exceeds 512 MiB");}
+            let valid=profiling::wiki_snapshot_pages_ids(raw,true) {title,ns,id,latest,revision,model,content => add(title,ns,id,latest,revision,model,content);};
+            if !valid {abort(str("Invalid variant source: ",path));}
+        }
+    }
+    F(audit);
+}
+fn bind_variants(args:u8[:][:]) {
+    with_variant_audit(args[0],args[1],args[2],args[3],args[5..]) { audit =>
+        var rows=str("");var facts=profiling::Facts {};
+        if !maintainer::variant_report(audit,rows,facts) {abort("Cannot report variant-binding candidates");}
+        publish(args[4],[OutputPart {".bindings.tsv",rows},OutputPart {".candidate.facts.tsv",facts.rows}]);
+    };
+}
+fn query_cited(args:u8[:][:]) {
+    let limit=bounded_number(args[3],1,1000);var game=str("");var evidence=str("");var out=str("");
+    read_bounded(args[0],maintainer::max_fact_bytes,game);read_bounded(args[1],maintainer::max_fact_bytes,evidence);
+    if !maintainer::retrieve_cited(game,evidence,args[2],limit,out) {abort("Invalid cited-only retrieval inputs");}
+    write_stdout(out);
+}
+fn field_lineage(args:u8[:][:]) {
+    let rows=bounded_number(args[3],1,10000);let budget=bounded_number(args[4],512,16*1024*1024);
+    var cap_raw=str("");var cap_decoded=str("");var cap_nodes:json::Node[>..]=[];
+    let cap .= parse_document(args[0],64*1024,cap_raw,cap_nodes,cap_decoded);let c=draft_capture(cap);
+    var spec=str("");var decoded=str("");var nodes:json::Node[>..]=[];
+    let root .= parse_document(args[2],1024*1024,spec,nodes,decoded);
+    if !json_fields(root,["language","sources"],2) {abort("Invalid field-lineage source specification");}
+    let files=json::member(root,"sources");guard files else {abort("Expected field-lineage sources");}
+    if !profiling::snapshot_array(files) {abort("Expected field-lineage sources");}
+    var bytes=str("");var sources:maintainer::LineageArtifact[>..]=[];
+    json::each(files) { row =>
+        if sources.len>=10 || !json_fields(row,["table","logical_path","path","sha256"],4) {abort("Invalid lineage artifact");}
+        let at=bytes.len;read_bounded(json_string(row,"path"),min(MAX_SNAPSHOT,640*1024*1024-at),bytes);
+        sources.push(maintainer::LineageArtifact {json_string(row,"table"),json_string(row,"logical_path"),read_pin(row,"sha256"),bytes[at..]});
+    };
+    var drafts=str("");var out=str("");read_bounded(args[1],MAX_TSV,drafts);
+    if !maintainer::field_lineage(c,drafts,json_string(root,"language"),sources,rows,budget,out) {abort("Invalid or unsupported field lineage inputs");}
+    write_stdout(out);
+}
+fn quest_authored(index:maintainer::QuestReviewIndex&,paths:u8[:][:],out:u8[>..]&) {
+    var titles=dictionary<const u8[:],bool> {};var ids=dictionary<i64,bool> {};var revisions=dictionary<i64,bool> {};var names=str("");var total=0;
+    fn add(b:SourceBatch) {
+        var raw=str("");read_batch(b,raw);total+=raw.len;if total>8*1024*1024*1024 {abort("Authored quest input exceeds 8 GiB");}
+        let ok=maintainer::corpus_pages(raw,b.kind) {title,ns,id,latest,revision,model,content,offset,length =>
+            if titles.count>=maintainer::corpus_max_pages || titles.contains(title) || !ids.insert(id,true) || !revisions.insert(revision,true) {abort(str("Repeated authored quest source: ",title));}
+            let at=names.len;names.append(title);titles.insert(names[at..],true);
+            if !maintainer::quest_authored_page(index,title,ns,id,latest,revision,model,content,out) {abort(str("Invalid authored quest source: ",title));}
+        };
+        if !ok {abort(str("Invalid authored quest source: ",b.path));}
+    }
+    if paths.len==2 && paths[0]=="--source-spec" {
+        with_source_spec(paths[1]) {batches,inventory,namespaces => for b in batches {add(b);}};
+    } else {for path in paths {add(SourceBatch {path,maintainer::CorpusFormat.Api});}}
 }
 fn main() {
     let a = args();
     if a.len >= 4 && a[1] == "index" { index(a[2..]); return; }
+    if a.len == 4 && (a[1] == "index-source" || a[1] == "index-spec") { source_index(a[2],"uncached","-",a[3..],false,true); return; }
+    if a.len >= 6 && a[1] == "index-incremental" { source_index(a[2],a[3],a[4],a[5..],true); return; }
+    if a.len == 7 && a[1] == "index-generation" { index_generation(a[2..]); return; }
+    if (a.len == 4 && contains(["world-lineage","crafting-lineage"],a[1])) || (a.len >= 4 && a[1]=="quest-lineage") { raw_lineage(a[2..],a[1]); return; }
+    if a.len == 10 && a[1] == "invalidate" { invalidation(a[2..]); return; }
+    if a.len == 4 && a[1] == "passive-topology" { passive_topology(a[2..]); return; }
+    if a.len == 9 && a[1] == "cargo-observed" { cargo_observed(a[2..]); return; }
+    if a.len == 9 && a[1] == "patch-triage" { patch_triage(a[2..]); return; }
+    if a.len == 14 && a[1] == "patch-triage-bound" { patch_triage(a[2..],true); return; }
+    if a.len == 5 && a[1] == "project-drafts" { project_drafts(a[2..]); return; }
+    if a.len >= 8 && a[1] == "bind-variants" { bind_variants(a[2..]); return; }
+    if a.len == 7 && a[1] == "field-lineage" { field_lineage(a[2..]); return; }
+    if a.len == 6 && a[1] == "query-cited" { query_cited(a[2..]); return; }
+    if a.len == 5 && a[1] == "query-batch-cited" { query_batch(a[2..],true); return; }
+    if a.len == 7 && a[1] == "context" && a[4] == "--generation" { active_context(a[2..]); return; }
     if a.len >= 5 && a[1] == "context" { context(a[2..]); return; }
+    if a.len == 6 && a[1] == "context-located" { located_context(a[2..]); return; }
+    if a.len == 4 && a[1] == "source-locator" { source_locator(a[2..]); return; }
+    if a.len >= 9 && (a[1] == "investigate" || a[1] == "investigate-located") { investigate(a[2..],a[1]=="investigate-located"); return; }
+    if a.len >= 8 && a[1] == "field-edits" { field_edits(a[2..]); return; }
+    if a.len >= 7 && (a[1] == "coverage" || a[1] == "coverage-verified") { coverage(a[2..],a[1]=="coverage-verified"); return; }
+    if a.len == 6 && a[1] == "recent-changes" { recent_changes(a[2..]); return; }
+    if a.len == 7 && a[1] == "recent-changes-generation" { recent_changes(a[2..],true); return; }
+    if a.len == 4 && a[1] == "generation-base" { generation_base(a[2..]); return; }
+    if a.len == 8 && a[1] == "generation-apply" { generation_apply(a[2..]); return; }
+    if a.len == 5 && a[1] == "official-tree" { official_tree(a[2..]); return; }
     if a.len >= 7 && a[1] == "prose" { prose(a[2..]); return; }
     if a.len == 6 && a[1] == "query-batch" { query_batch(a[2..]); return; }
     if (a.len == 3 && a[1] == "corpus-manifest") || (a.len == 4 && a[1] == "corpus-delta") { corpus(a[2..]); return; }
@@ -283,5 +950,5 @@ fn main() {
         }
         write_stdout(result); return;
     }
-    abort("maintainer index OUTPUT_PREFIX API_JSON... | maintainer query GAME_FACTS WIKI_FACTS EVIDENCE QUERY LIMIT | maintainer patch OLD_FACTS NEW_FACTS WIKI_FACTS EVIDENCE LIMIT | maintainer context RETRIEVAL_TSV BYTE_LIMIT API_JSON... | maintainer wiki-impact OLD_WIKI OLD_EVIDENCE NEW_WIKI NEW_EVIDENCE LIMIT | maintainer query-batch GAME_FACTS WIKI_FACTS EVIDENCE REQUESTS_JSON | maintainer prose TSV_OR_DASH QUERY LIMIT BYTE_LIMIT API_JSON... | maintainer corpus-manifest SPEC_JSON | maintainer corpus-delta OLD_SPEC NEW_SPEC | maintainer observe CAPTURE_JSON PARSE_JSON WIKI_FACTS WIKI_EVIDENCE OUTPUT_PREFIX");
+    abort("Invalid command or arguments. See docs/guides/maintainer.md for offline maintainer commands and source specifications.");
 }

@@ -1,3 +1,5 @@
+import formats from "../formats";
+import gems from "../gems";
 import maintainer from "../maintainer";
 import game from "../game";
 import storage from "../storage";
@@ -269,4 +271,21 @@ fn test_batch_shared_corpus_and_budget_fail_closed(t: Test&) {
         t.truth(ok); calls++;
     });
     t.equal(calls,10);
+}
+
+fn test_cited_only_borrowed_fact_prefixes(t:Test&) {
+    var exact=str(""); var cited=str("");
+    t.truth(maintainer::retrieve(game_data,wiki_data,proof,"Skill:FireballPlayer | game",25,exact));
+    t.truth(maintainer::retrieve_cited(game_data,proof,"Skill:FireballPlayer | game",25,cited));
+    t.equal(exact[..],cited[..]);
+    let requests=[maintainer::RetrievalQuery {"Skill:FireballPlayer | game",25},maintainer::RetrievalQuery {"",5}];
+    var called=0;
+    t.truth(maintainer::retrieve_many(game_data,"",proof,requests,true) { i,ok,result =>
+        called++; if i==0 {t.truth(ok); t.equal(result,cited[..]);}else{t.is_false(ok); t.equal(result,"");}
+    });
+    t.equal(called,2);
+    var keep=str("keep");
+    t.is_false(maintainer::retrieve_cited(game_data,str(proof,"bad\n"),"Skill:FireballPlayer",10,keep));
+    t.is_false(maintainer::retrieve_cited(game_data,proof[..proof.len-1],"Skill:FireballPlayer",10,keep));
+    t.equal(keep[..],"keep");
 }

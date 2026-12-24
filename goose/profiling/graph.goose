@@ -319,3 +319,38 @@ fn diffuse(g: Graph&, seed: i32, scores: f64[>..]&) -> Diffusion {
     }
     return r;
 }
+
+// A mandatory interior vertex must be on any witness path. Each bit is one
+// reachability experiment with a different witness vertex removed. Propagate
+// only newly reachable bits; cycles cannot keep an experiment alive forever.
+struct ReachMask { blocked: u64 = 0, reached: u64 = 0, pending: u64 = 0 }
+fn unavoidable(g: Graph&, start: i32, goal: i32, path: i32[:]) -> bool[>..] {
+    var result: bool[>..] = [];
+    if path.len < 2 { return result; }
+    var state: ReachMask[>..] = []; var queue: i32[>..] = [];
+    while result.len < path.len - 1 {
+        state.clear(); state.resize(g.heads.len, ReachMask {});
+        let count = min(64, path.len - 1 - result.len);
+        var mask: u64 = 0;
+        for i in count {
+            let bit = (1 as u64) << i; mask |= bit;
+            state[g.edges[path[result.len + i]].dst].blocked = bit;
+        }
+        state[start].pending = mask; state[start].reached = mask;
+        queue.clear(); queue.push(start);
+        while queue.len > 0 && state[goal].reached != mask {
+            let current = queue.pop();
+            let delta = state[current].pending; state[current].pending = 0;
+            g.each(current, false) { e =>
+                let next = &state[e.dst];
+                let fresh = delta & ~(next.blocked | next.reached);
+                if fresh != 0 {
+                    if next.pending == 0 { queue.push(e.dst); }
+                    next.pending |= fresh; next.reached |= fresh;
+                }
+            };
+        }
+        for i in count { result.push((state[goal].reached & ((1 as u64) << i)) == 0); }
+    }
+    return result;
+}

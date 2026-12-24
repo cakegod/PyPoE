@@ -274,8 +274,10 @@ fn passive_route(v: View&, start: i32, goal: i32) {
                 let route, ok = graph.witness(from as i32, to as i32);
                 if !ok { print("disconnected\t", quoted(path)); continue; }
                 print("topology\t", quoted(path), "\t", a, "\t", b, "\t", route.len);
+                let mandatory = graph.unavoidable(from as i32, to as i32, route);
                 for id, step in route {
                     let key = tree.rows[graph.edges[id].dst].id;
+                    if step < mandatory.len && mandatory[step] { print("mandatory\t", step + 1, "\t", key); }
                     let row = rows.lookup(key as i64);
                     if row < 0 { print("unresolved_passive\t", step + 1, "\t", key); }
                     else { print("step\t", step + 1, "\t", key, "\t", v.label(v.g.bases[passives] + row as i32)); }

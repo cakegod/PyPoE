@@ -326,3 +326,16 @@ fn test_seeded_diffusion(t: Test&) {
     t.truth(abs(scores[0] + scores[1] + scores[2] - 1.0) < 0.000001);
     let empty = g.diffuse(4, scores); t.equal(empty.residual, 0.0); t.equal(scores[4], 1.0); t.equal(scores[0], 0.0);
 }
+
+fn test_unavoidable_nodes(t: Test&) {
+    var g = profiling::Graph {}; g.table(72); g.relation(0, 0, 0);
+    for i in 69 { g.add(i, i + 1, 0); }
+    // Longer detour avoids node 65, but there is no way round node 64.
+    g.add(64, 70, 0); g.add(70, 71, 0); g.add(71, 66, 0); g.add(71, 64, 0);
+    let path, ok = g.witness(0, 69); t.truth(ok);
+    let mandatory = g.unavoidable(0, 69, path);
+    t.equal(mandatory.len, 68);
+    for m, i in mandatory { t.equal(m, i != 64); }
+    let single, found = g.witness(0, 1); let none = g.unavoidable(0, 1, single);
+    t.equal(none.len, 0);
+}

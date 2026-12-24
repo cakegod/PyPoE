@@ -17,7 +17,7 @@ is a nonempty literal rather than another entity. The input corpus is the
 union of game and wiki records; repeated triples do not duplicate
 relationships. A game input cannot contain wiki-only typed nodes
 (`Page`, `CargoTable`, `CargoField`, `CSSClass`, `CSSId`, `ResourceLoader`,
-or the previous `Article` overlay), as either a source or nonliteral target.
+`TemplateParam`, `LuaFunction`, or the previous `Article` overlay), as either a source or nonliteral target.
 This prevents a wiki relationship from acquiring game provenance just by
 being copied into the game file.
 
@@ -49,35 +49,69 @@ fact occurrences and 2 million evidence rows, maximum 64 KiB per row and
 1,024 bytes per origin title. Malformed records, invalid UTF-8, control bytes
 inside fields, orphan evidence, and invalid confidence are rejected.
 
-## Matching and bounded expansion
+## Adaptive schema-guided matching and expansion
 
-Validation and lexical matching scan the entire size-limited corpus and
-all supplied evidence before expansion; output/traversal limits are not
-limits on input indexing or validation work.
+Validation and lexical matching scan the entire size-limited corpus and all
+supplied evidence before expansion; output/traversal limits are not limits on
+input indexing or validation work.
 
 - A typed query is an exact ID lookup without fuzzy fallback.
+  An optional explicit intent suffix, separated by ` | `, narrows the
+  relationship ranking: for example `Page:Fireball | cargo`,
+  `Skill:FireballPlayer | acquisition`, `Page:Module:Skill | code`, or
+  `TemplateParam:Template:Item#skill | usage`. Supported intent families
+  are cargo/schema, code/template/Lua, game-data, identity/acquisition, style/CSS,
+  usage/callers and links/navigation. The suffix is not interpreted as
+  executable code or arbitrary graph query language.
 - Otherwise, match entity ID suffixes and literal `name`, `title`, and
   `label` facts using case-insensitive ASCII lexical terms (non-ASCII bytes
-  compare exactly). Exact labels take precedence, followed by matched
-  whole words and substrings of at least three bytes. Common function words
-  are ignored. Queries are limited to 256 bytes and 8 distinct useful terms;
-  empty/stopword-only queries fail validation.
+  compare exactly). Exact labels take precedence, followed by matched whole
+  words and substrings of at least three bytes. Common function words are
+  ignored. Recognized schema/code/game/style/usage words guide ranking and
+  narrow fuzzy anchors if other useful terms remain. Queries are limited
+  to 256 bytes and 8 distinct useful terms; empty/stopword-only queries or
+  unknown explicit intents fail validation.
 - Only the highest-scoring relevance tier becomes roots. Tied typed IDs are
   sorted bytewise, with at most eight roots (and never more than the result
   limit). `match_count` reports the number of tied strongest candidates
-  before this cap, not a claim that one interpretation is correct.
-- Each root's relationships are considered in breadth-first order, in both
-  directions; emitted triples retain their original source and target
-  direction (source depends on target). Search includes literals on roots
-  and first-hop neighbors, plus relationships up to two hops. The visit
-  budget is 64 nodes, with up to 16 incoming and 16 outgoing relationships
-  plus 8 literal properties inspected per visited node, interleaved in
-  stable reverse input order. Cycles and duplicate fact emission use dense
-  visitation flags. There is no unbounded traversal of hubs.
+  before this cap, not a claim that one interpretation is correct. If no
+  intent is given and exactly one seed remains, typed module/function and
+  parameter nodes favor code, CSS nodes favor styles, Cargo nodes favor
+  schema, and a bounded (32-link) sample of a template's outgoing schema
+  roles can favor its query fields. Other template queries balance callers
+  and dependencies rather than assuming either direction.
+- The checked graph's query-local adjacency is partitioned into three
+  relationship priority bands. Explicit identity/acquisition routes,
+  structural wiki-code relationships, Cargo table/field ownership, and
+  styling declarations remain discoverable even if thousands of generic
+  links were added later. Ranking considers the intent, edge role, direction,
+  cumulative path cost and hub fan-out; ordinary/sandbox branches remain
+  separate observations. A representative unresolved diagnostic for each
+  relevant relation is prioritized without letting repetitive diagnostics
+  exhaust all relationship slots.
+- Search uses a bounded best-first frontier. Strong structural paths can
+  extend up to **six** relationship hops; generic links are usually terminal
+  (up to two hops for links intent), and supporting game-data/unknown
+  references expand only at low depth and limited fan-out. A maximum of 64
+  nodes are visited, with up to 16 incoming and 16 outgoing relationships per
+  priority band (4 per direction for the low band outside links intent) and
+  8 important plus 8 other literal properties inspected per visited node.
+  Ties use bounded reverse-ingestion ordinal and exact triple/seed byte
+  ordering. Generic links remain available but cannot swamp the semantic
+  bands. A dense visited flag bounds cycles and duplicate results.
+- Every deeper selected relationship has a connected chain of earlier
+  emitted fact witnesses to its matched seed, retaining the original
+  source/target direction (source depends on target). Search spends one
+  witness per selected fact first, then uses remaining rows for additional
+  citations. This is a weighted retrieval heuristic, not exhaustive
+  shortest-path search: a cheaper longer route can win before another,
+  shorter route, and a hub/depth/visit/row cutoff is reported as truncated.
 - At most the first two distinct direct witnesses, first candidate witness,
   and first unresolved witness in source order are retained per fact; other
   provenance remains in the input evidence file. The game occurrence is
   emitted before wiki witnesses when a fact is present in both corpora.
+  Certainty is derived from all validated witnesses, including ones omitted
+  from the display.
 
 ## Result format
 
@@ -90,8 +124,9 @@ rank    distance    matched_entity    match_kind    match_count    source    pre
 - **rank:** one-based output row number. `limit` must be 1–1,000, excluding
   the header. Each fact/provenance witness uses one row, so a strict budget
   also bounds multiple citations for one triple.
-- **distance:** zero for a root's literal, one for a root's relationship or
-  first-hop neighbor literal, and two for a second-hop relationship.
+- **distance:** the number of relationship edges from the matched seed in
+  the selected connected route (zero for a seed literal; up to six for a
+  relationship or the previous depth for a reached node's literal).
 - **matched_entity / match_kind:** the root typed ID and how it matched:
   `exact_id`, `exact_label`, or `lexical`. With a small row limit, ties
   can remain unseen; use `match_count` and narrower exact typed queries.
@@ -110,8 +145,8 @@ rank    distance    matched_entity    match_kind    match_count    source    pre
   says, never that a page is current or an edit is approved.
 - **coverage:** `within_bounds` means no cutoff was detected in the
   selected, indexed neighborhood; `truncated` means root ties, long labels,
-  visit/depth, adjacency, citation or row budgets conservatively limited
-  exploration. Lower-ranked lexical alternatives and any unindexed game or
+  visit/depth, adjacency, role/fan-out, citation or row budgets conservatively
+  limited exploration. Lower-ranked lexical alternatives and any unindexed game or
   wiki facts are outside the search either way. Header-only means no
   matching indexed seed under the matching policy. An isolated indexed
   page still has its revision property available.
@@ -126,5 +161,7 @@ retrieval stage performs no edit recommendation, write, or publication.
 typed and lexical matching, tied labels, reverse/forward graph traversal,
 determinism, hub/cycle limits, exact witness association, malformed input
 rejection, and the narrow metadata line-zero exception, missing/unverified and conflicting metadata
-(including omitted witnesses), and wiki-origin forgery in debug and native
-builds.
+(including omitted witnesses), wiki-origin forgery, multi-hop schema and
+acquisition paths under thousands of distracting edges, typed template/Lua
+and styling dependencies, and depth-bounded connected cycle retrieval in
+debug and native builds.

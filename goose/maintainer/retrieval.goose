@@ -13,8 +13,89 @@ const max_seeds = 8;
 const max_visits = 64;
 const max_links = 16;
 const max_literals = 8;
+const max_hops = 6;
 const retrieval_header = "rank\tdistance\tmatched_entity\tmatch_kind\tmatch_count\tsource\tpredicate\ttarget\torigin\tpage\trevision\tline\tclaim_confidence\tconfidence\trevision_status\tcoverage\n";
 const evidence_header = "source\trelation\ttarget\tpage\trevision\tline\tconfidence";
+
+enum RetrievalIntent { Default, Schema, Code, Game, Acquisition, Style, Usage, Links }
+enum EdgeRole { Generic, Other, GameData, GameBridge, Identity, Code, Schema, SchemaAnchor, Style, StyleAnchor }
+
+fn retrieval_intent(word: u8[:]) -> RetrievalIntent {
+    if contains(["cargo", "schema", "field", "fields", "table", "tables", "query", "queries"], word) { return RetrievalIntent.Schema; }
+    if contains(["code", "template", "module", "lua", "parameter", "parameters", "function", "functions", "transclusion", "invoke", "invokes"], word) { return RetrievalIntent.Code; }
+    if contains(["game", "skill", "gem", "stat", "modifier", "mechanic"], word) { return RetrievalIntent.Game; }
+    if contains(["acquisition", "identity", "recipe", "drop", "obtain", "grants"], word) { return RetrievalIntent.Acquisition; }
+    if contains(["style", "css", "skin", "selector", "styles"], word) { return RetrievalIntent.Style; }
+    if contains(["usage", "caller", "callers", "dependents", "references", "calls", "use", "uses", "used"], word) { return RetrievalIntent.Usage; }
+    if contains(["links", "link", "navigation"], word) { return RetrievalIntent.Links; }
+    return RetrievalIntent.Default;
+}
+fn intent_specificity(intent: RetrievalIntent) -> i32 {
+    if intent == RetrievalIntent.Default { return 0; }
+    if intent == RetrievalIntent.Usage || intent == RetrievalIntent.Links { return 1; }
+    if intent == RetrievalIntent.Game || intent == RetrievalIntent.Code { return 2; }
+    return 3;
+}
+fn intent_band(intent: RetrievalIntent, role: EdgeRole) -> i32 {
+    if intent == RetrievalIntent.Schema {
+        return if role == EdgeRole.SchemaAnchor { 2 } else if role == EdgeRole.Schema || role == EdgeRole.Code || role == EdgeRole.Identity { 1 } else { 0 };
+    }
+    if intent == RetrievalIntent.Code {
+        return if role == EdgeRole.Code { 2 } else if role == EdgeRole.Schema || role == EdgeRole.SchemaAnchor || role == EdgeRole.Identity || role == EdgeRole.Style || role == EdgeRole.StyleAnchor { 1 } else { 0 };
+    }
+    if intent == RetrievalIntent.Style {
+        return if role == EdgeRole.StyleAnchor { 2 } else if role == EdgeRole.Style || role == EdgeRole.Code || role == EdgeRole.Identity { 1 } else { 0 };
+    }
+    if intent == RetrievalIntent.Game || intent == RetrievalIntent.Acquisition {
+        if role == EdgeRole.GameBridge || role == EdgeRole.Identity || (role == EdgeRole.GameData && intent == RetrievalIntent.Game) { return 2; }
+        return if intent == RetrievalIntent.Game && (role == EdgeRole.Code || role == EdgeRole.Schema || role == EdgeRole.SchemaAnchor) { 1 } else { 0 };
+    }
+    if intent == RetrievalIntent.Links { return if role == EdgeRole.Generic { 2 } else { 1 }; }
+    if role == EdgeRole.Generic { return 0; }
+    if role == EdgeRole.GameData || role == EdgeRole.Other || role == EdgeRole.Style { return 1; }
+    return 2;
+}
+fn edge_role(origin: u8, src: u8[:], predicate: u8[:]) -> EdgeRole {
+    if origin == 1 {
+        if contains(["variant", "grants", "reward", "ingredient", "ingredients", "recipe", "implicit", "uses", "additional effect", "minion command", "spectre"], predicate) ||
+            (predicate == "primary" && starts_with(src, "Gem:")) { return EdgeRole.GameBridge; }
+        return EdgeRole.GameData;
+    }
+    if predicate == "game identity" || predicate == "redirects" { return EdgeRole.Identity; }
+    if starts_with(predicate, "game dependency ") {
+        let field = predicate["game dependency ".len..];
+        if contains(["metadata_id", "base_item_id", "skill_id", "gem_effect_id", "id"], field) { return EdgeRole.Identity; }
+        return if ends_with(field, "_id") && (starts_with(field, "stat") || starts_with(field, "static_stat") ||
+            starts_with(field, "quality_type") || starts_with(field, "progression")) { EdgeRole.GameData } else { EdgeRole.GameBridge };
+    }
+    if contains(["transcludes", "invokes", "requires", "loads_data", "loads_json_data", "passes parameter", "uses parameter",
+        "calls function", "aliases", "defines_function", "uses_function"], predicate) || starts_with(predicate, "passes function argument:") { return EdgeRole.Code; }
+    if predicate == "declared_by" {
+        if starts_with(src, "TemplateParam:") || starts_with(src, "LuaFunction:") { return EdgeRole.Code; }
+        if starts_with(src, "CSSClass:") || starts_with(src, "CSSId:") || starts_with(src, "ResourceLoader:") { return EdgeRole.StyleAnchor; }
+        return EdgeRole.SchemaAnchor;
+    }
+    if contains(["queries", "stores", "attaches", "in_table", "populated_by"], predicate) { return EdgeRole.SchemaAnchor; }
+    if contains(["reads_field", "writes_field"], predicate) { return EdgeRole.Schema; }
+    if contains(["defines_class", "defines_id", "styled_by"], predicate) { return EdgeRole.StyleAnchor; }
+    if contains(["uses_class", "uses_id", "loads_module"], predicate) { return EdgeRole.Style; }
+    if contains(["links", "link", "categorizes", "category", "embeds", "external", "references"], predicate) { return EdgeRole.Generic; }
+    return EdgeRole.Other;
+}
+
+fn warning_literal(role: u8[:]) -> bool {
+    return role == "unresolved" || role == "game identity unresolved" || ends_with(role, "_unresolved");
+}
+fn warning_relevant(role: u8[:], intent: RetrievalIntent) -> bool {
+    if intent == RetrievalIntent.Default || role == "unresolved" { return true; }
+    if starts_with(role, "cargo_") { return intent == RetrievalIntent.Schema; }
+    if role == "game identity unresolved" { return intent == RetrievalIntent.Game || intent == RetrievalIntent.Acquisition; }
+    if starts_with(role, "css_") || starts_with(role, "selector_") { return intent == RetrievalIntent.Style; }
+    return intent == RetrievalIntent.Code;
+}
+fn experimental_page(name: u8[:]) -> bool {
+    return starts_with(name, "Page:") && (ends_with(name, "/sandbox") || ends_with(name, "/testcases"));
+}
 
 struct Alias { node: i32, text: const u8[:] }
 struct Citations {
@@ -27,7 +108,8 @@ const revision_labels = ["verified", "missing", "unverified", "conflict"];
 root struct Retrieval {
     input_rows: i64 = 0,
     origins: u8[>..] = [],
-    literal_head: i32[>..] = [], literal_next: i32[>..] = [],
+    literal_head: profiling::Heads[>..] = [], literal_next: i32[>..] = [],
+    edge_roles: EdgeRole[>..] = [],
     aliases: Alias[>..] = [],
     citation_of: i32[>..] = [], citations: Citations[>..] = [],
     evidence: const u8[:][>..] = [],
@@ -49,7 +131,7 @@ fn entity_id(text: u8[:]) -> bool {
 }
 
 fn wiki_only_node(entity: u8[:]) -> bool {
-    for kind in ["Page:", "CargoTable:", "CargoField:", "CSSClass:", "CSSId:", "ResourceLoader:", "Article:"] {
+    for kind in ["Page:", "CargoTable:", "CargoField:", "CSSClass:", "CSSId:", "ResourceLoader:", "TemplateParam:", "LuaFunction:", "Article:"] {
         if starts_with(entity, kind) { return true; }
     }
     return false;
@@ -98,17 +180,20 @@ fn scan_facts(ix: Retrieval&, s: profiling::Snapshot&, input: u8[:], origin: u8)
         ix.origins.push(origin); ix.literal_next.push(-1);
         let src = s.intern(entity);
         if literal {
-            ix.literal_head.resize(s.names.len, -1);
-            ix.literal_next[id] = ix.literal_head[src]; ix.literal_head[src] = id;
+            ix.literal_head.resize(s.names.len, profiling::Heads {});
+            let important = warning_literal(predicate) || contains(["name", "title", "label", "revision", "parameter", "parameter declaration"], predicate);
+            let head: i32& = if important { ix.literal_head[src].outgoing } else { ix.literal_head[src].incoming };
+            ix.literal_next[id] = head; head = id;
             if predicate == "name" || predicate == "title" || predicate == "label" {
                 ix.aliases.push(Alias { src, target[1..] });
             }
         } else {
             let dst = s.intern(target);
             s.graph.add(src, dst, id);
+            ix.edge_roles.push(edge_role(origin, entity, predicate));
         }
     }
-    ix.literal_head.resize(s.names.len, -1);
+    ix.literal_head.resize(s.names.len, profiling::Heads {});
     return true;
 }
 
@@ -207,7 +292,7 @@ fn token_byte(c: u8) -> bool {
     return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c >= 128 || c == '_';
 }
 fn stop_word(word: u8[:]) -> bool {
-    for skip in ["a", "an", "the", "of", "to", "in", "on", "and", "or", "for", "is", "are", "was", "how", "what", "why", "where", "when", "which", "do", "does", "can", "could", "i", "me", "my", "find", "show", "get", "about"] {
+    for skip in ["a", "an", "the", "of", "to", "in", "on", "and", "or", "for", "is", "are", "was", "how", "what", "why", "where", "when", "which", "do", "does", "can", "could", "i", "me", "my", "who", "by", "from", "with", "that", "this", "its", "has", "have", "find", "show", "get", "about"] {
         if word == skip { return true; }
     }
     return false;
@@ -245,18 +330,99 @@ fn lexical_score(text: u8[:], query: u8[:], words: const u8[:][:]) -> i32 {
     return score;
 }
 
-struct Visit { node: i32, seed: i32, depth: i32 }
+fn seed_intent(s: profiling::Snapshot&, roles: EdgeRole[:], seed: i32) -> RetrievalIntent {
+    let name = s.names[seed];
+    if starts_with(name, "CSSClass:") || starts_with(name, "CSSId:") || starts_with(name, "ResourceLoader:") ||
+        (starts_with(name, "Page:MediaWiki:") && ends_with(name, ".css")) { return RetrievalIntent.Style; }
+    if starts_with(name, "CargoTable:") || starts_with(name, "CargoField:") { return RetrievalIntent.Schema; }
+    if starts_with(name, "LuaFunction:") || starts_with(name, "TemplateParam:") || starts_with(name, "Page:Module:") { return RetrievalIntent.Code; }
+    // A template's exact ID alone may mean implementation or callers. Keep
+    // both directions in the default; recognize concrete schema-query roles
+    // in a bounded sample rather than guessing from the template title.
+    if starts_with(name, "Page:Template:") {
+        var cursor = s.graph.heads[seed].outgoing;
+        for i in 32 {
+            if cursor < 0 { break; }
+            if roles[cursor] == EdgeRole.Schema || roles[cursor] == EdgeRole.SchemaAnchor { return RetrievalIntent.Schema; }
+            cursor = s.graph.edges[cursor].next;
+        }
+    }
+    return RetrievalIntent.Default;
+}
+
+// Partition the already checked, query-local graph's link indexes by
+// intent. Reuse Edge.next/prev; no copied edge objects or per-edge strings.
+// Generic links cannot hide schema/code bridges behind a hub's newest links.
+root struct IntentGraph {
+    heads: profiling::Heads[>..] = [], degree: i32[>..] = [],
+}
+fn partition(index: IntentGraph&, graph: profiling::Graph&, roles: EdgeRole[:], intent: RetrievalIntent) {
+    index.heads.resize(graph.heads.len * 2, profiling::Heads {});
+    index.degree.resize(graph.heads.len, 0);
+    for &head in graph.heads { head = profiling::Heads {}; }
+    for &edge, i in graph.edges {
+        let band = intent_band(intent, roles[i]);
+        if band == 0 {
+            edge.next = graph.heads[edge.src].outgoing; edge.prev = graph.heads[edge.dst].incoming;
+            graph.heads[edge.src].outgoing = i as i32; graph.heads[edge.dst].incoming = i as i32;
+        } else {
+            let src = edge.src*2+band-1; let dst = edge.dst*2+band-1;
+            edge.next = index.heads[src].outgoing; edge.prev = index.heads[dst].incoming;
+            index.heads[src].outgoing = i as i32; index.heads[dst].incoming = i as i32;
+        }
+        index.degree[edge.src]++; index.degree[edge.dst]++;
+    }
+}
+struct FrontierFact { fact: i32, neighbor: i32, seed: i32, distance: i32, cost: i32, order: i32, expand: bool }
 struct RetrievalHit { fact: i32, seed: i32, distance: i32, origin: u8, citation: i32 = -1 }
+fn route_cost(role: EdgeRole, intent: RetrievalIntent, reverse: bool, degree: i32) -> i32 {
+    let band = intent_band(intent, role);
+    var cost: i32 = if band == 2 { 1 } else if band == 1 { if intent == RetrievalIntent.Default { 4 } else { 2 } } else { 16 };
+    if intent == RetrievalIntent.Usage { if !reverse { cost += 2; } }
+    else if intent == RetrievalIntent.Code && reverse && role == EdgeRole.Code { cost += 2; }
+    if role == EdgeRole.GameData { cost += 3; }
+    if !reverse && role == EdgeRole.Identity &&
+        (intent == RetrievalIntent.Schema || intent == RetrievalIntent.Code || intent == RetrievalIntent.Style) { cost += 8; }
+    // A dense mechanic or generic link target is usually a poor route. An
+    // item/template/schema identity is still useful even when shared widely.
+    if role == EdgeRole.GameData || role == EdgeRole.Generic || role == EdgeRole.Other {
+        if degree > 64 { cost += 5; } else if degree > 16 { cost++; }
+    }
+    return cost;
+}
+fn route_expands(role: EdgeRole, intent: RetrievalIntent, depth: i32, degree: i32) -> bool {
+    if depth >= max_hops { return false; }
+    if role == EdgeRole.Generic { return intent == RetrievalIntent.Links && depth < 2; }
+    if role == EdgeRole.GameData || role == EdgeRole.Other { return depth < 2 && degree <= 64 && intent != RetrievalIntent.Acquisition; }
+    return true;
+}
 fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:], limit: i64, out: u8[>..]&) -> bool {
     if limit <= 0 || limit > 1000 || query.len > 256 || !clean_field(query) ||
         game_facts.len + wiki_facts.len > max_fact_bytes || evidence.len > max_fact_bytes ||
         !source::valid_utf8(query) || !source::valid_utf8(game_facts) ||
         !source::valid_utf8(wiki_facts) || !source::valid_utf8(evidence) { return false; }
-    let text = trim(query); if text.len == 0 { return false; }
+    let anchor, raw_intent, explicit = split_once(trim(query), " | ");
+    let text = trim(anchor); if text.len == 0 { return false; }
     var lower = str(text); to_lower(lower);
     var words: const u8[:][>..] = [];
     let typed = entity_id(text);
-    if !typed && !query_words(lower, words) { return false; }
+    var intent = RetrievalIntent.Default;
+    if explicit {
+        var option = str(trim(raw_intent)); to_lower(option); intent = retrieval_intent(option);
+        if intent == RetrievalIntent.Default { return false; }
+    }
+    if !typed {
+        if !query_words(lower, words) { return false; }
+        var content: const u8[:][>..] = [];
+        for word in words {
+            let option = retrieval_intent(word);
+            if option == RetrievalIntent.Default { content.push(word); }
+            else if !explicit && intent_specificity(option) > intent_specificity(intent) { intent = option; }
+        }
+        // Keep the full exact label first; intent words refine fuzzy anchors
+        // only if another meaningful term remains.
+        if content.len > 0 { words.clear(); words.append(content); }
+    }
 
     var graph = profiling::Graph {};
     var snapshot = profiling::Snapshot { graph };
@@ -302,60 +468,126 @@ fn retrieve(game_facts: u8[:], wiki_facts: u8[:], evidence: u8[:], query: u8[:],
     out.append(retrieval_header);
     if seeds.len == 0 { return true; }
     if match_count > seeds.len { truncated = true; }
+    if intent == RetrievalIntent.Default && seeds.len == 1 { intent = seed_intent(snapshot, ix.edge_roles, seeds[0]); }
 
+    var index = IntentGraph {};
+    partition(index, graph, ix.edge_roles, intent);
     var visited: bool[>..] = []; visited.resize(snapshot.names.len, false);
     var emitted: bool[>..] = []; emitted.resize(snapshot.records.len, false);
-    var queue: Visit[>..] = [];
-    for seed in seeds { queue.push(Visit { seed, seed, 0 }); visited[seed] = true; }
+    var frontier: FrontierFact[>..<] = [];
     var hits: RetrievalHit[>..] = [];
-    fn emit_row(id: i32, v: Visit, distance: i32, origin: u8, citation: i32 = -1) {
-        if hits.len >= limit { truncated = true; return; }
-        hits.push(RetrievalHit { id, v.seed, distance, origin, citation });
+    var visits = 0;
+    fn less(a: FrontierFact, b: FrontierFact) -> bool {
+        if a.cost != b.cost { return a.cost < b.cost; }
+        if a.distance != b.distance { return a.distance < b.distance; }
+        if a.order != b.order { return a.order < b.order; }
+        let edge = compare(snapshot.records[a.fact], snapshot.records[b.fact]);
+        return if edge != 0 { edge < 0 } else { compare(snapshot.names[a.seed], snapshot.names[b.seed]) < 0 };
     }
-    fn emit(id: i32, v: Visit, distance: i32) {
-        if emitted[id] { return; }
+    fn push(candidate: FrontierFact) {
+        heap_push(frontier, candidate) { a, b => less(a, b) };
+    }
+    fn schedule(node: i32, seed: i32, depth: i32, cost: i32) {
+        visited[node] = true; visits++;
+        let relation_base = node*2;
+        for band in 3 {
+            let head = if band == 0 { graph.heads[node] } else { index.heads[relation_base+band-1] };
+            for reverse in [false, true] {
+                var cursor = if reverse { head.incoming } else { head.outgoing };
+                let cap = if band == 0 && intent != RetrievalIntent.Links { 4 } else { max_links };
+                for i in cap {
+                    if cursor < 0 { break; }
+                    let e = graph.edges[cursor]; let role = ix.edge_roles[cursor];
+                    let neighbor = if reverse { e.src } else { e.dst };
+                    let degree = index.degree[neighbor];
+                    if !emitted[e.element] {
+                        var next_cost = cost + route_cost(role, intent, reverse, degree);
+                        // Test/sandbox branches are real static references;
+                        // rank ordinary dependencies first outside such a root.
+                        let order = i as i32 + (if role == EdgeRole.Code && experimental_page(snapshot.names[neighbor]) && !experimental_page(snapshot.names[seed]) { max_links as i32 } else { 0 });
+                        // A shared owner may have hundreds of unrelated members.
+                        // Enter it normally, but prefer a seed's direct usage
+                        // over traversing every member of that common hub.
+                        if depth > 0 && reverse && index.degree[node] > 64 &&
+                            (role == EdgeRole.StyleAnchor || role == EdgeRole.SchemaAnchor) { next_cost += 6; }
+                        // Confidence affects proof, not topology. Ambiguous
+                        // edges remain retrievable and never gain certainty.
+                        push(FrontierFact { e.element, neighbor, seed, depth+1, next_cost, order,
+                            route_expands(role, intent, depth+1, degree) });
+                    }
+                    cursor = if reverse { e.prev } else { e.next };
+                }
+                if cursor >= 0 { truncated = true; }
+            }
+        }
+        let literals = ix.literal_head[node];
+        var warnings: const u8[:][..16] = [];
+        for important in [true, false] {
+            var cursor = if important { literals.outgoing } else { literals.incoming };
+            for i in max_literals {
+                if cursor < 0 { break; }
+                let row = snapshot.records[cursor]; let src, rest, ok = split_once(row, '\t');
+                let role, value, valid = split_once(rest, '\t');
+                let warning = warning_literal(role);
+                // Retain a representative of every unresolved relation early;
+                // repeated diagnostics do not consume the whole path budget.
+                let repeated_warning = warning && contains(warnings, role);
+                if warning && !repeated_warning { warnings.push(role); }
+                let priority: i32 = if warning { if repeated_warning || !warning_relevant(role, intent) { 8 } else { 1 } }
+                    else if intent == RetrievalIntent.Default && depth == 0 && important && role != "revision" { 2 }
+                    else if intent == RetrievalIntent.Game && depth == 0 && role != "revision" { 3 }
+                    else if important { 9 } else { 14 };
+                if !emitted[cursor] { push(FrontierFact { cursor, -1, seed, depth, cost+priority, i as i32, false }); }
+                cursor = ix.literal_next[cursor];
+            }
+            if cursor >= 0 { truncated = true; }
+        }
+    }
+    fn emit_row(fact: i32, seed: i32, distance: i32, origin: u8, citation: i32 = -1) {
         if hits.len >= limit { truncated = true; return; }
-        emitted[id] = true;
-        let origins = ix.origins[id];
-        if (origins & 1) != 0 { emit_row(id, v, distance, 1); }
-        if (origins & 2) == 0 { return; }
-        let cite_id = ix.citation_of[id];
-        if cite_id < 0 { emit_row(id, v, distance, 2); return; }
-        let citations = &ix.citations[cite_id];
+        hits.push(RetrievalHit { fact, seed, distance, origin, citation });
+    }
+    // Reserve the first witness for every selected path edge before spending
+    // remaining rows on repeated citations. No deeper edge can be reached
+    // before every edge connecting it to its matched seed has been emitted.
+    fn first_witness(candidate: FrontierFact) {
+        let fact = candidate.fact; let origins = ix.origins[fact];
+        if (origins & 1) != 0 { emit_row(fact, candidate.seed, candidate.distance, 1); return; }
+        let cite_id = ix.citation_of[fact];
+        if cite_id < 0 { emit_row(fact, candidate.seed, candidate.distance, 2); return; }
+        let citations = ix.citations[cite_id];
+        if citations.omitted { truncated = true; }
+        let witness = if citations.direct >= 0 { citations.direct } else if citations.candidate >= 0 { citations.candidate } else { citations.unresolved };
+        emit_row(fact, candidate.seed, candidate.distance, 2, witness);
+    }
+    for seed in seeds { schedule(seed, seed, 0, 0); }
+    while frontier.len > 0 && hits.len < limit {
+        let candidate = frontier[0];
+        heap_pop(frontier) { a, b => less(a, b) };
+        if emitted[candidate.fact] { continue; }
+        emitted[candidate.fact] = true; first_witness(candidate);
+        if candidate.neighbor >= 0 && !visited[candidate.neighbor] {
+            if candidate.expand && visits < max_visits && hits.len < limit {
+                schedule(candidate.neighbor, candidate.seed, candidate.distance, candidate.cost);
+            } else { truncated = true; }
+        }
+    }
+    if frontier.len > 0 { truncated = true; }
+    let primary_count = hits.len;
+    for i in primary_count {
+        let hit = hits[i]; let origins = ix.origins[hit.fact];
+        if (origins & 2) == 0 { continue; }
+        let cite_id = ix.citation_of[hit.fact];
+        if cite_id < 0 {
+            if hit.origin == 1 { emit_row(hit.fact, hit.seed, hit.distance, 2); }
+            continue;
+        }
+        let citations = ix.citations[cite_id];
         if citations.omitted { truncated = true; }
         for cite in [citations.direct, citations.second, citations.candidate, citations.unresolved] {
-            if cite >= 0 { emit_row(id, v, distance, 2, cite); }
+            if cite >= 0 && cite != hit.citation { emit_row(hit.fact, hit.seed, hit.distance, 2, cite); }
         }
     }
-    var at = 0;
-    while at < queue.len && at < max_visits && hits.len < limit {
-        let v = queue[at]; at++;
-        let head = graph.heads[v.node];
-        var literal = ix.literal_head[v.node];
-        var outgoing = head.outgoing;
-        var incoming = head.incoming;
-        // Interleave both directions and literals to prevent a hub from
-        // swamping one direction. Visits remain breadth-first (two hops).
-        for i in max_links {
-            if hits.len >= limit { truncated = true; break; }
-            if literal >= 0 && i < max_literals { emit(literal, v, v.depth); literal = ix.literal_next[literal]; }
-            for reverse in [false, true] {
-                let edge = if reverse { incoming } else { outgoing };
-                if edge < 0 { continue; }
-                let e = graph.edges[edge]; let neighbor = if reverse { e.src } else { e.dst };
-                emit(e.element, v, v.depth + 1);
-                if !visited[neighbor] {
-                    if v.depth == 0 && queue.len < max_visits && hits.len < limit {
-                        visited[neighbor] = true; queue.push(Visit { neighbor, v.seed, 1 });
-                    } else { truncated = true; }
-                }
-                if reverse { incoming = e.prev; } else { outgoing = e.next; }
-            }
-            if outgoing < 0 && incoming < 0 && (literal < 0 || i >= max_literals-1) { break; }
-        }
-        if outgoing >= 0 || incoming >= 0 || literal >= 0 { truncated = true; }
-    }
-    if at < queue.len { truncated = true; }
     let coverage = if truncated { "truncated" } else { "within_bounds" };
     for hit, i in hits {
         let origin = if hit.origin == 1 { "game" } else { "wiki" };

@@ -23,7 +23,7 @@ fn test_exact_retrieval_graph_and_provenance(t: Test&) {
         if i == 0 || line.len == 0 { continue; }
         let fields = split(line,'\t'); t.equal(fields.len,16);
         let rank, valid = parse_int(fields[0]); t.truth(valid); t.equal(rank,i);
-        let distance, ok = parse_int(fields[1]); t.truth(ok && distance >= 0 && distance <= 2);
+        let distance, ok = parse_int(fields[1]); t.truth(ok && distance >= 0 && distance <= 6);
     }
     var again = str("");
     t.truth(maintainer::retrieve(game_data,wiki_data,proof,"Skill:FireballPlayer",20,again));
@@ -55,8 +55,9 @@ fn test_budget_cycles_and_large_hub(t: Test&) {
     out.clear();
     t.truth(maintainer::retrieve(game,"","","Skill:Hub",1000,out));
     // Hub is bounded to 16 edges in each direction and 8 literal rows; even
-    // though edges point back and forth no fact is repeated.
-    t.equal(split(out,'\n').len,35);
+    // though edges point back and forth no fact is repeated. The self-edge
+    // is in a separate supporting lane and is retained once.
+    t.equal(split(out,'\n').len,36);
     t.truth(find(out,"\ttruncated\n") >= 0);
 }
 fn test_citations_and_strict_validation(t: Test&) {
@@ -142,10 +143,79 @@ fn test_revision_provenance_conflict(t: Test&) {
 fn test_origin_domain_guard(t: Test&) {
     let game = "Skill:A\tname\t=A skill\n";
     var out = str("");
-    for kind in ["Page", "CargoTable", "CargoField", "CSSClass", "CSSId", "ResourceLoader", "Article"] {
+    for kind in ["Page", "CargoTable", "CargoField", "CSSClass", "CSSId", "ResourceLoader", "TemplateParam", "LuaFunction", "Article"] {
         t.is_false(maintainer::retrieve(str(kind,":A\tclaims\tSkill:A"),"","","Skill:A",5,out));
         t.is_false(maintainer::retrieve(str("Skill:A\tclaims\t",kind,":A"),"","","Skill:A",5,out));
     }
     t.truth(maintainer::retrieve(str(game,"Skill:A\tnote\t=Page:B"),"","","Skill:A",5,out));
     t.truth(find(out,"game_fact\tgame_fact\tnot_applicable\t") >= 0);
+}
+
+
+fn test_adaptive_schema_route_survives_generic_hub(t: Test&) {
+    let path = "Page:Arc\ttranscludes\tPage:Template:Item\nPage:Template:Item\tinvokes\tPage:Module:Item\nPage:Module:Item\trequires\tPage:Module:Item/data\nPage:Module:Item/data\treads_field\tCargoField:items.stat_text\n";
+    var wiki = str(path);
+    for i in 4096 { format(wiki, "Page:Arc\tlinks\tPage:Distraction", i, "\n"); }
+    var out = str("");
+    t.truth(maintainer::retrieve("", wiki, "", "Page:Arc | cargo", 4, out));
+    let lines = split(out,'\n'); t.equal(lines.len,6);
+    let route = split(path,'\n');
+    for i in 4 {
+        let fields = split(lines[i+1],'\t'); let expected = split(route[i],'\t');
+        t.equal(fields[1],str(i+1));
+        for j in 3 { t.equal(fields[5+j],expected[j]); }
+        t.equal(fields[15],"truncated"); // undelivered navigation links
+    }
+    out.clear();
+    t.truth(maintainer::retrieve("",wiki,"","Which cargo field does Arc use?",4,out));
+    t.truth(find(out,"Page:Module:Item/data\treads_field\tCargoField:items.stat_text") >= 0);
+    t.truth(find(out,"Page:Distraction") < 0);
+}
+fn test_adaptive_acquisition_and_provenance_budget(t: Test&) {
+    var game = str("Gem:Arc\tprimary\tSkill:Arc\nItem:Arc\tvariant\tGem:Arc\nSkill:Arc\tname\t=Arc\n");
+    for i in 4096 { format(game,"Skill:Arc\tActiveSkillTypes ",i,"\tMechanic:Type",i,"\n"); }
+    let wiki = "Page:Arc\tgame identity\tItem:Arc\nPage:Arc\trevision\t=42\n";
+    let evidence = "Page:Arc\tgame identity\tItem:Arc\tArc\t42\t5\tdirect\nPage:Arc\tgame identity\tItem:Arc\tArc\t42\t6\tdirect\nPage:Arc\tgame identity\tItem:Arc\tArc\t43\t7\tdirect\nPage:Arc\trevision\t=42\tArc\t42\t0\tdirect\n";
+    var out = str("");
+    t.truth(maintainer::retrieve(game,wiki,evidence,"Skill:Arc | acquisition",3,out));
+    let rows = split(out,'\n'); t.equal(rows.len,5);
+    t.truth(find(rows[1],"\tGem:Arc\tprimary\tSkill:Arc\t") >= 0);
+    t.truth(find(rows[2],"\tItem:Arc\tvariant\tGem:Arc\t") >= 0);
+    t.truth(find(rows[3],"\tPage:Arc\tgame identity\tItem:Arc\twiki\tArc\t42\t5\tdirect\tunresolved\tconflict\ttruncated") >= 0);
+    t.truth(find(out,"Mechanic:Type") < 0);
+    var again = str(""); t.truth(maintainer::retrieve(game,wiki,evidence,"Skill:Arc | acquisition",3,again));
+    t.equal(out[..],again[..]);
+}
+fn test_adaptive_depth_and_connected_cycle(t: Test&) {
+    var wiki = str("");
+    for i in 9 { format(wiki,"Page:P",i,"\ttranscludes\tPage:P",i+1,"\n"); }
+    wiki.append("Page:P1\trequires\tPage:P0\n");
+    var out = str("");
+    t.truth(maintainer::retrieve("",wiki,"","Page:P0 | code",100,out));
+    t.truth(find(out,"Page:P5\ttranscludes\tPage:P6") >= 0);
+    t.truth(find(out,"Page:P6\ttranscludes\tPage:P7") < 0);
+    var reached: const u8[:][>..] = []; reached.push("Page:P0");
+    for row,i in split(out,'\n') {
+        if i == 0 || row.len == 0 { continue; }
+        let fields = split(row,'\t'); let from = fields[5]; let target = fields[7];
+        t.truth(contains(reached,from) || contains(reached,target));
+        if !contains(reached,from) { reached.push(from); }
+        if !contains(reached,target) { reached.push(target); }
+        let depth, ok = parse_int(fields[1]); t.truth(ok && depth <= 6);
+        t.equal(fields[15],"truncated");
+    }
+}
+
+
+fn test_adaptive_typed_editor_dependencies(t: Test&) {
+    let wiki = "Page:Arc\tpasses parameter\tTemplateParam:Template:Item#skill\nTemplateParam:Template:Item#skill\tdeclared_by\tPage:Template:Item\nPage:Template:Item\tcalls function\tLuaFunction:Module:Item#render\nLuaFunction:Module:Item#render\tdeclared_by\tPage:Module:Item\nPage:Module:Item\tuses_class\tCSSClass:item-box\nCSSClass:item-box\tstyled_by\tPage:MediaWiki:Common.css\n";
+    var out = str("");
+    t.truth(maintainer::retrieve("",wiki,"","TemplateParam:Template:Item#skill | code",6,out));
+    t.truth(find(out,"Page:Template:Item\tcalls function\tLuaFunction:Module:Item#render") >= 0);
+    t.truth(find(out,"LuaFunction:Module:Item#render\tdeclared_by\tPage:Module:Item") >= 0);
+    out.clear();
+    t.truth(maintainer::retrieve("",wiki,"","CSSClass:item-box | style",2,out));
+    t.truth(find(out,"CSSClass:item-box\tstyled_by\tPage:MediaWiki:Common.css") >= 0);
+    t.truth(find(out,"Page:Module:Item\tuses_class\tCSSClass:item-box") >= 0);
+    t.is_false(maintainer::retrieve("",wiki,"","CSSClass:item-box | unsupported",2,out));
 }

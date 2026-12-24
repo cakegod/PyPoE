@@ -75,6 +75,10 @@ fn main() {
     html.append("</pre><pre hidden id=matrix>"); patch_report::escape(html, matrix);
     html.append("</pre><pre hidden id=pairs>"); patch_report::escape(html, pairs);
     html.append("</pre><pre hidden id=roster>"); patch_report::escape(html, roster);
+    html.append("</pre><pre hidden id=editorial>"); patch_report::escape(html, editorial);
+    html.append("</pre><pre hidden id=signals>"); patch_report::escape(html, integrity);
+    html.append("</pre><pre hidden id=contexts>"); patch_report::escape(html, transitions);
+    html.append("</pre><pre hidden id=observed>"); patch_report::escape(html, observations);
     html.append("</pre>"); html.append(tail);
     save(".changes.tsv", delta); save(".impact.tsv", impact); save(".html", html);
     print("prior nodes ", old.names.len, " links ", g.edges.len, "; current nodes ", now.names.len, " links ", h.edges.len);

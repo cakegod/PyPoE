@@ -7,7 +7,7 @@
 <main><aside>
 <input id=q type=search aria-label="Search by name or ID" placeholder="Name or game ID">
 <select id=kind aria-label="Entity type"><option value="">All types</option></select>
-<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=pattern>Repeated changes</option><option value=pairs>Support changes</option><option value=roster>New / removed support pairs</option><option value=checks>Numeric note checks</option></select>
+<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=conflicts>Wiki conflicts</option><option value=regressions>New wiki conflicts</option><option value=signals>Mechanic and history checks</option><option value=contexts>Effect and minion changes</option><option value=observed>Recorded playtests</option><option value=pattern>Repeated changes</option><option value=pairs>Support changes</option><option value=roster>New / removed support pairs</option><option value=checks>Numeric note checks</option></select>
 <small id=count></small><ul id=results></ul></aside>
 <article id=detail></article></main>
 <script>
@@ -65,7 +65,62 @@ function evidence(panel,items){
     add(source,'p',c.quote);
   });
 }
-const reasons={P:'Passes base type rules',B:'Cannot be supported',S:'No sockets',X:'Explicitly excluded',N:'Required types not met',M:'Minion context needed',W:'Check weapon',Q:'Quality may change types','?':'Missing or invalid rule'};
+const reasons={D:'Weapon not allowed',G:'Requires a gem',I:'Ignores minion types',P:'Passes base type rules',B:'Cannot be supported',S:'No sockets',X:'Explicitly excluded',N:'Required types not met',M:'Minion context needed',W:'Check weapon',Q:'Quality may change types','?':'Missing or invalid rule'};
+const editorIssues=[], signals=[], contextPairs=[], gameTests=[];
+let statements=0, recommendations=0, unresolved=0;
+rows('editorial',1,(title,revision,draft,hold,line,kind,value,detail,result,entity,previous,current,quote)=>{
+  const article=get('Article:'+title), row={article,revision,line,kind,value,detail,result,entity,previous,current,quote};
+  (article.statements??=[]).push(row);
+  if(hold)return;
+  statements++;
+  if(kind==='Recommended')recommendations++;
+  if(result==='Unresolved')unresolved++;
+  if(result==='New conflict'||result==='Review'){
+    editorIssues.push(row);(article.conflicts??=[]).push(row);
+    if(result==='New conflict')(article.regressions??=[]).push(row);
+  }
+});
+editorIssues.sort((a,b)=>a.result.localeCompare(b.result));
+rows('signals',1,(rule,entity,target,title,revision,note)=>{
+  const row={rule,entity,target,title,revision,note};signals.push(row);
+  for(const key of new Set([entity,target,title&&'Article:'+title]))if(key)(get(key).signals??=[]).push(row);
+});
+rows('contexts',1,(active,support,old,now,actor)=>{
+  contextPairs.push([active,support,old,now,actor]);
+  for(const [id,other] of [[active,support],[support,active]])(get(id).contexts??=[]).push([other,actor+' · '+reasons[old]+' → '+reasons[now]]);
+});
+rows('observed',1,(patch,effect,support,actor,source,weapon,quality,linked,observed,ref,plain,predicted,result)=>{
+  gameTests.push([effect,support]);
+  for(const [id,other] of [[effect,support],[support,effect]])(get(id).observed??=[]).push([other,[result,actor,source,weapon,quality&&'quality types: '+quality,linked&&'linked '+linked,linked&&'without: '+reasons[plain],reasons[predicted],'observed '+observed,ref].filter(Boolean).join(' · ')]);
+});
+function showStatements(parent,items){
+  list(add(parent,'ul',''),items,(li,r)=>{
+    add(li,'b',r.result+' · '+r.kind+' · ');link(li,r.article);
+    add(li,'small','Revision '+r.revision+' · line '+r.line);
+    add(li,'p',r.quote);
+    if(r.entity)link(li,get(r.entity));
+    if(r.previous)add(li,'span','Previous: '+r.previous);
+    add(li,'span','Current: '+(r.current||'No unique comparison'));
+  });
+}
+function showSignals(parent,items){
+  list(add(parent,'ul',''),items,(li,r)=>{
+    add(li,'b',r.rule+' · ');link(li,get(r.entity));
+    if(r.target&&r.entity!==r.target){li.append(' → ');link(li,get(r.target))}
+    add(li,'span',r.note);
+    if(r.title)link(li,get('Article:'+r.title));
+  });
+}
+function drawer(panel,label,items,render){
+  if(!items?.length)return;
+  const d=add(panel,'details','');add(d,'summary',label+' · '+items.length);
+  d.ontoggle=()=>{if(d.open){d.ontoggle=null;render(d,items)}};
+}
+function codeKey(panel){
+  const d=add(panel,'details','');add(d,'summary','What do the support codes mean?');
+  for(const [code,label] of Object.entries(reasons))add(d,'span',code+' · '+label);
+  add(d,'p','Each effect and minion is checked separately. A type match does not establish that a support can be socketed or benefits the skill.');
+}
 const matrix=new Map();let columns=[];
 rows('matrix',0,(key,...cells)=>{if(key==='active')columns=cells;else matrix.set(key,cells.join(''))});
 let transitions=0;
@@ -81,7 +136,13 @@ rows('roster',1,(side,active,support)=>{
 });
 function supports(panel,n){
   const row=matrix.get(n.id),col=columns.indexOf(n.id);
-  if(row===undefined&&col<0&&!n.roster)return;
+  if(row===undefined&&col<0&&!n.roster&&!n.contexts&&!n.observed)return;
+  if(n.contexts||n.observed){
+    add(panel,'h2','Effect and minion checks');
+    if(n.observed)options('Recorded playtests',n.observed);
+    if(n.contexts)options('Changed effect or minion checks',n.contexts);
+    if(row===undefined&&col<0&&!n.roster)return;
+  }
   add(panel,'h2','Primary skill · support checks');
   add(panel,'p','Base types only, without other supports or secondary effects. A pass does not establish in-game availability or a benefit.');
   const buckets=new Map();
@@ -148,8 +209,20 @@ function show(){
     add(panel,'h1',id?'Unknown record':'Trace a change');
     add(panel,'p','Search for an entity or choose a patch filter. Follow links in either direction. Your browser’s Back button retraces your steps.');
     add(panel,'p','Direct changes compare stored values and relationship counts. Possible impacts follow references, not proof of gameplay or wiki changes. Each patch shows one shortest path to a changed record.');
+    if(!id&&(statements||signals.length)){
+      add(panel,'h2','Editor review');
+      if(statements){
+        add(panel,'p',`${statements.toLocaleString()} statements including ${recommendations.toLocaleString()} recommendations · ${unresolved} unresolved. Historical holds excluded.`);
+        add(panel,'p','New conflicts matched the previous client but not the current one. Check the saved wording and in-game behaviour before editing.');
+        showStatements(panel,editorIssues.filter(r=>r.result==='New conflict'));
+        drawer(panel,'Other wording or support differences',editorIssues.filter(r=>r.result==='Review'),showStatements);
+        codeKey(panel);
+      }
+      drawer(panel,'Mechanic and history leads',signals,showSignals);
+    }
     if(!id&&(matrix.size&&columns.length||introduced||retired)){
       add(panel,'h2','Support checks');
+      add(panel,'p',contextPairs.length+' changed effect or minion checks (includes primary effects) · '+gameTests.length+' recorded playtests.');
       add(panel,'p',matrix.size+' primary skills × '+columns.length+' supports · '+transitions+' changed checks. Filter by Support changes or open a primary Skill to see its current type rules.');
       if(introduced||retired)add(panel,'p','Passing pairs with a skill or support present in only one patch: '+introduced+' new, '+retired+' removed. These are separate from changed checks.');
     }
@@ -207,6 +280,14 @@ function show(){
     }
     section('Changed records referencing these topics',leads);
   }
+  if(n.statements){
+    add(panel,'h2','Saved wiki wording and recommendations');
+    if(n.conflicts)showStatements(panel,n.conflicts);
+    showStatements(panel,n.statements.filter(r=>r.result==='Context'||(r.kind==='Cooldown'&&r.result==='Consistent')));
+    drawer(panel,'Other statements',n.statements.filter(r=>!['Context','New conflict','Review'].includes(r.result)&&!(r.kind==='Cooldown'&&r.result==='Consistent')),showStatements);
+    codeKey(panel);
+  }
+  if(n.signals){add(panel,'h2','Mechanic or history leads · not confirmed errors');showSignals(panel,n.signals)}
   evidence(panel,n.checks);
   if(n.type==='Skill')supports(panel,n);
   for(const g of new Set(n.pattern))pattern(panel,g);

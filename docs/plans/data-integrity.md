@@ -612,3 +612,26 @@ Attribute requirements use raw weights and the XP row, with the offset calculate
 | 1.0.1.1 | 191,114 | 124,410 | 513 | 0 / 0 / 0 |
 
 Native full audit single runs on numbered drafts: new patch 1.01 s / 136,936 KiB before, 1.12 s / 147,444 KiB after; old patch 1.21 s / 144,924 KiB after. Additional coverage costs time and memory. In disposable copies, removing one Essence line while retaining another, replacing Strength, deleting static, level and quality amounts, and changing one attribute and two durations raised the HTML count from 18 to 26 as expected. Native tests: export_audit 15 / 85 assertions, patch_report 4 / 24. No Python cases reclassified.
+
+## Phase 3.21: gem descriptions and read-only wiki reconciliation
+
+`tools/ci/goose-patch.sh` now runs `goose/bench/gem_semantics.goose PATCH ROOT NUMBERED_GEMS` on both sides. The offline report accepts the new semantic TSV after the numerical audit. Choose **Gem descriptions**. **review** means an expected line wasn't found; **alternate** means an AltStats line not accounted for by the checked standard lines appears in `quality_type1_stat_text`. This is a question about how the wiki represents quality, not proof of the effect's in-game availability. Do not remove lines or publish based on this alone.
+
+The checker traces primary, granted and command effects, including cleric actions, visible children and their inherited inputs. It compares exact visible lines in the combined summary, standard quality text and individual level fields. It shares client loading, level sampling, group selection and keyword links. For supported single-operand templates and simple damage pairs, separate integer arithmetic verifies signs, scaling, ranges, rounding and 20% quality. Other comparable lines use shared rendering; those are presence checks, not independent arithmetic. `gem_line_gap` records the draft, scope, effect and set rows, stat, calculation path and expected text. `gem_alt_line` preserves the draft and wording. Missing operands, empty templates and unsupported candidates can be skipped. This is not exhaustive: e.g. identical wording in another section can satisfy a combined-text check, and an effect with no matching group is not proof of a missing line. The pass is for numbered drafts only.
+
+| Patch | Skill drafts | Primary | Secondary | Standard quality | Level lines | Independent arithmetic (subset) | Missing | Skipped candidates |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.0.0.5.3 | 1,340 | 3,086 | 1,552 | 518 | 9,478 | 11,912 | 0 | 589 |
+| 1.0.1.1 | 1,342 | 3,095 | 1,556 | 518 | 9,518 | 11,925 | 0 | 591 |
+
+Both patches produced the same 338 alternate lines across 325 drafts. A fresh export was byte-identical to the previous numbered drafts. Native semantic pass alone: 0.87 s / 141,840 KiB old, 0.91 s / 144,408 KiB new, single warm runs; separate from 3.20. Five deliberate edits to copies (Fireball damage, explosion radius, standard quality, Infernal Hound command and Flame Wall level 18) produced six gaps because one changed damage line was expected by two sets. Native semantic and report suites: 7 tests, 45 assertions. No Python inventory reclassification.
+
+### Live sample (explicit opt-in only)
+
+```sh
+python -m tools.wiki_gem_review --data-dir CLIENT --binary .cache/goose/pypoe Spark Fireball 'Flame Wall'
+```
+
+This queries up to 20 public page titles in one GET. `--snapshot RESPONSE.json` instead of titles replays a saved MediaWiki formatversion 2 query response (revisions with IDs and main-slot content) without a network request. Each page is compared by metadata ID and revision using offline native `gem inspect`. JSON lines contain raw differences or a skip reason. Do not interpret field counts as error counts. The patch workflow remains offline.
+
+A selected sample of 12 pages yielded 84 differences against 1.0.1.1. All 12 had quality differences (wiki lower endpoint at 1% vs draft 0%, plus extra wording), missing variant IDs and wiki-only release metadata. Shield Charge revision 150628 had reordered static slots, identical ID/value pairs. Spark 155295 and Fireball 150406 had projectile text from alternate stats alongside the standard effect in the drafts. Fireball also displays level 1 vs tier 3 damage minima. Flame Wall 150410 level 18 says 45 vs draft 45.1 Fire damage per second (2,703 per minute, 45.05 rounded to one decimal). Verify tooltip and editorial conventions before changing output. Other sampled revisions: Lightning Arrow 155272, Raise Zombie 150584, Comet 150326, Ice Nova 155268, Leap Slam 150503, Arc 150255, Frostbolt 150429 and Snap 150651. This sample is not a wiki-wide error estimate.

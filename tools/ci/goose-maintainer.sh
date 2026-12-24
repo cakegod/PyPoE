@@ -52,6 +52,11 @@ return s
 }} [[Fiery support]]
 """),
     page("MediaWiki:Common.css", 8, 104, "", "css"),
+    page("Passive Skill:Power", 10002, 105, "{{Passive skill|id=Power|stat1_id=damage|stat1_value=12}}"),
+    page("modifier:strong", 10004, 106, "{{Mod|id=Strong|stat1_id=damage_+%}}"),
+    page("Monster:Candlemass", 10006, 107, "{{MonsterBox|metadata_id=Metadata/Monsters/Boss|name=Candlemass}}"),
+    page("Area:Lake", 10012, 108, "{{Area|id=Lake|connection_ids=Cave}}"),
+    page("Widget:Example", 274, 109, ""),
 ]
 api = save("snapshot.json", response(pages))
 prefix = root / "index"
@@ -72,6 +77,10 @@ assert ("Page:Fireball", "transcludes", "Page:Template:Item") in triples
 assert ("Page:Fireball", "game identity", gem_id) in triples
 assert ["Page:Fireball", "game identity", gem_id, "Fireball", "103", "5", "direct"] in cites
 assert ["Page:MediaWiki:Common.css", "revision", "=104", "MediaWiki:Common.css", "104", "0", "direct"] in cites
+for title, identity in [("Passive Skill:Power", "Passive:Power"), ("Modifier:Strong", "Modifier:Strong"),
+                        ("Monster:Candlemass", "Monster:Metadata/Monsters/Boss"), ("Area:Lake", "Area:Lake")]:
+    assert ("Page:" + title, "game identity", identity) in triples, (title, triples)
+assert ("Page:Widget:Example", "revision", "=109") in triples
 again = root / "again"
 run("index", again, api)
 assert facts.read_bytes() == again.with_suffix(".facts.tsv").read_bytes()
@@ -107,6 +116,10 @@ rejected({"query": {"pages": [page("Partial", 0, 999, "")]}, "continue": {"rvcon
 rejected({"query": {"pages": {"1": page("Legacy", 0, 999, "")}}})
 rejected({"query": {"pages": [page("Warnings", 0, 999, "")]}, "warnings": {}})
 rejected(response([page("Template:Mismatch", 0, 999, "")]))
+rejected(response([page("Unknown:Page", 9999, 999, "")]))
+rejected(response([page("Modifier:Misplaced", 0, 999, "{{Mod|id=Wrong}}")]))
+rejected(response([page("Passive Skill:Wrong", 10004, 999, "")]))
+rejected(response([page("modifier:Strong", 10004, 999, "")]))
 rejected(response([page("Unsupported", 0, 999, "", "unknown")]))
 rejected(response([page("Bad\tTitle", 0, 999, "")]))
 two = copy.deepcopy(page("Historical", 0, 999, ""))

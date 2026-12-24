@@ -21,8 +21,12 @@ Use one wiki site per index; revision IDs are only unique within that wiki.
 The command never fetches a network resource. Ordinary wikitext and Lua, CSS
 and JavaScript content models are supported for conservative lexical analysis;
 unknown models are rejected instead of being described as parsed. Page-name
-normalization is limited to known English namespace aliases and ASCII case/
-spacing conventions; project/custom namespace aliases require site-specific
+normalization is limited to known English namespace aliases, the PoE2Wiki
+namespace names/IDs in `pypoe/support/sites.py` and ASCII case/spacing
+conventions. The main and known data namespaces (Passive Skill, Modifier,
+Monster, Area) can establish explicit game identities. Other configured
+namespaces can establish static wiki dependencies. Unknown namespace
+numbers are rejected instead of guessed; additional aliases require site
 metadata.
 
 The game facts are the existing three-column native relationship-explorer

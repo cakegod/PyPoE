@@ -30,20 +30,27 @@ fn clean_title(title: u8[:]) -> bool {
 }
 fn namespace_title(ns: i64, title: u8[:]) -> bool {
     let prefix, rest, named = split_once(title, ':');
-    // Standard namespaces with stable English names. Project/custom
-    // namespace aliases cannot be inferred without the site's siteinfo.
-    let known = ["", "Talk", "User", "User talk", "", "", "File", "File talk",
-                 "MediaWiki", "MediaWiki talk", "Template", "Template talk",
-                 "Help", "Help talk", "Category", "Category talk"];
-    if ns == 828 { return named && prefix == "Module" && rest.len > 0; }
-    if ns == 829 { return named && prefix == "Module talk" && rest.len > 0; }
-    if named {
-        if prefix == "Module" || prefix == "Module talk" { return false; }
-        for name, id in known {
-            if name.len > 0 && prefix == name { return ns == id && rest.len > 0; }
-        }
+    if !named { return ns == 0; }
+    // English MediaWiki titles and PoE2Wiki's repository-configured data
+    // namespaces (pypoe/support/sites.py). Unknown namespace numbers require
+    // site-specific metadata rather than guessing from a prefix.
+    let standard = ["", "Talk", "User", "User talk", "Path of Exile 2 Wiki", "",
+                    "File", "File talk", "MediaWiki", "MediaWiki talk", "Template", "Template talk",
+                    "Help", "Help talk", "Category", "Category talk"];
+    for name, id in standard {
+        if name.len > 0 && prefix == name { return ns == id && rest.len > 0; }
     }
-    return ns == 0 || (named && rest.len > 0 && (ns >= known.len || known[ns] == ""));
+    let custom = ["Buff", "Passive Skill", "Modifier", "Monster", "Stat", "Skill", "Area", "Guide", "Map"];
+    for name, offset in custom {
+        if prefix == name { return ns == 10000 + 2 * offset && rest.len > 0; }
+    }
+    if prefix == "Widget" { return ns == 274 && rest.len > 0; }
+    if prefix == "Module" { return ns == 828 && rest.len > 0; }
+    if prefix == "Module talk" { return ns == 829 && rest.len > 0; }
+    return ns == 0;
+}
+fn game_namespace(ns: i64) -> bool {
+    return ns == 0 || ns == 10002 || ns == 10004 || ns == 10006 || ns == 10012;
 }
 fn fact_row(row: u8[:]) -> bool {
     let source, rest, ok = split_once(row, '\t');
@@ -105,7 +112,7 @@ fn index(args: u8[:][:]) {
             if model == "wikitext" {
                 if !maintainer::scan_wikitext(facts, evidence, canonical, revision, content) ||
                    !maintainer::scan_code(facts, evidence, canonical, revision, content, model) ||
-                   ((ns == 0 || ns >= 100) && !maintainer::scan_game_page(facts, evidence, canonical, revision, content)) {
+                   (game_namespace(ns) && !maintainer::scan_game_page(facts, evidence, canonical, revision, content)) {
                     abort(str("Unable to index: ", canonical));
                 }
             } else if model == "Scribunto" || model == "javascript" || model == "css" {

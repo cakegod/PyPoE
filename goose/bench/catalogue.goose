@@ -18,7 +18,7 @@ root struct Catalogue {
     uniques: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
     internal: u8[>..] = [], actors: u8[>..] = [],
     grants: u8[>..] = [],
-    articles: u8[>..] = [],
+    articles: u8[>..] = [], prose: u8[>..] = [],
     seen: bool[>..] = [],
     text: u8[>..] = [], holds: u8[>..] = [],
     numbers: u8[>..] = [], tables: u8[>..] = [],
@@ -26,7 +26,7 @@ root struct Catalogue {
     total: i64 = 0, compared: i64 = 0, changes: i64 = 0, reordered: i64 = 0,
 }
 
-fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::ItemDrafts&, title: u8[:], rev: i64, raw: u8[:], routes: u8[:], sources: u8[:]) {
+fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::ItemDrafts&, title: u8[:], rev: i64, raw: u8[:], patch: u8[:], routes: u8[:], sources: u8[:]) {
     c.total++;
     fn status(label: u8[:]) { format(c.log, title, "\t", rev, "\t", label, "\n"); }
     if rev == 0 { status("missing or outside main namespace"); return; }
@@ -45,7 +45,7 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
     }
     if starts_with(raw, "#REDIRECT") || starts_with(raw, "#redirect") { status("redirect"); return; }
     var live: GemField[>..] = [];
-    let error = project_item_article(raw, live);
+    var after = 0; let error = project_item_article(raw, live, false, after);
     if error.len > 0 { status("unparsed"); return; }
     let id = gem_value(live, "metadata_id"); let base = gem_value(live, "base_item_id");
     let skill = gem_value(live, "skill_id"); let variant = gem_value(live, "gem_effect_id");
@@ -75,6 +75,8 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
     }
     let hold = article_hold(live, raw, title);
     format(c.articles, title, "\t", rev, "\t", key, "\t", hold, "\n");
+    var offset = 0; for ch in raw[..after] { if ch == '\n' { offset++; } }
+    profiling::editor_statements(raw[after..], offset, title, rev, key, hold, gem_value(live, "name"), patch, c.prose);
     fn enqueue(priority: u8[:], field: u8[:], before: u8[:], after: u8[:], why: u8[:]) {
         if priority.len == 0 || hold.len > 0 || before.len == 0 || after.len == 0 || !queue_edit(field, before, after) { return; }
         let from = str("|", field, " = ", before); let to = str("|", field, " = ", after);
@@ -261,6 +263,7 @@ fn main() {
     if a[4] != "-" && (!read_file(a[4], previous) || !prior.index_items(previous, "gem")) { abort(a[4]); }
     c.seen.resize(index.ids.len, false);
     c.articles.append("article\trevision\tdraft\thold\n");
+    c.prose.append(profiling::evidence_header());
     c.holds.append("article\trevision\tdraft\treason\n");
     c.internal.append("article\trevision\trule\tresult\thold\tevidence\n"); c.actors.append("article\trevision\tprimary\tcommanded\twiki_seconds\tclient_times\tmatch\thold\n");
     c.text.append("article\trevision\tdraft\tfield\tcategory\tdifference\thold\tevidence\n");
@@ -271,7 +274,7 @@ fn main() {
     patch_report::escape(c.html, a[1]); c.html.append("</h1><p>Prior client = wiki agrees with the supplied older draft. Differences are not verdicts. Preserve wiki-only text. Acquisition evidence does not establish live availability. A client unique name confirms the item name, not the wiki grant. Source rows show skill, relation, source and link.</p><label><input id=num type=checkbox> Show only pages with numeric review (excludes holds)</label> <label><input id=hide type=checkbox> Hide protected articles</label>");
     for path in a[5..] {
         var raw = str(""); if !read_file(path, raw) { abort(path); }
-        let valid = profiling::wiki_snapshot(raw) { title, revision, content => c.compare_page(index, prior, title, revision, content, routes, sources); };
+        let valid = profiling::wiki_snapshot(raw) { title, revision, content => c.compare_page(index, prior, title, revision, content, a[1], routes, sources); };
         if !valid { abort(path); }
     }
     var unmatched = str(""); for id, i in index.ids { if !c.seen[i] { format(unmatched, id, "\n"); } }
@@ -280,6 +283,7 @@ fn main() {
     save(".internal.tsv", c.internal); save(".actors.tsv", c.actors);
     save(".grants.tsv", c.grants);
     save(".articles.tsv", c.articles);
+    save(".prose.tsv", c.prose);
     save(".holds.tsv", c.holds); save(".descriptions.tsv", c.text);
     save(".numbers.tsv", c.numbers); save(".tables.tsv", c.tables);
     save(".html", c.html); save(".pages.tsv", c.log); save(".fields.tsv", c.fields); save(".unmatched.txt", unmatched);

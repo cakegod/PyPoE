@@ -57,7 +57,7 @@ fn item_template_name(name: u8[:]) -> bool {
     return name == "Item" || name == "item" || name == "Template:Item" || name == "template:Item";
 }
 
-fn project_item_article(source: u8[:], fields: GemField[>..]&, generated: bool = false) -> u8[>..] {
+fn project_item_article(source: u8[:], fields: GemField[>..]&, generated: bool = false, after: i64? = null) -> u8[>..] {
     let invalid = "Expected exactly one top-level Item template";
     var outside = false;
     var frames: WikiFrame[>..<] = [];
@@ -106,6 +106,7 @@ fn project_item_article(source: u8[:], fields: GemField[>..]&, generated: bool =
         if closing {
             if top.item {
                 found = true;
+                if after { after = at + 2; }
                 outside = generated && (trim(source[..top.start - 2]).len != 0 || trim(source[at + 2..]).len != 0);
             }
             frames.pop(); at += 2;

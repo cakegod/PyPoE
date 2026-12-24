@@ -14,6 +14,7 @@ import .skill_sources;
 import .facts;
 import .patterns;
 import .claims;
+import .prose;
 import .supports;
 import .revisions;
 import game from "../game";

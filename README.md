@@ -109,6 +109,7 @@ path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose se
 - `make verify` runs linting, both tool suites and `make test`.
 - `make test` checks, builds and runs native tests in debug and compiled modes.
 - `make reference` installs the optional Python parity environment using uv.
+- `make package-native` builds and smoke-tests `.cache/goose/pypoe-linux-x86_64.tar.gz`. Extract it and run `./pypoe-linux-x86_64/pypoe --offline unique find hail` without Python or Goose. The archive is for compatible Linux x86-64 systems: its `runtime-libraries.txt` lists the required shared-library ABIs. It excludes game data and the optional Parquet plugin.
 - For optional Parquet export, install the Arrow and Parquet C++ development
   packages with pkg-config metadata before building.
 - `make clean` removes built executables and the Parquet plugin, not the compiler,

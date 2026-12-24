@@ -12,6 +12,10 @@ export XDG_CACHE_HOME := $(CACHE)/xdg
 build: prepare
 	tools/goose build goose/main.goose --offline -o .cache/goose/pypoe
 
+.PHONY: package-native
+package-native: build
+	bash tools/ci/goose-package.sh
+
 setup:
 	tools/goose install
 	$(MAKE) build-lint

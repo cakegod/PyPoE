@@ -8,6 +8,7 @@ import .items;
 import .render_inputs;
 import .export_audit;
 import .gem_audit;
+import .semantic;
 import game from "../game";
 import dictionary;
 import std;

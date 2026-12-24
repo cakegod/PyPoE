@@ -157,3 +157,88 @@ fn test_plan_unverified_revision_and_wiki_only_game_nodes(t: Test&) {
     t.equal(result.len, 0);
     t.truth(maintainer::plan_patch("Skill:A\tvalue\t=Page:X\n", now, "", "", 5, result));
 }
+
+fn test_plan_relationship_target_review(t: Test&) {
+    let common = "Skill:Old\tname\t=Old\nSkill:New\tname\t=New\nModifier:Grant\tname\t=Grant\nItem:Peer\tother_use\tSkill:Old\nStat:Stable\tvalue\t=Unchanged\nSkill:Ability\tname\t=Ability\n";
+    let old = str(common, "Modifier:Grant\tgrants\tSkill:Old\nSkill:Ability\tstat\tStat:Stable\n");
+    let now = str(common, "Modifier:Grant\tgrants\tSkill:New\n");
+    let wiki = "Page:Old skill\tgame identity\tSkill:Old\nPage:Old skill\trevision\t=7\nPage:New skill\tgame identity\tSkill:New\nPage:New skill\trevision\t=8\nPage:Modifier grant\tgame identity\tModifier:Grant\nPage:Indirect old\tlinks\tPage:Old skill\nPage:Peer\tgame identity\tItem:Peer\nPage:Generic\tlinks\tSkill:Old\nPage:Unrelated stat\tgame identity\tStat:Stable\n";
+    let evidence = "Page:Old skill\tgame identity\tSkill:Old\tOld skill\t7\t2\tdirect\nPage:Old skill\trevision\t=7\tOld skill\t7\t0\tdirect\nPage:New skill\tgame identity\tSkill:New\tNew skill\t8\t3\tdirect\nPage:New skill\trevision\t=8\tNew skill\t8\t0\tdirect\n";
+    var result = str("");
+    t.truth(maintainer::plan_patch(old, now, wiki, evidence, 12, result));
+    t.truth(find(result, "\"side\":\"removed\",\"entity\":\"Page:Old skill\",\"changed_source\":\"Modifier:Grant\",\"hops\":1,\"confidence\":\"candidate\",\"reason\":\"relationship_target_review\"") >= 0);
+    t.truth(find(result, "\"side\":\"added\",\"entity\":\"Page:New skill\",\"changed_source\":\"Modifier:Grant\",\"hops\":1,\"confidence\":\"candidate\",\"reason\":\"relationship_target_review\"") >= 0);
+    t.truth(find(result, "\"impact_seed\":\"Skill:Old\",\"trigger\":{\"count\":1,\"source\":\"Modifier:Grant\",\"relation\":\"grants\",\"target\":\"Skill:Old\",\"game_snapshot\":\"old\"}") >= 0);
+    t.truth(find(result, "\"impact_seed\":\"Skill:New\",\"trigger\":{\"count\":1,\"source\":\"Modifier:Grant\",\"relation\":\"grants\",\"target\":\"Skill:New\",\"game_snapshot\":\"new\"}") >= 0);
+    for none in ["Page:Peer", "Page:Indirect old", "Page:Generic", "Page:Unrelated stat"] { t.truth(find(result, none) < 0); }
+    t.truth(find(result, "\"side\":\"removed\",\"entity\":\"Page:New skill\"") < 0);
+    t.truth(find(result, "\"side\":\"added\",\"entity\":\"Page:Old skill\"") < 0);
+    t.truth(find(result, "\"total\":4,\"emitted\":4") >= 0);
+    var small = str("");
+    t.truth(maintainer::plan_patch(old, now, wiki, evidence, 1, small));
+    t.truth(find(small, "\"total\":4,\"emitted\":1,\"withheld_by_limit\":3") >= 0);
+}
+
+fn test_plan_recipient_pairs_and_guards(t: Test&) {
+    for pair in [
+        "Passive:P\tgrants\tSkill:X", "Modifier:M\tgrants\tSkill:X", "Gem:G\tprimary\tSkill:X",
+        "Gem:G\tadditional effect\tSkill:X", "Gem:G\tminion command\tSkill:X", "Monster:M\tuses\tSkill:X",
+        "Monster:M\tspectre\tMonster:X", "Item:I\timplicit\tModifier:X", "Item:I\tvariant\tGem:X",
+        "Recipe:R\treward\tItem:X", "Area:A\tboss\tMonster:X", "Area:A\tweighted pack\tMonster:X"
+    ] {
+        let src, role, target, valid = maintainer::plan_triple(pair);
+        t.truth(valid && maintainer::plan_recipient(src, role, target));
+        let old = str(target, "\tname\t=Stable\n", pair, "\n");
+        let now = str(target, "\tname\t=Stable\n"); let wiki = str("Page:Target\tgame identity\t", target, "\n");
+        var result = str(""); t.truth(maintainer::plan_patch(old, now, wiki, "", 10, result));
+        t.truth(find(result, "\"entity\":\"Page:Target\"") >= 0);
+        t.truth(find(result, "\"reason\":\"relationship_target_review\"") >= 0);
+        t.truth(find(result, "\"total\":1,\"emitted\":1") >= 0);
+    }
+    for pair in ["Skill:S\tprimary\tStatSet:X", "Skill:S\tgrants\tSkill:X", "Item:I\tvariant\tSkill:X", "Recipe:R\treward\tMonster:X"] {
+        let src, role, target, valid = maintainer::plan_triple(pair); t.truth(!maintainer::plan_recipient(src, role, target));
+    }
+    for prefix in ["LuaFunction:", "TemplateParam:"] {
+        var result = str("");
+        t.truth(!maintainer::plan_patch(str(prefix, "X#f\tname\t=x\n"), "Skill:A\tname\t=A\n", "", "", 1, result));
+        t.truth(!maintainer::plan_patch("Skill:A\tname\t=A\n", str("Skill:A\tdepends\t", prefix, "X#f\n"), "", "", 1, result));
+        t.equal(result.len, 0);
+    }
+}
+
+fn test_plan_wiki_structure_change(t: Test&) {
+    let old = "Page:Module:M\trevision\t=10\nLuaFunction:Module:M#old\tdeclared_by\tPage:Module:M\nPage:Caller\tcalls function\tLuaFunction:Module:M#old\nPage:Caller\trevision\t=20\nCargoField:skill.old\tin_table\tCargoTable:skill\nPage:Reader\treads_field\tCargoField:skill.old\nPage:Dynamic\tcall_unresolved\t=old expression\n";
+    let now = "Page:Module:M\trevision\t=11\nLuaFunction:Module:M#new\tdeclared_by\tPage:Module:M\nPage:Caller\tcalls function\tLuaFunction:Module:M#old\nPage:Caller\trevision\t=21\nCargoField:skill.new\tin_table\tCargoTable:skill\nPage:Reader\treads_field\tCargoField:skill.old\nPage:New caller\tcalls function\tLuaFunction:Module:M#new\nPage:Dynamic\tcall_unresolved\t=new expression\n";
+    let old_evidence = "Page:Module:M\trevision\t=10\tModule:M\t10\t0\tdirect\nLuaFunction:Module:M#old\tdeclared_by\tPage:Module:M\tModule:M\t10\t5\tdirect\nPage:Caller\tcalls function\tLuaFunction:Module:M#old\tCaller\t20\t2\tdirect\nPage:Caller\trevision\t=20\tCaller\t20\t0\tdirect\nPage:Dynamic\tcall_unresolved\t=old expression\tDynamic\t50\t4\tunresolved\n";
+    let new_evidence = "Page:Module:M\trevision\t=11\tModule:M\t11\t0\tdirect\nLuaFunction:Module:M#new\tdeclared_by\tPage:Module:M\tModule:M\t11\t6\tdirect\nPage:Caller\tcalls function\tLuaFunction:Module:M#old\tCaller\t21\t3\tdirect\nPage:Caller\trevision\t=21\tCaller\t21\t0\tdirect\nPage:Dynamic\tcall_unresolved\t=new expression\tDynamic\t51\t5\tunresolved\n";
+    var result = str(""); t.truth(maintainer::plan_wiki_change(old, old_evidence, now, new_evidence, 30, result));
+    t.truth(find(result, "\"scope\":\"wiki_change\"") >= 0);
+    t.truth(find(result, "\"removed_records\":3,\"removed_occurrences\":3,\"added_records\":4,\"added_occurrences\":4") >= 0);
+    t.truth(find(result, "\"side\":\"removed\",\"entity\":\"Page:Caller\",\"changed_source\":\"LuaFunction:Module:M#old\",\"hops\":1,\"confidence\":\"direct\"") >= 0);
+    t.truth(find(result, "\"side\":\"added\",\"entity\":\"Page:Caller\"") < 0);
+    t.truth(find(result, "\"side\":\"removed\",\"entity\":\"Page:New caller\"") < 0);
+    t.truth(find(result, "\"side\":\"added\",\"entity\":\"Page:New caller\"") >= 0);
+    t.truth(find(result, "\"side\":\"removed\",\"entity\":\"Page:Reader\",\"changed_source\":\"CargoField:skill.old\"") >= 0);
+    t.truth(find(result, "\"side\":\"added\",\"entity\":\"Page:Reader\"") < 0);
+    t.truth(find(result, "\"entity\":\"Page:Module:M\",\"changed_source\":\"LuaFunction:Module:M#old\",\"hops\":0,\"confidence\":\"candidate\",\"reason\":\"declared_symbol_owner_review\"") >= 0);
+    t.truth(find(result, "\"entity\":\"Page:Dynamic\",\"changed_source\":\"Page:Dynamic\",\"hops\":0,\"confidence\":\"unresolved\"") >= 0);
+    t.truth(find(result, "\"game_snapshot\"") < 0);
+    t.truth(find(result, "\"revision\":10,\"line\":5,\"confidence\":\"direct\"") >= 0);
+    t.truth(find(result, "\"revision\":11,\"line\":6,\"confidence\":\"direct\"") >= 0);
+    var nodes: json::Node[>..] = []; var decoded = str(""); let document, err = json::parse(result, nodes, decoded); t.truth(document && err.len == 0);
+}
+
+fn test_wiki_revision_only_and_limits(t: Test&) {
+    let shared = "Page:T\tpasses parameter\tTemplateParam:Template:A#foo\n";
+    let old = str(shared, "Page:T\trevision\t=11\n");
+    let now = str(shared, "Page:T\trevision\t=12\n");
+    let old_e = "Page:T\tpasses parameter\tTemplateParam:Template:A#foo\tT\t11\t1\tdirect\nPage:T\trevision\t=11\tT\t11\t0\tdirect\n";
+    let new_e = "Page:T\tpasses parameter\tTemplateParam:Template:A#foo\tT\t12\t2\tdirect\nPage:T\trevision\t=12\tT\t12\t0\tdirect\n";
+    var result = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, now, new_e, 10, result));
+    t.truth(find(result, "\"changed_facts\":[]") >= 0);
+    t.truth(find(result, "\"review_candidates\":[]") >= 0);
+    let extra = str(now, "TemplateParam:Template:A#foo\tdeclared_by\tPage:Template:A\n");
+    var limited = str(""); t.truth(maintainer::plan_wiki_change(old, old_e, extra, new_e, 0, limited));
+    t.truth(find(limited, "\"total\":3,\"emitted\":0,\"withheld_by_limit\":3") >= 0);
+    t.truth(find(limited, "\"changed_facts\":[{") >= 0);
+}

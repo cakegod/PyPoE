@@ -228,21 +228,21 @@ fn check_tooltip(a: GemAudit&, page: SkillPage&, s: SkillData&, pick: GemChoice)
     let fields = page.fields[..];
     if gem_placeholder(gem_value(fields, "name")) { a.finding("unresolved_name_placeholder"); }
     for f in fields {
-        if f.key == "gem_description" || f.key == "active_skill_name" || starts_with(f.key, "skill_section") || starts_with(f.key, "quality_type") {
+        if f.key == "advanced_thaumaturgy_stat_text" || f.key == "gem_description" || f.key == "active_skill_name" || starts_with(f.key, "skill_section") || starts_with(f.key, "quality_type") {
             if find(f.value, "[DNT") >= 0 || find(f.value, "[UNUSED") >= 0 || find(f.value, "<<") >= 0 {
                 a.finding("unlocalized_tooltip"); break;
             }
         }
     }
-    if gem_value(fields, "quality_type1_stat_text").len == 0 {
+    for key, i in ["StatsValuesPermille", "AltStatValuesPermille"] {
+        let field = if i == 0 { "quality_type1_stat_text" } else { "advanced_thaumaturgy_stat_text" };
+        if gem_value(fields, field).len != 0 { continue; }
         var bonus = false;
         s.index.qualities.rows(pick.effect) { row =>
-            for key in ["StatsValuesPermille", "AltStatValuesPermille"] {
-                let v, valid = gem_list(s.quality, row, key);
-                for i in v.count { if !v.missing(i) && v.integer(i) != 0 { bonus = true; } }
-            }
+            let v, valid = gem_list(s.quality, row, key);
+            for i in v.count { if !v.missing(i) && v.integer(i) != 0 { bonus = true; } }
         };
-        if bonus { a.finding("quality_has_no_display_text"); }
+        if bonus { a.finding(if i == 0 { "quality_has_no_display_text" } else { "advanced_thaumaturgy_has_no_display_text" }); }
     }
 }
 

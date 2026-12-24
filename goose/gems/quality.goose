@@ -137,7 +137,7 @@ fn bonus_lines(page: SkillPage&, s: SkillData&, effect: i64, file: i64, book: ga
     for text in lines.rows { out.unique_line(text); }
 }
 
-fn effect_quality(page: SkillPage&, s: SkillData&, effect: i64, book: game::Descriptions&, rows: game::Stat[:][:], primary: bool, out: SkillLines&) {
+fn effect_quality(page: SkillPage&, s: SkillData&, effect: i64, book: game::Descriptions&, rows: game::Stat[:][:], primary: bool, out: SkillLines&, thaum: SkillLines&) {
     var values:     game::Stat[>..] = [];
     var companions: game::Stat[>..] = [];
     var file = -1;
@@ -153,7 +153,7 @@ fn effect_quality(page: SkillPage&, s: SkillData&, effect: i64, book: game::Desc
                 section_ranges(rows, rows[..0], [], companions);
             }
         }
-        fn read_quality(standard: bool, target: game::Stat[>..]&) {
+        fn read_quality(standard: bool, target: game::Stat[>..]&, dest: SkillLines&) {
             let start = target.len;
             let key = if standard { "Stats" } else { "AltStats" };
             let ids, ok = gem_list(s.quality, row, key);
@@ -164,12 +164,12 @@ fn effect_quality(page: SkillPage&, s: SkillData&, effect: i64, book: game::Desc
             if problem.len > 0 {
                 format(page.error, gem_text(s.effects, effect, "Id"), ": ", key, "/", source, " ", problem); return;
             }
-            bonus_lines(page, s, effect, file, book, target[start..], companions, standard, out);
+            bonus_lines(page, s, effect, file, book, target[start..], companions, standard, dest);
         }
-        read_quality(true, values);
+        read_quality(true, values, out);
         if page.error.len > 0 { return; }
         var alternate: game::Stat[>..] = [];
-        read_quality(false, alternate);
+        read_quality(false, alternate, thaum);
         if page.error.len > 0 { return; }
     };
     if primary { append_quality(page, values); }
@@ -177,24 +177,28 @@ fn effect_quality(page: SkillPage&, s: SkillData&, effect: i64, book: game::Desc
 
 fn skill_quality(page: SkillPage&, s: SkillData&, pick: GemChoice, book: game::Descriptions&, links: game::Links&, visible: game::Stat[:][:]) -> bool {
     var lines = SkillLines {};
-    effect_quality(page, s, pick.effect, book, visible, true, lines);
+    var thaum = SkillLines {};
+    effect_quality(page, s, pick.effect, book, visible, true, lines, thaum);
     let additional, ok = gem_list(s.variants, pick.variant, "AdditionalGrantedEffects");
     if !ok { page.error.append("Invalid additional effects."); return false; }
     var actions: i64[>..] = [];
     for i in additional.count + 1 {
         if i > 0 && additional.missing(i - 1) { continue; }
         let effect = if i == 0 { pick.effect } else { additional.integer(i - 1) };
-        if i > 0 { effect_quality(page, s, effect, book, [], false, lines); }
+        if i > 0 { effect_quality(page, s, effect, book, [], false, lines, thaum); }
         let target = command_target(s, effect);
         if target >= 0 { actions.push(target); }
     }
-    for target in actions { effect_quality(page, s, target, book, [], false, lines); }
+    for target in actions { effect_quality(page, s, target, book, [], false, lines, thaum); }
     if page.error.len > 0 { return false; }
-    if lines.rows.len > 0 {
+    fn emit(key: u8[:], source: SkillLines&) {
+        if source.rows.len == 0 { return; }
         var unique = SkillLines {};
-        let marked = links.keywords(lines.joined(), false);
+        let marked = links.keywords(source.joined(), false);
         for line in split(marked, "<br>") { unique.unique_line(line); }
-        page.field("quality_type1_stat_text", unique.joined());
+        page.field(key, unique.joined());
     }
+    emit("quality_type1_stat_text", lines);
+    emit("advanced_thaumaturgy_stat_text", thaum);
     return true;
 }

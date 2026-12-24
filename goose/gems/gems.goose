@@ -304,6 +304,7 @@ fn gem_field_order(key: u8[:]) -> GemOrder {
     for k, i in ["quality", "is_support", "support_gem_category", "cast_time", "gem_description", "description", "help_text", "stat_text", "static_stat_text"] {
         if key == k { return GemOrder { 2, i, 0, "" }; }
     }
+    if key == "advanced_thaumaturgy_stat_text" { return GemOrder { 3, -1, 2, "" }; }
     if key == "gem_quality_stats" { return GemOrder { 3, 0, 0, "" }; }
     for k, i in ["gem_static", "gem_level_count", "gem_fixed_level", "gem_levels", "gem_stats", "gem_level_text"] {
         if key == k { return GemOrder { 4, i, 0, "" }; }

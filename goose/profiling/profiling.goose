@@ -1,6 +1,7 @@
 namespace profiling;
 import .graph;
 import .logic;
+import .constraints;
 import .payload;
 import .evolution;
 import .recovery;

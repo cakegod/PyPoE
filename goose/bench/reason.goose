@@ -57,6 +57,18 @@ fn inference(a: u8[:][:]) {
 }
 fn main() {
     let a = args();
+    if a.len == 3 && a[1] == "solve" { solve_file(a[2]); return; }
     if (a.len == 4 || a.len == 5) && (a[1] == "infer" || (a[1] == "plan" && a.len == 5)) { inference(a); return; }
-    abort("infer FACTS RULES [SIGNED_UPDATES] | plan FACTS RULES COSTS");
+    abort("solve CNF | infer FACTS RULES [SIGNED_UPDATES] | plan FACTS RULES COSTS");
+}
+fn solve_file(path: u8[:]) {
+    let text = input(path); var conditions = profiling::Conditions {};
+    if !conditions.read_conditions(text) { abort("invalid conditions"); }
+    if conditions.solve() {
+        print("satisfiable");
+        for name, i in conditions.labels { print("assignment\t", name, "\t", conditions.assignment[i + 1]); }
+    } else {
+        conditions.minimize(); print("incompatible");
+        for active, i in conditions.active { if active { print("core\t", i + 1, "\t", conditions.clauses[i]); } }
+    }
 }

@@ -7,7 +7,7 @@
 <main><aside>
 <input id=q type=search aria-label="Search by name or ID" placeholder="Name or game ID">
 <select id=kind aria-label="Entity type"><option value="">All types</option></select>
-<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=pattern>Repeated changes</option><option value=pairs>Support changes</option></select>
+<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=pattern>Repeated changes</option><option value=pairs>Support changes</option><option value=checks>Numeric note checks</option></select>
 <small id=count></small><ul id=results></ul></aside>
 <article id=detail></article></main>
 <script>
@@ -43,6 +43,27 @@ rows('articles',1,(title,revision,hold,previous,current,source,evidence,quote)=>
   n.review={previous,current,source,evidence,quote};
   if(!hold) n.candidate=[title];
 });
+const checks=[];
+rows('claims',1,(title,revision,property,level,old,now,left,right,result,entity,quote)=>{
+  const article=nodes.get('Article:'+title),check={title,article,revision,property,level,old,now,left,right,result,entity,quote};
+  checks.push(check);
+  if(article)(article.checks??=[]).push(check);
+  if(entity)(get(entity).checks??=[]).push(check);
+});
+function evidence(panel,items){
+  if(!items?.length)return;
+  add(panel,'h2','Numeric note checks · '+items.length);
+  add(panel,'p','Compared with the wiki copy, not a live game test. Approximate mana changes use a level 20 sample. Unresolved means no unique comparable reading.');
+  list(add(panel,'ul',''),items,(li,c)=>{
+    if(c.article)link(li,c.article);else add(li,'span',c.title);
+    add(li,'b',' · '+c.property+(c.level?' · level '+c.level:'')+' · '+c.result);
+    add(li,'span','Notes: '+(c.old?c.old+' → ':'')+c.now+' · Client: '+(c.left||'?')+' → '+(c.right||'?'));
+    if(c.entity)link(li,get(c.entity));
+    const source=add(li,'details','');add(source,'summary','Show source');
+    add(source,'a','Wiki notes · '+c.revision).href='https://www.poe2wiki.net/index.php?oldid='+encodeURIComponent(c.revision);
+    add(source,'p',c.quote);
+  });
+}
 const reasons={P:'Passes base type rules',B:'Cannot be supported',S:'No sockets',X:'Explicitly excluded',N:'Required types not met',M:'Minion context needed',W:'Check weapon',Q:'Quality may change types','?':'Missing or invalid rule'};
 const matrix=new Map();let columns=[];
 rows('matrix',0,(key,...cells)=>{if(key==='active')columns=cells;else matrix.set(key,cells.join(''))});
@@ -123,6 +144,10 @@ function show(){
       add(panel,'h2','Support checks');
       add(panel,'p',matrix.size+' primary skills × '+columns.length+' supports · '+transitions+' changed checks. Filter by Support changes or open a primary Skill to see its current type rules.');
     }
+    if(!id&&checks.length){
+      const d=add(panel,'details','');add(d,'summary','Numeric note checks · '+checks.length+' ('+checks.filter(c=>c.result==='Discrepancy').length+' discrepancies)');
+      evidence(d,checks);
+    }
     if(!id&&groups.size){
       add(panel,'h2','Repeated skill changes');
       add(panel,'p','Existing records grouped by type membership or direction of numeric change. Different roles can share a type. Groups are leads, not proof of undocumented changes.');
@@ -161,6 +186,7 @@ function show(){
       if(value.startsWith('='))add(li,'span',value.slice(1));else link(li,nodes.get(value));
     });
   }
+  evidence(panel,n.checks);
   if(n.type==='Skill')supports(panel,n);
   for(const g of new Set(n.pattern))pattern(panel,g);
   section('Direct changes',n.direct);section('Possible impact',n.via);

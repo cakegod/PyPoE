@@ -33,6 +33,7 @@ fn main() {
         if rev <= 0 { abort("missing or mismatched release notes"); }
     }
     var report = str(""); profiling::article_paths(articles, impact, bullets, rev, report, focus);
+    var claims = str(""); profiling::note_checks(old, now, bullets, rev, claims);
     var before = profiling::SupportMatrix {}; var current = profiling::SupportMatrix {};
     before.build_matrix(old); current.build_matrix(now);
     var pairs = str(""); profiling::support_changes(old, before, now, current, pairs);
@@ -43,6 +44,7 @@ fn main() {
     save(".supports-old.tsv", matrix);
     matrix.clear(); current.matrix_tsv(now, matrix); save(".supports-new.tsv", matrix);
     save(".supports.tsv", pairs); save(".patterns.tsv", patterns); save(".articles.tsv", report);
+    save(".claims.tsv", claims);
     let head, tail, found = split_once(embed_file("explore.html"), "<!--graph-->"); if !found { abort("template"); }
     var html = str(head);
     patch_report::escape(html, a[1]); html.append(" → "); patch_report::escape(html, a[3]);
@@ -50,6 +52,7 @@ fn main() {
     html.append("</pre><pre hidden id=delta>"); patch_report::escape(html, delta);
     html.append("</pre><pre hidden id=impact>"); patch_report::escape(html, impact);
     html.append("</pre><pre hidden id=articles>"); patch_report::escape(html, report);
+    html.append("</pre><pre hidden id=claims>"); patch_report::escape(html, claims);
     html.append("</pre><pre hidden id=patterns>"); patch_report::escape(html, patterns);
     html.append("</pre><pre hidden id=matrix>"); patch_report::escape(html, matrix);
     html.append("</pre><pre hidden id=pairs>"); patch_report::escape(html, pairs);

@@ -66,3 +66,41 @@ fn test_support_matrix_changes(t: Test&) {
     var changes = str(""); profiling::support_changes(old, a, now, b, changes);
     t.equal(changes[..], "active\tsupport\tprevious\tcurrent\nSkill:G\tSkill:A\tN\tP\n");
 }
+
+fn test_note_claims(t: Test&) {
+    let links = "Article:Trap\tdraft\tGem:T\nGem:T\tprimary\tSkill:Throw\nGem:T\tadditional effect\tSkill:Hit\nSkill:Throw\tname\t=Trap\nSkill:Throw\tActiveSkillTypes 1\tMechanic:Attack\nSkill:Throw\tprimary\tStatSet:Throw\nSkill:Hit\tname\t=Blast\nSkill:Hit\tActiveSkillTypes 1\tMechanic:Attack\nSkill:Hit\tActiveSkillTypes 2\tMechanic:Hit\nSkill:Hit\tprimary\tStatSet:Blast\n";
+    let left = str(links, "StatSet:Blast\tBaseMultiplier\t=1-5:5800, 20:29800\n");
+    let right = str(links, "StatSet:Blast\tBaseMultiplier\t=5:6000, 20:34900\n");
+    var g = profiling::Graph {}; var h = profiling::Graph {};
+    var old = profiling::Snapshot { g }; var now = profiling::Snapshot { h };
+    t.truth(old.load_facts(left)); t.truth(now.load_facts(right));
+    let note = "{{il|Trap}}'s Blast now deals 160%-450% of attack damage at gem levels 5-20 (previously 158-398%).\n";
+    var report = str(""); profiling::note_checks(old, now, note, 17, report);
+    t.truth(find(report, "Trap\t17\tAttack damage\t5\t158%\t160%\t158%\t160%\tMatch\tStatSet:Blast") >= 0);
+    t.truth(find(report, "20\t398%\t450%\t398%\t449%\tDiscrepancy") >= 0);
+    var missing = str(""); profiling::note_checks(old, now, "{{il|Trap}} now deals 160%-449% of attack damage at gem levels 5-20 (previously 158-398%).", 17, missing);
+    t.truth(find(missing, "Unresolved") >= 0);
+    var bad = str(""); profiling::note_checks(old, now, "{{il|Trap}}'s Blast now deals 160%-449% of attack damage at gem levels 6-20 (previously 158-398%).", 17, bad);
+    t.truth(find(bad, "Unresolved") >= 0);
+}
+
+fn test_note_grammar(t: Test&) {
+    var claims: profiling::NoteCheck[>..] = [];
+    profiling::parse_notes("{{il|Arc}} now deals 12%-50% of attack damage at gem levels 7-2 (previously 15-30%).\n{{il|Arc}} now deals 12%-50% of spell damage at gem levels 2-7 (previously 15-30%).\n* {{il|Shot}} reduced by approximately 10%.\n", claims);
+    t.equal(claims.len, 0);
+    profiling::parse_notes("The mana costs of various [[Crossbow]] skills have been reduced:\n* {{il|Shot}} reduced by approximately 10%.\n{{il|Arc}}’s Movement Speed Penalty while channeling is now 35% (from 70%).\n{{il|Slow}} Support no longer has a Mana Cost Multiplier (previously 120%).\n* {{il|Unrelated}} reduced by approximately 30%.\n", claims);
+    t.equal(claims.len, 3); t.equal(claims[0].level, 20); t.equal(claims[1].previous, 70); t.equal(claims[2].current, 100);
+}
+
+fn test_note_ambiguity(t: Test&) {
+    let links = "Article:Focus\tdraft\tGem:F\nGem:F\tprimary\tSkill:S\nSkill:S\tIsSupport\t=true\n";
+    let left = str(links, "Skill:S\tCostMultiplier\t=1:120\n");
+    let notes = "{{il|Focus}} Support no longer has a Mana Cost Multiplier (previously 120%).";
+    var g = profiling::Graph {}; var old = profiling::Snapshot { g }; t.truth(old.load_facts(left));
+    for suffix in ["Skill:S\tCostMultiplier\t=1:100\n", "Skill:S\tCostMultiplier\t=1:140\n", "Gem:F\tprimary\tSkill:B\nSkill:B\tIsSupport\t=true\n"] {
+        let right = str(links, "Skill:S\tCostMultiplier\t=1:100\n", suffix);
+        var h = profiling::Graph {}; var now = profiling::Snapshot { h }; t.truth(now.load_facts(right));
+        var report = str(""); profiling::note_checks(old, now, notes, 9, report);
+        t.truth(find(report, "Unresolved") >= 0);
+    }
+}

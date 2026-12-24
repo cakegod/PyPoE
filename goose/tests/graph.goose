@@ -102,3 +102,19 @@ fn test_named_impact(t: Test&) {
     delta.clear(); impact.clear(); old.differences(other, "removed", delta, impact);
     t.equal(delta.len, 0); t.equal(impact.len, 0);
 }
+
+fn test_skill_paths(t: Test&) {
+    var f = profiling::Facts {};
+    var path = profiling::LevelSeries {};
+    path.point(1, 0); path.point(2, 0); path.point(3, -20); path.point(6, -20);
+    path.flush(f, "StatSet", "fire", "damage");
+    t.equal(f.rows[..], "StatSet:fire\tdamage\t=1-2:0, 3:-20, 6:-20\n");
+    let graph = "Gem:Fire\tprimary\tSkill:S\nSkill:S\tprimary\tStatSet:fire\nStatSet:fire\tstat\tStat:damage\n";
+    let before = str(graph, f.rows); let after = str(graph, "StatSet:fire\tdamage\t=1-3:0, 6:-20\n");
+    var g = profiling::Graph {}; var h = profiling::Graph {};
+    var old = profiling::Snapshot { g }; var now = profiling::Snapshot { h };
+    t.truth(old.load_facts(before)); t.truth(now.load_facts(after));
+    var delta = str(""); var impact = str("");
+    now.differences(old, "added", delta, impact);
+    t.equal(impact[..], "added\t1\tSkill:S\tStatSet:fire\nadded\t2\tGem:Fire\tSkill:S\n");
+}

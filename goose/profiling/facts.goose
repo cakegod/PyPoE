@@ -84,3 +84,25 @@ fn differences(s: Snapshot&, other: Snapshot&, side: u8[:], delta: u8[>..]&, imp
         format(impact, side, "\t", depth, "\t", s.names[node], "\t", s.names[via], "\n");
     };
 }
+
+// Record contiguous equal raw values once. A missing level must break a run.
+struct LevelSeries {
+    first: i64 = -1, last: i64 = -1, value: i64 = 0, text: u8[>..] = [],
+}
+fn finish_run(s: LevelSeries&) {
+    if s.first < 0 { return; }
+    if s.text.len > 0 { s.text.append(", "); }
+    format(s.text, s.first);
+    if s.first != s.last { format(s.text, "-", s.last); }
+    format(s.text, ":", s.value);
+}
+fn point(s: LevelSeries&, level: i64, value: i64) {
+    if level < 0 { abort("negative skill level"); }
+    if s.first < 0 || level != s.last + 1 || value != s.value {
+        s.finish_run(); s.first = level; s.value = value;
+    }
+    s.last = level;
+}
+fn flush(s: LevelSeries&, f: Facts&, kind: u8[:], id: u8[:], field: u8[:]) {
+    s.finish_run(); f.note(kind, id, field, s.text);
+}

@@ -1,3 +1,4 @@
+import .skill_facts;
 // Audit actual numbered drafts, not the renderer’s intermediate representation.
 import patch_report from "../patch_report";
 import gems from "../gems";
@@ -482,6 +483,7 @@ fn main() {
                 for effect in s.index.cleric { link(effect, "minion command"); }
             }
         }
+        if entities { skill_facts(facts, s); }
         if a[4] == "--entities" { entity_sources(facts, a[2], a[1], a[3], index, s.effects, base, graph.edges); }
         else if file_exists(str(a[3], ".uniques.txt")) && !write_file(str(a[3], ".uniques.txt"), "") { abort(a[3]); }
         if !write_file(str(a[3], ".sources.tsv"), graph.edges) || !write_file(str(a[3], ".items.wiki"), graph.table) { abort(a[3]); }
@@ -531,6 +533,10 @@ fn main() {
             let name = f.values.get("name"); guard name else { abort(id); }
             if entities {
                 facts.note("Gem", id, "name", name); facts.fact_link("Gem", id, "primary", "Skill", skill);
+                let tags = gem_table(s.client, "GemTags"); let keys = refs_at(s.variants, pick.variant, "GemTags");
+                for i in keys.count {
+                    if !keys.missing(i) { facts.fact_link("Gem", id, "tag", "GemTag", gem_text(tags, keys.integer(i), "Id")); }
+                }
                 facts.fact_link("Item", gem_text(base, pick.base, "Id"), "variant", "Gem", id);
                 if f.values.contains("advanced_thaumaturgy_stat_text") { facts.fact_link("Gem", id, "quality passive", "Passive", c.gate); }
                 for key in ["stat_text", "quality_type1_stat_text", "advanced_thaumaturgy_stat_text"] {

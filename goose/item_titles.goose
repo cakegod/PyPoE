@@ -10,8 +10,9 @@ root struct ItemTitles {
     rules:      dictionary<const u8[:], ItemArticleRule> = dictionary<const u8[:], ItemArticleRule> {},
     drafts:     dictionary<i64, const u8[:]>             = dictionary<i64, const u8[:]> {},
 }
-fn article_rules(t: ItemTitles&) {
-    for line in split(embed_file("data/item-article-rules.tsv"), '\n') {
+fn article_rules(t: ItemTitles&, first: bool = false) {
+    let rules = if first { embed_file("data/item-article-rules1.tsv")[..] } else { embed_file("data/item-article-rules.tsv")[..] };
+    for line in split(rules, '\n') {
         if line.len == 0 || line[0] == '#' { continue; }
         let fields = split(line, '\t');
         if fields.len != 5 { fail("Invalid item article rule."); }
@@ -23,7 +24,7 @@ fn sibling(t: ItemTitles&, name: u8[:], row: i64) {
     if found { found.count++; found.b = row; }
     else { t.duplicates.insert(retain(t.bytes, name), ItemSiblings { 1, row, -1 }); }
 }
-fn article_identity(t: ItemTitles&, id: u8[:], name: u8[:], english: bool, display: u8[>..]&, page: u8[>..]&, icon: u8[>..]&) -> bool {
+fn article_identity(t: ItemTitles&, id: u8[:], name: u8[:], english: bool, display: u8[>..]&, page: u8[>..]&, icon: u8[>..]&, first: bool = false) -> bool {
     display.append(name);
     let known = t.rules.get(id);
     if !known { page.append(name); return false; }
@@ -31,8 +32,9 @@ fn article_identity(t: ItemTitles&, id: u8[:], name: u8[:], english: bool, displ
     page.append(if english && known.page != "-" { known.page } else { display[..] });
     if english && known.page != "-" { icon.append(known.page); }
     let fixed = english && known.suffix != "-";
-    if fixed && known.suffix != "=" {
-        page.append(known.suffix); icon.clear(); icon.append(page);
+    if fixed {
+        if known.suffix != "=" { page.append(known.suffix); }
+        if first || known.suffix != "=" { icon.clear(); icon.append(page); }
     }
     if known.icon != "-" { icon.clear(); icon.append(known.icon); }
     return fixed;

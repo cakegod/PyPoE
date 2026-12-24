@@ -3,6 +3,7 @@ import regex;
 import dictionary;
 import item_components;
 import item_currency1;
+import item_identity1;
 import item_titles;
 import item_soulcores;
 import item_outcomes;
@@ -200,9 +201,12 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
     var charms = ItemCharms {};
     var souls = ItemSoulcores {};
     var outcomes = ItemOutcomes {};
-    var titles = ItemTitles {};
-    if !first {
-        titles.article_rules();
+    var titles = ItemTitles {}; var identities1 = ItemIdentity1 {};
+    var old_currency = ItemCurrency1 {}; var old_rich = HarvestLinks {};
+    let mapping = maps.len > 0;
+    let first_item = first && !mapping;
+    if !first || first_item {
+        titles.article_rules(first);
         for row in base.count {
             let code = linked(base,row,class_col);
             if code < 0 || code >= classes.count { continue; }
@@ -212,29 +216,34 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             if !found { continue; }
             let kind = field_text(classes,code,class_id);
             let equip = linked(base,row,domain) == 1;
-            if excluded_item(kind,item_id,equip,excluded,patterns) { continue; }
+            if excluded_item(kind,item_id,!first && equip,excluded,patterns) { continue; }
             var hidden = false;
             if equip && hidden_tag_row >= 0 {
                 let ts,valid=base.list(row,base.column("Tags"));
                 if valid { for k in ts.count { if ts.integer(k) == hidden_tag_row { hidden=true; break; } } }
             }
+            if first_item {
+                if kind=="MapFragment" && scarab_tag>=0 {let ts=list_at(base,row,"TagsKeys");for k in ts.count {if !ts.missing(k)&&ts.integer(k)==scarab_tag {hidden=true;break;}}}
+                if kind=="StackableCurrency" {init_item_currency1(old_currency,old_rich,root,build,lang,base);let curr=old_currency.currency.get(row);if curr&&text_at(old_currency.tables[0],curr,"Action")=="corrupt_relic" {hidden=true;}}
+            }
             if !hidden { titles.sibling(name,row); }
         }
     }
     var item_links = game::Links {};
-    var old_currency = ItemCurrency1 {}; var old_rich = HarvestLinks {};
-    if first { item_links.init_links(true); }
     var mod_data: u8[>..] = [];
     let mod_columns = game::schema(r.game_id, build, "Mods");
     var grants = ItemGrants {};
     let inherent_classes = split(embed_file("data/inherent-classes.tsv"), '\t');
     var defs = Definitions { [], dictionary<const u8[:], Definition> {} };
     var definition_paths: u8[][>..] = [];
-    for row in base.count { gem_paths(definition_paths, base, row); }
+    if maps.len > 0 {
+        for entry in maps { gem_paths(definition_paths, base, entry.base); }
+    } else {
+        for row in base.count { gem_paths(definition_paths, base, row); }
+    }
     gem_parents(definition_paths);
     var definition_index = storage::Index {};
     if !storage::index_data(root, definition_paths[..], definition_index) { fail("Cannot read item definition index."); }
-    let mapping = maps.len > 0;
     let terms = if mapping { r.ids[..0] } else if r.ids.len > 0 { r.ids } else { r.names };
     var groups = dictionary<const u8[:], i64> {};
     var matches = game::RowLinks {};
@@ -283,6 +292,7 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             if !first && excluded_item(kind, id, linked(base, i, domain) == 1, excluded, patterns) { continue; }
             let first_components = first && !mapping && (item1_currency_kind(kind) || kind == "QuestItem");
             if first_components {
+                if !old_currency.links_ready { old_currency.links_ready=true; item_links.init_links(true); }
                 init_item_currency1(old_currency,old_rich,root,build,lang,base);
                 if kind=="StackableCurrency" {
                     let row = old_currency.currency.get(i);
@@ -327,7 +337,7 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 body.append(" = ");
             }
             fn put(key: u8[:], value: u8[:]) {
-                if !first || first_components { set_item_field(projected, projection_bytes, key, value); }
+                if !first || first_item { set_item_field(projected, projection_bytes, key, value); }
                 else if lua { lua_field(body, key, value); }
                 else { prefix(key); body.append(value); }
             }
@@ -350,7 +360,7 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             var help: u8[>..] = [];
             let parent = field_text(base, i, base.column("InheritsFrom"));
             var function_text = str(""); var is_quest = false; var inherited = str("");
-            if !first || first_components { inherit_item(root, id, defs, definition_index, inherited, rarities, help, function_text, is_quest); }
+            if !first || first_item { inherit_item(root, id, defs, definition_index, inherited, rarities, help, function_text, is_quest); }
             if parent.len > 0 && (file_exists(str(root, "/", parent, ".it")) || starts_with(parent, "Metadata/")) {
                 inherit_item(root, parent, defs, definition_index, inherited, rarities, help, function_text, is_quest);
             }
@@ -393,7 +403,11 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             }
             fn flavour() {
                 let f = linked(base, i, base.column(if first { "FlavourTextKey" } else { "FlavourText" }));
-                if f >= 0 { put("flavour_text", game::flavour_text(field_text(flavours, f, flavours.column("Text")))); }
+                if f >= 0 {
+                    let raw=field_text(flavours,f,flavours.column("Text"));
+                    if first_item { init_item_currency1(old_currency,old_rich,root,build,lang,base); put("flavour_text",item1_lines(harvest_tags(raw,old_rich,false))); }
+                    else { put("flavour_text",game::flavour_text(raw)); }
+                }
             }
             fn implicit_fields() {
                 let mods, valid = base.list(i, implicit_col);
@@ -433,9 +447,15 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 if rarities.len > 0 { put("drop_rarities_ids", rarities); }
                 put("tags", labels);
                 put("metadata_id", id);
-                if first_components { inherited_text(function_text, "description"); }
+                if first_item { inherited_text(function_text, "description"); }
                 inherited_text(help, "help_text");
                 implicit_fields();
+                if first_item {
+                    let enchants=list_at(base,i,"TalismanEnchants");
+                    if enchants.count>0 {init_item_currency1(old_currency,old_rich,root,build,lang,base);
+                        for k in enchants.count {if !enchants.missing(k) {put(str("enchantment",k+1),text_at(old_currency.tables[8],enchants.integer(k),"Id"));}}
+                    }
+                }
             }
             let p = parts[i];
             // Limit review to the Shield component plan verified against both Python exporters.
@@ -491,9 +511,9 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             if p.weapon >= 0 {
                 let speed = game::weapon_numeric_value(weapon, p.weapon, 2);
                 let crit = linked(weapon, p.weapon, weapon.column(if first { "Critical" } else { "CritChance" }));
-                if lua { number("critical_strike_chance", crit, 100); }
+                if lua || first_item { number("critical_strike_chance", crit, 100); }
                 if speed > 0 { number("attack_speed", speed, 100); }
-                if !lua { number("critical_strike_chance", crit, 100); }
+                if !lua && !first_item { number("critical_strike_chance", crit, 100); }
             }
             fn recovery() {
                 if p.flask < 0 { return; }
@@ -541,9 +561,11 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 let low = game::weapon_numeric_value(weapon, p.weapon, 0);
                 let high = game::weapon_numeric_value(weapon, p.weapon, 1);
                 let reach = linked(weapon, p.weapon, weapon.column("RangeMax"));
-                if lua { number("physical_damage_min", low); }
-                number("physical_damage_max", high);
-                if !lua { number("physical_damage_min", low); }
+                if first_item {
+                    if low>=0 {put("physical_damage_min",str(low));} if high>=0 {put("physical_damage_max",str(high));}
+                } else {
+                    if lua {number("physical_damage_min",low);} number("physical_damage_max",high); if !lua {number("physical_damage_min",low);}
+                }
                 if lua { number("weapon_range", reach, 10); }
                 if !first { number("reload_time", linked(weapon, p.weapon, weapon.column("ReloadTime")), 1000); }
                 if !lua { number("weapon_range", reach, 10); }
@@ -613,7 +635,14 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                     put("inventory_icon",plain);
                 }
             }
-            if first_components || (!first && lua) {
+            if first_item {
+                var display=str("");var icon=str("");
+                // Gem alternatives use their effect-specific names, supplied by the gem projector.
+                if !item1_article(titles,identities1,root,build,lang,base,i,id,name,kind,display,article,icon) {if job {job.skipped++;} continue;}
+                if display!=name {put("name",display);} if icon.len>0 {put("inventory_icon",icon);}
+                let basename=if icon.len>0 {icon[..]} else {article[..]}; if contains(basename,':') {var plain=str("");format_replaced(plain,basename,":","");put("inventory_icon",plain);}
+            }
+            if first_item || (!first && lua) {
                 for field in projected {
                     if lua { lua_field(body,field.key,field.value); }
                     else { prefix(field.key); body.append(field.value); }
@@ -637,7 +666,7 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             }
             if range_issue.len > 0 { issue(range_issue); }
             if job { add_batch_entry(job,article,body,hold,local); }
-            else { F(if !first && file_labels { article[..] } else { name[..] }, kind, id, body[..], hold[..], mapping); }
+            else { F(if (!first || first_item) && file_labels { article[..] } else { name[..] }, kind, id, body[..], hold[..], mapping); }
             found_item = true;
         }
         if terms.len > 0 && !found_item { fail(str("Unknown item: ", terms[n])); }

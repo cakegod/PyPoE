@@ -127,7 +127,7 @@ fn excluded_item(kind: u8[:], id: u8[:], equipment: bool, excluded: dictionary<c
 
 extern fn local_label(text: const u8[:]) -> i32;
 
-fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool, names: u8[>..]&, choices: Choice[>..]&) {
+fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool, names: u8[>..]&, choices: Choice[>..]&, base_targets: bool = false) {
     var aliases: Found[>..] = [];
     let available = selectable(src, base.count, gem, aliases, names);
     var effects = game::RowLinks {};
@@ -246,7 +246,7 @@ fn catalogue(src: Source&, base: game::Table&, classes: game::Table&, gem: bool,
         let begin = names.len;
         names.append(folded(name));
         let key = names[begin..];
-        if seen.insert(key, true) { choices.push(Choice { name, choices.len, key }); }
+        if seen.insert(key, true) { choices.push(Choice { name, if base_targets { item.row } else { choices.len }, key }); }
     }
 }
 

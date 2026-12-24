@@ -1,6 +1,12 @@
 import std;
 import regex;
 import dictionary;
+import item_components;
+import item_titles;
+import item_soulcores;
+import item_outcomes;
+import item_charms;
+import gems from "./gems";
 
 fn item_path(id: i64, lang: u8[:], table: u8[:]) -> u8[>..] {
     return str(if id == 1 { "Data/" } else { "Data/Balance/" }, if lang == "English" { "" } else { lang }, if lang == "English" { "" } else { "/" }, table, ".datc64");
@@ -12,14 +18,24 @@ fn comma(out: u8[>..]&, value: u8[:]) {
     out.append(value);
 }
 
-struct Definition { parent: const u8[:], tags: const u8[:], rarities: const u8[:], help: const u8[:] }
+struct Definition { parent: const u8[:], tags: const u8[:], rarities: const u8[:], help: const u8[:], function_text: const u8[:], quest: bool }
 root struct Definitions { bytes: u8[>..], cache: dictionary<const u8[:], Definition> }
 fn retain(bytes: u8[>..]&, value: u8[:]) -> const u8[:] {
     let at = bytes.len;
     bytes.append(value);
     return bytes[at..];
 }
-fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, tags: u8[>..]&, rarities: u8[>..]&, help: u8[>..]&) {
+fn merge_definition_labels(labels: u8[>..]&, values: u8[:]) {
+    for chunk in split(values, ',') {
+        let term = trim(chunk);
+        if term.len == 0 { continue; }
+        var found = false;
+        for previous in split(labels, ',') { if trim(previous) == term { found = true; break; } }
+        if !found { comma(labels, term); }
+    }
+}
+
+fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, index: storage::Index&, tags: u8[>..]&, rarities: u8[>..]&, help: u8[>..]&, function_text: u8[>..]&, quest: bool&) {
     var current = str(base);
     for depth in 32 {
         if current == "nothing" || current.len == 0 { return; }
@@ -27,10 +43,14 @@ fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, tags: u8[>..]&, ra
         if !defs.cache.contains(current) {
             var bytes: u8[>..] = [];
             let path = str(current, ".it");
-            var index = storage::Index {};
-            if !storage::index_data(root, [path[..]], index) { fail(str("Cannot read item definition index: ", current)); }
             var present = false;
-            if !storage::load_checked(root, path, index, bytes, present) {
+            var found = storage::load_checked(root, path, index, bytes, present);
+            if !found && !present && index.seed != 0 && !index.entries.contains(storage::key(path, index.seed)) {
+                var other = storage::Index {};
+                if !storage::index_data(root, [path[..]], other) { fail(str("Cannot read item definition index: ", current)); }
+                found = storage::load_checked(root, path, other, bytes, present);
+            }
+            if !found {
                 if !present && depth == 0 { return; }
                 fail(str("Missing item definition: ", current));
             }
@@ -43,22 +63,28 @@ fn inherit_item(root: u8[:], base: u8[:], defs: Definitions&, tags: u8[>..]&, ra
             var mods:        u8[>..]     = [];
             var parent:      const u8[:] = text[..0];
             var description: const u8[:] = text[..0];
+            var function_key: const u8[:] = text[..0];
+            var is_quest = false;
             for line in split(text, '\n') {
                 if trim(line) == "client" { break; }
+                if trim(line) == "Quest" { is_quest = true; }
                 let parts = split(line, '"');
                 if parts.len < 3 { continue; }
                 let key = trim(parts[0]);
                 if key == "extends" { parent = parts[1]; }
                 if key == "description_text =" { description = parts[1]; }
+                if key == "function_text =" { function_key = parts[1]; }
                 if key == "tag =" { comma(own_tags, parts[1]); }
                 if key == "enable_rarity =" { comma(mods, parts[1]); }
             }
-            let d = Definition { retain(defs.bytes, parent), retain(defs.bytes, own_tags), retain(defs.bytes, mods), retain(defs.bytes, description) };
+            let d = Definition { retain(defs.bytes, parent), retain(defs.bytes, own_tags), retain(defs.bytes, mods), retain(defs.bytes, description), retain(defs.bytes, function_key), is_quest };
             defs.cache.insert(retain(defs.bytes, current), d);
         }
         let d = defs.cache.get(current);
         guard d else { return; }
-        comma(tags, d.tags); comma(rarities, d.rarities);
+        merge_definition_labels(tags, d.tags); merge_definition_labels(rarities, d.rarities);
+        quest = quest || d.quest;
+        if function_text.len == 0 { function_text.append(d.function_text); }
         if help.len == 0 { help.append(d.help); }
         current.clear(); current.append(d.parent);
     }
@@ -86,7 +112,7 @@ fn accepts(filter: ItemFilter&, text: u8[:]) -> bool {
 
 struct Parts { req: i64 = -1, weapon: i64 = -1, shield: i64 = -1, armour: i64 = -1, flask: i64 = -1 }
 fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, out: Drafts&, maps: MapItem[:], images: bool, art: Drafts&, name_filter: ItemFilter&, id_filter: ItemFilter&) {
-    equipment_rows(root, build, lang, r, lua, maps, images, art, name_filter, id_filter) { name, kind, id, body, hold, mapping =>
+    equipment_rows(root, build, lang, r, lua, maps, images, art, name_filter, id_filter, null, true) { name, kind, id, body, hold, mapping =>
         let stem = str(if mapping { "map_" } else { "item_" }, if mapping { filename(map_label(id, name)) } else { filename(name) });
         let label = str(stem, if lua { ".lua" } else { ".txt" });
         if hold.len > 0 { page_review(out, label, body, hold, str(stem, ".txt")); }
@@ -94,7 +120,7 @@ fn equipment(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool,
     };
 }
 
-fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, maps: MapItem[:], images: bool, art: Drafts&, name_filter: ItemFilter&, id_filter: ItemFilter&) {
+fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lua: bool, maps: MapItem[:], images: bool, art: Drafts&, name_filter: ItemFilter&, id_filter: ItemFilter&, job:BatchPages? = null, file_labels:bool = false) {
     let first = r.game_id == 1;
     let requirements = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" };
     let tables: const u8[:][] = ["BaseItemTypes", "ItemClasses", requirements, "WeaponTypes", "ShieldTypes", "ArmourTypes", "Flasks", "ComponentCharges", "FlavourText", "Tags", "ItemVisualIdentity"];
@@ -110,6 +136,10 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
     let class_col = base.column(if first { "ItemClassesKey" } else { "ItemClass" });
     let id_col = base.column("Id"); let name_col = base.column("Name");
     let class_id = classes.column("Id"); let class_name = classes.column("Name");
+    var hidden_tag_row = -1;
+    if !first {
+        for row in tags.count { if field_text(tags, row, tags.column("Id")) == "demigods" { hidden_tag_row = row; break; } }
+    }
     var allowed: bool[>..] = [];
     let by_class = r.classes.len + r.class_ids.len > 0;
     for i in classes.count { allowed.push(!by_class); }
@@ -163,11 +193,43 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
     exclusions(excluded, compiled, patterns, false, first);
     let domain = base.column("ModDomain");
     let implicit_col = base.column(if first { "Implicit_ModsKeys" } else { "Implicit_Mods" });
+    var extra = ItemComponents {};
+    var waystones = ItemWaystones {};
+    var charms = ItemCharms {};
+    var souls = ItemSoulcores {};
+    var outcomes = ItemOutcomes {};
+    var titles = ItemTitles {};
+    if !first {
+        titles.article_rules();
+        for row in base.count {
+            let code = linked(base,row,class_col);
+            if code < 0 || code >= classes.count { continue; }
+            let name, ok = base.text(row,name_col);
+            if !ok || name.len == 0 { continue; }
+            let item_id, found = base.text(row,id_col);
+            if !found { continue; }
+            let kind = field_text(classes,code,class_id);
+            let equip = linked(base,row,domain) == 1;
+            if excluded_item(kind,item_id,equip,excluded,patterns) { continue; }
+            var hidden = false;
+            if equip && hidden_tag_row >= 0 {
+                let ts,valid=base.list(row,base.column("Tags"));
+                if valid { for k in ts.count { if ts.integer(k) == hidden_tag_row { hidden=true; break; } } }
+            }
+            if !hidden { titles.sibling(name,row); }
+        }
+    }
+    var item_links = game::Links {};
     var mod_data: u8[>..] = [];
     let mod_columns = game::schema(r.game_id, build, "Mods");
-    var checked_skills = first;
+    var grants = ItemGrants {};
     let inherent_classes = split(embed_file("data/inherent-classes.tsv"), '\t');
     var defs = Definitions { [], dictionary<const u8[:], Definition> {} };
+    var definition_paths: u8[][>..] = [];
+    for row in base.count { gem_paths(definition_paths, base, row); }
+    gem_parents(definition_paths);
+    var definition_index = storage::Index {};
+    if !storage::index_data(root, definition_paths[..], definition_index) { fail("Cannot read item definition index."); }
     let mapping = maps.len > 0;
     let terms = if mapping { r.ids[..0] } else if r.ids.len > 0 { r.ids } else { r.names };
     var groups = dictionary<const u8[:], i64> {};
@@ -181,7 +243,7 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             if cls < 0 || cls >= classes.count || !allowed[cls] { continue; }
             let name, named = base.text(i, name_col);
             if !named { indexed = false; break; }
-            if name.len == 0 || find(name, "[DNT") >= 0 { continue; }
+            if name.len == 0 || find(name, "[DNT") >= 0 || (!first && find(name, "[UNUSED") >= 0) { continue; }
             fn match_key(key: u8[:]) {
                 let group = groups.get(key);
                 if group { matches.add(group, i); }
@@ -206,7 +268,7 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             let cls = linked(base, i, class_col);
             if cls < 0 || cls >= classes.count || !allowed[cls] { continue; }
             let name = field_text(base, i, name_col);
-            if name.len == 0 || find(name, "[DNT") >= 0 { continue; }
+            if find(name, "[DNT") >= 0 || (!first && find(name, "[UNUSED") >= 0) { continue; }
             if !name_filter.accepts(name) { continue; }
             if !mapping && r.names.len > 0 && name != terms[n] { continue; }
             let id = field_text(base, i, id_col);
@@ -215,49 +277,52 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             let kind = field_text(classes, cls, class_id);
             if first && !mapping && excluded_item(kind, id, false, excluded, patterns) { continue; }
             if !first && excluded_item(kind, id, linked(base, i, domain) == 1, excluded, patterns) { continue; }
-            // Only a selected class with the inherent-skill component needs
-            // this bundle. Missing indexed data cannot be treated as no skills.
-            if !checked_skills && (any(inherent_classes) { cls => cls == kind }) {
-                checked_skills = true;
-                let candidates = game::candidates("ItemInherentSkills.dat", "ItemInherentSkills.dat64", 2, lang);
-                var index = storage::Index {};
-                if !storage::index_data(root, candidates, index) { fail(str("Cannot read skill index for ", name)); }
-                for path in candidates {
-                    var bytes: u8[>..] = [];
-                    var present = false;
-                    if storage::load_checked(root, path, index, bytes, present) {
-                        let columns = game::schema(2, build, "ItemInherentSkills");
-                        if game::open_dat(bytes, columns, 8).width == 0 { fail(str("Invalid ", path, " for ", name)); }
-                        break;
-                    }
-                    if present {
-                        let bundle = index.bundle_name(index.bundle_number(path));
-                        fail(str("Cannot read ", path, " for ", name, if bundle.len > 0 { str(" from ", bundle, ".bundle.bin") } else { str("") }));
-                    }
+            let currency_kind = !first && item_currency_kind(kind);
+            let quest_kind = !first && kind == "QuestItem";
+            let spirit_kind = !first && kind == "Sceptre";
+            if hidden_tag_row >= 0 && linked(base, i, domain) == 1 {
+                let ts, ok = base.list(i, base.column("Tags"));
+                if !ok { fail("Invalid item tags."); }
+                var hidden = false;
+                for k in ts.count {
+                    if ts.integer(k) == hidden_tag_row { hidden = true; break; }
                 }
+                if hidden { continue; }
             }
+            if name.len == 0 { if job { job.skipped++; } continue; }
+            if currency_kind || quest_kind || spirit_kind {
+                extra.load_item_components(item_links, root, build, lang);
+            }
+            let currency = extra.currency.get(i);
+            let quest = extra.quest.get(i);
+            let spirit = extra.spirit.get(i);
+            if quest_kind && !quest { if job { job.skipped++; } continue; }
+            let has_grants = !first && (any(inherent_classes) { cls => cls == kind });
+            if has_grants { grants.load_item_grants(root, build, lang, base.count); }
             var body = str(if lua { "return {\n" } else { "{{Item" });
             let ordered = first || lua;
+            var projected: GemField[>..] = [];
+            var projection_bytes: u8[>..] = [];
+
             fn prefix(key: u8[:]) {
                 format(body, "\n|", key);
                 if first { for k in max(0, 39 - key.len) { body.push(' '); } }
                 body.append(" = ");
             }
             fn put(key: u8[:], value: u8[:]) {
-                if lua { lua_field(body, key, value); }
+                if !first { set_item_field(projected, projection_bytes, key, value); }
+                else if lua { lua_field(body, key, value); }
                 else { prefix(key); body.append(value); }
             }
             fn number(label: u8[:], value: i64, scale: i64 = 1) {
-                if value <= 0 && label != "movement_speed" && label != "block" { return; }
+                if value <= 0 && label != "movement_speed" && label != "block" && !(value == 0 && !first && label == "critical_strike_chance") { return; }
                 if value == 0 && label == "movement_speed" { return; }
-                if lua { format(body, "    [\"", label, "\"] = \""); }
-                else { prefix(label); }
-                game::append_equipment_number(body, value, scale);
-                if lua { body.append("\",\n"); }
+                var rendered = str(""); game::append_equipment_number(rendered, value, scale);
+                put(label, rendered);
             }
             if ordered { put("rarity_id", "normal"); }
             put("name", name);
-            put("class_id", kind);
+            put("class_id", if !first && kind == "AtlasCurrency" { "MapFragment" } else { kind });
             if !ordered { put("rarity_id", "normal"); put("metadata_id", id); }
             number("size_x", linked(base, i, base.column("Width")));
             number("size_y", linked(base, i, base.column("Height")));
@@ -267,10 +332,16 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             for k in refs.count { comma(labels, field_text(tags, refs.integer(k), tags.column("Id"))); }
             var help: u8[>..] = [];
             let parent = field_text(base, i, base.column("InheritsFrom"));
-            if parent.len > 0 && (file_exists(str(root, "/", parent, ".it")) || starts_with(parent, "Metadata/")) { inherit_item(root, parent, defs, labels, rarities, help); }
-            fn description() {
-                if help.len == 0 { return; }
-                if !help_text.contains(help) {
+            var function_text = str(""); var is_quest = false; var inherited = str("");
+            if !first { inherit_item(root, id, defs, definition_index, inherited, rarities, help, function_text, is_quest); }
+            if parent.len > 0 && (file_exists(str(root, "/", parent, ".it")) || starts_with(parent, "Metadata/")) {
+                inherit_item(root, parent, defs, definition_index, inherited, rarities, help, function_text, is_quest);
+            }
+            comma(labels, inherited);
+            if !first && is_quest && kind == "StackableCurrency" { put("class_id", "QuestItem"); }
+            fn inherited_text(source_key:u8[:], output_key:u8[:]) {
+                if source_key.len == 0 { return; }
+                if !help_text.contains(source_key) {
                     if client_data.len == 0 {
                         var source: u8[>..] = [];
                         if !storage::extract(root, item_path(r.game_id, lang, "ClientStrings"), source) { fail("Cannot read ClientStrings."); }
@@ -279,7 +350,7 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                     let clients = opened(client_data, client_columns, "ClientStrings");
                     let key = clients.column("Id");
                     for row in clients.count {
-                        if field_text(clients, row, key) != help { continue; }
+                        if field_text(clients, row, key) != source_key { continue; }
                         let raw = field_text(clients, row, clients.column("Text"));
                         var text: u8[>..] = [];
                         var at = 0;
@@ -297,11 +368,11 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                             else if raw[at] != '\r' { text.push(raw[at]); }
                             at++;
                         }
-                        help_text.insert(retain(data, help), retain(data, text)); break;
+                        help_text.insert(retain(data, source_key), retain(data, text)); break;
                     }
                 }
-                let value = help_text.get(help);
-                if value { put("help_text", value); }
+                let value = help_text.get(source_key);
+                if value { put(output_key, value); }
             }
             fn flavour() {
                 let f = linked(base, i, base.column(if first { "FlavourTextKey" } else { "FlavourText" }));
@@ -310,6 +381,8 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             fn implicit_fields() {
                 let mods, valid = base.list(i, implicit_col);
                 if !valid { fail("Invalid implicit modifier list."); }
+                var default_belt = !first && kind == "Belt";
+                if mods.count == 0 && default_belt { put("implicit1", "BeltImplicitCharmSlots2"); }
                 if mods.count > 0 {
                     if mod_data.len == 0 {
                         var raw: u8[>..] = [];
@@ -318,7 +391,13 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                     }
                     let modifiers = opened(mod_data, mod_columns, "Mods");
                     let key = modifiers.column("Id");
-                    for j in mods.count { put(str("implicit", j + 1), field_text(modifiers, mods.integer(j), key)); }
+                    if default_belt {
+                        for j in mods.count {
+                            if starts_with(field_text(modifiers, mods.integer(j), key), "BeltImplicitCharmSlots") { default_belt = false; break; }
+                        }
+                        if default_belt { put("implicit1", "BeltImplicitCharmSlots2"); }
+                    }
+                    for j in mods.count { put(str("implicit", j + (if default_belt { 2 } else { 1 })), field_text(modifiers, mods.integer(j), key)); }
                 }
             }
             if ordered { flavour(); }
@@ -332,12 +411,12 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
             }
             var level = linked(base, i, base.column("DropLevel"));
             if mapping && kind != "MapKey" { level = if maps[pos].tier == 1 { 58 } else { 66 + maps[pos].tier }; }
-            number("drop_level", level);
+            if first || kind != "InstanceLocalItem" { number("drop_level", level); }
             if ordered {
                 if rarities.len > 0 { put("drop_rarities_ids", rarities); }
                 put("tags", labels);
                 put("metadata_id", id);
-                description();
+                inherited_text(help, "help_text");
                 implicit_fields();
             }
             let p = parts[i];
@@ -361,7 +440,10 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 number(key, value);
                 return value;
             }
-            if p.weapon >= 0 || p.armour >= 0 || p.req >= 0 || p.flask >= 0 { number("required_level", level); }
+            if p.weapon >= 0 || p.armour >= 0 || p.req >= 0 || p.flask >= 0
+                || (!first && (any(["Amulet", "Ring", "Belt", "Quiver", "Wand", "Staff", "TrapTool", "Sceptre"]) { key => key == kind })) {
+                number("required_level", level);
+            }
             if p.req >= 0 {
                 attribute(req, p.req, req.column("ReqStr"), "required_strength");
                 attribute(req, p.req, req.column("ReqDex"), "required_dexterity");
@@ -403,7 +485,23 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 number("flask_mana", linked(flasks, p.flask, flasks.column("ManaPerUse")));
                 if ordered { number("flask_duration", duration, 10); }
             }
-            if ordered { recovery(); } else { description(); }
+            fn component_text(key: u8[:], column: u8[:], quest_column: u8[:]) -> bool {
+                var raw = str("");
+                if currency_kind && currency {
+                    raw.append(text_at(extra.tables[0], currency, column));
+                } else if quest_kind && quest {
+                    let ref = reference(extra.tables[1], quest, quest_column);
+                    if ref >= 0 && ref < extra.tables[3].count { raw.append(text_at(extra.tables[3], ref, "Text")); }
+                }
+                if raw.len == 0 { return false; }
+                put(key, item_component_text(item_links, raw, currency_kind));
+                return true;
+            }
+            if ordered { recovery(); }
+            if !first {
+                if kind != "SoulCore" && !component_text("description", "Description", "Description") { inherited_text(function_text, "description"); }
+                if !component_text("help_text", "Directions", "HelpText") && !lua { inherited_text(help, "help_text"); }
+            }
             let charge = charge_rows.get(id);
             if charge && p.flask >= 0 {
                 number("charges_max", linked(charges, charge, charges.column("MaxCharges")));
@@ -414,6 +512,12 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 recovery();
                 implicit_fields();
                 flavour();
+            }
+            if has_grants { item_grant_fields(grants, base, i, kind) { key, val => put(key, val); }; }
+            if spirit_kind && spirit { put("spirit", str(reference(extra.tables[2], spirit, "SpiritGranted"))); }
+            if currency_kind && currency {
+                put("stack_size", str(reference(extra.tables[0], currency, "StackSize")));
+                number("stack_size_currency_tab", reference(extra.tables[0], currency, "CurrencyTab_StackSize"));
             }
             if p.weapon >= 0 {
                 let low = game::weapon_numeric_value(weapon, p.weapon, 0);
@@ -433,7 +537,63 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 if map.unique.len > 0 { put("unique_map_area_id", map.unique); number("unique_map_area_level", map.level); }
                 put("map_series", map.series); put(if precomposed(id) { "inventory_icon" } else { "map_series_icon" }, map_icon(id, name, map.series));
             }
-            body.append(if lua { "}" } else { "\n}}" });
+            var article = str(""); var local = false;
+            if !first {
+                if !currency && kind == "StackableCurrency" { issue("No matching CurrencyItems.dat64 record"); }
+                if kind == "StackableCurrency" && currency {
+                    var intro = str("");
+                    for field in projected { if field.key == "description" { intro.append(field.value); break; } }
+                    item_outcome_fields(outcomes,root,build,lang,base,i,extra.tables[0],currency,intro,hold) { key,value => put(key,value); };
+                }
+                if p.flask >= 0 && list_at(flasks,p.flask,"UtilityBuff").count > 0 {
+                    load_item_charms(charms,root,build,lang,flasks);
+                    let buff=charms.rows.get(p.flask);
+                    if buff { if buff.text.len>0 { put("buff_stat_text",buff.text); } if buff.issues.len>0 { issue(buff.issues); } }
+                }
+                if kind == "Map" {
+                    let why = item_waystone_fields(waystones,root,build,lang,i) { key,value => put(key,value); };
+                    if why.len > 0 { issue(why); }
+                }
+                if kind == "SoulCore" {
+                    let why = item_soulcore_fields(souls,root,build,lang,base,i) { key,value => put(key,value); };
+                    let soul = souls.items.get(i);
+                    if !currency && soul && !soul.currency_optional { issue("No matching CurrencyItems.dat64 record"); }
+                    if why.len > 0 { issue(why); }
+                }
+                var display = str(""); var icon = str("");
+                let fixed = titles.article_identity(id,name,lang.len == 0 || lang == "English",display,article,icon);
+                let peers = titles.duplicates.get(article);
+                if !fixed && peers && peers.count > 1 {
+                    if kind != "MapFragment" && kind != "DivinationCard" && kind != "MiscMapItem" {
+                        let part = "Metadata/Items/QuestItems/Gallows/Act4/MapFragment";
+                        if kind == "QuestItem" && starts_with(id,part) && id.len == part.len + 1 && id[part.len] >= '1' && id[part.len] <= '4' {
+                            format(article," (",id[part.len..]," of 4)");
+                        } else {
+                            extra.load_item_components(item_links,root,build,lang);
+                            if peers.count == 2 && item_quest_pair(extra,base,classes,peers.a,peers.b) {
+                                if kind == "QuestItem" { article.append(" (quest item)"); }
+                            } else {
+                                local = true; icon.clear();
+                                if job || file_labels {
+                                    titles.item_local_drafts(root,build,lang,base,classes);
+                                    let draft = titles.drafts.get(i);
+                                    if draft { article.clear(); article.append(draft); }
+                                    else { if job { job.skipped++; } continue; }
+                                }
+                            }
+                        }
+                    }
+                }
+                if display != name { put("name",display); }
+                if icon.len > 0 { put("inventory_icon",icon); }
+                if (icon.len > 0 && contains(icon,':')) || (icon.len == 0 && contains(article,':')) {
+                    var plain=str(""); format_replaced(plain, if icon.len > 0 { icon[..] } else { article[..] },":","");
+                    put("inventory_icon",plain);
+                }
+            }
+            if !first && lua { for field in projected { lua_field(body, field.key, field.value); } }
+            if ordered { body.append(if lua { "}" } else { "\n}}" }); }
+            else { body.clear(); body.append(gem_format_fields(projected[..])); }
             if images {
                 let visual = reference(base, i, "ItemVisualIdentity");
                 let path = text_at(loaded[10], visual, "DDSFile");
@@ -444,9 +604,21 @@ fn equipment_rows<F>(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, lu
                 }
             }
             if range_issue.len > 0 { issue(range_issue); }
-            F(name, kind, id, body[..], hold[..], mapping);
+            if job { add_batch_entry(job,article,body,hold,local); }
+            else { F(if !first && file_labels { article[..] } else { name[..] }, kind, id, body[..], hold[..], mapping); }
             found_item = true;
         }
         if terms.len > 0 && !found_item { fail(str("Unknown item: ", terms[n])); }
     }
+}
+
+
+// No record adapters or interim files: the source row is projected directly
+// to the same draft body used by the CLI and the exact batch title supplied separately.
+fn item_batch(root:u8[:], build:u8[:], lang:u8[:], job:BatchPages&) {
+    let empty: const u8[:][] = [];
+    let request = WikiRequest { "item", 2, empty, empty, empty, empty, "",true };
+    var filter = item_filter("","batch");
+    var art = Drafts { [], [] };
+    equipment_rows(root,build,lang,request,false,[],false,art,filter,filter,job) { name,kind,id,body,hold,mapping => };
 }

@@ -1,4 +1,5 @@
-import passive1;
+import .passive1;
+import .nodes;
 import std;
 import dictionary;
 
@@ -48,13 +49,8 @@ fn passive_graph_index(root: u8[:], passives: game::Table&, graphs: game::Table&
             if allow_missing_league && find(file, "LeagueSkillGraphs") >= 0 { continue; }
             fail(file);
         }
-        var warnings = str(""); var tree = game::PassiveTree {}; var requested: u32[>..] = [];
-        fn group(id: i64, data: formats::PassiveGroup) {}
-        let graph, error = formats::visit_passive_graph(raw, warnings, group) { g, n =>
-            let duplicate = tree.ids.contains(n.skill); let node = tree.node(n.skill); requested.push(n.skill);
-            formats::psg_edges(n) { e => tree.connect(node, e.target, duplicate); };
-        };
-        if error.len != 0 || warnings.len != 0 { fail(file); } tree.complete();
+        var tree = game::PassiveTree {}; var requested: u32[>..] = [];
+        if !index_passive_nodes(raw, tree, requested) { fail(file); }
         var mapping = game::PassiveRows {}; let issue = game::select_passive_rows(passives, requested, mapping);
         if issue.len > 0 { fail(issue); }
         if tree.rows.len > 0 && gem_text(graphs, j, "Id") == "BrequelTree" { genesis = true; }
@@ -74,6 +70,29 @@ fn passive_graph_index(root: u8[:], passives: game::Table&, graphs: game::Table&
     for j in 1..starts.len { starts[j] += starts[j-1]; }
     for j in edges.len { let k = edges.len-1-j; starts[owners[k]]--; order[starts[owners[k]]] = k; }
     return present, edges, starts, order, genesis;
+}
+
+fn passive2_tree_links<Field>(p: game::Table&, graphs: game::Table&, edges: PassiveEdge[:], order: i64[:], issues: u8[>..]&) {
+    var hidden: const u8[:][>..] = []; var store = str("");
+    var first = str(""); var count = 0;
+    var k = 0;
+    while k < order.len {
+        let j = edges[order[k]].tree; var targets = str("");
+        while k < order.len && edges[order[k]].tree == j {
+            let dest = edges[order[k]].target; k++;
+            if targets.len > 0 { targets.push(','); } let target = gem_text(p, dest, "Id"); targets.append(target);
+            if !area_visible(gem_text(p, dest, "Name")) && !contains_id(hidden, target) { hidden.push(retain(store, target)); }
+        }
+        if targets.len == 0 { continue; } count++;
+        Field(str("tree", count, "_id"), gem_text(graphs, j, "Id")); Field(str("tree", count, "_connections"), targets);
+        if count == 1 { first.append(targets); }
+    }
+    Field("connections", first);
+    if hidden.len > 0 {
+        sort(hidden) { a, b => compare(a, b) < 0 };
+        var names = str(""); for value in hidden { comma(names, value); }
+        add_issue(issues, str("Linked to hidden passive ", names));
+    }
 }
 
 fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null, art: Drafts? = null) {
@@ -239,26 +258,7 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
             if !alt || grant.len > 0 { field("stat_text", grant); }
             if !alt {
                 if !present[row] && !replacements[row] { add_issue(issues, "Passive is absent from all available client graphs"); }
-                var hidden: const u8[:][>..] = []; var store = str("");
-                var first = str(""); var count = 0;
-                var k = starts[row];
-                while k < starts[row+1] {
-                    let j = edges[order[k]].tree; var targets = str("");
-                    while k < starts[row+1] && edges[order[k]].tree == j {
-                        let dest = edges[order[k]].target; k++;
-                        if targets.len > 0 { targets.push(','); } let target = gem_text(p, dest, "Id"); targets.append(target);
-                        if !area_visible(gem_text(p, dest, "Name")) && !contains_id(hidden, target) { hidden.push(retain(store, target)); }
-                    }
-                    if targets.len == 0 { continue; } count++;
-                    field(str("tree", count, "_id"), gem_text(t[2], j, "Id")); field(str("tree", count, "_connections"), targets);
-                    if count == 1 { first.append(targets); }
-                }
-                field("connections", first);
-                if hidden.len > 0 {
-                    sort(hidden) { a, b => compare(a, b) < 0 };
-                    var names = str(""); for value in hidden { comma(names, value); }
-                    add_issue(issues, str("Linked to hidden passive ", names));
-                }
+                passive2_tree_links(p, t[2], edges, order[starts[row]..starts[row + 1]], issues, field);
                 if num("SkillType") == 2 && !genesis { add_issue(issues, "Missing Genesis tree graph"); }
             }
             if unfinished { add_issue(issues, "Client marks passive flavour_text as unfinished or unused"); }

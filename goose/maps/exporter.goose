@@ -1,3 +1,5 @@
+import .tiers;
+import .labels;
 import json;
 import std;
 import dictionary;
@@ -8,17 +10,6 @@ import export_artwork;
 struct MapOptions { kind: const u8[:] = "item", series: const u8[:] = "", by_id: bool = false, images: const u8[:] = "", image_format: const u8[:] = "" }
 struct MapItem { base: i64, tier: i64, level: i64, area: const u8[:], unique: const u8[:], series: const u8[:] }
 struct AtlasArea { order: i64, id: const u8[:], tier: i64 }
-fn off_atlas(id: u8[:]) -> bool {
-    let prefix = "Metadata/Items/Maps/MapWorlds";
-    if !starts_with(id, prefix) { return false; }
-    for key in split("Chimera Hydra Minotaur Phoenix VaalTemple HarbingerLow HarbingerMid HarbingerHigh HarbingerUber Trialmaster Sanctuary Citadel Fortress Abomination Ziggurat CourtyardOfWasting ChambersOfImpurity TheatreOfLies SynthesisedWorld", ' ') { if key == id[prefix.len..] { return true; } }
-    return false;
-}
-fn map_column(id: u8[:]) -> u8[>..] {
-    let aliases = ["Scourge", "Kalandra", "Ancestor", "Secrets", "Mirage", "Abyssal"];
-    for key, i in ["Hellscape", "Lake", "Ancestral", "Mercenaries", "Faridun", "Deepwater"] { if id == key { return str(aliases[i], "Tier"); } }
-    return str(id, "Tier");
-}
 fn map_metadata_batch(root: u8[:], build: u8[:], lang: u8[:], name: u8[:], job: BatchPages&) {
     var none: const u8[:][>..] = [];
     var request = WikiRequest { "map", 1, none[..], none[..], none[..], none[..], "", false };
@@ -68,7 +59,7 @@ fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOpt
     let keys = !atlas && selected >= boundary;
     let base = loaded[1]; let maps = if keys { loaded[5] } else { loaded[2] }; let tiers = loaded[3]; let areas = loaded[4]; let levels = loaded[6];
     let tier_col = tiers.column(map_column(id));
-    var tier_rows = dictionary<i64, i64> {}; for i in tiers.count { tier_rows.insert(reference(tiers, i, "MapsKey"), i); }
+    var tier_rows = dictionary<i64, i64> {}; index_map_tiers(tiers, tier_rows);
     var wanted = dictionary<const u8[:], bool> {}; for term in r.names { wanted.insert(term, false); }
     var items: MapItem[>..] = []; var nodes: AtlasArea[>..] = []; var strings: u8[>..] = [];
     for i in maps.count {
@@ -78,11 +69,7 @@ fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOpt
         let label = text_at(base, row, "Name"); if r.names.len > 0 && !wanted.contains(label) { continue; }
         var tier = integer_at(maps, i, if keys { "MapTier" } else { "Tier" });
         if !keys && gen == 4 {
-            let idx = tier_rows.get(i); guard idx else { continue; }
-            tier = linked(tiers, idx, tier_col);
-            if tier == 0 && off_atlas(item_id) {
-                for col in tiers.columns { if col.offset >= tier_col.offset { break; } if ends_with(col.name, "Tier") { let prior = linked(tiers, idx, col); if prior > 0 { tier = prior; } } }
-            }
+            tier = map_series_tier(tiers, tier_rows, i, tier_col, item_id);
             if tier <= 0 { continue; }
         }
         if r.names.len > 0 { wanted.update(retain(strings, label), true) { it = true; }; }
@@ -118,18 +105,6 @@ fn map_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, m: MapOpt
     } else {
         equipment(root, build, lang, r, lua, out, items[..], m.images.len > 0, art, unfiltered, unfiltered);
     }
-}
-fn map_label(id: u8[:], name: u8[:]) -> u8[>..] {
-    let labels = ["Low Tier", "Mid Tier", "High Tier", "Max Tier"];
-    for suffix, i in ["HarbingerLow", "HarbingerMid", "HarbingerHigh", "HarbingerUber"] { if ends_with(id, suffix) { return str(name, " (", labels[i], ")"); } }
-    return str(name);
-}
-fn precomposed(id: u8[:]) -> bool {
-    return ends_with(id, "MapWorldsSynthesisedWorld") || ends_with(id, "MapWorldsTrialmaster") || ends_with(id, "MapKeyVaalTemple") || find(id, "MapWorldsHarbinger") >= 0 || find(id, "MapAtlasHarbinger") >= 0;
-}
-fn map_icon(id: u8[:], name: u8[:], series: u8[:]) -> u8[>..] {
-    if precomposed(id) { return map_label(id, name); }
-    return str(name, " (", series, ")");
 }
 fn atlas_links(list: Rows&, key: u8[:], refs: game::Cells, target: game::Table&) {
     if refs.count == 0 { return; }

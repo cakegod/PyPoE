@@ -1,13 +1,13 @@
-import game from "../game";
-import storage from "../storage";
-import gems from "../gems";
-import formats from "../formats";
-import release from "../release";
-import source from "../source";
-import main from "..";
+import game from "../../game";
+import storage from "../../storage";
+import gems from "../../gems";
+import formats from "../../formats";
+import release from "../../release";
+import source from "../../source";
+import main from "../..";
 import os;
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 // Expected frames use retained literal wikitext for all Faridun/Necropolis
 // drafts and their canonical MapKey / legacy series titles, not filenames.

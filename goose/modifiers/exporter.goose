@@ -1,5 +1,6 @@
 import std;
 import dictionary;
+import .prices;
 
 struct StatSlot { index: i64, link: game::Column, low: game::Column, high: game::Column }
 struct Inactive { index: i64, low: i64, high: i64 }
@@ -101,30 +102,6 @@ fn weights(b: Infobox&, tags: game::Table&, kind: u8[:], refs: game::Cells, valu
         b.put(str(kind, "_weight", i + 1, "_tag"), field_text(tags, refs.integer(i), col));
         b.put(str(kind, "_weight", i + 1, "_value"), values.integer(i));
     }
-}
-
-fn sell_prices(price: game::Table&, base: game::Table&, index: game::RowIndex&, data: u8[>..]&) -> const u8[:][>..] {
-    var prices: const u8[:][>..] = [];
-    let rules = split(embed_file("game/data/mod_prices.tsv"), '\n');
-    for i in price.count {
-        let id = text_at(price, i, "Id");
-        var fields: u8[>..] = [];
-        for row in rules {
-            let code, items, found = split_once(row, '\t');
-            if !found || code != id { continue; }
-            if index.count() == 0 && !index.build(base, base.column("Id")) { fail("Invalid currency index."); }
-            for item in split(items, '\t') {
-                let key, value, ok = split_once(item, ' ');
-                let n = index.lookup(key);
-                if n < 0 { continue; }
-                if fields.len > 0 { fields.push('\t'); }
-                format(fields, text_at(base, n, "Name"), "\t", value);
-            }
-            break;
-        }
-        prices.push(retain(data, fields));
-    }
-    return prices;
 }
 
 fn mod_buffs(b: Infobox&, mods: game::Table&, row: i64, templates: game::Table&, definitions: game::Table&, first: bool, excluded: i64[>..]&) -> bool {
@@ -235,9 +212,8 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
     var book = game::Descriptions {};
     var clients = game::RowIndex {};
     var extra:  GrantedSkill[>..] = [];
-    var prices: const u8[:][>..]  = [];
-    var currency = game::RowIndex {};
-    if first { prices.append(sell_prices(t[11], t[12], currency, data)); }
+    var prices = ModPrices {}; var currency = game::RowIndex {};
+    if first { for i in t[11].count { prices.spans.push(PriceSpan {}); } }
     else { extra.append(extra_skills(t[..])); }
     var paths: const u8[:][>..] = [];
     var wanted = dictionary<const u8[:], i64> {};
@@ -462,12 +438,12 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
             if type_key >= 0 && type_name != "SellPriceIsWisdomFragment" {
                 let ids = list_at(types, type_key, "ModSellPriceTypesKeys");
                 for j in ids.count {
-                    let k = ids.integer(j);
-                    if k < 0 || k >= prices.len || prices[k].len == 0 { continue; }
-                    let fields = split(prices[k], '\t');
-                    for slot in fields.len / 2 {
-                        b.put(str("sell_price", slot + 1, "_name"), fields[slot * 2]);
-                        b.put(str("sell_price", slot + 1, "_amount"), fields[slot * 2 + 1]);
+                    let span, error = prices.resolve(t[11], t[12], currency, ids.integer(j));
+                    if error.len > 0 { fail(error); }
+                    for at in span.start..span.stop {
+                        let slot = at - span.start + 1; let price = prices.items[at];
+                        b.put(str("sell_price", slot, "_name"), price.name);
+                        b.put(str("sell_price", slot, "_amount"), price.amount);
                     }
                 }
             }

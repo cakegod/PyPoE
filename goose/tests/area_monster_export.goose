@@ -10,55 +10,6 @@ import binary;
 import os;
 import testing from "../../tools/vendor/goose-test/testing";
 
-fn test_area_batch_uses_raw_identity_and_preserves_hold(t: Test&) {
-    var drafts = Drafts { [], [] };
-    let directory = t.sandbox();
-    var job = BatchPages { directory: directory, offset: 0 };
-    var body = str("{{Area}}");
-    area_add_page(drafts, "G1_10", body, "Review these connections", false, job);
-    t.equal(drafts.pages.len, 0);
-    t.equal(job.pages, 1);
-    t.equal(job.held, 1);
-    t.equal(job.local, 0);
-    t.equal(job.manifest[..], "{\"title\": \"Area:G1~10\", \"file\": \"00001_Area_G1_10.wiki\", \"text_bytes\": 8, \"review\": \"Review these connections\"}\n");
-}
-
-fn test_monster_number_policy(t: Test&) {
-    var one = str(""); var two = str("");
-    monster_number(one, false, "experience_multiplier", 0, 100, true);
-    monster_number(two, false, "experience_multiplier", 0, 100, false);
-    t.equal(one.len, 0);
-    t.equal(two[..], "|experience_multiplier            = 0.0\n");
-    one.clear();
-    monster_number(one, true, "speed", 830, 1000, true);
-    monster_number(one, true, "experience", 100, 100, true);
-    monster_number(one, true, "damage", -1, 100, true);
-    t.equal(one[..], "    [\"speed\"] = \"0.83\",\n    [\"experience\"] = \"1.0\",\n    [\"damage\"] = \"-0.01\",\n");
-}
-
-// A PoE 2 patch can omit columns. Unnamed varieties are still identified by
-// metadata, and the wiki title encoding must not leak into template arguments.
-fn test_sparse_poe2_monster_keeps_zero_distance_and_raw_id(t: Test&) {
-    let schema = game::layout("Id:ref|string MinimumAttackDistance:int", 8);
-    var raw: u8[>..] = [];
-    binary::write_u32le(raw, 1);
-    binary::write_i64le(raw, 8);
-    binary::write_u32le(raw, 0);
-    raw.resize(raw.len + 8, 0xbb);
-    for c in "M_A" { raw.push(c); raw.push(0); }
-    raw.resize(raw.len + 4, 0);
-    let primary = game::open_dat(raw, schema, 8);
-    var tables = [primary, primary, primary, primary, primary];
-    var drafts = Drafts { [], [] };
-    var job = BatchPages { directory: "", offset: 0 };
-    monster_page(tables, 0, false, false, drafts, job);
-    t.equal(job.pages, 1);
-    t.contains(job.stream[..], "Monster:M~A");
-    t.contains(job.stream[..], "|metadata_id                      = M_A\n");
-    t.contains(job.stream[..], "|minimum_attack_distance          = 0\n");
-    t.equal(drafts.pages.len, 0);
-}
-
 // These hashes come from the legacy batch's ordered length-framed title/body
 // stream, not from either implementation's stdout or sanitized filenames.
 fn test_pinned_area_and_monster_batch_streams(t: Test&) {

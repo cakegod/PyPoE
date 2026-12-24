@@ -48,19 +48,38 @@ fn mod_choice(names: const u8[:][:], raw: u8[:], option: u8[:]) -> i64 {
 
 fn select_rows(t: game::Table&, r: WikiRequest&, rows: RowOptions&, build: u8[:], name_key: u8[:] = "Name", id_key: u8[:] = "Id") -> i64[>..] {
     var result: i64[>..] = [];
+    let id = t.column(id_key);
+    let start = if starts_with(r.filter, "^") { 1 } else { 0 };
+    let suffix = ends_with(r.filter, "$") && !ends_with(r.filter, "\\$");
+    let stop = if suffix { r.filter.len - 1 } else { r.filter.len };
+    var error: u8[>..] = [];
+    let pattern = regex::compile(r.filter[start..stop], error);
+    if error.len > 0 { usage(str(r.topic, " export"), str("argument --filter-id: invalid regular expression: ", error)); }
+    fn matches_id(row: i64) -> bool {
+        if r.filter.len == 0 { return true; }
+        let key = field_text(t, row, id);
+        let a, b = regex::find(pattern, key);
+        return a == 0 && (!suffix || b == key.len);
+    }
     let terms = if r.ids.len > 0 { r.ids } else { r.names };
     if terms.len > 0 {
         let col = t.column(if r.ids.len > 0 { id_key } else { name_key });
         var missing: u8[>..] = [];
         for term in terms {
             let before = result.len;
+            var found = false;
             for row in t.count {
                 if field_text(t, row, col) == term {
-                    result.push(row);
+                    found = true;
+                    if matches_id(row) { result.push(row); }
                     if r.ids.len > 0 { break; }
                 }
             }
-            if before == result.len { comma(missing, str("'", term, "'")); }
+            // The PoE 2 CLI treats each requested passive as a separate export:
+            // a filtered-out operand may not silently turn it into a partial one.
+            if !found || (r.topic == "passive" && r.game_id == 2 && before == result.len) {
+                comma(missing, str("'", term, "'"));
+            }
         }
         if missing.len > 0 && result.len > 0 { fail(str("No match for ", missing, ". Refusing a partial export.")); }
         return result;
@@ -69,22 +88,11 @@ fn select_rows(t: game::Table&, r: WikiRequest&, rows: RowOptions&, build: u8[:]
     let domain = mod_choice(game::mod_domains(first, build), rows.domain, "--domain");
     let generation = mod_choice(game::mod_generations(first), rows.generation, "--generation-type");
     let mode = max(0, mod_choice(["all", "normal", "ruthless"], rows.mode, "--game-mode") - 1);
-    let id = t.column(id_key);
     let d = t.column("Domain"); let g = t.column("GenerationType"); let m = t.column("GameMode");
-    let start = if starts_with(r.filter, "^") { 1 } else { 0 };
-    let suffix = ends_with(r.filter, "$") && !ends_with(r.filter, "\\$");
-    let stop = if suffix { r.filter.len - 1 } else { r.filter.len };
-    var error: u8[>..] = [];
-    let pattern = regex::compile(r.filter[start..stop], error);
-    if error.len > 0 { usage(str(r.topic, " export"), str("argument --filter-id: invalid regular expression: ", error)); }
     let last = if rows.stop == 0 { t.count } else { min(rows.stop, t.count) };
     for row in rows.start..last {
         if domain + generation + mode > 0 && !game::mod_matches(linked(t, row, d), linked(t, row, g), linked(t, row, m), domain, generation, mode) { continue; }
-        if r.filter.len > 0 {
-            let key = field_text(t, row, id);
-            let a, b = regex::find(pattern, key);
-            if a != 0 || (suffix && b != key.len) { continue; }
-        }
+        if !matches_id(row) { continue; }
         result.push(row);
     }
     return result;

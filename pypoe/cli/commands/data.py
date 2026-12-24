@@ -17,7 +17,6 @@ from pypoe.cli.arguments import (
     register_argument,
     register_command,
 )
-from pypoe.cli.commands.tables import list_tables
 from pypoe.cli.data_paths import add_data_arguments, add_read_language, parse_patch, read_language
 from pypoe.export.options import BuilderOptions
 from pypoe.export.resources import NAMES
@@ -203,6 +202,8 @@ def add_find(actions: CommandGroup, kind: str) -> None:
     register_argument(search, "query", nargs="?", default="", metavar="TEXT", help="Part of a name")
     search.set_defaults(func=_search, kind=kind)
     if kind == "table":
+        from pypoe.cli.commands import _native
+
         register_argument(
             search,
             "--patch",
@@ -211,7 +212,7 @@ def add_find(actions: CommandGroup, kind: str) -> None:
             help="Choose the bundled layout for this PoE 2 build",
         )
         add_game(search)
-        search.set_defaults(func=list_tables)
+        search.set_defaults(func=_native)
     elif kind == "unique":
         add_snapshot(search)
     else:

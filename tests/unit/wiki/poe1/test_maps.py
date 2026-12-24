@@ -1,10 +1,9 @@
 """Map export cases that don't require an installed game."""
 
-from collections import UserDict
 from dataclasses import dataclass, field
 from io import BytesIO
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, ClassVar, cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from PIL import Image
@@ -22,9 +21,6 @@ _NECROPOLIS_TIER = 12
 
 
 class _TestMapsParser(MapsParser):
-    def format_map_name(self, item: object) -> str:
-        return self._format_map_name(item)
-
     def plates(self) -> dict[str, str]:
         return self._PLATES
 
@@ -40,9 +36,6 @@ class _TestMapsParser(MapsParser):
     def skips_compositing(self, item_id: str) -> bool:
         return item_id in self._MAPS_TO_SKIP_COMPOSITING
 
-    def map_series_tier(self, map_data: object, series: object) -> int:
-        return self._get_map_series_tier(map_data, series)
-
 
 def _image(images: dict[str, Image.Image | None], key: str) -> Image.Image:
     image = images[key]
@@ -54,15 +47,6 @@ def _image(images: dict[str, Image.Image | None], key: str) -> Image.Image:
 @pytest.fixture
 def parser() -> _TestMapsParser:
     return object.__new__(_TestMapsParser)
-
-
-def test_harbinger_map_name_falls_back_to_english_labels(parser: _TestMapsParser) -> None:
-    parser.lang = "French"
-    item: dict[str, object] = {
-        "Id": "Metadata/Items/Maps/MapWorldsHarbingerLow",
-        "Name": "Carte Harbinger",
-    }
-    assert parser.format_map_name(item) == "Carte Harbinger (Low Tier)"
 
 
 def test_map_tablet_images_decode_dds_for_non_png_conversion(
@@ -402,47 +386,3 @@ def test_map_export(
     result = harness.export()
     harness.assert_pages(result)
     harness.assert_events()
-
-
-def test_map_series_tier_uses_metadata_columns_and_carries_forward_off_atlas(
-    parser: _TestMapsParser, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    class Row(UserDict[str, object]):
-        rowid: int = 42
-
-    class Spec:
-        fields: ClassVar[dict[str, object]] = {
-            "MapsKey": None,
-            "EarlierTier": None,
-            "SelectedTier": None,
-        }
-        virtual_fields: ClassVar[dict[str, object]] = {}
-
-    class Table:
-        specification: Spec = Spec()
-
-    monkeypatch.setattr(parser, "rr", {"MapSeriesTiers.dat64": Table()}, raising=False)
-    index: dict[int, dict[str, int]] = {42: {"EarlierTier": _LEGACY_TIER, "SelectedTier": 0}}
-    lookups: list[tuple[str, str]] = []
-
-    def index_for(table: str, column: str) -> dict[int, dict[str, int]]:
-        lookups.append((table, column))
-        return index
-
-    monkeypatch.setattr(parser, "_index_for", index_for)
-
-    assert parser.map_series_tier(Row(), {"Id": "Selected"}) == 0
-    sanctuary: dict[str, object] = {"Id": "Metadata/Items/Maps/MapWorldsSanctuary"}
-    assert (
-        parser.map_series_tier(Row(BaseItemTypesKey=sanctuary), {"Id": "Selected"}) == _LEGACY_TIER
-    )
-    beach: dict[str, object] = {"Id": "Metadata/Items/Maps/MapWorldsBeach"}
-    assert parser.map_series_tier(Row(BaseItemTypesKey=beach), {"Id": "Selected"}) == 0
-    index[42]["SelectedTier"] = _NECROPOLIS_TIER
-    assert (
-        parser.map_series_tier(Row(BaseItemTypesKey=beach), {"Id": "Selected"}) == _NECROPOLIS_TIER
-    )
-    # A missing row wins even for an off-atlas map.
-    index.clear()
-    assert parser.map_series_tier(Row(BaseItemTypesKey=sanctuary), {"Id": "Selected"}) == 0
-    assert lookups == [("MapSeriesTiers.dat64", "MapsKey")] * 5

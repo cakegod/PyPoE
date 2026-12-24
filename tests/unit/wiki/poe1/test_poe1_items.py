@@ -9,9 +9,7 @@ import pytest
 
 from pypoe.export.options import BuilderOptions
 from pypoe.game.schemas import load
-from pypoe.wiki.model import Record
 from pypoe.wiki.poe1 import parser
-from pypoe.wiki.poe1.areas import AreaParser
 from pypoe.wiki.poe1.items import ItemsParser
 from pypoe.wiki.wikitext import find_template
 
@@ -78,11 +76,6 @@ class _TestItemsParser(ItemsParser):
 
     def tattoo(self, fields: Fields, item: SelectionRow) -> bool | list[Fields]:
         return type(self).tattoo_component(self, fields, item)
-
-
-class _TestAreaParser(AreaParser):
-    def annotate(self, area: SelectionRow, record: Record) -> None:
-        self._annotate(area, record)
 
 
 def test_excluded_classes_never_enter_item_builders(
@@ -252,23 +245,6 @@ def test_essence_lists_only_exceptions_before_their_category_and_item_fallbacks(
     fields = {}
     assert source.essence_extra(fields, base, _Row(ItemLevelRestriction=0))
     assert fields == {"is_essence": True}
-
-
-def test_area_atlas_without_flavour_text_is_safe(
-    monkeypatch: pytest.MonkeyPatch,
-    dat_tables: Callable[[Specification], _TestTables],
-) -> None:
-    source = object.__new__(_TestAreaParser)
-    tables = dat_tables(load())
-    area = _record(tables, "WorldAreas.dat64", SpawnWeight_TagsKeys=[], SpawnWeight_Values=[])
-
-    def index_for(_table: str, _column: str) -> dict[object, list[dict[str, object]]]:
-        return {area: [{"FlavourText": None}]}
-
-    monkeypatch.setattr(source, "_index_for", index_for)
-    record = Record("areas", "area", {})
-    source.annotate(area, record)
-    assert record.fields == {}
 
 
 def test_tattoo_incomplete_data_is_not_silently_dropped(

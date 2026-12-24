@@ -3,7 +3,7 @@ import os;
 import testing from "../../../tools/vendor/goose-test/testing";
 import process from "../../../tools/vendor/goose-test/process";
 
-fn capture_at(t, tmp: u8[:], command: u8[:], code: i64, encoding: u8[:] = "") -> u8[>..], u8[>..] {
+fn capture_at(t, tmp: u8[:], command: u8[:], code: i64, encoding: u8[:] = "", timeout_ms: i64 = 10000) -> u8[>..], u8[>..] {
     var root: u8[>..] = [];
     t.truth(env("PYPOE_TEST_REPO", root));
 
@@ -16,7 +16,7 @@ fn capture_at(t, tmp: u8[:], command: u8[:], code: i64, encoding: u8[:] = "") ->
     let home = str("HOME=", tmp); let profile = str("USERPROFILE=", tmp); let data = str("APPDATA=", tmp);
     var environment: (const u8[:])[>..] = ["LANG=C.UTF-8", home[..], profile[..], data[..]];
     if encoding.len > 0 { environment.push(encoding); }
-    return t.expect(argv, ProcessOptions { cwd: tmp, limit: 262144, environment: environment }, code);
+    return t.expect(argv, ProcessOptions { cwd: tmp, timeout_ms: timeout_ms, limit: 262144, environment: environment }, code);
 }
 fn capture(t, command: u8[:], code: i64) -> u8[>..], u8[>..] { return capture_at(t, t.sandbox(), command, code); }
 struct Client { test: Test&, index: i64 = 0 }

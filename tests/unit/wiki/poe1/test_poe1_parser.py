@@ -224,6 +224,7 @@ def test_poe1_quality_combines_rows_and_rejects_malformed_stats(
         source.write_quality({}, effect, Translations())
 
 
+@pytest.mark.ported("mod_prices.goose")
 def test_mod_export_only_looks_up_known_prices_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

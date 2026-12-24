@@ -1,13 +1,13 @@
 import std;
 import os;
-import main from "..";
-import formats from "../formats";
-import game from "../game";
-import gems from "../gems";
-import storage from "../storage";
-import release from "../release";
-import source from "../source";
-import testing from "../../tools/vendor/goose-test/testing";
+import main from "../..";
+import formats from "../../formats";
+import game from "../../game";
+import gems from "../../gems";
+import storage from "../../storage";
+import release from "../../release";
+import source from "../../source";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_pinned_passive_graph_and_timeless_drafts(t: Test&) { pinned(t); }
 fn pinned<T>(t: T&) {

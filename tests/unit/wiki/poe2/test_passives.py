@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 MAX_PASSIVE_ID = 65535
 
 
+@pytest.mark.ported("passive_links.goose")
 def test_tree_links_handle_duplicate_rows_and_missing_connections() -> None:
     class Row:
         id: str
@@ -55,6 +56,7 @@ def test_tree_links_handle_duplicate_rows_and_missing_connections() -> None:
     assert normalize(MAX_PASSIVE_ID) == MAX_PASSIVE_ID
 
 
+@pytest.mark.ported("passive_nodes.goose")
 def test_passive_graph_merges_duplicates_and_drops_unknown_edges(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

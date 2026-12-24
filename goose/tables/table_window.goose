@@ -1,6 +1,6 @@
 import std;
 import binary;
-import game from "./game";
+import game from "../game";
 
 extern fn dat_open(path: const u8[:]) -> i32;
 extern fn dat_size(fd: i32) -> i64;

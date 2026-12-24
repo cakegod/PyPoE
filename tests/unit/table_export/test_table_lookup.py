@@ -67,6 +67,7 @@ def test_read_dat_files_keeps_zero_row_table(data_root: Path, spec: Specificatio
     assert reader.data_offset == _DATA_OFFSET
 
 
+@pytest.mark.ported("tables.goose")
 def test_missing_table_raises_with_candidates(data_root: Path, spec: Specification) -> None:
     plan = ExportPlan(
         spec,
@@ -108,6 +109,7 @@ def test_relational_reader_resolves_format_and_falls_back_to_unlocalized(
     assert reader["TestSpec.dat"].x64 is case.x64
 
 
+@pytest.mark.ported("table_paths.goose")
 def test_corrupt_localized_table_is_not_silently_replaced(
     tmp_path: Path, spec: Specification
 ) -> None:

@@ -25,7 +25,6 @@ from pypoe.game.schemas.errors import SpecificationWarning
 from pypoe.game.simulation.mods import get_mod_translation_file
 from pypoe.game.source import native
 from pypoe.game.source.builds import DEFAULT_BUILD, DEFAULT_BUILD_POE1, PatchVersion
-from pypoe.wiki.monsters import MonsterPages
 from pypoe.wiki.parser_base import WikiParser
 from pypoe.wiki.poe2.skills import UntranslatedSkillStatWarning
 from pypoe.wiki.release import Comparison
@@ -37,7 +36,6 @@ if TYPE_CHECKING:
 
     from pypoe.cli.arguments import CommandParser
     from pypoe.cli.commands.export import ExportArgs
-    from pypoe.wiki.selection import Row
 
 
 def _attr(obj: object, name: str) -> object:
@@ -92,10 +90,6 @@ def _parser_type(command: BuilderCommand) -> type[object]:
 
 def _table_parser(command: BuilderCommand) -> type[TableSelection]:
     return cast("type[TableSelection]", cast("object", command.parser_class))
-
-
-def _row(value: object) -> Row:
-    return cast("Row", value)
 
 
 def _mod_row(value: object) -> Mapping[str, object]:
@@ -378,46 +372,3 @@ def test_default_download_matches_preview(monkeypatch: pytest.MonkeyPatch) -> No
         assert previews[-1].build == expected
         assert Comparison(game=previews[-1].game).build == expected
         call.assert_called_with("build", action, "--game", str(previews[-1].game), report=True)
-
-
-_POE2 = 2
-
-
-@pytest.mark.parametrize("game", [1, _POE2])
-def test_monster_export_preserves_each_games_zero_policy(game: int) -> None:
-    row: dict[str, object] = {
-        "Id": "Metadata/Monsters/Test",
-        "Name": "Test",
-        "ObjectSize": 1,
-        "MinimumAttackDistance": 0,
-        "MaximumAttackDistance": 4,
-        "ModelSizeMultiplier": 100,
-        "ExperienceMultiplier": 0,
-        "DamageMultiplier": 100,
-        "LifeMultiplier": 150,
-        "AttackSpeed": 1200,
-    }
-    if game == 1:
-        row.update(
-            MonsterTypesKey={"Id": "Beast"},
-            ModsKeys=[],
-            Part1_ModsKeys=[],
-            Part2_ModsKeys=[],
-            Endgame_ModsKeys=[],
-            TagsKeys=[],
-            GrantedEffectsKeys=[],
-        )
-    else:
-        row["MonsterType"] = {"Id": "Beast"}
-    cmd = _command_for(
-        _root_parser().parse_args(["monster", "export", "--game", str(game), "--all"])
-    )
-    parser_type = _parser_type(cmd)
-    assert issubclass(parser_type, MonsterPages)
-    parser = object.__new__(parser_type)
-    [draft] = parser.export(BuilderOptions(game=game), [_row(row)])
-    assert draft.out_file == "monster_Metadata_Monsters_Test.txt"
-    assert ("minimum_attack_distance" in draft.text) == (game == _POE2)
-    assert ("experience_multiplier" in draft.text) == (game == _POE2)
-    assert "1.5" in draft.text
-    assert "1.2" in draft.text

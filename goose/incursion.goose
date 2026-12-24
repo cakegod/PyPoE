@@ -1,7 +1,7 @@
 import std;
 import batch;
 import wiki;
-import masteries;
+import passives.masteries;
 import modules;
 
 fn incursion_title(lang: u8[:], id: u8[:], name: u8[:]) -> u8[>..] {

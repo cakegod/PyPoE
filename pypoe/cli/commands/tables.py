@@ -7,7 +7,7 @@ from shutil import copyfileobj
 from tempfile import SpooledTemporaryFile
 from typing import TYPE_CHECKING, Protocol
 
-from pypoe.cli.arguments import UsageError, json_needs_ascii
+from pypoe.cli.arguments import json_needs_ascii
 from pypoe.cli.destinations import Destination
 from pypoe.game import schemas
 from pypoe.game.formats.identity import Language
@@ -15,7 +15,6 @@ from pypoe.game.formats.table_paths import table_candidates
 from pypoe.game.source.discovery import resolve_data_root
 from pypoe.support.atomic import atomic_output, new_directory
 from pypoe.support.diagnostics import console
-from pypoe.support.names import matching_names
 from pypoe.support.settings import config
 from pypoe.table_export.plan import (
     DatExportError,
@@ -40,21 +39,12 @@ class TablesArgs(Protocol):
     language: Language | None
     objects: bool
     patch: PatchVersion | None
-    query: str
     record_length: bool
     target: Path | None
     virtual_fields: bool
 
 
 _POE2 = 2
-
-
-def list_tables(args: TablesArgs) -> int:
-    if args.patch and args.game != _POE2:
-        raise UsageError("Table names vary by patch only for PoE 2.")
-    specification = search_schema(args.game, args.patch)
-    print("\n".join(matching_names(specification, args.query, "table")))
-    return 0
 
 
 def _plan(args: TablesArgs) -> tuple[ExportPlan, Path]:

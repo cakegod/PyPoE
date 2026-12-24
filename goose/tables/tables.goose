@@ -2,7 +2,7 @@ import std;
 import binary;
 import os;
 import dictionary;
-import source from "./source";
+import source from "../source";
 
 struct TableOptions {
     game_id: i64, compact: bool, objects: bool, ascii_only: bool, virtual: bool, lengths: bool, parquet: bool,
@@ -12,7 +12,7 @@ fn find_tables(opts: TableOptions&, patch: u8[:], args: const u8[:][:]) {
     if patch.len > 0 && !build_number(patch) { fail("Invalid patch version."); }
     if args.len > 1 { usage("table find", "Quote a name or search phrase as one argument."); }
     if patch.len > 0 && opts.game_id == 1 { usage("table find", "Table names vary by patch only for PoE 2."); }
-    let build = if patch.len > 0 { patch } else { embed_file("data/default-build") };
+    let build = if patch.len > 0 { patch } else { embed_file("../data/default-build") };
     let tables = game::catalog(opts.game_id, build);
     var choices: Choice[>..] = [];
     var keys:    u8[>..]     = [];
@@ -146,7 +146,8 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
     var count = 0;
     for &req in selected {
         var found = false;
-        for path in game::candidates(req.spec.name, req.path, opts.game_id, language) {
+        let candidates = game::candidates(req.spec.name, req.path, opts.game_id, language);
+        for path in candidates {
             if loose_json && storage::safe(path) && index.bundle_number(path) < 0
                 && windowed_json(root, path, req.spec, opts, count == 0) {
                 count++;
@@ -170,7 +171,15 @@ fn export_tables(options: Selection&, opts: TableOptions&, args: const u8[:][:],
             found = true;
             break;
         }
-        if !found && !every { fail(str("Cannot find table ", req.path, " in ", root)); }
+        if !found && !every {
+            var message = str("Table \"", req.path, "\" not found. Looked for: ");
+            for path, i in candidates {
+                if i > 0 { message.append(", "); }
+                message.append(path);
+            }
+            format(message, ". (root: ", root, ")");
+            fail(message);
+        }
     }
     if count == 0 { fail(str("No tables found in ", root, ". Check the selected game and data directory.")); }
     if !folder { output(if opts.compact { "]\n" } else { "\n]\n" }); }

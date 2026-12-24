@@ -289,7 +289,7 @@ fn schema_changes(previous: game::TableSpec, spec: game::TableSpec) {
     let before = game::layout(previous.description, 8);
     let after = game::layout(spec.description, 8);
     for c in after {
-        var prior: const u8[:] = "";
+        var prior: const u8[:] = previous.description[..0];
         for field in before { if field.name == c.name { prior = field.encoding; break; } }
         if prior != c.encoding { print("schema\t", spec.name, "\t", c.name, "\t", prior, "\t", c.encoding); }
     }

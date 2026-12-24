@@ -901,8 +901,42 @@ fn quest_authored(index:maintainer::QuestReviewIndex&,paths:u8[:][:],out:u8[>..]
         with_source_spec(paths[1]) {batches,inventory,namespaces => for b in batches {add(b);}};
     } else {for path in paths {add(SourceBatch {path,maintainer::CorpusFormat.Api});}}
 }
+fn parse_task_requirements(root:json::Node?,steps:maintainer::TaskStep[>..]&,requests:maintainer::TaskRequirement[>..]&) {
+    if !profiling::snapshot_array(root) {abort("Expected an array of typed relation requirements");}
+    guard root else {abort("Missing relation requirements");}
+    json::each(root) { r =>
+        if requests.len>=maintainer::task_max_requirements || !json_fields(r,["name","anchor","steps","limit"],4) {abort("Invalid task relation requirement");}
+        let path=json::member(r,"steps");guard path else {abort("Missing task path steps");}
+        if !profiling::snapshot_array(path) {abort("Expected task path steps array");}
+        let at=steps.len;
+        json::each(path) { step =>
+            if steps.len-at>=6 || !json_fields(step,["relation","direction","target","origin","verified_direct"],1) {abort("Invalid task path step");}
+            let direction=if json::member(step,"direction") {json_string(step,"direction")}else{"out"};
+            let origin=if json::member(step,"origin") {json_string(step,"origin")}else{"any"};
+            let dir=if direction=="out" {maintainer::TaskDirection.Out}else if direction=="in" {maintainer::TaskDirection.In}else if direction=="either" {maintainer::TaskDirection.Either}else{abort("Expected out/in/either direction");};
+            let kind=if origin=="any" {maintainer::TaskOrigin.Any}else if origin=="game" {maintainer::TaskOrigin.Game}else if origin=="wiki" {maintainer::TaskOrigin.Wiki}else{abort("Expected any/game/wiki origin");};
+            let flag=json::member(step,"verified_direct");let direct,ok=json::as_bool(flag);if flag && !ok {abort("Expected boolean verified_direct");}
+            steps.push(maintainer::TaskStep {relation:json_string(step,"relation"),direction:dir,target:if json::member(step,"target") {json_string(step,"target")}else{""},origin:kind,verified_direct:if flag {direct}else{false}});
+        };
+        requests.push(maintainer::TaskRequirement {json_string(r,"name"),json_string(r,"anchor"),steps[at..],json_int(r,"limit")});
+    };
+}
+fn task_retrieve_cli(args:u8[:][:]) {
+    let rows=bounded_number(args[4],1,1000);let bytes=bounded_number(args[5],1024,16*1024*1024);
+    var game=str("");var wiki=str("");var evidence=str("");read_retrieval_inputs(args[..3],game,wiki,evidence);
+    var raw=str("");var decoded=str("");var nodes:json::Node[>..]=[];let root .= parse_document(args[3],256*1024,raw,nodes,decoded);
+    var steps:maintainer::TaskStep[>..]=[];var requests:maintainer::TaskRequirement[>..]=[];parse_task_requirements(root,steps,requests);
+    var out=str("");
+    if args.len>6 {
+        with_snapshots(args[6..]) {snapshots => if !maintainer::task_retrieve(game,wiki,evidence,snapshots,requests,rows,bytes,out) {abort("Invalid or over-budget task retrieval");}};
+    } else {
+        let empty:const u8[:][0]=[];if !maintainer::task_retrieve(game,wiki,evidence,empty[..],requests,rows,bytes,out) {abort("Invalid or over-budget task retrieval");}
+    }
+    write_stdout(out);
+}
 fn main() {
     let a = args();
+    if a.len >= 8 && a[1] == "task-retrieve" { task_retrieve_cli(a[2..]); return; }
     if a.len >= 4 && a[1] == "index" { index(a[2..]); return; }
     if a.len == 4 && (a[1] == "index-source" || a[1] == "index-spec") { source_index(a[2],"uncached","-",a[3..],false,true); return; }
     if a.len >= 6 && a[1] == "index-incremental" { source_index(a[2],a[3],a[4],a[5..],true); return; }

@@ -635,3 +635,24 @@ python -m tools.wiki_gem_review --data-dir CLIENT --binary .cache/goose/pypoe Sp
 This queries up to 20 public page titles in one GET. `--snapshot RESPONSE.json` instead of titles replays a saved MediaWiki formatversion 2 query response (revisions with IDs and main-slot content) without a network request. Each page is compared by metadata ID and revision using offline native `gem inspect`. JSON lines contain raw differences or a skip reason. Do not interpret field counts as error counts. The patch workflow remains offline.
 
 A selected sample of 12 pages yielded 84 differences against 1.0.1.1. All 12 had quality differences (wiki lower endpoint at 1% vs draft 0%, plus extra wording), missing variant IDs and wiki-only release metadata. Shield Charge revision 150628 had reordered static slots, identical ID/value pairs. Spark 155295 and Fireball 150406 had projectile text from alternate stats alongside the standard effect in the drafts. Fireball also displays level 1 vs tier 3 damage minima. Flame Wall 150410 level 18 says 45 vs draft 45.1 Fire damage per second (2,703 per minute, 45.05 rounded to one decimal). Verify tooltip and editorial conventions before changing output. Other sampled revisions: Lightning Arrow 155272, Raise Zombie 150584, Comet 150326, Ice Nova 155268, Leap Slam 150503, Arc 150255, Frostbolt 150429 and Snap 150651. This sample is not a wiki-wide error estimate.
+
+## Phase 3.22 — Advanced Thaumaturgy (Goose only)
+
+Standard quality remains in `quality_type1_stat_text` and its numbered slots. `AltStats` belongs in `advanced_thaumaturgy_stat_text`, supported by Module:Item revision 140227. No Python exporter changes. The broader patch script still uses Python for passive drafts; the following workflow does not. Supply a fresh output directory and raw wikitext saved from Advanced Thaumaturgy (tested with revision 137584).
+
+```sh
+out=$(mktemp -d .cache/goose/thaumaturgy.XXXXXX)
+tools/goose build goose/main.goose --offline -o "$out/pypoe"
+tools/goose build goose/bench/gem_semantics.goose --offline -o "$out/check"
+"$out/pypoe" --offline --quiet gem export --all --data-dir "$CLIENT" --output-dir "$out/gems"
+awk 'FNR==1 && NR>1 {print ""} {print}' "$out/gems/"*.wiki > "$out/all.gem"
+"$out/check" "$PATCH" "$CLIENT" "$out/all.gem" "$ARTICLE" "$out/thaumaturgy" > "$out/audit.tsv"
+```
+
+The optional last two arguments produce a table fragment `.wiki`, `.review.tsv` and a semantic graph overlay `.edges.tsv`. The overlay uses a known passive ID and gate stat, not an inferred DAT foreign key. Follow the draft ID to granted effect, quality row, stat set and permille amount. `AltApplyToStatSets` uses local indices (0 primary, 1 first additional); -1 in the output means no explicit selector. Invalid references are findings. This checks bounds and missing references, not whether the developer intended a different valid target. The wiki field itself does not carry stat-set IDs.
+
+The table is a review draft, not a publication command. Preserve wiki link aliases, compare visible wording ignoring link markup, ASCII case, dash and break styles, and flag unequal text. Client-only names do not prove availability. Review unmatched names, annotations such as command labels and release status before editing. The input parser targets this article's one-line rows, not arbitrary MediaWiki markup. Only replace the table, never the surrounding article.
+
+1.0.0.5.3 and 1.0.1.1: 325 drafts, 338 checked Gemling lines, 343 graph edges, 319 distinct names. Replaying pre-fix drafts detected all 338 missing dedicated lines and 325 contaminated drafts; fresh exports have zero of either. Other numbered fields on 1.0.1.1 were byte-identical. Revision 137584: 143 normalized matches, 110 changed descriptions, 66 client-only and two wiki-only names (Galvanic Shards and Shockburst Rounds). The 1.0.1.1 semantic pass went from 0.95 s / 144,432 KiB to 1.12 s / 144,368 KiB including table and overlay output. Export timings varied with disk load (before 2.29–4.83 s, after 2.75–7.17 s, peak 392,620 vs 394,068 KiB); no speed claim.
+
+Native-only test inventory: `skills::test_local_client` (Ice Nova split), `semantic::test_thaumaturgy` (normalization, IDs, target bounds), `semantic::test_thaumaturgy_table` (aliases, deduplication and conflict rejection). No existing pytest cases reclassified.

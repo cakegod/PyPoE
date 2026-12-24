@@ -1,3 +1,4 @@
+import std;
 import game from "../game";
 import profiling from "../profiling";
 import testing from "../../tools/vendor/goose-test/testing";
@@ -23,4 +24,30 @@ fn test_damage_range(t: Test&) {
     t.truth(profiling::damage_range(out, "Deals {0} to {1} Fire Damage", [16,24], [266,399]));
     t.equal(out, "Deals (16-266) to (24-399) Fire Damage");
     t.is_false(profiling::damage_range(out, "{1} / {0}", [1,2], [3,4]));
+}
+
+fn test_thaumaturgy(t: Test&) {
+    t.truth(profiling::matches_skill(profiling::QualityRow { "id=SparkPlayer", "" }, profiling::QualityRow { "Spark", "", "SparkPlayer" }));
+    t.equal(profiling::visible_quality("(0—3)% [[Damage|Damage]]<br />More"), "(0-3)% damage<br>more");
+    t.truth(profiling::visible_quality("(0—3)%") != profiling::visible_quality("(0-2)%"));
+    t.equal(profiling::quality_title("{{sl|Load Ice Shards|name=Ice Shards}}"), "Load Ice Shards");
+    t.equal(profiling::quality_title("{{sl|Arc}}"), "Arc");
+    t.equal(profiling::quality_target(0, 7, [9, 12]), 7);
+    t.equal(profiling::quality_target(2, 7, [9, 12]), 12);
+    t.equal(profiling::quality_target(3, 7, [9, 12]), -1);
+    t.equal(profiling::quality_target(-1, 7, [9, 12]), -1);
+}
+
+fn test_thaumaturgy_table(t: Test&) {
+    let source = "! Skill !! Quality effect\n|-\n| {{sl|Load Ice Shards|name=Ice Shards}} || (0—3)%\n|-\n| {{sl|Old}} || Old\n|}\n==Version history==";
+    var rows: profiling::QualityRow[>..] = [];
+    rows.push(profiling::QualityRow { "Ice Shards", "(0-2)%" });
+    rows.push(profiling::QualityRow { "Ice Shards", "(0-2)%" });
+    var table = str(""); var diff = str("");
+    t.truth(profiling::quality_table(rows, source, table, diff));
+    t.equal(table, "{| class=\"wikitable sortable expandable responsive-table\"\n! Skill !! Quality effect\n|-\n| {{sl|Load Ice Shards|name=Ice Shards}} || (0-2)%\n|}\n");
+    t.truth(find(diff, "review\tIce Shards") >= 0 && find(diff, "wiki_only\tOld") >= 0);
+    rows.push(profiling::QualityRow { "Ice Shards", "other" });
+    t.is_false(profiling::quality_table(rows, source, table, diff));
+    t.is_false(profiling::quality_table(rows, "no table", table, diff));
 }

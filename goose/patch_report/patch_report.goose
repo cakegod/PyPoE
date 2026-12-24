@@ -233,7 +233,7 @@ fn correctness(out: u8[>..]&, patch: u8[:], text: u8[:]) -> bool {
 fn semantics(out: u8[>..]&, patch: u8[:], text: u8[:]) -> bool {
     var started = false; var done = false; var gaps = 0; var alternate = 0;
     var current: const u8[:] = text[..0];
-    out.append("<section><h2>Gem descriptions</h2><p>Review = an expected line was not found. Alternate = text from alternate quality data appears under standard quality. Check how it applies in game before editing.</p>");
+    out.append("<section><h2>Gem descriptions</h2><p>Review = missing description or invalid stat set. Alternate = Advanced Thaumaturgy text appears under standard quality instead of being exclusive to the Gemling notable.</p>");
     for line in split(text, '\n') {
         if line.len == 0 { continue; }
         if done { return false; }
@@ -262,7 +262,7 @@ fn semantics(out: u8[>..]&, patch: u8[:], text: u8[:]) -> bool {
                 let n, ok = parse_int(f[2*i+2]);
                 if !ok || n < 0 || f[2*i+1] != key || (key == "missing" && n != gaps) || (key == "alt_drafts" && n != alternate) { return false; }
             }
-            format(out, "<div class=totals>", gaps, " missing lines · ", alternate, " drafts with alternate wording · ");
+            format(out, "<div class=totals>", gaps, " description or target gaps · ", alternate, " drafts with Gemling text in standard quality · ");
             escape(out, f[10]); out.append(" checks with independent arithmetic · "); escape(out, f[16]); out.append(" candidates skipped</div>");
             done = true;
         } else { return false; }

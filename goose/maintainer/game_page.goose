@@ -32,8 +32,10 @@ fn game_box(raw: u8[:]) -> GameBox {
 fn game_page_namespace(title: u8[:]) -> const u8[:] {
     let prefix, rest, colon = split_once(title, ':');
     if !colon { return ""; }
+    // Repository Site._COMMON: Modifier 10004, Passive Skill 10002,
+    // Monster 10006 and Area 10012 are explicit data namespaces.
+    for ns in ["Modifier", "Passive Skill", "Area", "Monster"] { if wiki_equal_ci(prefix, ns) { return ns; } }
     if wiki_namespace(prefix).len > 0 || ends_with(prefix, " talk") || contains(["PoE2Wiki", "Path of Exile 2 Wiki", "Widget", "Guide", "Map", "Skill", "Stat", "Buff"], prefix) { return "other"; }
-    for ns in ["Modifier", "Passive Skill", "Area", "Monster"] { if prefix == ns { return ns; } }
     // A colon in an ordinary article name is not necessarily a namespace.
     return "";
 }
@@ -101,7 +103,7 @@ fn scan_game_page(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisi
         game_provenance(f, evidence, offset, title, revision, line, "unresolved");
     }
     var selected = default<WikiSpan>(); var selected_box = GameBox.Other;
-    var boxes = 0; var eligible = 0; var redirect = false;
+    var boxes = 0; var eligible = 0; var first_eligible_line = 0; var redirect = false;
     var page_hold: const u8[:] = ""; var hold_line = 0;
     let balanced = each_construct(text, true) { span =>
         if span.redirect { redirect = true; }
@@ -112,6 +114,9 @@ fn scan_game_page(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisi
                 boxes++;
                 if game_box_namespace(box, ns) {
                     eligible++;
+                    if first_eligible_line == 0 { first_eligible_line = span.line; }
+                    // The shared identity lexer excludes HTML/transclusion,
+                    // table, heading, list and nested wiki construct contexts.
                     if span.top && !span.ambiguous {
                         selected = span; selected_box = box;
                     }
@@ -130,11 +135,11 @@ fn scan_game_page(f: profiling::Facts&, evidence: u8[>..]&, title: u8[:], revisi
     if redirect { return true; }
     if !balanced {
         // A malformed source cannot establish a unique top-level infobox.
-        unresolved("unbalanced wiki source", if selected_box != GameBox.Other { selected.line } else { 1 });
+        unresolved("unbalanced wiki source", if first_eligible_line > 0 { first_eligible_line } else { 1 });
         return true;
     }
     if eligible == 0 { if ns.len > 0 { unresolved("missing recognised game template", 1); } return true; }
-    if selected_box == GameBox.Other { unresolved("nested or ambiguous game template", 1); return true; }
+    if selected_box == GameBox.Other { unresolved("nested or ambiguous game template", first_eligible_line); return true; }
     if eligible != 1 || boxes != 1 { unresolved("multiple game templates", selected.line); return true; }
 
     var fields: GameParam[>..] = [];

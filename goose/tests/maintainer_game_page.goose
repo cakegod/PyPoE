@@ -92,3 +92,33 @@ fn test_release_family_examples(t: Test&) {
     }
     t.truth(n > 5);
 }
+
+fn test_nested_markup_cannot_invent_identity(t: Test&) {
+    let box = "{{Item|class_id=Ring|metadata_id=Metadata/Items/Fake}}";
+    // ArticleTemplate.read refuses all these nested templates: a rendered
+    // example, a transclusion-only fragment, a heading, or a cell is not
+    // the article's own Item infobox.
+    for raw in ["<includeonly>{{Item|class_id=Ring|metadata_id=Metadata/Items/Fake}}</includeonly>",
+                "<noinclude>{{Item|class_id=Ring|metadata_id=Metadata/Items/Fake}}</noinclude>",
+                "<onlyinclude>{{Item|class_id=Ring|metadata_id=Metadata/Items/Fake}}</onlyinclude>",
+                "== {{Item|class_id=Ring|metadata_id=Metadata/Items/Fake}} ==",
+                "{|\n|-\n| {{Item|class_id=Ring|metadata_id=Metadata/Items/Fake}}\n|}",
+                "{|\n|-\n| cell\n{{Item|class_id=Ring|metadata_id=Metadata/Items/Fake}}\n|}",
+                "{{Item|class_id=Ring|notes=<span>x|metadata_id=Metadata/Items/Fake|tail=x</span>}}",
+                "{{Item|class_id=Ring|notes=<span>x|metadata_id=Metadata/Items/Fake|tail=x}}"] {
+        var facts = profiling::Facts {}; var ev = str("");
+        t.truth(maintainer::scan_game_page(facts, ev, "Example", 22, raw));
+        t.truth(find(facts.rows, "\tgame identity\t") < 0);
+        t.truth(find(ev, "\tunresolved\n") >= 0);
+    }
+    var facts = profiling::Facts {}; var ev = str("");
+    let nested = str("Heading\n<includeonly>\n", box, "\n</includeonly>");
+    t.truth(maintainer::scan_game_page(facts, ev, "Example", 23, nested));
+    t.truth(find(ev, "\tExample\t23\t3\tunresolved\n") >= 0);
+    facts.rows.clear(); ev.clear();
+    // A real explicit field after HTML content must still be found.
+    let good = "{{Item|class_id=Ring|notes=<span>a|b = c</span>|metadata_id=Metadata/Items/Real}}";
+    t.truth(maintainer::scan_game_page(facts, ev, "Example", 24, good));
+    t.equal(facts.rows[..], "Page:Example\tgame identity\tItem:Metadata/Items/Real\n");
+    t.equal(ev[..], "Page:Example\tgame identity\tItem:Metadata/Items/Real\tExample\t24\t1\tdirect\n");
+}

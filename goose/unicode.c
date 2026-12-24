@@ -29,3 +29,22 @@ int32_t valid_utf8_bytes(Utf8Label label) {
     }
     return 1;
 }
+
+// Match MediaWiki's English first-letter title normalization, including
+// Unicode expansions such as German sharp-s, without folding the suffix.
+int64_t title_upper_point(int32_t cp, Points out) {
+    UChar src[2], upper[16]; int32_t n = 0;
+    U16_APPEND_UNSAFE(src, n, cp);
+    UErrorCode err = U_ZERO_ERROR;
+    n = u_strToUpper(upper, 16, src, n, "", &err);
+    if (U_FAILURE(err)) return -1;
+    int64_t count = 0;
+    for (int32_t i = 0; i < n;) {
+        UChar32 c;
+        U16_NEXT(upper, i, n, c);
+        if (count == out.len) return -1;
+        out.data[count++] = c;
+    }
+    return count;
+}
+int32_t title_space(int32_t cp) { return u_isUWhiteSpace(cp) || (cp >= 0x1c && cp <= 0x1f); }

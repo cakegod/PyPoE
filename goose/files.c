@@ -153,3 +153,62 @@ int32_t cache_directory(Bytes path) {
     if (mkdir(path.data, 0755) && errno != EEXIST) return 0;
     return !lstat(path.data, &s) && S_ISDIR(s.st_mode);
 }
+
+int32_t batch_write(int32_t fd, Bytes body);
+int32_t batch_create(Bytes path, Bytes body) {
+    int fd = open(path.data, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+    if (fd < 0) return 0;
+    int ok = batch_write(fd, body);
+    return close(fd) == 0 && ok;
+}
+
+// A batch job may call an existing projector that exits on bad source data.
+// Fork the single-threaded CLI, not an external interpreter. Only final counters
+// cross the pipe; page frames are written directly to the shared output files.
+#include <signal.h>
+#include <sys/wait.h>
+#include <sys/prctl.h>
+
+static int batch_pipe[2];
+int32_t batch_spawn(void) {
+    if (pipe2(batch_pipe, O_CLOEXEC)) return -1;
+    pid_t parent = getpid();
+    if (fflush(NULL)) { close(batch_pipe[0]); close(batch_pipe[1]); return -1; }
+    pid_t pid = fork();
+    if (pid == 0 && (prctl(PR_SET_PDEATHSIG, SIGKILL) || getppid() != parent)) _exit(1);
+    if (pid != 0) close(batch_pipe[1]);
+    if (pid <= 0) close(batch_pipe[0]);
+    return pid;
+}
+int32_t batch_write(int32_t fd, Bytes body) {
+    int64_t done = 0;
+    while (done < body.len) {
+        ssize_t n = write(fd, body.data + done, body.len - done);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return 0;
+        done += n;
+    }
+    return 1;
+}
+typedef struct { int64_t *data; int64_t len; } Counts;
+void batch_done(Counts v) {
+    _exit(batch_write(batch_pipe[1], (Bytes){(char *)v.data,v.len * sizeof *v.data}) ? 0 : 1);
+}
+int32_t batch_wait(int32_t pid, Counts values) {
+    int status; pid_t p;
+    do { p = waitpid(pid, &status, 0); } while (p < 0 && errno == EINTR);
+    ssize_t n;
+    do { n = read(batch_pipe[0], values.data, values.len * sizeof *values.data); } while (n < 0 && errno == EINTR);
+    close(batch_pipe[0]);
+    if (p < 0) return -1;
+    if (WIFSIGNALED(status) && (WTERMSIG(status) == SIGINT || WTERMSIG(status) == SIGTERM)) return -WTERMSIG(status);
+    return WIFEXITED(status) && WEXITSTATUS(status) == 0 && n == (ssize_t)(values.len * sizeof *values.data);
+}
+int32_t batch_open(Bytes path) {
+    return open(path.data, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+}
+int64_t batch_position(int32_t fd) { return lseek(fd, 0, SEEK_CUR); }
+int32_t batch_rewind(int32_t fd, int64_t size) {
+    return ftruncate(fd,size) == 0 && lseek(fd,size,SEEK_SET) == size;
+}
+int32_t batch_close(int32_t fd) { return close(fd) == 0; }

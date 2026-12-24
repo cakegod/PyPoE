@@ -6,6 +6,9 @@ import schema_import;
 import quantifiers;
 import modifiers;
 import records;
+import batch;
+import monsters;
+import incursion;
 import settings;
 import maps;
 import modules;
@@ -96,6 +99,8 @@ fn run_cli<Dispatch>(input) {
     var state: const u8[:] = argv[0][..0];
     var latest = false;
     var force = false;
+    var fail_fast = false;
+    var title_snapshot: const u8[:] = argv[0][..0];
     var topic_gem = false;
     var command = command_info("pypoe");
     var help = false;
@@ -177,7 +182,7 @@ fn run_cli<Dispatch>(input) {
             if operands.len == 1 && arg == "export" && route != "config" {
                 exporting = true;
                 if operands[0] == "map" { opts.game_id = 1; wiki = "map"; }
-                if operands[0] == "area" { opts.game_id = 2; wiki = "area"; }
+                if operands[0] == "area" || operands[0] == "monster" { opts.game_id = 2; wiki = if operands[0] == "area" { "area" } else { "monster" }; }
                 if operands[0] == "mastery" { opts.game_id = 1; wiki = "mastery"; }
                 if operands[0] == "passive" || operands[0] == "mod" || operands[0] == "ascendancy" || operands[0] == "module" || operands[0] == "item" || operands[0] == "gem" { wiki = command.program[6..command.program.len - 7]; }
                 route = if wiki.len > 0 { command.program[6..] } else if route == "table find" { "table export" } else { "unique export" };
@@ -242,13 +247,16 @@ fn run_cli<Dispatch>(input) {
             if option == "--all" { every = true; }
             continue;
         }
+        if route == "batch export" && option == "--fail-fast" {
+            single(option, route); if eq { usage(route, "argument --fail-fast: ignored explicit argument"); } fail_fast = true; continue;
+        }
         if option == "--upstream" { upstream = true; continue; }
         if option == "--allow-download" { allow_download = true; continue; }
         let dest = short || option == "--output" || option == "--output-dir";
         let format_option = exporting && option == "--format" && wiki != "gem";
         let image_option = (wiki == "map" || wiki == "item" || wiki == "mastery") && (option == "--images-dir" || option == "--image-format");
         let map_option = wiki == "map" && (option == "--images-dir" || option == "--image-format" || option == "--kind" || option == "--series" || option == "--series-id");
-        let rows_option = (wiki == "mod" || wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--rows";
+        let rows_option = (wiki == "mod" || wiki == "monster" || wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--rows";
         if rows_option {
             if eq || i + 1 >= argv.len { usage(route, "argument --rows: expected 2 arguments"); }
             if select_flag.len > 0 && select_flag != "--rows" {
@@ -263,8 +271,8 @@ fn run_cli<Dispatch>(input) {
             rows.start = start; rows.stop = stop; select_flag = "--rows"; continue;
         }
         let row_option = (wiki == "mod" && (option == "--domain" || option == "--generation-type" || option == "--game-mode" || option == "--filter-id"))
-            || ((wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--filter-id");
-        let id_option = (wiki == "mod" || wiki == "ascendancy" || wiki == "item" || wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--id";
+            || ((wiki == "monster" || wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--filter-id");
+        let id_option = (wiki == "mod" || wiki == "ascendancy" || wiki == "item" || wiki == "monster" || wiki == "area" || wiki == "passive" || wiki == "mastery") && option == "--id";
         let inspect = route == "gem inspect";
         let package = route == "gem package";
         let build_action = route == "build verify" || route == "build download";
@@ -276,12 +284,12 @@ fn run_cli<Dispatch>(input) {
         let audit_option = ((inspect || route == "gem check") && (short || option == "--output"))
             || (route == "gem check" && (option == "--format" || option == "--baseline"));
         let table_option = (wiki.len > 0 || starts_with(route, "table ")) && option == "--patch";
-        let game_option = (route == "tui table" || build_action || schema || batch || wiki == "passive" || wiki == "item" || wiki == "mod" || wiki == "area" || wiki == "module" || starts_with(route, "table ")) && option == "--game";
+        let game_option = (route == "tui table" || build_action || schema || batch || wiki == "passive" || wiki == "item" || wiki == "mod" || wiki == "monster" || wiki == "area" || wiki == "module" || starts_with(route, "table ")) && option == "--game";
         let local = (route == "tui table" || batch || package || wiki.len > 0 || inspect || route == "gem check" || route == "table export" || route == "table catalog" || route == "start" || route == "item" || route == "gem")
             && (option == "--data-dir" || option == "--language" || option == "--patch")
             && !((wiki == "map" || wiki == "mastery" || route == "gem check") && option == "--language");
         if (starts_with(route, "table ") || inspect || route == "gem check") && option == "--unique-snapshot" { usage(route, str("unrecognized arguments: ", arg)); }
-        let extra = (remote && rule.found) || (build_action && (option == "--cache-dir" || option == "--table" || option == "--patch"))
+        let extra = (batch && option == "--wiki-titles") || (remote && rule.found) || (build_action && (option == "--cache-dir" || option == "--table" || option == "--patch"))
             || (schema && (short || option == "--output"))
             || (package && option == "--output-dir")
             || (route == "wiki publish" && option == "--sha256")
@@ -320,6 +328,7 @@ fn run_cli<Dispatch>(input) {
                 cache.patch = value;
             }
             else if option == "--sha256" { approved = value; }
+            else if option == "--wiki-titles" { title_snapshot = value; }
             else if option == "--wiki-snapshot" { wiki_snapshot = value; }
             else if option == "--gem" { usage(route, "For a PoE 2 gem, use 'pypoe gem export NAME'"); }
             else if option == "--output-dir" || option == "--output" || short { destination_arg = value; folder = option == "--output-dir"; }
@@ -351,7 +360,7 @@ fn run_cli<Dispatch>(input) {
         }
         if trim(value).len == 0 {
             if route == "table export" && option == "--language" { fail("Invalid language ''."); }
-            if option == "--filter-id" && (wiki == "mod" || wiki == "area" || wiki == "passive" || wiki == "mastery") {
+            if option == "--filter-id" && (wiki == "mod" || wiki == "monster" || wiki == "area" || wiki == "passive" || wiki == "mastery") {
                 usage(route, "argument --filter-id: give a pattern, or use --all to select every row");
             }
             usage(route, str("argument ", if short || option == "--output" { "-o/--output" } else { option }, ": expected a non-blank value"));
@@ -449,6 +458,9 @@ fn run_cli<Dispatch>(input) {
     if operands.len == 2 && command.required.len > 0 && operands[0] == "wiki" {
         command_error(command, str("missing ", command.required));
     }
+    if opts.game_id == 1 && (exporting || route == "batch export") && patch_opt.len > 0 && folder_opt.len > 0 {
+        usage(route, "For PoE 1, use --patch or --data-dir, not both.");
+    }
     if wiki == "item" && patch_opt.len > 0 && folder_opt.len > 0 { usage(route, "use --patch or --data-dir"); }
     if route == "build verify" || route == "build download" {
         if operands.len > 2 { command_error(command, "Unexpected build operand."); }
@@ -462,7 +474,7 @@ fn run_cli<Dispatch>(input) {
     if every && topic_gem { command_error(command, "Choose individual gem pages instead of --all."); }
     if latest && cache.patch.len > 0 { command_error(command, "Choose --latest or --patch."); }
     if route == "tui table" && folder_opt.len == 0 { command_error(command, "missing --data-dir"); }
-    if (route == "batch export" || route == "gem package") && !folder { command_error(command, "missing --output-dir"); }
+    if route == "gem package" && !folder { command_error(command, "missing --output-dir"); }
     if route == "table catalog" {
         if operands.len > 2 { usage("table catalog", str("unrecognized arguments: ", operands[2])); }
         if !folder { usage("table catalog", "Choose --output-dir DIR for the catalog."); }
@@ -489,6 +501,12 @@ fn run_cli<Dispatch>(input) {
         let selection = Selection { folder_opt, language_opt, patch_opt, profile, debug };
         let root = table_root(opts.game_id, selection, config);
         if !is_dir(root) { fail(str("Cannot read game data from ", root)); }
+        if route == "batch export" {
+            if operands.len != 2 { usage(route, "Unexpected batch operand."); }
+            let batch_dir: u8[>..] = if folder { local_path(raw_target) } else { str("") };
+            let rc = batch_export(root, table_build(root, patch_opt), language_name(setting(config, "language")), opts.game_id, batch_dir, title_snapshot, fail_fast, quiet);
+            if rc != 0 { exit(rc); } return;
+        }
     }
     if wiki == "module" && operands.len == 3 {
         let options = "minimap monster ot packs gemtags keywords tags bestiary blight crafting-bench delve harvest heist mercenaries pantheon synthesis";
@@ -502,7 +520,7 @@ fn run_cli<Dispatch>(input) {
         }
         schema_generate(opts.game_id, operands[2], local_path(raw_target)); return;
     }
-    if route == "batch export" || route == "gem package" || route == "site export" || starts_with(route, "wiki ") {
+    if route == "gem package" || route == "site export" || starts_with(route, "wiki ") {
         fail(str(command.program, " is unavailable in this native build."));
     }
     if route == "config" { config_command(operands[1..], profile); return; }

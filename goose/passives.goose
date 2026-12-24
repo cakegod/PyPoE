@@ -33,7 +33,7 @@ fn passive_replacements(t: game::Table[:], present: bool[:]) -> bool[>..] {
     return result;
 }
 
-fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false) {
+fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null) {
     let names = ["PassiveSkills", "AlternatePassiveSkills", "PassiveSkillTrees", "Stats", "Ascendancy", "AtlasPassiveSkillSubTrees", "SkillGems", "GemEffects", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "AlternateTreeVersions", "KeywordPopups", "BaseItemTypes", "ClientStrings", "Characters", "ClassPassiveSkillOverrides", "AscendancyPassiveSkillOverrides", "PassiveSkillVariants"];
     var bytes: u8[>..] = []; var cols: game::Column[>..] = []; var t: game::Table[>..] = [];
     wiki_tables(root, build, lang, 2, names, 16, bytes, cols, t);
@@ -94,7 +94,7 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
         for row in selected {
             let id = gem_text(p, row, "Id"); let name = gem_text(p, row, "Name");
             if id.len == 0 || name.len == 0 {
-                if stream { draft_record(row, if id.len > 0 { id } else { "?" }, "", "Missing passive ID or name"); }
+                if job { job.skipped++; } else if stream { draft_record(row, if id.len > 0 { id } else { "?" }, "", "Missing passive ID or name"); }
                 continue;
             }
             if starts_with(name, "[DNT") || starts_with(name, "[UNUSED") { continue; }
@@ -238,7 +238,7 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
             }
             if unfinished { add_issue(issues, "Client marks passive flavour_text as unfinished or unused"); }
             if !structural && grant.len == 0 { add_issue(issues, "No passive description in the client"); }
-            if stream {
+            if job { b.close_box(); job.add_batch_page("Passive Skill:", id, b.body, issues, false); } else if stream {
                 b.close_box();
                 draft_record(row, id, b.body, issues);
             } else { b.finish(out, "passive_skill", id, issues); }

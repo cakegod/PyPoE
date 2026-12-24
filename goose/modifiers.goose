@@ -202,7 +202,7 @@ fn display_grant(ctx: StatContext&, stats: game::Stat[:], refs: game::Cells, lev
     return result;
 }
 
-fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false) {
+fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null) {
     let first = r.game_id == 1;
     let domains = game::mod_domains(first, build);
     let common = ["Mods", "Stats", "ModType", "ModFamily", "Tags", "GrantedEffectsPerLevel", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "KeywordPopups"];
@@ -472,9 +472,10 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
                 }
             }
         }
-        if stream {
+        if job { b.close_box(); job.add_batch_page("Modifier:", id, b.body, hold, unused); } else if stream {
             b.close_box();
             draft_record(row, id, b.body, hold, unused, complete && name == "TBD", inactive[..]);
         } else { b.finish(out, "mod", id, hold, unused); }
     }
+    if job { if job.pages != mods.count { fail("Incomplete modifier export."); } }
 }

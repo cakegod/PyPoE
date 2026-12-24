@@ -624,3 +624,38 @@ fn test_download_plan(t: Test&) {
     t.equal(feed_patch(2, feed)[..], "1.2");
     for bad in ["{}", "{\"games\":{\"poe2\":\"1.2/3\"}}", "{\"games\":{\"poe1\":\"3.2\"}}", "not json"] { t.empty(feed_patch(2, bad)); }
 }
+
+fn test_batch_pages(t: Test&) {
+    t.equal(batch_title("Modifier:", "a_b__c___d-~")[..], "Modifier:a~b~~c~-3~d---~");
+    t.equal(batch_filename(42, " ../a:/b. ")[..], "00042__a_b.wiki");
+    let directory = t.sandbox();
+    var job = BatchPages { directory: directory, offset: 9 };
+    job.add_batch_page("Modifier:", "A", "θ", "check", true);
+    job.add_batch_page("Passive Skill:", "B", "", "no name", false);
+    t.equal(job.skipped, 1); t.equal(job.pages, 1);
+    t.equal(job.manifest[..], "{\"title\": null, \"file\": \"00010_Modifier_A.wiki\", \"text_bytes\": 2, \"draft_name\": \"Modifier:A\", \"review\": \"check\"}\n");
+    t.equal(job.stream.len, 10); t.equal(job.stream[0], 0); t.equal(job.stream[4], 2);
+    let target = str(job.directory, "/00010_Modifier_A.wiki");
+    t.truth(batch_create(terminated(target), "replacement") == 0);
+    var body = str(""); t.truth(read_file(target, body)); t.equal(body[..], "θ");
+}
+
+fn test_native_batch_entry(t: Test&) {
+    let directory = t.sandbox();
+    var job = BatchPages { directory: directory, offset: 0 };
+    job.add_batch_entry("Name_with_under", "", "", false);
+    job.add_batch_entry("Monster:Local", "μ", "verify", true);
+    t.equal(job.pages, 2); t.equal(job.local, 1); t.equal(job.held, 1);
+    t.equal(job.skipped, 0); t.equal(job.blocked, 0);
+    t.contains(job.manifest[..], "\"title\": \"Name_with_under\"");
+    t.contains(job.manifest[..], "\"text_bytes\": 0");
+    t.equal(job.stream.len, 33);
+}
+
+fn test_batch_title_snapshot_keys(t: Test&) {
+    t.equal(batch_key("  ::Template:éclair_sombre", 2)[..], "Template:Éclair sombre");
+    t.equal(batch_key("  ßeite  eins  ", 2)[..], "SSeite eins");
+    t.equal(batch_key(" :: :foo", 2)[..], ":foo");
+    t.equal(batch_key("mastery:test", 1)[..], "Mastery:Test");
+    t.equal(batch_key("mastery:test", 2)[..], "Mastery:test");
+}

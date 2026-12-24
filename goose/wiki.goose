@@ -126,10 +126,10 @@ fn tag_module(t: game::Table&, gem: bool, out: Drafts&) {
     }
     if gem { tags.append(lookup); }
     tags.append("}\nreturn data");
-    page(out, if gem { "lua_module_gem_tags.lua" } else { "lua_module_tags.lua" }, tags);
+    module_page(out, false, if gem { "gem_tags" } else { "tags" }, if gem { "Game/gem_tags" } else { "Game/tags" }, tags);
 }
 
-fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], lua: bool, out: Drafts&) {
+fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], lua: bool, out: Drafts&, job: BatchPages? = null) {
     let by_id = r.ids.len > 0;
     let terms = if by_id { r.ids } else { r.names };
     let id_col = t.column("Id");
@@ -145,7 +145,9 @@ fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], lua: bool, out: 
             let name = field_text(t, i, name_col);
             if !r.every && terms[n] != (if by_id { id[..] } else { name[..] }) { continue; }
             let raw = field_text(t, i, text_col);
-            if id.len == 0 || name.len == 0 || trim(raw).len == 0 || find(raw, "[DNT") >= 0 || find(name, "[DNT") >= 0 { continue; }
+            if starts_with(name, "[DNT") || starts_with(name, "[UNUSED") { continue; }
+            let text = trim(raw);
+            if id.len == 0 || name.len == 0 || text.len == 0 || starts_with(text, "[DNT") || starts_with(text, "[UNUSED") { if job { job.skipped++; } continue; }
             let title = if game::at_least(patch, "1.0") { name[..] } else { id[..] };
             var flavour = str("''");
             for line, j in split(trim(raw), '\n') { if j > 0 { flavour.append("<br>"); } flavour.append(trim(line)); }
@@ -157,6 +159,7 @@ fn ascendancies(t: game::Table&, r: WikiRequest&, patch: u8[:], lua: bool, out: 
                 lua_field(body, "flavour_text", flavour);
                 body.push('}');
             } else { format(body, "{{Ascendancy class\n|name = ", title, "\n|flavour_text = ", flavour, "\n}}"); }
+            if job { job.add_batch_entry(name, body, "", false); continue; }
             page(out, str("ascendancy_", filename(id), if lua { ".lua" } else { ".txt" }), body);
         }
         if !r.every && before == out.pages.len { format(missing, " ", terms[n]); }
@@ -171,7 +174,7 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     if module && r.names.len != 1 { fail("Expected one Lua module name."); }
     if r.topic == "ascendancy" && r.game_id != 2 { fail("This draft requires the Python CLI."); }
     if r.topic == "mod" { check_rows(r, rows); }
-    else if r.topic == "area" { validate_selection(r, rows, r.filter.len > 0, r.filter.len > 0); }
+    else if r.topic == "area" || r.topic == "monster" { validate_selection(r, rows, r.filter.len > 0, r.filter.len > 0); }
     else if r.topic == "passive" || r.topic == "mastery" { validate_selection(r, rows, false, r.filter.len > 0); }
     else if r.topic == "item" { validate_selection(r, rows, r.classes.len + r.class_ids.len + r.filter.len + r.id_filter.len > 0, false); }
     else if r.topic == "ascendancy" { validate_selection(r, rows, false, false); }
@@ -187,14 +190,13 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
     var no_maps: MapItem[>..] = [];
     if r.topic == "passive" { passive_export(root, build, language, r, rows, lua, out); }
     else if r.topic == "mod" { mod_export(root, build, language, r, rows, lua, out); }
+    else if r.topic == "monster" { monster_export(root, build, language, r, rows, lua, out); }
     else if r.topic == "area" { area_export(root, build, language, r, rows, lua, out, quiet, options.debug); }
     else if r.topic == "mastery" { mastery_export(root, build, language, r, rows, lua, out, art, m.images.len > 0, quiet); }
     else if r.topic == "map" { if r.game_id != 1 { usage("map export", "Maps require --game 1"); } map_export(root, build, language, r, m, lua, out, art); }
-    else if module && r.names[0] == "ot" { object_stats(root, r.game_id == 1, language, out); }
-    else if module && (r.names[0] == "minimap" || r.names[0] == "monster" || (r.names[0] == "bestiary" && r.game_id == 1)) { joined_module(root, build, language, r.game_id, r.names[0], out); }
-    else if module && (r.game_id != 2 || (r.names[0] != "tags" && r.names[0] != "gemtags")) { fail("Unsupported Lua module."); }
+    else if module { module_drafts(root, build, language, r.game_id, r.names[0], out); }
     else if r.topic == "item" { equipment(root, build, language, r, lua, out, no_maps[..], m.images.len > 0, art, name_filter, id_filter); } else {
-        let table = if !module { "Ascendancy" } else if r.names[0] == "tags" { "Tags" } else { "GemTags" };
+        let table = "Ascendancy";
         var paths: u8[][>..] = [];
         if language != "English" { paths.push(str("Data/Balance/", language, "/", table, ".datc64")); }
         paths.push(str("Data/Balance/", table, ".datc64"));
@@ -204,7 +206,7 @@ fn wiki_export(options: Selection&, r: WikiRequest&, target: u8[:], folder: bool
         let raw = table_bytes(src, table);
         let cols = game::schema(2, build, table);
         let t = opened(raw, cols, table);
-        if module { tag_module(t, table == "GemTags", out); } else { ascendancies(t, r, build, lua, out); }
+        ascendancies(t, r, build, lua, out);
     }
     if out.pages.len == 0 { fail("No matching drafts."); }
     let held = report_reviews(out, options.debug);

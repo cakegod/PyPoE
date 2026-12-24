@@ -13,6 +13,8 @@ import dictionary;
 
 // Resolve a snapshot by explicit metadata and skill ID, never by display name.
 root struct Catalogue {
+    uniques: dictionary<const u8[:], bool> = dictionary<const u8[:], bool> {},
+    grants: u8[>..] = [],
     seen: bool[>..] = [],
     text: u8[>..] = [], holds: u8[>..] = [],
     numbers: u8[>..] = [], tables: u8[>..] = [],
@@ -113,17 +115,27 @@ fn compare_page(c: Catalogue&, index: profiling::ItemDrafts&, prior: profiling::
     else if numeric > 0 { c.html.append("<details class=number><summary>Numeric review · "); } else { c.html.append("<details><summary>"); } patch_report::escape(c.html, title);
     format(c.html, " · ", changes, " differences", if order { " · equivalent stat order change" } else { "" }, "</summary><p><a href='https://www.poe2wiki.net/index.php?oldid=", rev, "'>Wiki revision ", rev, "</a> · ");
     patch_report::escape(c.html, key); c.html.append("</p><pre>");
+    item_grants(gem_value(live, "drop_text")) { name =>
+        let evidence = if c.uniques.contains(name) { "Wiki grant; client unique name" } else { "Wiki grant" };
+        format(c.grants, title, "\t", rev, "\t", skill, "\t", name, "\t", evidence, "\t", hold, "\n");
+        format(c.html, evidence, ": "); patch_report::escape(c.html, name); c.html.push('\n');
+    };
     for line in split(routes, '\n') {
         let label, values, ok = split_once(line, '\t'); if !ok || !starts_with(values, key) { continue; }
         let gem, rest, valid = split_once(values, '\t'); if !valid || key != gem { continue; }
         let name, info, found = split_once(rest, '\t'); if !found { continue; }
         let route, extra, present = split_once(info, '\t'); c.html.append("Acquisition evidence: "); patch_report::escape(c.html, route); c.html.push('\n');
     }
+    // Source rows precede the monster overlay. Join through the commanded
+    // effect, not the player skill that issued the command.
+    var commands: const u8[:][>..] = [];
     for line in split(sources, '\n') {
         let target, info, ok = split_once(line, '\t'); if !ok { continue; }
         let kind, rest, valid = split_once(info, '\t'); if !valid { continue; }
         let source_id, via, more = split_once(rest, '\t');
-        if target == skill || source_id == key || via == metadata { patch_report::escape(c.html, line); c.html.push('\n'); }
+        if source_id == key && kind == "minion command" { commands.push(target); }
+        let commanded = kind == "monster use" && (any(commands) { it == target });
+        if commanded || target == skill || source_id == key || via == metadata { patch_report::escape(c.html, line); c.html.push('\n'); }
     }
     c.html.append("</pre><table><tr><th>Review<th>Field<th>Wiki<th>Client draft</tr>"); c.html.append(body); c.html.append("</table></details>\n");
 }
@@ -132,6 +144,12 @@ fn main() {
     let a = args(); if a.len < 6 { abort("catalogue PATCH NUMBERED_GEMS PREFIX PRIOR_GEMS_OR_DASH SNAPSHOT_JSON ..."); }
     var index = profiling::ItemDrafts {}; var c = Catalogue {}; var drafts = str(""); var routes = str(""); var sources = str("");
     if !read_file(a[2], drafts) || !index.index_items(drafts, "gem") || !read_file(str(a[2], ".routes.tsv"), routes) || !read_file(str(a[2], ".sources.tsv"), sources) { abort(a[2]); }
+    var names = str("");
+    if file_exists(str(a[2], ".uniques.txt")) {
+        if !read_file(str(a[2], ".uniques.txt"), names) { abort("Missing unique stash names"); }
+        for name in split(names, '\n') { if name.len > 0 { c.uniques.insert(name, true); } }
+    }
+    c.grants.append("article\trevision\tskill\titem\tevidence\thold\n");
     var prior = profiling::ItemDrafts {}; var previous = str("");
     if a[4] != "-" && (!read_file(a[4], previous) || !prior.index_items(previous, "gem")) { abort(a[4]); }
     c.seen.resize(index.ids.len, false);
@@ -141,7 +159,7 @@ fn main() {
     c.tables.append("article\trevision\trows\theader\n");
     c.log.append("article\trevision\tstatus\n"); c.fields.append("article\trevision\tdraft\tcategory\tfield\n");
     c.html.append("<!doctype html><meta charset=utf-8><title>Gem review</title><style>body{font:16px system-ui;margin:3%}details{border-bottom:1px solid #ccc;padding:.4em}summary{cursor:pointer;color:#064775}table{width:100%;table-layout:fixed}td,th{overflow-wrap:anywhere;vertical-align:top;padding:.4em;text-align:left}tr:nth-child(even){background:#eff6fa}.number summary{color:#9e3b18;font-weight:bold}body:has(#num:checked) details:not(.number),body:has(#hide:checked) .hold{display:none}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>Gem comparison · ");
-    patch_report::escape(c.html, a[1]); c.html.append("</h1><p>Prior client = wiki agrees with the supplied older draft. Differences are not verdicts. Preserve wiki-only text. Acquisition evidence does not establish live availability. Source rows show skill, relation, source and link.</p><label><input id=num type=checkbox> Show only pages with numeric review (excludes holds)</label> <label><input id=hide type=checkbox> Hide protected articles</label>");
+    patch_report::escape(c.html, a[1]); c.html.append("</h1><p>Prior client = wiki agrees with the supplied older draft. Differences are not verdicts. Preserve wiki-only text. Acquisition evidence does not establish live availability. A client unique name confirms the item name, not the wiki grant. Source rows show skill, relation, source and link.</p><label><input id=num type=checkbox> Show only pages with numeric review (excludes holds)</label> <label><input id=hide type=checkbox> Hide protected articles</label>");
     for path in a[5..] {
         var raw = str(""); if !read_file(path, raw) { abort(path); }
         let valid = profiling::wiki_snapshot(raw) { title, revision, content => c.compare_page(index, prior, title, revision, content, routes, sources); };
@@ -149,6 +167,7 @@ fn main() {
     }
     var unmatched = str(""); for id, i in index.ids { if !c.seen[i] { format(unmatched, id, "\n"); } }
     fn save(ext: u8[:], data: u8[:]) { if !write_file(str(a[3], ext), data) { abort(ext); } }
+    save(".grants.tsv", c.grants);
     save(".holds.tsv", c.holds); save(".descriptions.tsv", c.text);
     save(".numbers.tsv", c.numbers); save(".tables.tsv", c.tables);
     save(".html", c.html); save(".pages.tsv", c.log); save(".fields.tsv", c.fields); save(".unmatched.txt", unmatched);

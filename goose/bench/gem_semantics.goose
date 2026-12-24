@@ -214,8 +214,52 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
     }
 }
 
+// A monster using a skill is not evidence that a player can acquire it.
+// Keep monster links separate from the acquisition route classifier.
+fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage::Index&, effects: game::Table&, sources: u8[>..]&) {
+    fn load(name: u8[:]) -> u8[>..] {
+        var data = str("");
+        if !storage::load(root_path, str("Data/Balance/", name, ".datc64"), index, data) { abort(name); }
+        return data;
+    }
+    var relevant = dictionary<const u8[:], bool> {};
+    for line in split(sources, '\n') {
+        let skill, rest, found = split_once(line, '\t');
+        if found && skill.len > 0 { relevant.insert(skill, true); }
+    }
+    var shared = str("");
+    let raw = load("MonsterVarieties"); let cols = game::schema(2, patch, "MonsterVarieties");
+    let monsters = game::open_dat(raw, cols, 8);
+    if monsters.width == 0 { abort("MonsterVarieties"); }
+    let granted = monsters.column("GrantedEffects");
+    var edges = str("skill\tmonster_id\tname\n");
+    for row in monsters.count {
+        let ids, ok = monsters.list(row, granted); if !ok { abort("MonsterVarieties.GrantedEffects"); }
+        if ids.count == 0 { continue; }
+        let id = gem_text(monsters, row, "Id"); let name = gem_text(monsters, row, "Name");
+        for i in ids.count {
+            if ids.missing(i) { continue; }
+            let target = ids.integer(i); if target < 0 || target >= effects.count { abort(id); }
+            let skill = gem_text(effects, target, "Id");
+            if relevant.contains(skill) { format(shared, skill, "\tmonster use\t", id, "\t", name, "\n"); }
+            format(edges, skill, "\t", id, "\t", name, "\n");
+        }
+    }
+    sources.append(shared);
+    let w = load("Words"); let wc = game::schema(2, patch, "Words"); let words = game::open_dat(w, wc, 8);
+    let u = load("UniqueStashLayout"); let uc = game::schema(2, patch, "UniqueStashLayout"); let layout = game::open_dat(u, uc, 8);
+    if words.width == 0 || layout.width == 0 { abort("UniqueStashLayout.WordsKey"); }
+    var names = str("");
+    for row in layout.count {
+        let ref = gem_ref(layout, row, "WordsKey"); if ref < 0 { continue; }
+        if ref >= words.count { abort("UniqueStashLayout.WordsKey"); }
+        let name = gem_text(words, ref, "Text"); if name.len > 0 { format(names, name, "\n"); }
+    }
+    if !write_file(str(prefix, ".monsters.tsv"), edges) || !write_file(str(prefix, ".uniques.txt"), names) { abort(prefix); }
+}
+
 fn main() {
-    let a = args(); if (a.len < 4 || a.len > 8 || (a.len == 8 && a[4] != "--sources")) || !source::valid_patch(a[1]) { abort("expected PATCH ROOT NUMBERED_GEMS [RAW_WIKI OUTPUT_PREFIX] [NUMBERED_PASSIVES] or --sources PASSIVES MODS ITEMS"); }
+    let a = args(); if (a.len < 4 || a.len > 8 || (a.len == 8 && a[4] != "--sources" && a[4] != "--entities")) || !source::valid_patch(a[1]) { abort("expected PATCH ROOT NUMBERED_GEMS [RAW_WIKI OUTPUT_PREFIX] [NUMBERED_PASSIVES] or (--sources|--entities) PASSIVES MODS ITEMS"); }
     let build = source::client_build(a[2], a[1]); if build.failed { abort(build.text); }
     var text: u8[>..] = []; var drafts = profiling::ItemDrafts {};
     if !read_file(a[3], text) || !drafts.index_items(text, "gem") { abort(a[3]); }
@@ -236,7 +280,7 @@ fn main() {
         if !read_file(a[6], mod) || !read_file(a[7], item) || !graph.read_sources(mod, item) { abort("Invalid item or modifier stream"); }
         let path = "Data/Balance/Expedition2Recipes.datc64";
         var index = storage::Index {}; var raw = str("");
-        if !storage::index_data(a[2], [path], index) || !storage::load(a[2], path, index, raw) { abort(path); }
+        if !storage::index_data(a[2], [path, "Data/Balance/MonsterVarieties.datc64", "Data/Balance/Words.datc64", "Data/Balance/UniqueStashLayout.datc64"], index) || !storage::load(a[2], path, index, raw) { abort(path); }
         let cols = game::schema(2, a[1], "Expedition2Recipes");
         let recipes = game::open_dat(raw, cols, 8); if recipes.width == 0 { abort(path); }
         for row in recipes.count {
@@ -256,7 +300,10 @@ fn main() {
             if !drafts.pages.contains(id) { continue; }
             fn link(effect: i64, kind: u8[:]) {
                 if effect < 0 || effect == pick.effect { return; }
-                graph.related_skill(id, gem_text(s.effects, effect, "Id"), kind);
+                let target = gem_text(s.effects, effect, "Id");
+                if a[4] == "--entities" && kind == "minion command" {
+                    graph.related_skill(id, target, kind, gem_int(s.effects, pick.effect, "CastTime"), gem_int(s.effects, effect, "CastTime"));
+                } else { graph.related_skill(id, target, kind); }
             }
             link(command_target(s, pick.effect), "minion command");
             let extra, ok = gem_list(s.variants, pick.variant, "AdditionalGrantedEffects"); if !ok { abort(id); }
@@ -268,6 +315,8 @@ fn main() {
                 for effect in s.index.cleric { link(effect, "minion command"); }
             }
         }
+        if a[4] == "--entities" { entity_sources(a[2], a[1], a[3], index, s.effects, graph.edges); }
+        else if file_exists(str(a[3], ".uniques.txt")) && !write_file(str(a[3], ".uniques.txt"), "") { abort(a[3]); }
         if !write_file(str(a[3], ".sources.tsv"), graph.edges) || !write_file(str(a[3], ".items.wiki"), graph.table) { abort(a[3]); }
     }
     var passive = str(""); var evidence = profiling::PassiveEvidence {};

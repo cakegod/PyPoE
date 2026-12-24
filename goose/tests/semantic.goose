@@ -90,3 +90,10 @@ fn test_skill_sources(t: Test&) {
     t.equal(graph.source_kind("Delta"), "unresolved");
     t.truth(find(graph.table, "[[Example]] || {{sl|id=Beta}}") >= 0);
 }
+
+fn test_command_timing_evidence(t: Test&) {
+    var graph = profiling::SkillSources {};
+    graph.related_skill("gem#variant", "FireRuneFireDjinn", "minion command", 400, 1000);
+    t.equal(graph.edges[..], "FireRuneFireDjinn\tminion command\tgem#variant\tprimary cast 400 ms; commanded effect 1000 ms\n");
+    t.equal(graph.source_kind("FireRuneFireDjinn"), "linked effect");
+}

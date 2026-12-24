@@ -84,3 +84,11 @@ fn test_review_evidence(t: Test&) {
     t.equal(text_delta("1 more", ""), "Wiki only");
     t.equal(text_delta("1 more", "1 more"), "Presentation");
 }
+
+fn test_named_item_grants(t: Test&) {
+    var names = str("");
+    item_grants("Granted as an [[inherent skill]] from {{il|Acrid Wand}} and {{il|Corpsewade}}.") { name => format(names, name, ";"); };
+    item_grants("Drops from {{il|Not a grant}}.") { name => names.append(name); };
+    item_grants("Granted as a skill from {{il|id=Ambiguous}}.") { name => names.append(name); };
+    t.equal(names, "Acrid Wand;Corpsewade;");
+}

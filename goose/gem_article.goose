@@ -286,3 +286,16 @@ fn text_delta(before: u8[:], after: u8[:]) -> const u8[:] {
     if lines != 0 { return if lines > 0 { "More client lines" } else { "More wiki lines" }; }
     return "Wording or effect";
 }
+
+// Only explicit grant sentences, not item mentions in prose or history.
+fn item_grants<F>(text: u8[:]) {
+    if !starts_with(text, "Granted as ") { return; }
+    let prefix, list, found = split_once(text, " from "); if !found { return; }
+    for part, i in split(list, "{{il|") {
+        if i == 0 { continue; }
+        let title, rest, closed = split_once(part, "}}");
+        let name = trim(title);
+        if !closed || name.len == 0 || find(name, "|") >= 0 || find(name, "=") >= 0 || find(name, "{") >= 0 { continue; }
+        F(name);
+    }
+}

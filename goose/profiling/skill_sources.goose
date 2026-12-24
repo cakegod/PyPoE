@@ -54,8 +54,10 @@ fn read_sources(g: SkillSources&, mods: u8[:], items: u8[:]) -> bool {
     g.table.append("|}\n"); return true;
 }
 
-fn related_skill(g: SkillSources&, id: u8[:], skill: u8[:], kind: u8[:]) {
+fn related_skill(g: SkillSources&, id: u8[:], skill: u8[:], kind: u8[:], primary_ms: i64 = -1, effect_ms: i64 = -1) {
     if skill.len == 0 { abort(id); }
     let start = g.keys.len; g.keys.append(skill); g.linked.insert(g.keys[start..], true);
-    format(g.edges, skill, "\t", kind, "\t", id, "\t\n");
+    format(g.edges, skill, "\t", kind, "\t", id, "\t");
+    if primary_ms >= 0 && effect_ms >= 0 { format(g.edges, "primary cast ", primary_ms, " ms; commanded effect ", effect_ms, " ms"); }
+    g.edges.push('\n');
 }

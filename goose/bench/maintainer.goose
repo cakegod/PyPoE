@@ -17,14 +17,12 @@ fn read_bounded(path: u8[:], max: i64, data: u8[>..]&) {
     let n = read_file(path, 0, max + 1, data);
     if n < 0 || n > max { abort(str("Cannot read bounded input: ", path)); }
 }
-fn row_limit(raw: u8[:]) -> i64 {
-    for ch in raw { if ch < '0' || ch > '9' { abort("Expected a decimal LIMIT from 1 to 1000"); } }
+fn bounded_number(raw: u8[:], low: i64, high: i64) -> i64 {
+    fn invalid() { abort(str("Expected a decimal limit from ", low, " to ", high)); }
+    for ch in raw { if ch < '0' || ch > '9' { invalid(); } }
     let n, ok = parse_int(raw);
-    if !ok || n <= 0 || n > 1000 { abort("Expected a decimal LIMIT from 1 to 1000"); }
+    if !ok || n < low || n > high { invalid(); }
     return n;
-}
-fn game_namespace(ns: i64) -> bool {
-    return ns == 0 || ns == 10002 || ns == 10004 || ns == 10006 || ns == 10012;
 }
 fn fact_row(row: u8[:]) -> bool {
     let source, rest, ok = split_once(row, '\t');
@@ -83,15 +81,9 @@ fn index(args: u8[:][:]) {
             let f = facts.rows.len; let e = evidence.len;
             format(facts.rows, "Page:", canonical, "\trevision\t=", revision, "\n");
             format(evidence, facts.rows[f..facts.rows.len - 1], "\t", canonical, "\t", revision, "\t0\tdirect\n");
-            if model == "wikitext" {
-                if !maintainer::scan_wikitext(facts, evidence, canonical, revision, content) ||
-                   !maintainer::scan_code(facts, evidence, canonical, revision, content, model) ||
-                   (game_namespace(ns) && !maintainer::scan_game_page(facts, evidence, canonical, revision, content)) {
-                    abort(str("Unable to index: ", canonical));
-                }
-            } else if model == "Scribunto" || model == "javascript" || model == "css" {
-                if !maintainer::scan_code(facts, evidence, canonical, revision, content, model) { abort(str("Unable to index: ", canonical)); }
-            } else { abort(str("Unsupported content model: ", model)); }
+            if !maintainer::extract_wiki_page(facts, evidence, canonical, ns, revision, model, content) {
+                abort(str("Unable to index: ", canonical, " (", model, ")"));
+            }
             var lines = 1;
             for ch in content { if ch == '\n' { lines++; } }
             if facts.rows.len > MAX_TSV || evidence.len > MAX_TSV ||
@@ -106,11 +98,27 @@ fn index(args: u8[:][:]) {
         abort("Cannot save the wiki index");
     }
 }
+fn context(args: u8[:][:]) {
+    if args.len < 3 || args.len > 4098 { abort("Expected retrieval TSV, byte limit and 1 to 4096 API snapshots"); }
+    let limit = bounded_number(args[1], 256, 16 * 1024 * 1024);
+    var retrieval = str(""); read_bounded(args[0], maintainer::max_fact_bytes, retrieval);
+    var raw = str(""); var snapshots: const u8[:][>..] = [];
+    for path in args[2..] {
+        let start = raw.len;
+        read_bounded(path, min(MAX_SNAPSHOT, MAX_BATCH - start), raw);
+        snapshots.push(raw[start..]);
+    }
+    var out = str("");
+    if !maintainer::pack_context(retrieval, snapshots, limit, out) { abort("Invalid retrieval or source snapshots"); }
+    if out.len > limit { abort("Context exceeds byte budget"); }
+    write_stdout(out);
+}
 fn main() {
     let a = args();
     if a.len >= 4 && a[1] == "index" { index(a[2..]); return; }
-    if a.len == 7 && (a[1] == "query" || a[1] == "patch") {
-        let limit = row_limit(a[6]);
+    if a.len >= 5 && a[1] == "context" { context(a[2..]); return; }
+    if a.len == 7 && (a[1] == "query" || a[1] == "patch" || a[1] == "wiki-impact") {
+        let limit = bounded_number(a[6], 1, 1000);
         var old = str(""); var game = str(""); var wiki = str(""); var evidence = str(""); var result = str("");
         if a[1] == "query" {
             if a[5].len == 0 || a[5].len > 256 { abort("Expected a nonempty QUERY of at most 256 bytes"); }
@@ -121,9 +129,11 @@ fn main() {
         } else {
             read_bounded(a[2], MAX_TSV, old); read_bounded(a[3], MAX_TSV, game);
             read_bounded(a[4], MAX_TSV, wiki); read_bounded(a[5], MAX_TSV, evidence);
-            if !maintainer::plan_patch(old, game, wiki, evidence, limit, result) { abort("Invalid patch inputs"); }
+            let ok = if a[1] == "patch" { maintainer::plan_patch(old, game, wiki, evidence, limit, result) }
+                     else { maintainer::plan_wiki_change(old, game, wiki, evidence, limit, result) };
+            if !ok { abort("Invalid change inputs"); }
         }
         write_stdout(result); return;
     }
-    abort("maintainer index OUTPUT_PREFIX API_JSON... | maintainer query GAME_FACTS WIKI_FACTS EVIDENCE QUERY LIMIT | maintainer patch OLD_FACTS NEW_FACTS WIKI_FACTS EVIDENCE LIMIT");
+    abort("maintainer index OUTPUT_PREFIX API_JSON... | maintainer query GAME_FACTS WIKI_FACTS EVIDENCE QUERY LIMIT | maintainer patch OLD_FACTS NEW_FACTS WIKI_FACTS EVIDENCE LIMIT | maintainer context RETRIEVAL_TSV BYTE_LIMIT API_JSON... | maintainer wiki-impact OLD_WIKI OLD_EVIDENCE NEW_WIKI NEW_EVIDENCE LIMIT");
 }

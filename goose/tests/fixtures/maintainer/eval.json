@@ -1,0 +1,149 @@
+{"schema": 1,
+ "synthetic": {
+  "snapshot": {"query": {"pages": [
+    {"title": "Glacial Pulse", "ns": 0, "revisions": [{"revid": 201, "slots": {"main": {"contentmodel": "wikitext", "content": "{{Item\n|class_id=Active Skill Gem\n|metadata_id=Metadata/Items/Gem/SkillGemGlacialPulse\n|skill_id=GlacialPulsePlayer\n|gem_effect_id=GlacialPulseVariant\n}}\n{{Research card}}\n[[Unrelated encyclopedia 1]] [[Unrelated encyclopedia 2]] [[Unrelated encyclopedia 3]] [[Unrelated encyclopedia 4]] [[Unrelated encyclopedia 5]] [[Unrelated encyclopedia 6]] [[Unrelated encyclopedia 7]] [[Unrelated encyclopedia 8]] [[Unrelated encyclopedia 9]] [[Unrelated encyclopedia 10]] [[Unrelated encyclopedia 11]] [[Unrelated encyclopedia 12]] [[Unrelated encyclopedia 13]] [[Unrelated encyclopedia 14]] [[Unrelated encyclopedia 15]] [[Unrelated encyclopedia 16]] [[Unrelated encyclopedia 17]] [[Unrelated encyclopedia 18]] [[Unrelated encyclopedia 19]] [[Unrelated encyclopedia 20]] [[Unrelated encyclopedia 21]] [[Unrelated encyclopedia 22]] [[Unrelated encyclopedia 23]] [[Unrelated encyclopedia 24]] [[Unrelated encyclopedia 25]] [[Unrelated encyclopedia 26]] [[Unrelated encyclopedia 27]] [[Unrelated encyclopedia 28]] [[Unrelated encyclopedia 29]] [[Unrelated encyclopedia 30]]\n"}}}]},
+    {"title": "Template:Research card", "ns": 10, "revisions": [{"revid": 202, "slots": {"main": {"contentmodel": "wikitext", "content": "{{#invoke:Forge map|main}}\n[[Reference 1]] [[Reference 2]] [[Reference 3]] [[Reference 4]] [[Reference 5]] [[Reference 6]] [[Reference 7]] [[Reference 8]] [[Reference 9]] [[Reference 10]] [[Reference 11]] [[Reference 12]] [[Reference 13]] [[Reference 14]] [[Reference 15]] [[Reference 16]] [[Reference 17]] [[Reference 18]] [[Reference 19]] [[Reference 20]]\n"}}}]},
+    {"title": "Module:Forge map", "ns": 828, "revisions": [{"revid": 203, "slots": {"main": {"contentmodel": "Scribunto", "content": "local shared = require('Module:Shared')\nlocal config = mw.loadData('Module:Forge map/config')\nlocal results = mw.ext.cargo.query('craft_recipes', 'id,output')\nlocal view = mw.html.create('div'):addClass('research-card')\nlocal dynamic = require(module_name)\nreturn results\n"}}}]},
+    {"title": "Research note", "ns": 0, "revisions": [{"revid": 204, "slots": {"main": {"contentmodel": "wikitext", "content": "{{Research card}}\n"}}}]},
+    {"title": "MediaWiki:Common.css", "ns": 8, "revisions": [{"revid": 205, "slots": {"main": {"contentmodel": "css", "content": ".research-card { display: grid; }\nbody .other { color: red; }\n"}}}]},
+    {"title": "Storm relic", "ns": 0, "revisions": [{"revid": 206, "slots": {"main": {"contentmodel": "wikitext", "content": "{{Item|class_id=Amulet|metadata_id=Metadata/Items/Amulets/StormRelic}}\n"}}}]},
+    {"title": "Module:Socket report", "ns": 828, "revisions": [{"revid": 211, "slots": {"main": {"contentmodel": "Scribunto", "content": "local data = mw.ext.cargo.query('gem_items,gem_links', 'gem_items.name,gem_links.gem',\n    {join='gem_items._pageID=gem_links._pageID'})\nreturn data\n"}}}]},
+    {"title": "Template:Socket report", "ns": 10, "revisions": [{"revid": 212, "slots": {"main": {"contentmodel": "wikitext", "content": "{{#invoke:Socket report|main}}\n"}}}]},
+    {"title": "Uncut shard", "ns": 0, "revisions": [{"revid": 213, "slots": {"main": {"contentmodel": "wikitext", "content": "{{Item|class_id=Uncut Skill Gem|metadata_id=Metadata/Items/Gem/UncutShard}}\n"}}}]},
+    {"title": "MediaWiki:Common.js", "ns": 8, "revisions": [{"revid": 214, "slots": {"main": {"contentmodel": "javascript", "content": "const x = document.getElementById('filter-list');\n"}}}]},
+    {"title": "MediaWiki:Widget.css", "ns": 8, "revisions": [{"revid": 215, "slots": {"main": {"contentmodel": "css", "content": "#filter-list { display: grid; }\n"}}}]}
+  ]}},
+  "game_facts": [
+    ["Gem:Metadata/Items/Gem/SkillGemGlacialPulse#GlacialPulseVariant", "name", "=Glacial Pulse"],
+    ["Gem:Metadata/Items/Gem/SkillGemGlacialPulse#GlacialPulseVariant", "primary", "Skill:GlacialPulsePlayer"],
+    ["Skill:GlacialPulsePlayer", "name", "=Glacial Pulse"],
+    ["Skill:GlacialPulsePlayer", "primary", "StatSet:GlacialPulseSet"],
+    ["StatSet:GlacialPulseSet", "Stats", "Stat:cold_damage"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "name", "=Storm relic"],
+    ["Recipe:StormExchange", "reward", "Item:Metadata/Items/Amulets/StormRelic"],
+    ["Recipe:StormExchange", "ingredient", "Item:Metadata/Items/ExchangeToken"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 0", "=irrelevant 0"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 1", "=irrelevant 1"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 2", "=irrelevant 2"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 3", "=irrelevant 3"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 4", "=irrelevant 4"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 5", "=irrelevant 5"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 6", "=irrelevant 6"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 7", "=irrelevant 7"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 8", "=irrelevant 8"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 9", "=irrelevant 9"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 10", "=irrelevant 10"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 11", "=irrelevant 11"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 12", "=irrelevant 12"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 13", "=irrelevant 13"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 14", "=irrelevant 14"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 15", "=irrelevant 15"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 16", "=irrelevant 16"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 17", "=irrelevant 17"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 18", "=irrelevant 18"],
+    ["Item:Metadata/Items/Amulets/StormRelic", "attribute 19", "=irrelevant 19"]
+  ],
+  "cases": [
+    {"name": "synthetic_identity", "question": "Which explicit gem identity, underlying item, and skill does the article cite?", "entity": "Page:Glacial Pulse", "intent": "game", "limit": 8, "split": "development", "gold": [
+      {"fact": ["Page:Glacial Pulse", "game dependency metadata_id", "Item:Metadata/Items/Gem/SkillGemGlacialPulse"], "page": "Glacial Pulse", "revision": 201, "lines": [3]},
+      {"fact": ["Page:Glacial Pulse", "game dependency skill_id", "Skill:GlacialPulsePlayer"], "page": "Glacial Pulse", "revision": 201, "lines": [4]},
+      {"fact": ["Page:Glacial Pulse", "game identity", "Gem:Metadata/Items/Gem/SkillGemGlacialPulse#GlacialPulseVariant"], "page": "Glacial Pulse", "revision": 201, "lines": [5]}
+    ]},
+    {"name": "synthetic_cargo", "question": "Which Cargo table and selected columns does the module query?", "entity": "Page:Module:Forge map", "intent": "cargo", "limit": 5, "split": "development", "gold": [
+      {"fact": ["Page:Module:Forge map", "queries", "CargoTable:craft_recipes"], "page": "Module:Forge map", "revision": 203, "lines": [3]},
+      {"fact": ["Page:Module:Forge map", "reads_field", "CargoField:craft_recipes.id"], "page": "Module:Forge map", "revision": 203, "lines": [3]},
+      {"fact": ["Page:Module:Forge map", "reads_field", "CargoField:craft_recipes.output"], "page": "Module:Forge map", "revision": 203, "lines": [3]}
+    ]},
+    {"name": "synthetic_usage", "question": "Which provided articles transclude the template (not its own dependencies)?", "entity": "Page:Template:Research card", "intent": "usage", "limit": 5, "split": "development", "gold": [
+      {"fact": ["Page:Research note", "transcludes", "Page:Template:Research card"], "page": "Research note", "revision": 204, "lines": [1]},
+      {"fact": ["Page:Glacial Pulse", "transcludes", "Page:Template:Research card"], "page": "Glacial Pulse", "revision": 201, "lines": [7]}
+    ]},
+    {"name": "synthetic_style", "question": "Which stylesheets and module code mention this CSS class?", "entity": "CSSClass:research-card", "intent": "style", "limit": 5, "split": "development", "gold": [
+      {"fact": ["CSSClass:research-card", "styled_by", "Page:MediaWiki:Common.css"], "page": "MediaWiki:Common.css", "revision": 205, "lines": [1]},
+      {"fact": ["Page:Module:Forge map", "uses_class", "CSSClass:research-card"], "page": "Module:Forge map", "revision": 203, "lines": [4]}
+    ]},
+    {"name": "synthetic_code", "question": "Which static module dependencies and unresolved dynamic require are present?", "entity": "Page:Module:Forge map", "intent": "code", "limit": 5, "split": "development", "gold": [
+      {"fact": ["Page:Module:Forge map", "requires", "Page:Module:Shared"], "page": "Module:Forge map", "revision": 203, "lines": [1]},
+      {"fact": ["Page:Module:Forge map", "loads_data", "Page:Module:Forge map/config"], "page": "Module:Forge map", "revision": 203, "lines": [2]},
+      {"fact": ["Page:Module:Forge map", "requires_unresolved", "=module_name"], "page": "Module:Forge map", "revision": 203, "lines": [5]}
+    ]},
+    {"name": "synthetic_acquisition", "question": "Which recipe rewards this item, and which ingredient does that recipe consume?", "entity": "Item:Metadata/Items/Amulets/StormRelic", "intent": "acquisition", "limit": 7, "split": "development", "gold": [
+      {"fact": ["Recipe:StormExchange", "reward", "Item:Metadata/Items/Amulets/StormRelic"]},
+      {"fact": ["Recipe:StormExchange", "ingredient", "Item:Metadata/Items/ExchangeToken"]}
+    ]},
+    {"name": "holdout_socket_query", "question": "Which tables, qualified fields and join fields are named in the socket query?", "entity": "Page:Module:Socket report", "intent": "cargo", "limit": 8, "split": "holdout", "gold": [
+      {"fact": ["Page:Module:Socket report", "queries", "CargoTable:gem_items"], "page": "Module:Socket report", "revision": 211, "lines": [1]},
+      {"fact": ["Page:Module:Socket report", "queries", "CargoTable:gem_links"], "page": "Module:Socket report", "revision": 211, "lines": [1]},
+      {"fact": ["Page:Module:Socket report", "reads_field", "CargoField:gem_items.name"], "page": "Module:Socket report", "revision": 211, "lines": [1]},
+      {"fact": ["Page:Module:Socket report", "reads_field", "CargoField:gem_links.gem"], "page": "Module:Socket report", "revision": 211, "lines": [1]},
+      {"fact": ["Page:Module:Socket report", "reads_field", "CargoField:gem_items._pageID"], "page": "Module:Socket report", "revision": 211, "lines": [2]},
+      {"fact": ["Page:Module:Socket report", "reads_field", "CargoField:gem_links._pageID"], "page": "Module:Socket report", "revision": 211, "lines": [2]}
+    ]},
+    {"name": "holdout_socket_template", "question": "Which module does the new template invoke?", "entity": "Page:Template:Socket report", "intent": "code", "limit": 4, "split": "holdout", "gold": [
+      {"fact": ["Page:Template:Socket report", "invokes", "Page:Module:Socket report"], "page": "Template:Socket report", "revision": 212, "lines": [1]}
+    ]},
+    {"name": "holdout_uncut", "question": "What is the explicit item identity of the uncut gem article?", "entity": "Page:Uncut shard", "intent": "game", "limit": 5, "split": "holdout", "gold": [
+      {"fact": ["Page:Uncut shard", "game identity", "Item:Metadata/Items/Gem/UncutShard"], "page": "Uncut shard", "revision": 213, "lines": [1]}
+    ]},
+    {"name": "holdout_css_id", "question": "Which JavaScript and stylesheet reference the filter-list ID?", "entity": "CSSId:filter-list", "intent": "style", "limit": 5, "split": "holdout", "gold": [
+      {"fact": ["Page:MediaWiki:Common.js", "uses_id", "CSSId:filter-list"], "page": "MediaWiki:Common.js", "revision": 214, "lines": [1]},
+      {"fact": ["CSSId:filter-list", "styled_by", "Page:MediaWiki:Widget.css"], "page": "MediaWiki:Widget.css", "revision": 215, "lines": [1]}
+    ]}
+  ]
+ },
+ "real": {
+  "snapshot_sha256": "44fa4926de8bc05eb4c7831b06e78a6d108e5e0fca67dc01f03518f9ae69e483",
+  "cases": [
+    {"name": "real_fireball", "question": "Which exact item and skill references are in the article, and is its variant ambiguous?", "entity": "Page:Fireball", "intent": "game", "limit": 8, "split": "development", "gold": [
+      {"fact": ["Page:Fireball", "game dependency metadata_id", "Item:Metadata/Items/Gem/SkillGemFireball"], "page": "Fireball", "revision": 150406, "lines": [8]},
+      {"fact": ["Page:Fireball", "game dependency skill_id", "Skill:FireballPlayer"], "page": "Fireball", "revision": 150406, "lines": [13]},
+      {"fact": ["Page:Fireball", "game identity unresolved", "=missing or invalid explicit gem_effect_id"], "page": "Fireball", "revision": 150406, "lines": [1]}
+    ]},
+    {"name": "real_ascendancy_query", "question": "Which tables and static filter/join fields does the ascendancy query name?", "entity": "Page:Template:Query ascendancy passive skills", "intent": "cargo", "limit": 8, "split": "development", "gold": [
+      {"fact": ["Page:Template:Query ascendancy passive skills", "queries", "CargoTable:passive_skills"], "page": "Template:Query ascendancy passive skills", "revision": 110005, "lines": [1]},
+      {"fact": ["Page:Template:Query ascendancy passive skills", "queries", "CargoTable:passive_skill_stats"], "page": "Template:Query ascendancy passive skills", "revision": 110005, "lines": [2]},
+      {"fact": ["Page:Template:Query ascendancy passive skills", "reads_field", "CargoField:passive_skills.is_in_game"], "page": "Template:Query ascendancy passive skills", "revision": 110005, "lines": [4]},
+      {"fact": ["Page:Template:Query ascendancy passive skills", "reads_field", "CargoField:passive_skills.ascendancy_class"], "page": "Template:Query ascendancy passive skills", "revision": 110005, "lines": [5]},
+      {"fact": ["Page:Template:Query ascendancy passive skills", "reads_field", "CargoField:passive_skills.stat_text"], "page": "Template:Query ascendancy passive skills", "revision": 110005, "lines": [6]},
+      {"fact": ["Page:Template:Query ascendancy passive skills", "reads_field", "CargoField:passive_skills._pageID"], "page": "Template:Query ascendancy passive skills", "revision": 110005, "lines": [3]},
+      {"fact": ["Page:Template:Query ascendancy passive skills", "reads_field", "CargoField:passive_skill_stats._pageID"], "page": "Template:Query ascendancy passive skills", "revision": 110005, "lines": [3]}
+    ]},
+    {"name": "real_skill_declaration", "question": "Which saved code declares the cast-time field and which Cargo table owns it?", "entity": "CargoField:skill.cast_time", "intent": "schema", "limit": 6, "split": "development", "gold": [
+      {"fact": ["CargoField:skill.cast_time", "in_table", "CargoTable:skill"], "page": "Module:Skill", "revision": 136153, "lines": [286]},
+      {"fact": ["CargoField:skill.cast_time", "declared_by", "Page:Module:Skill"], "page": "Module:Skill", "revision": 136153, "lines": [286]}
+    ]},
+    {"name": "real_item_stats_style", "question": "Which provided page styles item-stats and which module emits that class?", "entity": "CSSClass:item-stats", "intent": "style", "limit": 6, "split": "development", "gold": [
+      {"fact": ["CSSClass:item-stats", "styled_by", "Page:MediaWiki:Common.css"], "page": "MediaWiki:Common.css", "revision": 151213, "lines": [1433, 1515, 1530]},
+      {"fact": ["Page:Module:Item", "uses_class", "CSSClass:item-stats"], "page": "Module:Item", "revision": 140227, "lines": [215]}
+    ]},
+    {"name": "real_item_callers", "question": "Which provided article transcludes Template:Item?", "entity": "Page:Template:Item", "intent": "usage", "limit": 6, "split": "development", "gold": [
+      {"fact": ["Page:Fireball", "transcludes", "Page:Template:Item"], "page": "Fireball", "revision": 150406, "lines": [1]}
+    ]},
+    {"name": "real_skill_code", "question": "Which literal dependencies does Module:Skill name, excluding incoming callers?", "entity": "Page:Module:Skill", "intent": "code", "limit": 8, "split": "development", "gold": [
+      {"fact": ["Page:Module:Skill", "requires", "Page:Module:Util"], "page": "Module:Skill", "revision": 136153, "lines": [9]},
+      {"fact": ["Page:Module:Skill", "requires", "Page:Module:Cargo"], "page": "Module:Skill", "revision": 136153, "lines": [10]},
+      {"fact": ["Page:Module:Skill", "loads_data", "Page:Module:Game/sandbox"], "page": "Module:Skill", "revision": 136153, "lines": [15]},
+      {"fact": ["Page:Module:Skill", "loads_data", "Page:Module:Game"], "page": "Module:Skill", "revision": 136153, "lines": [15]},
+      {"fact": ["Page:Module:Skill", "loads_data", "Page:Module:Skill/config/sandbox"], "page": "Module:Skill", "revision": 136153, "lines": [19]},
+      {"fact": ["Page:Module:Skill", "loads_data", "Page:Module:Skill/config"], "page": "Module:Skill", "revision": 136153, "lines": [19]}
+    ]},
+    {"name": "holdout_cargo_code", "question": "Which literal modules and configurations does the Cargo wrapper reference?", "entity": "Page:Module:Cargo", "intent": "code", "limit": 7, "split": "holdout", "gold": [
+      {"fact": ["Page:Module:Cargo", "requires", "Page:Module:Util"], "page": "Module:Cargo", "revision": 110118, "lines": [9]},
+      {"fact": ["Page:Module:Cargo", "loads_data", "Page:Module:Cargo/config/sandbox"], "page": "Module:Cargo", "revision": 110118, "lines": [18]},
+      {"fact": ["Page:Module:Cargo", "loads_data", "Page:Module:Cargo/config"], "page": "Module:Cargo", "revision": 110118, "lines": [18]},
+      {"fact": ["Page:Module:Cargo", "requires", "Page:Module:Arguments"], "page": "Module:Cargo", "revision": 110118, "lines": [167]}
+    ]},
+    {"name": "holdout_quality_cargo", "question": "Which provided module declares and reads or writes the skill quality Cargo table?", "entity": "CargoTable:skill_quality", "intent": "cargo", "limit": 7, "split": "holdout", "gold": [
+      {"fact": ["CargoTable:skill_quality", "declared_by", "Page:Module:Skill"], "page": "Module:Skill", "revision": 136153, "lines": [657]},
+      {"fact": ["Page:Module:Skill", "stores", "CargoTable:skill_quality"], "page": "Module:Skill", "revision": 136153, "lines": [1076]},
+      {"fact": ["Page:Module:Skill", "queries", "CargoTable:skill_quality"], "page": "Module:Skill", "revision": 136153, "lines": [1486]}
+    ]},
+    {"name": "holdout_passive_code", "question": "Which module dependencies does the passive table module name?", "entity": "Page:Module:Passive skill table", "intent": "code", "limit": 8, "split": "holdout", "gold": [
+      {"fact": ["Page:Module:Passive skill table", "requires", "Page:Module:Util"], "page": "Module:Passive skill table", "revision": 110139, "lines": [10]},
+      {"fact": ["Page:Module:Passive skill table", "requires", "Page:Module:Cargo"], "page": "Module:Passive skill table", "revision": 110139, "lines": [15]},
+      {"fact": ["Page:Module:Passive skill table", "requires", "Page:Module:Passive skill link"], "page": "Module:Passive skill table", "revision": 110139, "lines": [17]},
+      {"fact": ["Page:Module:Passive skill table", "loads_data", "Page:Module:Passive skill table/config"], "page": "Module:Passive skill table", "revision": 110139, "lines": [21]}
+    ]}
+  ]
+ }
+}

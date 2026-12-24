@@ -1,7 +1,9 @@
 namespace maintainer;
 import .wikitext;
 import .api_title;
+import .wiki_page;
 import .lua_cargo;
 import .game_page;
 import .retrieval;
 import .patch_plan;
+import .passages;

@@ -191,5 +191,87 @@ for kind in ["Page", "CargoTable", "CargoField", "CSSClass", "CSSId", "ResourceL
         run("query", forged, empty, empty, f"{kind}:Fake", 10, success=False)
         run("patch", forged, changed, empty, empty, 10, success=False)
 run("query", game, facts, evidence, "x" * 257, 10, success=False)
+# Context packs preserve ranked facts, bind excerpts to the exact saved
+# revision, and never describe unavailable source as present.
+retrieved = root / "retrieval.tsv"
+retrieved.write_bytes(run("query", game, facts, evidence, gem_id + " | game", 100))
+raw_context = run("context", retrieved, 8192, api)
+packed = json.loads(raw_context)
+assert len(raw_context) <= 8192 and packed["untrusted_data"] is True
+assert packed["format"] == "maintainer.context.v1"
+assert packed["coverage"]["included_facts"] + packed["coverage"]["omitted_facts"] == packed["coverage"]["input_facts"]
+assert [r["rank"] for r in packed["facts"]] == list(range(1, len(packed["facts"]) + 1))
+assert any(p["page"] == "Fireball" and p["revision"] == 103 and "gem_effect_id=FireballVariant" in p["text"]
+           and p["untrusted_data"] for p in packed["passages"]), packed
+smaller = run("context", retrieved, 2048, api)
+assert len(smaller) <= 2048
+assert json.loads(smaller)["coverage"]["included_facts"] <= packed["coverage"]["included_facts"]
+stale_pages = copy.deepcopy(pages)
+stale_pages[2]["revisions"][0]["revid"] = 9999
+stale = save("stale.json", response(stale_pages))
+missing = json.loads(run("context", retrieved, 8192, stale))
+assert any(f["page"] == "Fireball" and f["snapshot_status"] == "revision_mismatch" and f["passage"] is None
+           for f in missing["facts"]), missing
+assert not any(p["page"] == "Fireball" for p in missing["passages"])
+for bad_limit in ["255", "16777217", "+8192"]:
+    run("context", retrieved, bad_limit, api, success=False)
+run("context", bad_cite, 8192, api, success=False)
+run("context", retrieved, 8192, api, api, success=False)
+assert any(f["page"] == "Fireball" and f["snapshot_status"] == "revision_mismatch"
+           and f["confidence"] == "unresolved" for f in missing["facts"])
+# A syntactically valid TSV can claim a real line for a fabricated triple.
+# Merely matching the saved revision/line is not verification of the claim.
+reader = csv.DictReader(retrieved.read_text().splitlines(), delimiter="\t")
+header = reader.fieldnames
+direct = next(row for row in reader if row["page"] == "Fireball" and row["line"] != "0"
+              and row["confidence"] == "direct")
+fake_context = root / "forged-context.tsv"
+def write_context_rows(items):
+    with fake_context.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=header, delimiter="\t", lineterminator="\n", quoting=csv.QUOTE_NONE)
+        writer.writeheader()
+        for rank, row in enumerate(items, 1):
+            writer.writerow(dict(row, rank=str(rank)))
+write_context_rows([dict(direct, target="Skill:InventedClaim")])
+forged = json.loads(run("context", fake_context, 8192, api))
+assert forged["facts"][0]["snapshot_status"] == "citation_not_reproduced"
+assert forged["facts"][0]["confidence"] == "unresolved" and forged["facts"][0]["input_confidence"] == "direct"
+assert forged["facts"][0]["passage"] is None and not forged["passages"]
+# Exact revision metadata is valid but has no corresponding source passage.
+write_context_rows([dict(direct, source="Page:Fireball", predicate="revision", target="=103",
+                         distance="0", line="0")])
+metadata = json.loads(run("context", fake_context, 8192, api))
+assert metadata["facts"][0]["snapshot_status"] == "matched_metadata"
+assert metadata["facts"][0]["passage"] is None and not metadata["passages"]
+# Conflicting row revisions cannot both be certified by a single snapshot.
+write_context_rows([direct, dict(direct, revision="9999")])
+mixed = json.loads(run("context", fake_context, 8192, api))
+assert all(f["confidence"] == "unresolved" and f["revision_status"] == "conflict" for f in mixed["facts"]), mixed
+
+# A revision-only change is metadata, not a semantic difference. A changed
+# template invocation is review evidence, not proof of any rendered change.
+revision_pages = copy.deepcopy(pages)
+revision_pages[0]["revisions"][0]["revid"] = 2001
+revised_api = save("revised.json", response(revision_pages))
+revised = root / "revised"
+run("index", revised, revised_api)
+revision_plan = json.loads(run("wiki-impact", facts, evidence, revised.with_suffix(".facts.tsv"),
+                               revised.with_suffix(".evidence.tsv"), 10))
+assert revision_plan["scope"] == "wiki_change"
+assert not revision_plan["changed_facts"] and not revision_plan["review_candidates"], revision_plan
+revision_pages[0]["revisions"][0]["slots"]["main"]["content"] = "{{#invoke:Another module|main}}"
+changed_api = save("changed.json", response(revision_pages))
+updated = root / "updated"
+run("index", updated, changed_api)
+wiki_change = json.loads(run("wiki-impact", facts, evidence, updated.with_suffix(".facts.tsv"),
+                             updated.with_suffix(".evidence.tsv"), 20))
+assert wiki_change["scope"] == "wiki_change" and wiki_change["render_status"] == "not_evaluated"
+changes = {(x["side"], x["source"], x["relation"], x["target"]) for x in wiki_change["changed_facts"]}
+assert ("removed", "Page:Template:Item", "invokes", "Page:Module:Skill") in changes, wiki_change
+assert ("added", "Page:Template:Item", "invokes", "Page:Module:Another module") in changes, wiki_change
+assert not any(x["relation"] == "revision" for x in wiki_change["changed_facts"])
+assert any(x["entity"] == "Page:Fireball" for x in wiki_change["review_candidates"]), wiki_change
+run("wiki-impact", facts, bad_cite, updated.with_suffix(".facts.tsv"), updated.with_suffix(".evidence.tsv"), 10, success=False)
+run("wiki-impact", facts, evidence, updated.with_suffix(".facts.tsv"), updated.with_suffix(".evidence.tsv"), 0, success=False)
 print(f"maintainer acceptance: {len(triples)} unique wiki facts, {len(cites)} citations; indexed, queried, planned, validated")
 PY

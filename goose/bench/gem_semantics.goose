@@ -216,7 +216,7 @@ fn audit_gem(c: Checks&, s: SkillData&, pick: GemChoice, book: game::Description
 
 // A monster using a skill is not evidence that a player can acquire it.
 // Keep monster links separate from the acquisition route classifier.
-fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage::Index&, effects: game::Table&, sources: u8[>..]&) {
+fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage::Index&, effects: game::Table&, base: game::Table&, sources: u8[>..]&) {
     fn load(name: u8[:]) -> u8[>..] {
         var data = str("");
         if !storage::load(root_path, str("Data/Balance/", name, ".datc64"), index, data) { abort(name); }
@@ -246,9 +246,75 @@ fn entity_sources(root_path: u8[:], patch: u8[:], prefix: u8[:], index: storage:
         }
     }
     sources.append(shared);
+    var locations = str("monster_id\trelation\ttarget_id\tsource\n");
+    fn link(row: i64, kind: u8[:], target: u8[:], source: u8[:]) {
+        if row < 0 || row >= monsters.count || !profiling::monster_link(locations, gem_text(monsters, row, "Id"), kind, target, source) { abort(source); }
+    }
+    let areas_raw = load("WorldAreas"); let areas_schema = game::schema(2, patch, "WorldAreas");
+    let areas = game::open_dat(areas_raw, areas_schema, 8);
+    if areas.width == 0 { abort("WorldAreas"); }
+    for key in ["Bosses_MonsterVarietiesKeys", "Monsters_MonsterVarietiesKeys"] {
+        for row in areas.count {
+            let refs, ok = gem_list(areas, row, key); if !ok { abort(key); }
+            if refs.count == 0 { continue; }
+            let area = gem_text(areas, row, "Id");
+            for i in refs.count {
+                if !refs.missing(i) { link(refs.integer(i), if starts_with(key, "Bosses") { "boss" } else { "monster" }, area, key); }
+            }
+        }
+    }
+    // WorldAreas2 references tags, not areas. Only expand explicit area IDs.
+    let packs_raw = load("MonsterPacks"); let packs_schema = game::schema(2, patch, "MonsterPacks");
+    let packs = game::open_dat(packs_raw, packs_schema, 8);
+    let entries_raw = load("MonsterPackEntries"); let entries_schema = game::schema(2, patch, "MonsterPackEntries");
+    let entries = game::open_dat(entries_raw, entries_schema, 8);
+    if packs.width == 0 || entries.width == 0 { abort("MonsterPackEntries"); }
+    fn pack_link(pack: i64, monster: i64, kind: u8[:]) {
+        if pack < 0 || pack >= packs.count { abort("MonsterPackEntries.MonsterPacksKey"); }
+        let refs, ok = gem_list(packs, pack, "WorldAreas"); if !ok { abort("MonsterPacks.WorldAreas"); }
+        if refs.count == 0 { return; }
+        let id = gem_text(packs, pack, "Id");
+        for i in refs.count {
+            if refs.missing(i) { continue; }
+            let row = refs.integer(i); if row < 0 || row >= areas.count { abort(id); }
+            link(monster, kind, gem_text(areas, row, "Id"), id);
+        }
+    }
+    for row in entries.count {
+        let monster = gem_ref(entries, row, "MonsterVarietiesKey"); let pack = gem_ref(entries, row, "MonsterPacksKey");
+        if monster >= 0 && pack >= 0 && gem_int(entries, row, "Weight") > 0 { pack_link(pack, monster, "weighted pack"); }
+    }
+    for key in ["BossMonsters", "AdditionalMonsters"] {
+        for pack in packs.count {
+            let refs, ok = gem_list(packs, pack, key); if !ok { abort(key); }
+            for i in refs.count { if !refs.missing(i) { pack_link(pack, refs.integer(i), key); } }
+        }
+    }
+    let overrides_raw = load("SpectreOverrides"); let overrides_schema = game::schema(2, patch, "SpectreOverrides");
+    let overrides = game::open_dat(overrides_raw, overrides_schema, 8);
+    if overrides.width == 0 { abort("SpectreOverrides"); }
+    for row in overrides.count {
+        let source = gem_ref(overrides, row, "Monster"); let target = gem_ref(overrides, row, "Spectre");
+        if source < 0 || target < 0 { continue; }
+        if target >= monsters.count { abort("SpectreOverrides.Spectre"); }
+        link(source, "spectre override", gem_text(monsters, target, "Id"), "SpectreOverrides");
+    }
+    if !write_file(str(prefix, ".locations.tsv"), locations) { abort(prefix); }
     let w = load("Words"); let wc = game::schema(2, patch, "Words"); let words = game::open_dat(w, wc, 8);
     let u = load("UniqueStashLayout"); let uc = game::schema(2, patch, "UniqueStashLayout"); let layout = game::open_dat(u, uc, 8);
     if words.width == 0 || layout.width == 0 { abort("UniqueStashLayout.WordsKey"); }
+    // Named client examples can establish a base type, not explicit unique modifiers.
+    let popup_raw = load("KeywordPopupItemReference"); let popup_schema = game::schema(2, patch, "KeywordPopupItemReference");
+    let popups = game::open_dat(popup_raw, popup_schema, 8);
+    if popups.width == 0 { abort("KeywordPopupItemReference"); }
+    var refs = str("unique_name\tbase_id\tpopup_id\n");
+    for row in popups.count {
+        let word = gem_ref(popups, row, "UniqueName"); let item = gem_ref(popups, row, "BaseItemType");
+        if word < 0 || item < 0 { continue; }
+        if word >= words.count || item >= base.count { abort("KeywordPopupItemReference"); }
+        format(refs, gem_text(words, word, "Text"), "\t", gem_text(base, item, "Id"), "\t", gem_text(popups, row, "Id"), "\n");
+    }
+    if !write_file(str(prefix, ".named.tsv"), refs) { abort(prefix); }
     var names = str("");
     for row in layout.count {
         let ref = gem_ref(layout, row, "WordsKey"); if ref < 0 { continue; }
@@ -280,7 +346,7 @@ fn main() {
         if !read_file(a[6], mod) || !read_file(a[7], item) || !graph.read_sources(mod, item) { abort("Invalid item or modifier stream"); }
         let path = "Data/Balance/Expedition2Recipes.datc64";
         var index = storage::Index {}; var raw = str("");
-        if !storage::index_data(a[2], [path, "Data/Balance/MonsterVarieties.datc64", "Data/Balance/Words.datc64", "Data/Balance/UniqueStashLayout.datc64"], index) || !storage::load(a[2], path, index, raw) { abort(path); }
+        if !storage::index_data(a[2], [path, "Data/Balance/MonsterVarieties.datc64", "Data/Balance/Words.datc64", "Data/Balance/UniqueStashLayout.datc64", "Data/Balance/WorldAreas.datc64", "Data/Balance/MonsterPacks.datc64", "Data/Balance/MonsterPackEntries.datc64", "Data/Balance/SpectreOverrides.datc64", "Data/Balance/KeywordPopupItemReference.datc64"], index) || !storage::load(a[2], path, index, raw) { abort(path); }
         let cols = game::schema(2, a[1], "Expedition2Recipes");
         let recipes = game::open_dat(raw, cols, 8); if recipes.width == 0 { abort(path); }
         for row in recipes.count {
@@ -315,7 +381,7 @@ fn main() {
                 for effect in s.index.cleric { link(effect, "minion command"); }
             }
         }
-        if a[4] == "--entities" { entity_sources(a[2], a[1], a[3], index, s.effects, graph.edges); }
+        if a[4] == "--entities" { entity_sources(a[2], a[1], a[3], index, s.effects, base, graph.edges); }
         else if file_exists(str(a[3], ".uniques.txt")) && !write_file(str(a[3], ".uniques.txt"), "") { abort(a[3]); }
         if !write_file(str(a[3], ".sources.tsv"), graph.edges) || !write_file(str(a[3], ".items.wiki"), graph.table) { abort(a[3]); }
     }

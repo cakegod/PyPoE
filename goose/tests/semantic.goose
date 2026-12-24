@@ -97,3 +97,12 @@ fn test_command_timing_evidence(t: Test&) {
     t.equal(graph.edges[..], "FireRuneFireDjinn\tminion command\tgem#variant\tprimary cast 400 ms; commanded effect 1000 ms\n");
     t.equal(graph.source_kind("FireRuneFireDjinn"), "linked effect");
 }
+
+fn test_monster_links(t: Test&) {
+    var rows = str("");
+    t.truth(profiling::monster_link(rows, "monster", "boss", "area", "WorldAreas"));
+    t.is_false(profiling::monster_link(rows, "", "boss", "area", "WorldAreas"));
+    t.is_false(profiling::monster_link(rows, "monster", "spectre override", "", "SpectreOverrides"));
+    t.truth(profiling::monster_link(rows, "monster", "weighted pack", "NULL", "pack"));
+    t.equal(rows[..], "monster\tboss\tarea\tWorldAreas\n");
+}

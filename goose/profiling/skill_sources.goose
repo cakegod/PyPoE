@@ -61,3 +61,11 @@ fn related_skill(g: SkillSources&, id: u8[:], skill: u8[:], kind: u8[:], primary
     if primary_ms >= 0 && effect_ms >= 0 { format(g.edges, "primary cast ", primary_ms, " ms; commanded effect ", effect_ms, " ms"); }
     g.edges.push('\n');
 }
+
+// Location references and override mappings are evidence, not spawn guarantees.
+fn monster_link(rows: u8[>..]&, monster: u8[:], kind: u8[:], target: u8[:], source: u8[:]) -> bool {
+    if target == "NULL" { return true; } // Client sentinel: no specific area.
+    if monster.len == 0 || target.len == 0 { return false; }
+    format(rows, monster, "\t", kind, "\t", target, "\t", source, "\n");
+    return true;
+}

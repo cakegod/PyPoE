@@ -184,7 +184,7 @@ for forged in [identity + "\tP\t41\t0\tdirect\n",
 # Mixing wiki facts into the game side must not promote them to game facts.
 empty = root / "empty.tsv"
 empty.write_text("")
-for kind in ["Page", "CargoTable", "CargoField", "CSSClass", "CSSId", "ResourceLoader", "Article"]:
+for kind in ["Page", "CargoTable", "CargoField", "CSSClass", "CSSId", "ResourceLoader", "Article", "TemplateParam", "LuaFunction"]:
     forged = root / "forged-game.tsv"
     for row in [f"{kind}:Fake\tname\t=Fake\n", f"Skill:S\tlink\t{kind}:Fake\n"]:
         forged.write_text(row)
@@ -271,6 +271,22 @@ assert ("removed", "Page:Template:Item", "invokes", "Page:Module:Skill") in chan
 assert ("added", "Page:Template:Item", "invokes", "Page:Module:Another module") in changes, wiki_change
 assert not any(x["relation"] == "revision" for x in wiki_change["changed_facts"])
 assert any(x["entity"] == "Page:Fireball" for x in wiki_change["review_candidates"]), wiki_change
+# Verify each side's chosen transitive article witness and change trigger
+# against that side's indexed facts (never the union across revisions).
+side_facts = {"removed": set(facts.read_text().splitlines()),
+              "added": set(updated.with_suffix(".facts.tsv").read_text().splitlines())}
+fireball_candidates = [x for x in wiki_change["review_candidates"] if x["entity"] == "Page:Fireball"]
+assert {x["side"] for x in fireball_candidates} == {"removed", "added"}
+for candidate in fireball_candidates:
+    side = candidate["side"]
+    node = candidate["entity"]
+    for edge in candidate["witness"]:
+        assert edge["source"] == node
+        assert "\t".join(edge[key] for key in ("source", "relation", "target")) in side_facts[side]
+        node = edge["target"]
+    assert node == candidate["changed_source"]
+    trigger = candidate["trigger"]
+    assert (side, trigger["source"], trigger["relation"], trigger["target"]) in changes
 run("wiki-impact", facts, bad_cite, updated.with_suffix(".facts.tsv"), updated.with_suffix(".evidence.tsv"), 10, success=False)
 run("wiki-impact", facts, evidence, updated.with_suffix(".facts.tsv"), updated.with_suffix(".evidence.tsv"), 0, success=False)
 print(f"maintainer acceptance: {len(triples)} unique wiki facts, {len(cites)} citations; indexed, queried, planned, validated")

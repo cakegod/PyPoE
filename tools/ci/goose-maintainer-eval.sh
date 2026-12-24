@@ -57,6 +57,50 @@ def exact_proof(row: dict, gold: dict) -> bool:
             and row["revision"] == str(gold["revision"]) and row["line"] in map(str, gold["lines"]))
 
 
+def connectivity(result, facts):
+    def adjacency(triples):
+        graph = defaultdict(set)
+        for src, _, target in triples:
+            if not target.startswith("="):
+                graph[src].add(target)
+                graph[target].add(src)
+        return graph
+
+    def reachable(graph, seed, bound):
+        distances, queue = {seed: 0}, [seed]
+        for node in queue:
+            if distances[node] == bound:
+                continue
+            for neighbor in graph[node]:
+                if neighbor not in distances:
+                    distances[neighbor] = distances[node] + 1
+                    queue.append(neighbor)
+        return distances
+
+    full = adjacency(facts)
+    visible = adjacency({triple(row) for row in result})
+    cache = {}
+    disconnected = 0
+    for row in result:
+        seed, distance = row["matched_entity"], int(row["distance"])
+        if not 0 <= distance <= 6 or triple(row) not in facts:
+            raise ValueError("Retrieved fact or distance absent from corpus contract")
+        if seed not in cache:
+            cache[seed] = reachable(full, seed, 6), reachable(visible, seed, 6)
+        available, emitted = cache[seed]
+        src, _, target = triple(row)
+        literal = target.startswith("=")
+        def connected(distances):
+            return distances.get(src, 7) <= distance if literal else min(
+                distances.get(src, 7), distances.get(target, 7)
+            ) < distance
+        if not connected(available):
+            raise ValueError(f"Retrieved row is not connected within advertised distance: {row}")
+        if not connected(emitted):
+            disconnected += 1
+    return disconnected
+
+
 def evaluate(case: dict, result: list, facts: set, evidence: list) -> dict:
     if len(result) > case["limit"] or [int(row["rank"]) for row in result] != list(range(1, len(result) + 1)):
         raise ValueError(f"{case['name']}: exceeded or invalid row budget")
@@ -83,6 +127,7 @@ def evaluate(case: dict, result: list, facts: set, evidence: list) -> dict:
         "fact_hits": len(hit), "proof_hits": proof_hits, "unique_nonmetadata_facts": len(selected),
         "rows": len(result), "wiki_citations": len(cited), "unsupported_citations": unsupported,
         "metadata_rows": sum(r["predicate"] == "revision" for r in result),
+        "disconnected_from_seed_in_returned_rows": connectivity(result, facts),
         "fact_recall": len(hit) / len(target),
         # Gold is deliberately narrow; unjudged retrieved facts count against this lower bound.
         "gold_precision_lower_bound": len(hit) / len(selected) if selected else 0.0,
@@ -236,6 +281,7 @@ def main() -> None:
               "candidate_sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
               "manifest_sha256": hashlib.sha256(MANIFEST.read_bytes()).hexdigest(),
               "notes": ["Fixed hand-labeled questions, not generated answers or complete relevance judgments.",
+                        "Every emitted fact is tested against corpus reachability and its claimed distance; rows disconnected within returned facts are counted separately.",
                         "Development questions exposed ranking gaps during this wave. Disjoint held-out questions were fixed before final evaluation; all use known synthetic or pinned sample pages.",
                         "Candidate intent and default modes use exactly the baseline corpus; pipeline mode also tests extraction.",
                         "Exact proof recall uses indexed source/revision/line; unjudged results lower reported gold precision.",

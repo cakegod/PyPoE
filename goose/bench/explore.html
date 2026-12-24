@@ -7,7 +7,7 @@
 <main><aside>
 <input id=q type=search aria-label="Search by name or ID" placeholder="Name or game ID">
 <select id=kind aria-label="Entity type"><option value="">All types</option></select>
-<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=pattern>Repeated changes</option></select>
+<select id=status aria-label="Patch filter"><option value="">All records</option><option value=direct>Direct changes</option><option value=via>Possible impact</option><option value=candidate>Review articles</option><option value=pattern>Repeated changes</option><option value=pairs>Support changes</option></select>
 <small id=count></small><ul id=results></ul></aside>
 <article id=detail></article></main>
 <script>
@@ -43,6 +43,37 @@ rows('articles',1,(title,revision,hold,previous,current,source,evidence,quote)=>
   n.review={previous,current,source,evidence,quote};
   if(!hold) n.candidate=[title];
 });
+const reasons={P:'Passes base type rules',B:'Cannot be supported',S:'No sockets',X:'Explicitly excluded',N:'Required types not met',M:'Minion context needed',W:'Check weapon',Q:'Quality may change types','?':'Missing or invalid rule'};
+const matrix=new Map();let columns=[];
+rows('matrix',0,(key,...cells)=>{if(key==='active')columns=cells;else matrix.set(key,cells.join(''))});
+let transitions=0;
+rows('pairs',1,(active,support,old,now)=>{
+  transitions++;
+  for(const [id,other] of [[active,support],[support,active]])(get(id).pairs??=[]).push([other,reasons[old]+' → '+reasons[now]]);
+});
+function supports(panel,n){
+  const row=matrix.get(n.id),col=columns.indexOf(n.id);
+  if(row===undefined&&col<0)return;
+  add(panel,'h2','Primary skill · support checks');
+  add(panel,'p','Base types only, without other supports or secondary effects. A pass does not establish in-game availability or a benefit.');
+  const buckets=new Map();
+  function bucket(code,id){if(!buckets.has(code))buckets.set(code,[]);buckets.get(code).push([id,''])}
+  if(row!==undefined)columns.forEach((id,i)=>bucket(row[i],id));
+  else for(const [id,values] of matrix)bucket(values[col],id);
+  function options(label,entries){
+    const d=add(panel,'details','');add(d,'summary',label+' · '+entries.length);
+    d.ontoggle=()=>{
+      if(!d.open)return;d.ontoggle=null;
+      list(add(d,'ul',''),entries,(li,[id,reason])=>{
+        const skill=get(id),gem=skill.incoming.find(([k,from])=>k==='primary'&&from.startsWith('Gem:'));
+        if(!skill.name&&gem)add(li,'b',get(gem[1]).name+' · ');
+        link(li,skill);if(reason)add(li,'small',reason);
+      });
+    };
+  }
+  if(n.pairs)options('Changed since previous patch',n.pairs);
+  for(const [code,label] of Object.entries(reasons))if(buckets.has(code))options(label,buckets.get(code));
+}
 const groups=new Map();
 rows('patterns',1,(n,op,key,id,role,old,now)=>{
   const label=op+' · '+key;
@@ -88,6 +119,10 @@ function show(){
     add(panel,'h1',id?'Unknown record':'Trace a change');
     add(panel,'p','Search for an entity or choose a patch filter. Follow links in either direction. Your browser’s Back button retraces your steps.');
     add(panel,'p','Direct changes compare stored values and relationship counts. Possible impacts follow references, not proof of gameplay or wiki changes. Each patch shows one shortest path to a changed record.');
+    if(!id&&matrix.size&&columns.length){
+      add(panel,'h2','Support checks');
+      add(panel,'p',matrix.size+' primary skills × '+columns.length+' supports · '+transitions+' changed checks. Filter by Support changes or open a primary Skill to see its current type rules.');
+    }
     if(!id&&groups.size){
       add(panel,'h2','Repeated skill changes');
       add(panel,'p','Existing records grouped by type membership or direction of numeric change. Different roles can share a type. Groups are leads, not proof of undocumented changes.');
@@ -126,6 +161,7 @@ function show(){
       if(value.startsWith('='))add(li,'span',value.slice(1));else link(li,nodes.get(value));
     });
   }
+  if(n.type==='Skill')supports(panel,n);
   for(const g of new Set(n.pattern))pattern(panel,g);
   section('Direct changes',n.direct);section('Possible impact',n.via);
   add(panel,'p','Current patch only below. Repetitions count references, not stacking. Area and Spectre links do not establish availability.');

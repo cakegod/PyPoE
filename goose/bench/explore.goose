@@ -26,7 +26,6 @@ fn main() {
     old.differences(now, "removed", delta, impact, focus);
     now.differences(old, "added", delta, impact, focus);
     var patterns = str(""); profiling::change_groups(old, now, delta, patterns);
-    if !write_file(str(a[5], ".patterns.tsv"), patterns) { abort(a[5]); }
     var bullets = str(""); var rev: i64 = 0;
     if a.len == 8 {
         var raw = str(""); if !read_file(a[7], raw) { abort(a[7]); }
@@ -34,7 +33,16 @@ fn main() {
         if rev <= 0 { abort("missing or mismatched release notes"); }
     }
     var report = str(""); profiling::article_paths(articles, impact, bullets, rev, report, focus);
-    if !write_file(str(a[5], ".articles.tsv"), report) { abort(a[5]); }
+    var before = profiling::SupportMatrix {}; var current = profiling::SupportMatrix {};
+    before.build_matrix(old); current.build_matrix(now);
+    var pairs = str(""); profiling::support_changes(old, before, now, current, pairs);
+    var matrix = str(""); before.matrix_tsv(old, matrix);
+    fn save(suffix: u8[:], contents: u8[:]) {
+        if !write_file(str(a[5], suffix), contents) { abort(suffix); }
+    }
+    save(".supports-old.tsv", matrix);
+    matrix.clear(); current.matrix_tsv(now, matrix); save(".supports-new.tsv", matrix);
+    save(".supports.tsv", pairs); save(".patterns.tsv", patterns); save(".articles.tsv", report);
     let head, tail, found = split_once(embed_file("explore.html"), "<!--graph-->"); if !found { abort("template"); }
     var html = str(head);
     patch_report::escape(html, a[1]); html.append(" → "); patch_report::escape(html, a[3]);
@@ -43,7 +51,9 @@ fn main() {
     html.append("</pre><pre hidden id=impact>"); patch_report::escape(html, impact);
     html.append("</pre><pre hidden id=articles>"); patch_report::escape(html, report);
     html.append("</pre><pre hidden id=patterns>"); patch_report::escape(html, patterns);
+    html.append("</pre><pre hidden id=matrix>"); patch_report::escape(html, matrix);
+    html.append("</pre><pre hidden id=pairs>"); patch_report::escape(html, pairs);
     html.append("</pre>"); html.append(tail);
-    if !write_file(str(a[5], ".changes.tsv"), delta) || !write_file(str(a[5], ".impact.tsv"), impact) || !write_file(str(a[5], ".html"), html) { abort(a[5]); }
+    save(".changes.tsv", delta); save(".impact.tsv", impact); save(".html", html);
     print("prior nodes ", old.names.len, " links ", g.edges.len, "; current nodes ", now.names.len, " links ", h.edges.len);
 }

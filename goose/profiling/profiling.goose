@@ -13,6 +13,7 @@ import .thaumaturgy;
 import .skill_sources;
 import .facts;
 import .patterns;
+import .supports;
 import .revisions;
 import game from "../game";
 import dictionary;

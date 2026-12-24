@@ -1,3 +1,5 @@
+import knowledge from "../../knowledge";
+import profiling from "../../profiling";
 // Standalone CLI driver kept for cli.local parse-only cases and narrow help checks.
 import binary;
 import game from "../../game";

@@ -1,3 +1,5 @@
+import knowledge from "../../knowledge";
+import profiling from "../../profiling";
 import fixtures_dat from "../../tests/fixtures_dat";
 import game from "../../game";
 import storage from "../../storage";

@@ -1,3 +1,5 @@
+import knowledge from "../../knowledge";
+import profiling from "../../profiling";
 import game from "../../game";
 import storage from "../../storage";
 import gems from "../../gems";

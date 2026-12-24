@@ -1,6 +1,5 @@
 namespace knowledge;
 import gems from "../gems";
-// Offline developer tool. See docs/plans/data-integrity.md for the report contract.
 import formats from "../formats";
 import game from "../game";
 import storage from "../storage";
@@ -11,11 +10,11 @@ import std;
 import json;
 import dictionary;
 
-struct Input { path: const u8[:], rows: i64, status: const u8[:] }
+struct Input { path: const u8[:], rows: i64, status: const u8[:], object: const u8[:] = "" }
 
 // Read one table at a time. Establish all bounds before checking links so
 // forward references, cycles and empty targets are independent of scan order.
-fn inspect(root: u8[:], paths: const u8[:][:], index: storage::Index&, spec: game::TableSpec) -> Input {
+fn inspect(root: u8[:], paths: const u8[:][:], index: storage::Index&, spec: game::TableSpec, store: Store? = null) -> Input {
     for path in paths {
         var bytes: u8[>..] = [];
         var present = false;
@@ -27,6 +26,7 @@ fn inspect(root: u8[:], paths: const u8[:][:], index: storage::Index&, spec: gam
         let fields = game::layout(spec.description, word);
         let t = game::open_dat(bytes, fields, word);
         if t.width == 0 { return Input { path, -1, "bad_layout" }; }
+        if store { return Input { path, t.count, "ok", store.publish(bytes) }; }
         return Input { path, t.count, "ok" };
     }
     return Input { "-", -1, "missing" };
@@ -47,7 +47,7 @@ struct Totals {
 // source column. A non-unique or unreadable key cannot establish a single row.
 fn named_index(root: u8[:], index: storage::Index&, input: Input, spec: game::TableSpec, name: u8[:], kind: game::Kind, keys: game::RowIndex&) -> bool {
     var bytes: u8[>..] = [];
-    if !storage::load(root, input.path, index, bytes) { abort(input.path); }
+    if !read_input(root, input, index, bytes) { abort(input.path); }
     let word = if ends_with(input.path, ".dat") { 4 } else { 8 };
     let columns = game::layout(spec.description, word);
     let table = game::open_dat(bytes, columns, word);
@@ -56,11 +56,11 @@ fn named_index(root: u8[:], index: storage::Index&, input: Input, spec: game::Ta
     return !c.many && (c.kind == game::Kind.Text) == (kind == game::Kind.Text) && keys.build(table, c);
 }
 
-fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?, examples: profiling::Example[>..]?, suggest: bool = false, spans: profiling::Payload[>..]? = null, ids: profiling::Identities? = null, report: u8[:] = "") {
+fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?, examples: profiling::Example[>..]?, suggest: bool = false, spans: profiling::Payload[>..]? = null, ids: profiling::Identities? = null, report: u8[:] = "", coverage: u8[>..]? = null) {
     let input = inputs[pos];
     let spec = specs[pos];
     var bytes: u8[>..] = [];
-    if !storage::load(root, input.path, index, bytes) { abort(input.path); }
+    if !read_input(root, input, index, bytes) { abort(input.path); }
     let word = if ends_with(input.path, ".dat") { 4 } else { 8 };
     let columns = game::layout(spec.description, word);
     let t = game::open_dat(bytes, columns, word);
@@ -116,7 +116,9 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
         totals.malformed += p.malformed;
         totals.checked += p.checked;
         totals.invalid += p.invalid;
-        if report.len > 0 {
+        if coverage {
+            format(coverage, "coverage\t", kind_of(spec.name), "\t", i - 1, "\t", c.name, "\t", link, "\t", target, "\t", p.values, "\t", p.nulls, "\t", p.checked - p.invalid, "\t", p.invalid, "\t", p.malformed, "\t", p.first_invalid, "\t", p.first_element, "\t", p.unmatched_blank, "\t", c.encoding, "\t", p.distinct, "\t", p.peak, "\n");
+        } else if report.len > 0 {
             if report == "coverage" || (report == "unresolved" && (link == "unavailable" || link == "unbound" || p.invalid > 0 || p.malformed > 0)) {
                 print("coverage\t", kind_of(spec.name), "\t", i - 1, "\t", c.name, "\t", link, "\t", target, "\t", p.values, "\t", p.nulls, "\t", p.checked - p.invalid, "\t", p.invalid, "\t", p.malformed, "\t", p.first_invalid, "\t", p.first_element, "\t", p.unmatched_blank);
             }
@@ -523,7 +525,7 @@ fn compare_table(h: History&, root: u8[:], index: storage::Index&, input: Input,
         let declared = unique_id(previous) && unique_id(spec);
         if !declared && (!anchors || anchors.ends.len == 0) { return "no_unique_id"; }
         var bytes: u8[>..] = [];
-        if !storage::load(root, input.path, index, bytes) { abort(input.path); }
+        if !read_input(root, input, index, bytes) { abort(input.path); }
         let width = if ends_with(input.path, ".dat") { 4 } else { 8 };
         let fields = game::layout(spec.description, width);
         let now = game::open_dat(bytes, fields, width);

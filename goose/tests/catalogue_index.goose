@@ -1,3 +1,4 @@
+import knowledge from "../knowledge";
 import formats from "../formats";
 import release from "../release";
 import source from "../source";

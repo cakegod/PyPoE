@@ -46,7 +46,7 @@ fn collect_ids(ids: profiling::Identities&, t: game::Table&) {
 fn quoted(text: u8[:]) -> u8[>..] { var out = str(""); json::format_string(out, text); return out; }
 
 struct View {
-    g: profiling::Graph&, ids: profiling::Identities&, specs: game::TableSpec[:], inputs: Input[:], root: const u8[:], index: storage::Index&,
+    g: profiling::Graph&, ids: profiling::Identities&, specs: game::TableSpec[:], inputs: Input[:], root: const u8[:], index: storage::Index&, rules: const u8[:][7] = [""; 7],
 }
 fn entity(v: View&, token: u8[:], observation: bool = false) -> i32 {
     let kind, key, ok = split_once(token, ':');
@@ -76,7 +76,7 @@ fn label(v: View&, node: i32) -> u8[>..] {
 }
 fn with_table<F>(v: View&, i: i64) {
     let input = v.inputs[i]; var data: u8[>..] = [];
-    if input.rows < 0 || !storage::load(v.root, input.path, v.index, data) { abort(v.specs[i].name); }
+    if input.rows < 0 || !read_input(v.root, input, v.index, data) { abort(v.specs[i].name); }
     let word = if ends_with(input.path, ".dat") { 4 } else { 8 };
     let fields = game::layout(v.specs[i].description, word);
     let t = game::open_dat(data, fields, word);
@@ -163,9 +163,11 @@ fn investigate_entity(v: View&, a: u8[:][:], timeline: profiling::Timeline?) {
 
 fn descriptions(v: View&, node: i32) {
     let id = game::stat_alias(v.ids.identity(node));
-    for path in rule_paths() {
-        var book = game::Descriptions {};
-        if !read_rules(v.root, path, v.index, book) { print("unavailable\t", path); continue; }
+    for path, ordinal in rule_paths() {
+        var book = game::Descriptions {}; var raw = str("");
+        let loaded = if v.rules[ordinal].len == 0 { read_rules(v.root, path, v.index, book) }
+            else { v.rules[ordinal] != "-" && read_object(v.root, v.rules[ordinal], raw) && book.index_utf16(path, raw, "English") };
+        if !loaded { print("unavailable\t", path); continue; }
         var link = book.head(id);
         while link >= 0 {
             let entry = book.links[link]; link = entry.next;

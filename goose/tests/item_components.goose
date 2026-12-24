@@ -1,3 +1,5 @@
+import knowledge from "../knowledge";
+import profiling from "../profiling";
 import std;
 import os;
 import game from "../game";

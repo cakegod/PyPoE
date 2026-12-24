@@ -1,3 +1,5 @@
+import knowledge from "../knowledge";
+import profiling from "../profiling";
 import binary;
 import game from "../game";
 import storage from "../storage";

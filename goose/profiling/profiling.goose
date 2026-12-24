@@ -37,6 +37,25 @@ struct Profile {
 // target. Borrow distinct keys from the DAT; discard the set after each field.
 fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, keys: game::RowIndex? = null, graph: Graph? = null, spans: Payload[>..]? = null, column: i64 = 0) -> Profile {
     var result = Profile {};
+    // A scalar byte has no null sentinel or payload. When it isn't a join,
+    // a strided histogram gives the exact statistics without decoding each cell.
+    if !c.many && c.size == 1 && (c.kind == game::Kind.Flag || c.kind == game::Kind.Signed || c.kind == game::Kind.Unsigned)
+        && target_rows < 0 && !keys && c.offset >= 0 && c.offset < t.width {
+        var small: i64[256] = [0; 256];
+        var at = 4 + c.offset;
+        for row in t.count { small[t.data[at]]++; at += t.width; }
+        for count, raw in small {
+            if count == 0 { continue; }
+            let n: i64 = if c.kind == game::Kind.Signed { (raw as u8) as! i8 } else { raw };
+            if result.distinct == 0 || n < result.low { result.low = n; }
+            if result.distinct == 0 || n > result.high { result.high = n; }
+            result.distinct++; result.peak = max(result.peak, count);
+        }
+        result.values = t.count;
+        result.zeros = small[0];
+        if c.kind == game::Kind.Signed { result.minus_ones = small[255]; }
+        return result;
+    }
     var seen = dictionary<const u8[:], i64> {};
     for row in t.count {
         let cells, valid = t.values(row, c);

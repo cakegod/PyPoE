@@ -223,3 +223,27 @@ fn test_layout_evolution(t: Test&) {
     t.equal(hits, 2);
     profiling::evolve(before, now.data[..12]) { change => t.fail("truncated payload"); };
 }
+
+fn test_byte_profile(t: Test&) {
+    let fields = game::layout("S:byte U:ubyte B:bool", 8);
+    var data: u8[>..] = [];
+    binary::write_u32le(data, 7);
+    for n in [255, 0, 0, 127, 128, 128, 128] {
+        for j in 3 { data.push(n as u8); }
+    }
+    data.push_n(0xbb, 8);
+    let table = game::open_dat(data, fields, 8);
+    for col, i in fields {
+        let p = profiling::profile(table, col, -1);
+        t.equal(p.values, 7); t.equal(p.nulls, 0); t.equal(p.distinct, 4);
+        t.equal(p.peak, 3); t.equal(p.zeros, 2);
+        t.equal(p.low, if i == 0 { -128 } else { 0 });
+        t.equal(p.high, if i == 0 { 127 } else { 255 });
+        t.equal(p.minus_ones, if i == 0 { 1 } else { 0 });
+        let bounded = profiling::profile(table, col, 128);
+        t.equal(bounded.checked, 7);
+        t.equal(bounded.invalid, 4);
+        t.equal(bounded.first_invalid, 0);
+        t.equal(bounded.peak, p.peak);
+    }
+}

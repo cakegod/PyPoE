@@ -31,3 +31,37 @@ Read the tab-separated records by first field. Require successful exit and a fin
 - `column`: table, name, encoding, link status, target, non-null values, nulls, distinct non-null values, empty lists, malformed reads, checked references, unmatched references, first unmatched row, element, integer value (-1 for text), target row count. Appended: target key name, offset, maximum frequency of one value, integer min/max, zero count, minus-one count, empty string count, count of 32-bit integers whose bits encode normal float32 values. Integer statistics exclude floats and strings; ignore zero placeholders for inapplicable or empty ranges. Distinct = 1 means constant among non-nulls. Locations are zero-based, scalar element 0; -1 denotes absent location/bound. The invalid count disambiguates a raw -1 value. Lists count individual elements. Distinct keys use validated UTF-16 content, the first reference word or the scalar bytes (floats are bitwise). Null markers follow the existing reader. A broken list counts one malformed read, not an invented number of elements.
 - `row` and `offset` check the raw integer minus the declared origin against row bounds. `named` looks up exact text or integer keys, including empty strings. Named targets are reopened on demand; missing, malformed or non-unique target indexes are `unavailable`, not a set of invalid links. `unbound` means reference encoding without a target. `none` has no link. In-range does not establish semantic correctness.
 - `summary`: label/value pairs over opened tables. `unknown` is the literal `Unknown` prefix, not every uncertain meaning. `cells` counts row × column slots, `elements` includes readable null list elements, `declared` counts columns with a target. Distinct counts remain per column, not global.
+
+## Query the game graph
+
+Use the offline `profile` binary above. These commands do not read wiki data.
+
+```bash
+kg() { "$out/profile" 2 1.0.1.2.2 .cache/pypoe2/1.0.1.2.2 kg "$@"; }
+kg inspect Stat:fire_damage_+%
+kg sources ItemClass:Wand
+kg explain Passive:attributes2 Stats
+kg path Passive:attributes2 Stat:display_passive_attribute_text
+kg impact Stat:fire_damage_+% 2
+kg via Pack:dev_pack MonsterPackEntries.dat
+kg route Passive:attributes2 Passive:attributes1
+kg candidates Item:Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand1 80
+kg assets Passive:attributes2
+kg compare Stat:fire_damage_+% 1 3.30.0.9.2 .cache/pypoe/3.30.0.9.2
+```
+
+Use `TABLE.dat:Id` or `TABLE.dat:#ROW` for any opened table. `via` shows the full rows referencing the entity through a selected table, e.g. `QuestRewards.dat` or `CraftingBenchOptions.dat`. `path` follows declared references forward; `impact` follows them backward. `route` counts passive tree edges, not allocation costs. `assets` probes literal client paths, not inferred filenames. `candidates` tests domain, level and first matching spawn weight for base, inherited and default tags. It does not simulate crafting, existing affixes, special pools or server odds.
+
+`kg history ENTITY PATCH ROOT ...` takes later builds in ascending order. Like `compare`, it reports independent observations for the same ID, not proven equivalence, renames or removals. Never compare raw row numbers across builds.
+
+`kg coverage` reports table availability and per-column values, nulls, matched references, unmatched references, malformed reads, first unmatched row/element and unmatched empty strings. `kg unresolved` restricts this to missing inputs and problematic or unbound fields. A validated edge proves a lookup, not gameplay behaviour.
+
+For explorer triples, retain the evidence stream and extract only after successful completion:
+
+```bash
+kg facts > "$out/evidence.tsv" &&
+tail -1 "$out/evidence.tsv" | grep -q '^end[[:space:]]' &&
+awk -F '\t' '$1=="fact" {print $2 "\t" $3 "\t" $4}' "$out/evidence.tsv" > "$out/facts.tsv"
+```
+
+`facts` requires nonempty, unambiguous IDs. `snapshot` also includes anonymous endpoints scoped to game and patch; use it for **one build only**. `identity` maps kinds to client files and reports keyed row counts. `fact` appends evidence type, source row, column, list element and target row to each triple. Literal properties are selected DAT cells encoded as JSON, not calculated mechanics. `projection` counts properties, emitted references and omitted references. Keep the build and layout header with the evidence.

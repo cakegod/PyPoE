@@ -51,3 +51,12 @@ fn test_thaumaturgy_table(t: Test&) {
     t.is_false(profiling::quality_table(rows, source, table, diff));
     t.is_false(profiling::quality_table(rows, "no table", table, diff));
 }
+
+fn test_wiki_snapshot(t: Test&) {
+    var result = str("");
+    let sample = "{\"query\":{\"pages\":[{\"ns\":0,\"title\":\"Arc\",\"revisions\":[{\"revid\":42,\"slots\":{\"main\":{\"content\":\"{{Item\\n|metadata_id = Metadata/Items/Gem/Arc\\n}}\"}}}]}]}}";
+    t.truth(profiling::wiki_snapshot(sample) { title, revision, text => format(result, title, revision, profiling::wiki_metadata(text)); });
+    t.equal(result, "Arc42Metadata/Items/Gem/Arc");
+    t.is_false(profiling::wiki_snapshot("{\"error\":{}}") { title, revision, text => });
+    t.equal(profiling::wiki_metadata("|metadata_id=Metadata/Items/A\n|base_item_id=Metadata/Items/B"), "");
+}

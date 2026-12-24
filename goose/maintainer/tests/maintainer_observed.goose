@@ -1,10 +1,10 @@
-import observed from "../maintainer";
-import source from "../source";
-import profiling from "../profiling";
-import game from "../game";
-import storage from "../storage";
-import formats from "../formats";
-import testing from "../../tools/vendor/goose-test/testing";
+import observed from "..";
+import source from "../../source";
+import profiling from "../../profiling";
+import game from "../../game";
+import storage from "../../storage";
+import formats from "../../formats";
+import testing from "../../../tools/vendor/goose-test/testing";
 import std;
 
 let base_start = "{\"parse\":{\"title\":\"Fireball\",\"pageid\":6214,\"revid\":150406";

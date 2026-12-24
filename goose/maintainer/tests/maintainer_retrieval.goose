@@ -1,12 +1,12 @@
-import formats from "../formats";
-import gems from "../gems";
-import maintainer from "../maintainer";
-import game from "../game";
-import storage from "../storage";
-import source from "../source";
-import profiling from "../profiling";
+import formats from "../../formats";
+import gems from "../../gems";
+import maintainer from "..";
+import game from "../../game";
+import storage from "../../storage";
+import source from "../../source";
+import profiling from "../../profiling";
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 const game_data = "Skill:FireballPlayer\tname\t=Fireball\nSkill:FireballPlayer\tprimary\tStatSet:Fireball\nStatSet:Fireball\tstat\tStat:damage_fire\nStatSet:Fireball\tvalue\t=30\n";
 const wiki_data = "Page:Fireball\tgame identity\tSkill:FireballPlayer\nPage:Fireball\ttranscludes\tTemplate:Item\nPage:Fireball\tgame identity unresolved\t=Historical\nTemplate:Item\ttranscluded from\tPage:Fireball\nPage:Fireball\trevision\t=42\nPage:Template:Item\trevision\t=13\n";

@@ -1,13 +1,13 @@
-import storage from "../storage";
-import formats from "../formats";
-import gems from "../gems";
+import storage from "../../storage";
+import formats from "../../formats";
+import gems from "../../gems";
 import json;
 import dictionary;
-import maintainer from "../maintainer";
-import profiling from "../profiling";
-import source from "../source";
-import game from "../game";
-import testing from "../../tools/vendor/goose-test/testing";
+import maintainer from "..";
+import profiling from "../../profiling";
+import source from "../../source";
+import game from "../../game";
+import testing from "../../../tools/vendor/goose-test/testing";
 import std;
 
 fn test_wiki_lexical_spans(t: Test&) {

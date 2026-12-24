@@ -1,13 +1,13 @@
-import maintainer from "../maintainer";
-import game from "../game";
-import profiling from "../profiling";
-import source from "../source";
-import storage from "../storage";
-import formats from "../formats";
-import gems from "../gems";
+import maintainer from "..";
+import game from "../../game";
+import profiling from "../../profiling";
+import source from "../../source";
+import storage from "../../storage";
+import formats from "../../formats";
+import gems from "../../gems";
 import std;
 import json;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn add(c:maintainer::Corpus&,id:i64,title:u8[:],ns:i64,rev:i64,body:u8[:])->bool {
     var raw=str("{\"query\":{\"pages\":[{\"pageid\":",id,",\"ns\":",ns,",\"title\":");

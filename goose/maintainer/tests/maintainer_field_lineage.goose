@@ -1,14 +1,14 @@
-import formats from "../formats";
-import maintainer from "../maintainer";
-import game from "../game";
-import gems from "../gems";
-import storage from "../storage";
-import source from "../source";
-import profiling from "../profiling";
+import formats from "../../formats";
+import maintainer from "..";
+import game from "../../game";
+import gems from "../../gems";
+import storage from "../../storage";
+import source from "../../source";
+import profiling from "../../profiling";
 import binary;
 import std;
 import json;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 const lineage_build="1.0.0.5.3";
 const lineage_id="Metadata/Items/Weapons/TestBow";

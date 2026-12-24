@@ -1,13 +1,13 @@
-import formats from "../formats";
-import maintainer from "../maintainer";
-import game from "../game";
-import gems from "../gems";
-import storage from "../storage";
-import source from "../source";
-import profiling from "../profiling";
+import formats from "../../formats";
+import maintainer from "..";
+import game from "../../game";
+import gems from "../../gems";
+import storage from "../../storage";
+import source from "../../source";
+import profiling from "../../profiling";
 import std;
 import json;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn tr_capture(text:u8[:])->u8[>..] {
     var s=str("{\"query\":{\"pages\":[{\"title\":\"Recipes\",\"ns\":0,\"pageid\":1,\"revisions\":[{\"revid\":17,\"slots\":{\"main\":{\"contentmodel\":\"wikitext\",\"content\":");json::format_string(s,text);s.append("}}}]}]}}");return s;

@@ -1,12 +1,12 @@
-import maintainer from "../maintainer";
-import source from "../source";
-import profiling from "../profiling";
-import game from "../game";
-import formats from "../formats";
-import storage from "../storage";
-import gems from "../gems";
+import maintainer from "..";
+import source from "../../source";
+import profiling from "../../profiling";
+import game from "../../game";
+import formats from "../../formats";
+import storage from "../../storage";
+import gems from "../../gems";
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 fn test_draft_projection(t:Test&) {
     let gem="{{Item\n|base_item_id=Metadata/Items/Gems/F\n|gem_effect_id=Variant\n|class_id=Active Skill Gem\n|skill_id=Fire\n|gem_tier=3\n|static_cost_types=Mana,Life\n|level1_cost_amounts=3,4\n|static_stat1_id=damage_+%\n|static_stat1_value=4\n}}";
     let pin=source::sha256_hex(gem);let c=maintainer::DraftCapture{"gem","1.0.0.1",pin,1};var f=profiling::Facts{};var rows=str("");

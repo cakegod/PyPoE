@@ -1,14 +1,14 @@
-import formats from "../formats";
-import gems from "../gems";
-import maintainer from "../maintainer";
-import game from "../game";
-import profiling from "../profiling";
-import source from "../source";
-import storage from "../storage";
+import formats from "../../formats";
+import gems from "../../gems";
+import maintainer from "..";
+import game from "../../game";
+import profiling from "../../profiling";
+import source from "../../source";
+import storage from "../../storage";
 import json;
 import dictionary;
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn api_page(id: i64, title: u8[:], ns: i64, rev: i64, model: u8[:], content: u8[:], latest: i64 = 0) -> u8[>..] {
     var out = str("{\"query\":{\"pages\":[{\"pageid\":", id, ",\"title\":");

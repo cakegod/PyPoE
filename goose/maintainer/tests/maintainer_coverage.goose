@@ -1,13 +1,13 @@
-import maintainer from "../maintainer";
-import game from "../game";
-import profiling from "../profiling";
-import source from "../source";
-import storage from "../storage";
-import formats from "../formats";
-import gems from "../gems";
+import maintainer from "..";
+import game from "../../game";
+import profiling from "../../profiling";
+import source from "../../source";
+import storage from "../../storage";
+import formats from "../../formats";
+import gems from "../../gems";
 import std;
 import json;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 let one_page = "{\"query\":{\"pages\":[{\"pageid\":1,\"ns\":0,\"title\":\"Alpha\",\"lastrevid\":10,\"revisions\":[{\"revid\":10,\"slots\":{\"main\":{\"contentmodel\":\"wikitext\",\"content\":\"[[Other]]\\n\"}}}]}]}}";
 let game_facts = "Item:Metadata/Items/Fixture\tis_in_game\t=true\n";

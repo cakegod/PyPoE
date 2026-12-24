@@ -1,12 +1,12 @@
-import maintainer from "../maintainer";
-import game from "../game";
-import profiling from "../profiling";
-import source from "../source";
-import storage from "../storage";
-import formats from "../formats";
-import gems from "../gems";
+import maintainer from "..";
+import game from "../../game";
+import profiling from "../../profiling";
+import source from "../../source";
+import storage from "../../storage";
+import formats from "../../formats";
+import gems from "../../gems";
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 let query="{\"action\":\"cargoquery\",\"tables\":\"items\",\"fields\":\"items._pageID=pid,items.metadata_id=value\",\"limit\":10,\"where\":\"items._pageID IN (11)\"}";
 let result="{\"cargoquery\":[{\"title\":{\"pid\":\"11\",\"value\":\"Metadata/Items/A\"}}]}";

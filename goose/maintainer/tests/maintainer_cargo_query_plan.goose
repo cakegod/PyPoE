@@ -1,13 +1,13 @@
-import maintainer from "../maintainer";
-import game from "../game";
-import profiling from "../profiling";
-import source from "../source";
-import storage from "../storage";
-import formats from "../formats";
-import gems from "../gems";
+import maintainer from "..";
+import game from "../../game";
+import profiling from "../../profiling";
+import source from "../../source";
+import storage from "../../storage";
+import formats from "../../formats";
+import gems from "../../gems";
 import std;
 import json;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 let item_intent="{\"tables\":[{\"table\":\"items\",\"alias\":\"i\"}],\"select\":[{\"field\":\"i.metadata_id\",\"as\":\"id\"},{\"field\":\"i.name\",\"as\":\"name\"}],\"filters\":[{\"field\":\"i.class_id\",\"op\":\"eq\",\"value\":\"Bow\"}],\"row_key\":[\"id\"],\"limit\":50}";
 let item_request="{\"action\":\"cargoquery\",\"tables\":\"items\",\"fields\":\"items.metadata_id=id,items.name=name,items.class_id=cls\",\"where\":\"items.class_id='Bow'\",\"limit\":2}";

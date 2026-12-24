@@ -1,13 +1,13 @@
-import maintainer from "../maintainer";
-import profiling from "../profiling";
-import source from "../source";
-import game from "../game";
-import gems from "../gems";
-import storage from "../storage";
-import formats from "../formats";
+import maintainer from "..";
+import profiling from "../../profiling";
+import source from "../../source";
+import game from "../../game";
+import gems from "../../gems";
+import storage from "../../storage";
+import formats from "../../formats";
 import std;
 import json;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_dependency_literal_frontier(t:Test&) {
     var ix=maintainer::DependencyIndex{};let pin=source::sha256_hex("source");

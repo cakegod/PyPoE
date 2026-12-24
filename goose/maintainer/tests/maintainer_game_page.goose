@@ -1,12 +1,12 @@
-import storage from "../storage";
-import formats from "../formats";
-import gems from "../gems";
-import game from "../game";
-import profiling from "../profiling";
-import source from "../source";
-import maintainer from "../maintainer";
+import storage from "../../storage";
+import formats from "../../formats";
+import gems from "../../gems";
+import game from "../../game";
+import profiling from "../../profiling";
+import source from "../../source";
+import maintainer from "..";
 import maintainer.game_page;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 import std;
 
 fn test_explicit_game_projection(t: Test&) {

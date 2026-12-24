@@ -183,7 +183,7 @@ wiki content is embedded in the fixture; no wiki access is required.
 ### Retrieval and source-context evaluation
 
 Compare an already-built Wave1 and candidate native executable on the fixed
-question manifest in `goose/tests/fixtures/maintainer/eval.json`:
+question manifest in `goose/maintainer/tests/fixtures/eval.json`:
 
 ```sh
 tools/ci/goose-maintainer-eval.sh \
@@ -373,7 +373,7 @@ Run `tools/ci/goose-maintainer.sh /path/to/built-native-maintainer` to check a
 specific native executable; without an argument it builds one. The harness
 uses a fresh scratch run directory each time. Run the existing native test
 runner for all maintainer suites (`tools/goose-test verify-many
-goose/tests/maintainer_*.goose --jobs 1 --suite-jobs 1`); the standard runner
+goose/maintainer/tests/*.goose --jobs 1 --suite-jobs 1`); the standard runner
 keeps debug/native assertion and failure reporting intact.
 
 For a composite source-bound table task, see [maintenance tasks](maintainer-task.md).

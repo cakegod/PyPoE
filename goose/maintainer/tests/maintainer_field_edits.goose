@@ -1,13 +1,13 @@
-import formats from "../formats";
-import maintainer from "../maintainer";
-import game from "../game";
-import gems from "../gems";
-import storage from "../storage";
-import source from "../source";
-import profiling from "../profiling";
+import formats from "../../formats";
+import maintainer from "..";
+import game from "../../game";
+import gems from "../../gems";
+import storage from "../../storage";
+import source from "../../source";
+import profiling from "../../profiling";
 import std;
 import json;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn fe_snapshot(title:u8[:],rev:i64,text:u8[:],pageid:i64=0,latest:i64=0)->u8[>..] {
     var out=str("{\"query\":{\"pages\":[{\"ns\":0,\"title\":");json::format_string(out,title);

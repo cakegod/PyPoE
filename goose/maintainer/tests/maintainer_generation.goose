@@ -1,14 +1,14 @@
-import formats from "../formats";
-import gems from "../gems";
-import maintainer from "../maintainer";
-import game from "../game";
-import profiling from "../profiling";
-import storage from "../storage";
-import source from "../source";
+import formats from "../../formats";
+import gems from "../../gems";
+import maintainer from "..";
+import game from "../../game";
+import profiling from "../../profiling";
+import storage from "../../storage";
+import source from "../../source";
 import std;
 import json;
 import dictionary;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn archive_row(out:u8[>..]&,id:i64,title:u8[:],rev:i64,body:u8[:]) {
     format(out,"{\"page_id\":",id,",\"title\":");json::format_string(out,title);

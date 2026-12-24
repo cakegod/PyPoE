@@ -1,13 +1,13 @@
-import maintainer from "../maintainer";
-import game from "../game";
-import storage from "../storage";
-import gems from "../gems";
-import formats from "../formats";
-import source from "../source";
-import profiling from "../profiling";
+import maintainer from "..";
+import game from "../../game";
+import storage from "../../storage";
+import gems from "../../gems";
+import formats from "../../formats";
+import source from "../../source";
+import profiling from "../../profiling";
 import std;
 import json;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn triage_pin(old:u8[:],now:u8[:],wiki:u8[:],evidence:u8[:],out:u8[>..]&)->bool {
     let a=source::sha256_hex(old); let b=source::sha256_hex(now); let c=source::sha256_hex(wiki); let d=source::sha256_hex(evidence);

@@ -1,11 +1,11 @@
-import storage from "../storage";
-import formats from "../formats";
-import gems from "../gems";
-import game from "../game";
-import profiling from "../profiling";
-import source from "../source";
-import maintainer from "../maintainer";
-import testing from "../../tools/vendor/goose-test/testing";
+import storage from "../../storage";
+import formats from "../../formats";
+import gems from "../../gems";
+import game from "../../game";
+import profiling from "../../profiling";
+import source from "../../source";
+import maintainer from "..";
+import testing from "../../../tools/vendor/goose-test/testing";
 import std;
 import json;
 

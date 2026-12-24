@@ -1,13 +1,13 @@
-import maintainer from "../maintainer";
-import game from "../game";
-import storage from "../storage";
-import formats from "../formats";
-import gems from "../gems";
-import source from "../source";
-import profiling from "../profiling";
+import maintainer from "..";
+import game from "../../game";
+import storage from "../../storage";
+import formats from "../../formats";
+import gems from "../../gems";
+import source from "../../source";
+import profiling from "../../profiling";
 import json;
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_task_exact_path_high_degree_and_budget(t:Test&) {
     var game=str("Item:A\tgrants\tSkill:Target\nSkill:Target\tValue\t=12\n");

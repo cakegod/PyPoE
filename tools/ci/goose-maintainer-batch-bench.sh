@@ -40,7 +40,7 @@ else:
 wiki, cites = work / "wiki.facts.tsv", work / "wiki.evidence.tsv"
 if args.real_json:
     api = args.real_json.resolve()
-    expected = json.loads((repo / "goose/tests/fixtures/maintainer/eval.json").read_text())["real"]["snapshot_sha256"]
+    expected = json.loads((repo / "goose/maintainer/tests/fixtures/eval.json").read_text())["real"]["snapshot_sha256"]
     assert hashlib.sha256(api.read_bytes()).hexdigest() == expected
 else:
     api = work / "api.json"

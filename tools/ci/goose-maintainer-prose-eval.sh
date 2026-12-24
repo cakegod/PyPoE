@@ -47,7 +47,7 @@ cases = [
 datasets = [("synthetic",api,cases)]
 if args.real_json:
     api_real=args.real_json.resolve()
-    expected=json.loads((repo / "goose/tests/fixtures/maintainer/eval.json").read_text())["real"]["snapshot_sha256"]
+    expected=json.loads((repo / "goose/maintainer/tests/fixtures/eval.json").read_text())["real"]["snapshot_sha256"]
     assert hashlib.sha256(api_real.read_bytes()).hexdigest()==expected
     datasets.append(("real",api_real,[
         ("real_fire_infusion","fire infusion consumed firebolts","Page:Fireball | game",2,"Fireball",150406,231),

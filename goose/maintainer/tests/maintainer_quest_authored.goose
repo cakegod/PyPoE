@@ -1,12 +1,12 @@
-import maintainer from "../maintainer";
-import source from "../source";
-import profiling from "../profiling";
-import game from "../game";
-import formats from "../formats";
-import storage from "../storage";
-import gems from "../gems";
+import maintainer from "..";
+import source from "../../source";
+import profiling from "../../profiling";
+import game from "../../game";
+import formats from "../../formats";
+import storage from "../../storage";
+import gems from "../../gems";
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 fn test_authored_quest(t:Test&) {
     var index=maintainer::QuestReviewIndex{};index.ready=true;
     maintainer::quest_add_id(index.arena,index.item_ids,"Metadata/Items/Test",0);

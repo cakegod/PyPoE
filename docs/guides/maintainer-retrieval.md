@@ -186,7 +186,7 @@ retrieval stage performs no edit recommendation, write, or publication.
 
 ## Offline verification
 
-`tools/goose-test verify goose/tests/maintainer_retrieval.goose` checks
+`tools/goose-test verify goose/maintainer/tests/maintainer_retrieval.goose` checks
 typed and lexical matching, tied labels, reverse/forward graph traversal,
 determinism, hub/cycle limits, exact witness association, malformed input
 rejection, and the narrow metadata line-zero exception, missing/unverified and conflicting metadata

@@ -1,11 +1,11 @@
-import gems from "../gems";
-import maintainer from "../maintainer";
-import profiling from "../profiling";
-import source from "../source";
-import game from "../game";
-import storage from "../storage";
-import formats from "../formats";
-import testing from "../../tools/vendor/goose-test/testing";
+import gems from "../../gems";
+import maintainer from "..";
+import profiling from "../../profiling";
+import source from "../../source";
+import game from "../../game";
+import storage from "../../storage";
+import formats from "../../formats";
+import testing from "../../../tools/vendor/goose-test/testing";
 import std;
 
 fn observed<T>(t: T&, f: profiling::Facts&, evidence: u8[:], title: u8[:], revision: i64) {
@@ -96,7 +96,7 @@ fn test_code_css_js(t: Test&) {
     observed(t, f, e, "MediaWiki:Common.js", 25);
 }
 fn test_checked_in_skill(t: Test&) {
-    let text = embed_file("../../pypoe/wiki/poe2/site/Skill.lua");
+    let text = embed_file("../../../pypoe/wiki/poe2/site/Skill.lua");
     var f = profiling::Facts {}; var e: u8[>..] = [];
     t.truth(maintainer::scan_code(f, e, "Module:Skill", 17, text));
     for name in ["skill", "skill_levels", "skill_stats_per_level", "skill_quality", "skill_quality_stats"] {

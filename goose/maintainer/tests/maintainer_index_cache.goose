@@ -1,12 +1,12 @@
-import formats from "../formats";
-import gems from "../gems";
-import maintainer from "../maintainer";
-import game from "../game";
-import profiling from "../profiling";
-import storage from "../storage";
-import source from "../source";
+import formats from "../../formats";
+import gems from "../../gems";
+import maintainer from "..";
+import game from "../../game";
+import profiling from "../../profiling";
+import storage from "../../storage";
+import source from "../../source";
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_cache_exact_parity_and_corruption(t:Test&) {
     var empty=maintainer::IndexCache {};var base=maintainer::IndexBuild {};

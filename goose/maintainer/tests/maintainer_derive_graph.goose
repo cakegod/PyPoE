@@ -1,12 +1,12 @@
-import maintainer from "../maintainer";
-import source from "../source";
-import game from "../game";
-import profiling from "../profiling";
-import formats from "../formats";
-import storage from "../storage";
-import gems from "../gems";
+import maintainer from "..";
+import source from "../../source";
+import game from "../../game";
+import profiling from "../../profiling";
+import formats from "../../formats";
+import storage from "../../storage";
+import gems from "../../gems";
 import std;
-import testing from "../../tools/vendor/goose-test/testing";
+import testing from "../../../tools/vendor/goose-test/testing";
 
 fn test_rooted_diamond(t:Test&) {
     // Two roots sharing a downstream diamond. 0→2 has parallel source

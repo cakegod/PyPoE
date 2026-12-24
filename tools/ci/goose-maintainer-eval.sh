@@ -21,7 +21,7 @@ import sys
 from collections import defaultdict
 
 REPO = Path(sys.argv.pop(1)).resolve()
-MANIFEST = REPO / "goose/tests/fixtures/maintainer/eval.json"
+MANIFEST = REPO / "goose/maintainer/tests/fixtures/eval.json"
 
 
 def rows(text: bytes, columns: int) -> list:

@@ -82,6 +82,7 @@ fn investigate_entity(v: View&, a: u8[:][:]) {
     let mode = a[5];
     let node = v.entity(a[6]); let table = v.g.owner(node); let row = node - v.g.bases[table];
     print("entity\t", v.label(node), "\t", v.inputs[table].path);
+    if mode == "route" { v.passive_route(node, v.entity(a[7])); return; }
     if mode == "candidates" {
         let level, valid = parse_int(a[7]); if !valid { abort("invalid item level"); }
         v.candidates(node, level, a[1] == "1"); return;
@@ -210,5 +211,45 @@ fn candidates(v: View&, node: i32, level: i64, first: bool) {
             if slot < 0 || weights.integer(slot) <= 0 { continue; }
             print("candidate\t", v.label(mod), "\t", if code == 1 { "prefix" } else { "suffix" }, "\t", low, "\t", high, "\t", v.inputs[mods].path, "\t", spawn.name, "\t", slot, "\t", v.label(v.g.bases[tags] + keys.integer(slot) as i32), "\t", weights.integer(slot));
         }
+    };
+}
+
+fn passive_route(v: View&, start: i32, goal: i32) {
+    let passives = v.required_table("PassiveSkills.dat");
+    if v.g.owner(start) != passives || v.g.owner(goal) != passives { abort("expected two Passive entities"); }
+    let trees = v.required_table("PassiveSkillTrees.dat");
+    v.with_table(passives) { skills =>
+        let graph_id = required(skills, "PassiveSkillGraphId");
+        var rows = game::RowIndex {};
+        if !rows.build(skills, graph_id) { abort("ambiguous passive graph IDs"); }
+        let a = scalar_at(skills, start - v.g.bases[passives], graph_id) as u32;
+        let b = scalar_at(skills, goal - v.g.bases[passives], graph_id) as u32;
+        v.with_table(trees) { definitions =>
+            let col = required(definitions, "PassiveSkillGraph");
+            var bytes = str(""); var paths: const u8[:][>..] = [];
+            for i in definitions.count {
+                let name, ok = definitions.text(i, col);
+                if !ok || name.len == 0 { print("unresolved_tree\t", i); continue; }
+                let at = bytes.len; format(bytes, name, ".psg"); paths.push(bytes[at..]);
+            }
+            var index = storage::Index {};
+            if !storage::index_data(v.root, paths, index) { abort("tree index"); }
+            for path, i in paths {
+                var raw = str(""); var tree = game::PassiveTree {};
+                if !storage::load(v.root, path, index, raw) || !read_tree(tree, raw) { print("unavailable\t", quoted(path)); continue; }
+                let from = tree.ids.get(a); let to = tree.ids.get(b);
+                if !from || !to { print("not_in_tree\t", quoted(path)); continue; }
+                var graph = profiling::Graph {}; graph.topology(tree);
+                let route, ok = graph.witness(from as i32, to as i32);
+                if !ok { print("disconnected\t", quoted(path)); continue; }
+                print("topology\t", quoted(path), "\t", a, "\t", b, "\t", route.len);
+                for id, step in route {
+                    let key = tree.rows[graph.edges[id].dst].id;
+                    let row = rows.lookup(key as i64);
+                    if row < 0 { print("unresolved_passive\t", step + 1, "\t", key); }
+                    else { print("step\t", step + 1, "\t", key, "\t", v.label(v.g.bases[passives] + row as i32)); }
+                }
+            }
+        };
     };
 }

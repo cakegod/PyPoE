@@ -227,3 +227,17 @@ fn spawn_slot(tags: game::Cells, weights: game::Cells, active: bool[:]) -> i64 {
     }
     return hit;
 }
+
+// A PSG has its own node namespace. Only traverse neighbours present in that
+// file, never stitch together skill trees that happen to use the same IDs.
+fn topology(g: Graph&, tree: game::PassiveTree&) {
+    g.table(tree.rows.len); g.relation(0, 0, 0);
+    for branch, row in tree.rows {
+        var j = branch.first;
+        while j >= 0 {
+            let target = tree.ids.get(tree.arcs[j].target);
+            if target { g.add(row, target, j); }
+            j = tree.arcs[j].next;
+        }
+    }
+}

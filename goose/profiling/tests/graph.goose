@@ -271,3 +271,13 @@ fn test_first_spawn_weight(t: Test&) {
     t.equal(profiling::spawn_slot(tags, short, [true, true, true]), -2);
     t.equal(profiling::spawn_slot(tags, weights, [true]), -2);
 }
+
+fn test_tree_route(t: Test&) {
+    var tree = game::PassiveTree {};
+    let first = tree.node(42); let second = tree.node(123); let last = tree.node(0);
+    tree.connect(first, 123); tree.connect(first, 999); tree.connect(second, 0); tree.complete();
+    var g = profiling::Graph {}; g.topology(tree);
+    t.truth(g.valid()); t.equal(g.edges.len, 4);
+    let path, ok = g.witness(last as i32, first as i32);
+    t.truth(ok); t.equal(path.len, 2); t.equal(g.edges[path[0]].dst, second);
+}

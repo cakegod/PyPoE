@@ -1,3 +1,4 @@
+import os;
 import gems from "../gems";
 import game from "../game";
 import storage from "../storage";
@@ -278,4 +279,62 @@ fn series(a: u8[:][:]) {
             run_profile(current);
         }
     }
+}
+
+// Columns 2-4 are explorer triples. The remaining fields locate this exact
+// occurrence; keep unkeyed rows available through #ROW, never as stable IDs.
+fn export_facts(v: View&) {
+    var valid: bool[>..] = []; valid.resize(v.g.heads.len, false);
+    for input, i in v.inputs {
+        if input.rows > 0 { v.ids.mark_keys(valid, v.g.bases[i], input.rows); }
+    }
+    var buffer = str("");
+    fn flush() { if buffer.len > 0 { write_stdout(buffer); buffer.clear(); } }
+    var links = 0; var skipped = 0; var properties = 0;
+    for input, table in v.inputs {
+        let spec = v.specs[table]; let kind = kind_of(spec.name);
+        let base = v.g.bases[table]; var keyed = 0;
+        if input.rows > 0 { for r in input.rows { if valid[base + r] { keyed++; } } }
+        print("identity\t", kind, "\t", spec.name, "\t", input.path, "\t", input.status, "\t", input.rows, "\t", keyed);
+        if keyed == 0 { continue; }
+        // Only project literals from known domains, never unidentified foreign
+        // keys as numbers. Keep the native encodings and list order.
+        if kind != spec.name {
+            v.with_table(table) { t =>
+                let raw = storage::headers(spec.header); let parts = split(raw, 0);
+                var nodes: json::Node[>..] = []; var decoded = str("");
+                let fields, err = json::parse(parts[0], nodes, decoded); guard fields else { abort(err); }
+                var column = 0;
+                json::each(fields) { field =>
+                    var cells = str(""); let c = t.columns[column];
+                    if prop(field, "key").len == 0 && c.kind != game::Kind.Ref && !starts_with(c.name, "Unknown") && !starts_with(c.name, "Data") && !starts_with(c.name, "Flag") {
+                        for row in t.count {
+                            let node = base + row; if !valid[node] { continue; }
+                            if !t.valid(row, c) { print("malformed\t", kind, "\t", row, "\t", column); continue; }
+                            let value = cell_json(t, row, c);
+                            if value == "null" || value == "[]" || value == "\"\"" { continue; }
+                            format(cells, "fact\t", kind, ":", v.ids.identity(node), "\t", c.name, "\t=", value, "\tcell\t", row, "\t", column, "\t-\t-\n");
+                            properties++;
+                            if cells.len >= 262144 { write_stdout(cells); cells.clear(); }
+                        }
+                    }
+                    if cells.len > 0 { write_stdout(cells); } column++;
+                };
+            };
+        }
+    }
+    let counts = v.g.dependencies();
+    for rel, i in v.g.relations {
+        let dep = counts[i]; if dep.first < 0 { continue; }
+        let src = kind_of(v.specs[rel.source].name); let dst = kind_of(v.specs[rel.target].name);
+        let fields = words(v.specs[rel.source].description);
+        let column, encoding, ok = split_once(fields[rel.column], ':');
+        for e in v.g.edges[dep.first..dep.first + dep.occurrences] {
+            if !valid[e.src] || !valid[e.dst] { skipped++; continue; }
+            format(buffer, "fact\t", src, ":", v.ids.identity(e.src), "\t", column, "\t", dst, ":", v.ids.identity(e.dst), "\tvalidated\t", e.src - v.g.bases[rel.source], "\t", rel.column, "\t", e.element, "\t", e.dst - v.g.bases[rel.target], "\n");
+            links++;
+            if buffer.len >= 262144 { flush(); }
+        }
+    }
+    flush(); print("projection\t", properties, "\t", links, "\t", skipped);
 }

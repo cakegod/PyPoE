@@ -1,4 +1,5 @@
 namespace profiling;
+import dictionary;
 import game from "../game";
 import std;
 
@@ -239,5 +240,18 @@ fn topology(g: Graph&, tree: game::PassiveTree&) {
             if target { g.add(row, target, j); }
             j = tree.arcs[j].next;
         }
+    }
+}
+
+// A duplicate invalidates both occurrences. Never merge unrelated rows or
+// synthesize a patch-independent ID from a local row ordinal.
+fn mark_keys(ids: Identities&, valid: bool[:], base: i64, rows: i64) {
+    var seen = dictionary<const u8[:], i64> {};
+    for row in rows {
+        let node = base + row; let key = ids.identity(node);
+        if key.len == 0 || contains(key, '\t') || contains(key, '\n') || contains(key, '\r') { continue; }
+        let existing = seen.get(key);
+        if existing { valid[existing] = false; }
+        else { seen.insert(key, node); valid[node] = true; }
     }
 }

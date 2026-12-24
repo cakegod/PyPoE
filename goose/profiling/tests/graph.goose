@@ -281,3 +281,12 @@ fn test_tree_route(t: Test&) {
     let path, ok = g.witness(last as i32, first as i32);
     t.truth(ok); t.equal(path.len, 2); t.equal(g.edges[path[0]].dst, second);
 }
+
+fn test_export_keys(t: Test&) {
+    var ids = profiling::Identities {};
+    for key in ["same", "ok", "same", "", "bad\tfield", "same"] { ids.record(key); }
+    var keys: bool[>..] = []; keys.resize(6, false);
+    ids.mark_keys(keys, 0, 5); ids.mark_keys(keys, 5, 1);
+    t.is_false(keys[0]); t.truth(keys[1]); t.is_false(keys[2]);
+    t.is_false(keys[3]); t.is_false(keys[4]); t.truth(keys[5]);
+}

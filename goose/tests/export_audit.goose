@@ -107,3 +107,23 @@ fn test_numbered_properties(t: Test&) {
     t.truth(broken.parse_fields("{{Item\n|level1_cost_amounts = 12\n}}"));
     t.is_false(broken.level_properties(cells));
 }
+
+fn test_blank_rule_reasons(t: Test&) {
+    var book = game::Descriptions {};
+    t.truth(book.index_text("x", "description\n1 count\n2\n1 \"\"\n2 \"Pair\"", "English"));
+    let one = [game::Stat { "count", 1, 1 }];
+    let two = [game::Stat { "count", 2, 2 }];
+    let three = [game::Stat { "count", 3, 3 }];
+    t.equal(profiling::rule_status(book, 0, "count", one), "empty_template");
+    t.equal(profiling::rule_status(book, 0, "count", two), "matching_rule");
+    t.equal(profiling::rule_status(book, 0, "count", three), "unmatched_conditions");
+}
+
+fn test_failed_rule_inputs(t: Test&) {
+    var book = game::Descriptions {};
+    t.truth(book.index_text("x", "description\n2 count rarity\n1\n1|3 2 \"Pair\"", "English"));
+    let inputs = [game::Stat { "rarity", 2, 2 }];
+    var details: u8[>..] = [];
+    t.equal(profiling::rule_status(book, 0, "rarity", inputs, details), "unmatched_conditions");
+    t.equal(details, "count=missing:1..3");
+}

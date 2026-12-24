@@ -112,8 +112,14 @@ fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row:
             if flag.integer(0) != 0 {
                 blank = true;
                 let linked = topic == "mod" && buff_linked(source, tables[1], row, n);
-                let status = if linked { "buff_linked" } else if book { rule_status(book, file, expected, inputs) } else { "unchecked" };
+                var details: u8[>..] = [];
+                let status = if linked { "buff_linked" } else if book { rule_status(book, file, expected, inputs, details) } else { "unchecked" };
                 print("public_without_text\t", topic, "\t", id, "\t", row, "\t", expected, "\t", slot, "\t", status);
+                if topic == "mod" && (status == "empty_template" || status == "unmatched_conditions" || status == "matching_rule") {
+                    let input = inputs[slot - 1];
+                    let source_name = if book && file >= 0 { book.files[file].name } else { "-" };
+                    print("blank_rule\t", id, "\t", slot, "\t", expected, "\t", input.low, "\t", input.high, "\t", source_name, "\t", status, "\t", details);
+                }
             }
         }
         let status = identity_status(fields, slot, expected);
@@ -175,20 +181,48 @@ fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row:
     }
 }
 
-fn rule_status(book: game::Descriptions&, file: i64, stat: u8[:], inputs: game::Stat[:]) -> const u8[:] {
+// Show the first failed operand per candidate, including absent companion
+// stats that the client selector tests as zero.
+fn rejected_inputs(out: u8[>..]&, group: game::StatGroup, low: i64[:], high: i64[:], missing: u64) {
+    for rule in group.rules {
+        if rule.quality { continue; }
+        for bound, i in rule.bounds {
+            let n = if high[i] == 0 { low[i] } else { high[i] };
+            if bound.rating(n) > 0 { continue; }
+            if out.len > 0 { out.push(';'); }
+            format(out, group.ids[i], "=");
+            if missing & ((1 as u64) << i) != 0 { out.append("missing"); } else { format(out, n); }
+            format(out, ":", if bound.rank < 0 { "!" } else { "" }, bound.low, "..", bound.high);
+            break;
+        }
+    }
+}
+
+fn rule_status(book: game::Descriptions&, file: i64, stat: u8[:], inputs: game::Stat[:], details: u8[>..]? = null) -> const u8[:] {
     if file < 0 { return "unchecked"; }
     var hits: i64[>..] = [];
     if book.lookup_groups(file, game::stat_alias(stat), false, hits) { return "suppressed"; }
     if hits.len == 0 { return "no_rule"; }
     var partial = false;
+    var empty = false;
     for hit in hits {
         var low: i64[>..] = []; var high: i64[>..] = [];
         let rule, missing = game::select_rule(book.groups[hit], inputs, false, low, high);
-        if rule.template.len == 0 { continue; }
+        // An unmatched selector returns the default rule without bounds.
+        if rule.bounds.len == 0 {
+            if details { rejected_inputs(details, book.groups[hit], low, high, missing); }
+            continue;
+        }
+        if rule.template.len == 0 {
+            if missing == 0 { empty = true; }
+            else { partial = true; }
+            continue;
+        }
         if missing == 0 { return "matching_rule"; }
         partial = true;
     }
-    return if partial { "partial_inputs" } else { "no_matching_text" };
+    if empty { return "empty_template"; }
+    return if partial { "partial_inputs" } else { "unmatched_conditions" };
 }
 
 fn buff_linked(mods: game::Table&, buffs: game::Table&, row: i64, stat: i64) -> bool {

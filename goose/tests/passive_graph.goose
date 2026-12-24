@@ -1,3 +1,4 @@
+import game from "../game";
 import formats from "../formats";
 import binary;
 import std;
@@ -140,4 +141,10 @@ fn test_passive_graph_errors(t: Test&) {
     let zero, err = formats::parse_passive_graph(empty, warnings);
     if err.len != 0 { t.fail(err); }
     t.equal(zero.group_count, 0);
+}
+
+fn test_passive_icons(t: Test&) {
+    t.equal(game::passive_icon("Art/2DArt/SkillIcons/passives/Warbringer/Jade.dds"), "Jade (Warbringer)");
+    t.equal(game::passive_icon("Art/2DArt/SkillIcons/passives/Jade.dds"), "Jade");
+    t.equal(game::passive_icon("Other/Jade.dds"), "Jade");
 }

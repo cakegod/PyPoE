@@ -45,3 +45,11 @@ fn passive_row(result: PassiveRows&, key: u32) -> i64 {
     if !row { return -1; }
     return if row > 0 { row - 1 } else { -row - 1 };
 }
+
+fn passive_icon(path: u8[:]) -> u8[>..] {
+    var folder: const u8[:] = path[..0]; var name: const u8[:] = path[..0];
+    for part in split(path, '/') { folder = name; name = part; }
+    let result = if ends_with(name, ".dds") { name[..name.len-4] } else { name };
+    if starts_with(path, "Art/2DArt/SkillIcons/passives/") && folder != "passives" { return str(result, " (", folder, ")"); }
+    return str(result);
+}

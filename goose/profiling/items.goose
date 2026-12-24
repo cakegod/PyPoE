@@ -3,7 +3,7 @@ import game from "../game";
 import dictionary;
 import std;
 
-// Native item, mod and gem or project Python passive export streams only.
+// Native numbered item, mod, gem and passive export streams.
 root struct ItemDrafts {
     ids:   const u8[:][>..]                     = [],
     keys:  u8[>..]                              = [],

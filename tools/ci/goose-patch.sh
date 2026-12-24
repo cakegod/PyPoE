@@ -6,13 +6,14 @@ old=$(realpath "$2"); new=$(realpath "$4")
 mkdir -p .cache/goose
 out=$(mktemp -d "$PWD/.cache/goose/patch.XXXXXXXX")
 echo "Reports: $out"
-export HOME="$out" XDG_CONFIG_HOME="$out/config" TMPDIR="$out" LC_ALL=C PYTHONUTF8=1
+export HOME="$out" XDG_CONFIG_HOME="$out/config" TMPDIR="$out" LC_ALL=C
 if [[ -n $(git status --porcelain --untracked-files=normal) ]]; then echo 'Use a clean checkout for a reproducible baseline.' >&2; exit 1; fi
 git rev-parse HEAD > "$out/revision"
 tools/goose build goose/bench/dat_profile.goose --offline -o "$out/profile"
 tools/goose build goose/bench/item_diff.goose --offline -o "$out/compare"
 tools/goose build goose/bench/export_audit.goose --offline -o "$out/audit"
 tools/goose build goose/bench/gem_semantics.goose --offline -o "$out/semantics"
+tools/goose build goose/bench/passives.goose --offline -o "$out/passives"
 tools/goose build goose/bench/patch_report.goose --offline -o "$out/report"
 tools/goose build goose/main.goose --offline -o "$out/pypoe"
 "$out/profile" 2 "$3" "$new" diff "$1" "$old" > "$out/predictions.tsv"
@@ -23,7 +24,7 @@ for side in old new; do
     for kind in item mod; do
         "$out/pypoe" "${args[@]}" "$kind" export --data-dir "$root" --all > "$out/$side.$kind"
     done
-    .venv/bin/python -m pypoe "${args[@]}" passive export --data-dir "$root" --all > "$out/$side.passive"
+    "$out/passives" "$patch" "$root" "$out/$side.passive"
     "$out/pypoe" "${args[@]}" gem export --data-dir "$root" --all --output-dir "$out/$side.gems"
     awk 'FNR==1 && NR>1 {print ""} {print}' "$out/$side.gems/"*.wiki > "$out/$side.gem"
     "$out/audit" "$patch" "$root" "$out/$side.item" "$out/$side.mod" "$out/$side.passive" "$out/$side.gem" > "$out/$side.audit.tsv"

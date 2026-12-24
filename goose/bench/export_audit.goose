@@ -119,11 +119,14 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
         property("damage_multiplier", 4, "BaseMultiplier", 100, 10000); property("level_requirement", 5, "Level");
     }
     var book = game::Descriptions {};
+    var links = game::Links {};
     let domains = game::mod_domains(false, build);
     var csds: u8[][>..] = [];
     var client = storage::Index {};
     if topic == "mod" {
+        links.init_links(false); links.keyword_terms(tables[2]);
         for domain in domains { csds.push(str("Data/StatDescriptions/", game::mod_csd(false, domain, 0))); }
+        csds.push(str("Data/StatDescriptions/endgame_map_stat_descriptions.csd"));
         if !storage::index_data(root, csds[..], client) { abort("description index"); }
     }
     var text: u8[>..] = []; var drafts = profiling::ItemDrafts {};
@@ -143,18 +146,19 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
             else {
                 seen[base] = true;
                 var file = -1;
-                let description = f.values.get("stat_text");
-                if topic == "mod" && (!description || description.len == 0) {
+                if topic == "mod" {
                     let cell = tables[0].cells(base, tables[0].column("Domain"));
                     let domain = cell.integer(0);
                     if domain > 0 && domain <= domains.len {
-                        let path = str("Data/StatDescriptions/", game::mod_csd(false, domains[domain - 1], 0));
+                        let generation = tables[0].cells(base, tables[0].column("GenerationType"));
+                        let path = str("Data/StatDescriptions/", game::mod_csd(false, domains[domain - 1], generation.integer(0)));
                         var err: u8[>..] = [];
                         file = read_stat_file(book, root, path, "English", client, err, true);
+                        if domains[domain - 1] == "area" { read_stat_file(book, root, "Data/StatDescriptions/endgame_map_stat_descriptions.csd", "English", client, err, true); }
                         if err.len > 0 { abort(err); }
                     }
                 }
-                counts.check_slots(topic, tables, base, id, f, book, file);
+                counts.check_slots(topic, tables, base, id, f, book, file, links);
             }
         }
         let prior = passed + failed + missing;
@@ -226,6 +230,7 @@ fn audit(build: u8[:], root: u8[:], topic: u8[:], path: u8[:], names: const u8[:
         }
         if prior != passed + failed + missing { covered++; }
     }
+    if topic == "mod" { print("description_summary\tchecked\t", counts.checked, "\tmatched\t", counts.lines); }
     if reverse {
         var excluded = 0; var absent = 0;
         for found, node in seen {
@@ -254,7 +259,7 @@ fn main() {
     let build = source::client_build(a[2], a[1]); if build.failed { abort(build.text); }
     print("audit_build\t", a[1]);
     audit(a[1], a[2], "item", a[3], ["BaseItemTypes", "AttributeRequirements", "WeaponTypes", "ArmourTypes", "ShieldTypes", "Flasks"]);
-    audit(a[1], a[2], "mod", a[4], ["Mods", "BuffTemplates", "Stats"]);
+    audit(a[1], a[2], "mod", a[4], ["Mods", "BuffTemplates", "KeywordPopups", "Stats"]);
     audit(a[1], a[2], "passive", a[5], ["PassiveSkills", "BuffTemplates", "BuffDefinitions", "AlternatePassiveSkills", "Stats"]);
     audit(a[1], a[2], "gem", a[6], ["BaseItemTypes", "SkillGems", "GrantedEffects", "GrantedEffectsPerLevel", "GrantedEffectStatSetsPerLevel", "ItemExperiencePerLevel"]);
 }

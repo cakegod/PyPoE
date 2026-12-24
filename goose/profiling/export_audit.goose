@@ -78,20 +78,22 @@ fn amount_status(fields: DraftFields&, slot: i64, suffix: u8[:], expected: i64) 
 }
 
 struct StatCoverage {
+    checked: i64 = 0, lines: i64 = 0,
     slots: i64 = 0, matched: i64 = 0, missing: i64 = 0, wrong: i64 = 0,
     present: i64 = 0, zeros: i64 = 0, gaps: i64 = 0, extra: i64 = 0, no_text: i64 = 0,
 }
 
 // Iterate physical links, not draft fields. The wiki packs populated modifier
 // slots in order; buff definitions supply IDs, templates supply amounts.
-fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row: i64, id: u8[:], fields: DraftFields&, book: game::Descriptions? = null, file: i64 = -1) {
+fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row: i64, id: u8[:], fields: DraftFields&, book: game::Descriptions? = null, primary: i64 = -1, links: game::Links? = null) {
+    var file = primary;
     let source = tables[0]; let stats = tables[tables.len - 1];
     let key = stats.column("Id"); var slot = 0;
     let public = stats.column("IsPublic");
     let text = fields.values.get("stat_text");
     var blank = false;
     var inputs: game::Stat[>..] = []; var names: u8[>..] = [];
-    if topic == "mod" && (!text || text.len == 0) {
+    if topic == "mod" {
         for i in 1..9 {
             let link = source.cells(row, source.column(str("Stat", i)));
             if link.missing(0) { continue; }
@@ -100,6 +102,18 @@ fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row:
             let low = source.cells(row, source.column(str("Stat", i, "Min")));
             let high = source.cells(row, source.column(str("Stat", i, "Max")));
             inputs.push(game::Stat { names[start..], low.integer(0), high.integer(0) });
+        }
+    }
+    if book && file >= 0 && ends_with(book.files[file].name, "/map_stat_descriptions.csd") {
+        let other = book.source("Data/StatDescriptions/endgame_map_stat_descriptions.csd");
+        if other >= 0 {
+            for stat in inputs {
+                var hits: i64[>..] = [];
+                book.lookup_groups(file, stat.id, false, hits);
+                if hits.len > 0 { continue; }
+                book.lookup_groups(other, stat.id, false, hits);
+                if hits.len > 0 { file = other; break; }
+            }
         }
     }
     fn identity(n: i64) {
@@ -119,6 +133,20 @@ fn check_slots(counts: StatCoverage&, topic: u8[:], tables: game::Table[:], row:
                     let input = inputs[slot - 1];
                     let source_name = if book && file >= 0 { book.files[file].name } else { "-" };
                     print("blank_rule\t", id, "\t", slot, "\t", expected, "\t", input.low, "\t", input.high, "\t", source_name, "\t", status, "\t", details);
+                }
+            }
+        }
+        else if topic == "mod" && book && links {
+            let input = inputs[slot - 1];
+            let flag = stats.cells(n, public);
+            if (input.low != 0 || input.high != 0) && flag.integer(0) != 0 && !buff_linked(source, tables[1], row, n) {
+                var details: u8[>..] = [];
+                let status = rule_status(book, file, expected, inputs, details, links, text);
+                counts.checked++;
+                if status == "matching_rule" { counts.lines++; }
+                else {
+                    let path = if file >= 0 { book.files[file].name } else { "-" };
+                    print("partial_rule\t", id, "\t", slot, "\t", expected, "\t", input.low, "\t", input.high, "\t", path, "\t", status, "\t", details);
                 }
             }
         }
@@ -198,11 +226,12 @@ fn rejected_inputs(out: u8[>..]&, group: game::StatGroup, low: i64[:], high: i64
     }
 }
 
-fn rule_status(book: game::Descriptions&, file: i64, stat: u8[:], inputs: game::Stat[:], details: u8[>..]? = null) -> const u8[:] {
+fn rule_status(book: game::Descriptions&, file: i64, stat: u8[:], inputs: game::Stat[:], details: u8[>..]? = null, links: game::Links? = null, text: u8[:] = "") -> const u8[:] {
     if file < 0 { return "unchecked"; }
     var hits: i64[>..] = [];
     if book.lookup_groups(file, game::stat_alias(stat), false, hits) { return "suppressed"; }
     if hits.len == 0 { return "no_rule"; }
+    var checked = false;
     var partial = false;
     var empty = false;
     for hit in hits {
@@ -218,9 +247,24 @@ fn rule_status(book: game::Descriptions&, file: i64, stat: u8[:], inputs: game::
             else { partial = true; }
             continue;
         }
+        if links {
+            if find(rule.modifiers, "custom_") >= 0 { return "custom_rule"; }
+            let line, ok = game::render_stat(rule.template, rule.modifiers, low, high, true, missing);
+            if !ok || line.len == 0 { return "unchecked"; }
+            let marker = find(line, ">{{");
+            let styled = starts_with(line, "<") && marker > 1 && ends_with(line, "}}") && marker + 5 < line.len;
+            let expected = links.keywords(if styled { line[marker + 3..line.len - 2] } else { line[..] }, false);
+            if !has_description_line(text, expected) {
+                if details { details.clear(); details.append(expected); }
+                return "line_not_found";
+            }
+            checked = true;
+            continue;
+        }
         if missing == 0 { return "matching_rule"; }
         partial = true;
     }
+    if checked { return "matching_rule"; }
     if empty { return "empty_template"; }
     return if partial { "partial_inputs" } else { "unmatched_conditions" };
 }
@@ -268,4 +312,14 @@ fn level_properties(f: DraftFields&, out: LevelProperty[>..]&) -> bool {
         out.push(LevelProperty { level, key, value });
     }
     return true;
+}
+
+fn has_description_line(text: u8[:], expected: u8[:]) -> bool {
+    if find(str("<br>", text, "<br>"), str("<br>", expected, "<br>")) >= 0 { return true; }
+    for line in split(text, "<br>") {
+        if starts_with(line, "<span class=\"tooltip\" title=\"") && ends_with(line, str("\">", expected, "</span>")) { return true; }
+        var plain: u8[>..] = []; format_replaced(plain, line, "{{!}}", "|");
+        if plain == expected { return true; }
+    }
+    return false;
 }

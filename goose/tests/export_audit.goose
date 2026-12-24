@@ -127,3 +127,20 @@ fn test_failed_rule_inputs(t: Test&) {
     t.equal(profiling::rule_status(book, 0, "rarity", inputs, details), "unmatched_conditions");
     t.equal(details, "count=missing:1..3");
 }
+
+fn test_partial_description(t: Test&) {
+    var book = game::Descriptions {}; var links = game::Links {};
+    t.truth(book.index_text("x", "description\n1 damage\n1\n# \"{0} damage\"", "English"));
+    let inputs = [game::Stat { "damage", 5, 5 }];
+    var details: u8[>..] = [];
+    t.equal(profiling::rule_status(book, 0, "damage", inputs, details, links, "Armour<br>5 damage"), "matching_rule");
+    t.equal(profiling::rule_status(book, 0, "damage", inputs, details, links, "Armour<br>15 damage"), "line_not_found");
+    t.equal(details, "5 damage");
+}
+
+fn test_visible_description(t: Test&) {
+    let tooltip = "<span class=\"tooltip\" title=\"Hidden\">Visible</span>";
+    t.truth(profiling::has_description_line(tooltip, "Visible"));
+    t.is_false(profiling::has_description_line(tooltip, "Hidden"));
+    t.truth(profiling::has_description_line("a{{!}}b", "a|b"));
+}

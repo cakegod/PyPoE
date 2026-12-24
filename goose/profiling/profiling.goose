@@ -28,7 +28,7 @@ import binary;
 struct Profile {
     values:        i64 = 0, nulls: i64 = 0, distinct: i64 = 0, empty_lists: i64 = 0,
     malformed:     i64 = 0, checked: i64 = 0, invalid: i64 = 0,
-    blank:         i64 = 0, normal_f32: i64 = 0,
+    blank:         i64 = 0, unmatched_blank: i64 = 0, normal_f32: i64 = 0,
     low:           i64 = 0, high: i64 = 0, peak: i64 = 0, zeros: i64 = 0, minus_ones: i64 = 0,
     first_invalid: i64 = -1, first_element: i64 = -1, first_value: i64 = -1,
 }
@@ -84,6 +84,7 @@ fn profile(t: game::Table&, c: game::Column, target_rows: i64, origin: i64 = 0, 
                 if text.len == 0 { result.blank++; }
                 seen.update(t.data[start..end], 0) { count => count++; result.peak = max(result.peak, count); };
                 if keys { result.checked++; match_row = keys.lookup(text); bad = match_row < 0; }
+                if bad && text.len == 0 { result.unmatched_blank++; }
             } else {
                 if cells.missing(i) { result.nulls++; continue; }
                 let at = i * cells.size;

@@ -86,6 +86,9 @@ fn test_named_and_offset_profile(t: Test&) {
     t.equal(text.first_invalid, 2);
     t.equal(text.peak, 2);
     t.equal(text.blank, 1);
+    t.equal(text.unmatched_blank, 1);
+    keys.names.insert("", 0);
+    t.equal(profiling::profile(table, fields[0], 1, 0, keys).unmatched_blank, 0);
     let numbers = profiling::profile(table, fields[1], 1, 0, keys);
     t.equal(numbers.invalid, 2);
     t.equal(numbers.low, 1);

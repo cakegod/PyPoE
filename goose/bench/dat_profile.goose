@@ -1,3 +1,4 @@
+import .knowledge;
 // Offline developer tool. See docs/plans/data-integrity.md for the report contract.
 import formats from "../formats";
 import game from "../game";
@@ -54,7 +55,7 @@ fn named_index(root: u8[:], index: storage::Index&, input: Input, spec: game::Ta
     return !c.many && (c.kind == game::Kind.Text) == (kind == game::Kind.Text) && keys.build(table, c);
 }
 
-fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?, examples: profiling::Example[>..]?, suggest: bool = false, spans: profiling::Payload[>..]? = null) {
+fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game::TableSpec[:], pos: i64, positions: dictionary<const u8[:], i64>&, totals: Totals&, graph: profiling::Graph?, examples: profiling::Example[>..]?, suggest: bool = false, spans: profiling::Payload[>..]? = null, ids: profiling::Identities? = null, report: u8[:] = "") {
     let input = inputs[pos];
     let spec = specs[pos];
     var bytes: u8[>..] = [];
@@ -63,6 +64,7 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
     let columns = game::layout(spec.description, word);
     let t = game::open_dat(bytes, columns, word);
     if t.width == 0 || t.count != input.rows { abort(input.path); }
+    if ids { collect_ids(ids, t); }
     totals.records += t.count;
     totals.columns += t.columns.len;
     totals.cells += t.count * t.columns.len;
@@ -113,10 +115,16 @@ fn scan_input(root: u8[:], inputs: Input[:], index: storage::Index&, specs: game
         totals.malformed += p.malformed;
         totals.checked += p.checked;
         totals.invalid += p.invalid;
-        print("column\t", spec.name, "\t", c.name, "\t", c.encoding, "\t", link, "\t", target,
-            "\t", p.values, "\t", p.nulls, "\t", p.distinct, "\t", p.empty_lists, "\t", p.malformed,
-            "\t", p.checked, "\t", p.invalid, "\t", p.first_invalid, "\t", p.first_element, "\t", p.first_value, "\t", rows,
-            "\t", key, "\t", offset, "\t", p.peak, "\t", p.low, "\t", p.high, "\t", p.zeros, "\t", p.minus_ones, "\t", p.blank, "\t", p.normal_f32);
+        if report.len > 0 {
+            if report == "coverage" || (report == "unresolved" && (link == "unavailable" || link == "unbound" || p.invalid > 0 || p.malformed > 0)) {
+                print("coverage\t", kind_of(spec.name), "\t", i - 1, "\t", c.name, "\t", link, "\t", target, "\t", p.values, "\t", p.nulls, "\t", p.checked - p.invalid, "\t", p.invalid, "\t", p.malformed, "\t", p.first_invalid, "\t", p.first_element, "\t", p.unmatched_blank);
+            }
+        } else {
+            print("column\t", spec.name, "\t", c.name, "\t", c.encoding, "\t", link, "\t", target,
+                "\t", p.values, "\t", p.nulls, "\t", p.distinct, "\t", p.empty_lists, "\t", p.malformed,
+                "\t", p.checked, "\t", p.invalid, "\t", p.first_invalid, "\t", p.first_element, "\t", p.first_value, "\t", rows,
+                "\t", key, "\t", offset, "\t", p.peak, "\t", p.low, "\t", p.high, "\t", p.zeros, "\t", p.minus_ones, "\t", p.blank, "\t", p.normal_f32);
+        }
     };
     if i != t.columns.len { abort(spec.name); }
     if spans {
@@ -865,10 +873,14 @@ fn main() {
     let historical = trace || (a.len == 7 && (diff || evolve || a[4] == "history" || a[4] == "identify" || a[4] == "suggest" || a[4] == "investigate"));
     let investigate = historical && a[4] == "investigate";
     let payload = a.len == 5 && a[4] == "payload";
-    let mode_ok = payload || historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
+    let kg = a.len >= 6 && a[4] == "kg";
+    let report = if kg { a[5] } else { "" };
+    let summary = report == "coverage" || report == "unresolved";
+    let knowledge = kg && ((summary && a.len == 6) || (a.len == 7 && (report == "inspect" || report == "sources")) || (a.len == 8 && (report == "path" || report == "impact" || report == "explain")));
+    let mode_ok = knowledge || payload || historical || a.len == 4 || (a.len == 5 && (a[4] == "graph" || a[4] == "edges" || a[4] == "recover" || a[4] == "suggest")) ||
         (a.len == 7 && a[4] == "references") || (a.len == 8 && a[4] == "impact");
     if !mode_ok || (a[1] != "1" && a[1] != "2") || !source::valid_patch(a[2]) || !is_dir(a[3]) {
-        abort("expected GAME (1 or 2), PATCH and existing client directory [payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|trace OLD_PATCH OLD_ROOT OLD_ROW NEW_ROW|diff OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
+        abort("expected GAME (1 or 2), PATCH and existing client directory [kg coverage|kg unresolved|kg inspect ENTITY|kg sources ENTITY|kg path ENTITY ENTITY|kg explain ENTITY COLUMN|kg impact ENTITY HOPS|payload|graph|edges|recover|evolve OLD_PATCH OLD_ROOT|trace OLD_PATCH OLD_ROOT OLD_ROW NEW_ROW|diff OLD_PATCH OLD_ROOT|investigate OLD_PATCH OLD_ROOT|history OLD_PATCH OLD_ROOT|identify OLD_PATCH OLD_ROOT|suggest [OLD_PATCH OLD_ROOT]|references TABLE ROW|impact TABLE ROW HOPS]");
     }
     let id = if a[1] == "1" { 1 } else { 2 };
     let root = a[3];
@@ -893,7 +905,10 @@ fn main() {
     }
     var index = storage::Index {};
     if diff && id == 2 { paths.append(rule_paths()); }
-    discover(root, id, a[2], paths, index);
+    if kg {
+        if !storage::index_data(root, paths, index) { abort("invalid bundle index"); }
+        print("build\t", id, "\t", a[2], "\t", game::layout_digest_for(id, a[2]));
+    } else { discover(root, id, a[2], paths, index); }
     if evolve {
         print("baseline\t", a[5], "\t", game::layout_digest_for(id, a[5]));
         evolution(a, specs, paths, ends, index);
@@ -907,7 +922,7 @@ fn main() {
         inputs.push(input);
         positions.insert(spec.name, i);
         start = ends[i];
-        print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows);
+        if !kg || report == "coverage" || (summary && input.rows < 0) { print("table\t", spec.name, "\t", input.status, "\t", input.path, "\t", input.rows); }
     }
     if trace {
         let before, left = parse_int(a[7]); let after, right = parse_int(a[8]);
@@ -926,7 +941,8 @@ fn main() {
         return;
     }
     let recover = historical || (a.len == 5 && (a[4] == "recover" || a[4] == "suggest"));
-    let indexed = diff || investigate || (a.len > 4 && !recover && !payload);
+    var ids = profiling::Identities {};
+    let indexed = diff || investigate || (a.len > 4 && !recover && !payload && !summary);
     var examples: profiling::Example[>..] = [];
     var graph = profiling::Graph {};
     if indexed {
@@ -936,7 +952,10 @@ fn main() {
     var count = 0;
     for input, i in inputs {
         if input.rows < 0 { continue; }
-        if investigate {
+        if kg {
+            if summary { scan_input(root, inputs, index, specs, i, positions, totals, null, null, false, null, null, report); }
+            else { scan_input(root, inputs, index, specs, i, positions, totals, graph, null, false, null, ids, report); }
+        } else if investigate {
             var spans: profiling::Payload[>..] = [];
             scan_input(root, inputs, index, specs, i, positions, totals, graph, examples, true, spans);
         } else if indexed { scan_input(root, inputs, index, specs, i, positions, totals, graph, null); }
@@ -961,6 +980,10 @@ fn main() {
         if diff {
             var h = History {};
             history(h, id, a, index, inputs, specs, paths, ends, examples, graph);
+        } else if kg {
+            if ids.ends.len != graph.heads.len { abort("identity count"); }
+            var view = View { graph, ids, specs, inputs, root, index };
+            view.investigate_entity(a);
         } else { query(graph, specs, inputs, a); }
     }
     if recover && !diff {

@@ -170,14 +170,20 @@ int32_t batch_create(Bytes path, Bytes body) {
 #include <sys/prctl.h>
 
 static int batch_pipe[2];
+static sigset_t batch_signals, batch_old_mask;
 int32_t batch_spawn(void) {
     if (pipe2(batch_pipe, O_CLOEXEC)) return -1;
     pid_t parent = getpid();
-    if (fflush(NULL)) { close(batch_pipe[0]); close(batch_pipe[1]); return -1; }
+    sigemptyset(&batch_signals);
+    sigaddset(&batch_signals,SIGINT); sigaddset(&batch_signals,SIGTERM);
+    sigaddset(&batch_signals,SIGHUP); sigaddset(&batch_signals,SIGCHLD);
+    if (fflush(NULL) || sigprocmask(SIG_BLOCK,&batch_signals,&batch_old_mask)) {
+        close(batch_pipe[0]); close(batch_pipe[1]); return -1;
+    }
     pid_t pid = fork();
     if (pid == 0 && (prctl(PR_SET_PDEATHSIG, SIGKILL) || getppid() != parent)) _exit(1);
     if (pid != 0) close(batch_pipe[1]);
-    if (pid <= 0) close(batch_pipe[0]);
+    if (pid <= 0) { close(batch_pipe[0]); sigprocmask(SIG_SETMASK,&batch_old_mask,NULL); }
     return pid;
 }
 int32_t batch_write(int32_t fd, Bytes body) {
@@ -195,8 +201,22 @@ void batch_done(Counts v) {
     _exit(batch_write(batch_pipe[1], (Bytes){(char *)v.data,v.len * sizeof *v.data}) ? 0 : 1);
 }
 int32_t batch_wait(int32_t pid, Counts values) {
-    int status; pid_t p;
-    do { p = waitpid(pid, &status, 0); } while (p < 0 && errno == EINTR);
+    int status = 0, interrupted = 0; pid_t p;
+    // Signals were blocked before fork. Reap only here, so a cancellation
+    // cannot hit a reused PID, even if the child never ran its first instruction.
+    for (;;) {
+        p = waitpid(pid, &status, WNOHANG);
+        if (p < 0 && errno == EINTR) continue;
+        if (p != 0) break;
+        int sig = sigwaitinfo(&batch_signals,NULL);
+        if (sig == SIGCHLD || (sig < 0 && errno == EINTR)) continue;
+        interrupted = sig > 0 ? sig : SIGTERM;
+        kill(pid,SIGKILL);
+        do { p = waitpid(pid,&status,0); } while (p < 0 && errno == EINTR);
+        break;
+    }
+    sigprocmask(SIG_SETMASK,&batch_old_mask,NULL);
+    if (interrupted) { close(batch_pipe[0]); raise(interrupted); return -interrupted; }
     ssize_t n;
     do { n = read(batch_pipe[0], values.data, values.len * sizeof *values.data); } while (n < 0 && errno == EINTR);
     close(batch_pipe[0]);

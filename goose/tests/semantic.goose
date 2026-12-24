@@ -21,9 +21,9 @@ fn test_decimal_oracle(t: Test&) {
 
 fn test_damage_range(t: Test&) {
     var out: u8[>..] = [];
-    t.truth(profiling::damage_range(out, "Deals {0} to {1} Fire Damage", [16,24], [266,399]));
+    t.truth(profiling::damage_range(out, "Deals {0} to {1} Fire Damage", [16, 24], [266, 399]));
     t.equal(out, "Deals (16-266) to (24-399) Fire Damage");
-    t.is_false(profiling::damage_range(out, "{1} / {0}", [1,2], [3,4]));
+    t.is_false(profiling::damage_range(out, "{1} / {0}", [1, 2], [3, 4]));
 }
 
 fn test_thaumaturgy(t: Test&) {
@@ -58,6 +58,16 @@ fn test_wiki_snapshot(t: Test&) {
     t.truth(profiling::wiki_snapshot(sample) { title, revision, text => format(result, title, revision, profiling::wiki_metadata(text)); });
     t.equal(result, "Arc42Metadata/Items/Gem/Arc");
     t.is_false(profiling::wiki_snapshot("{\"error\":{}}") { title, revision, text => });
+    // Existing callers intentionally hide non-main-namespace content.
+    let mixed = "{\"query\":{\"pages\":[{\"ns\":10,\"title\":\"Template:Item\",\"revisions\":[{\"revid\":43,\"slots\":{\"main\":{\"contentmodel\":\"wikitext\",\"content\":\"text\"}}}]}]}}";
+    var older = str(""); var complete = str("");
+    t.truth(profiling::wiki_snapshot(mixed) { title, revision, text => format(older, title, revision, text); });
+    t.equal(older, "Template:Item0");
+    t.truth(profiling::wiki_snapshot_pages(mixed, true) { title, ns, revision, model, text => format(complete, title, ns, revision, model, text); });
+    t.equal(complete, "Template:Item1043wikitexttext");
+    t.is_false(profiling::wiki_snapshot_pages(sample, true) { title, ns, revision, model, text => });
+    let missing = "{\"query\":{\"pages\":[{\"ns\":0,\"title\":\"Arc\",\"missing\":true}]}}";
+    t.is_false(profiling::wiki_snapshot_pages(missing, true) { title, ns, revision, model, text => });
     t.equal(profiling::wiki_metadata("|metadata_id=Metadata/Items/A\n|base_item_id=Metadata/Items/B"), "");
 }
 
@@ -186,9 +196,9 @@ fn test_fact_index_growth_and_overlay(t: Test&) {
     t.is_false(s.nodes.contains("Skill:Collision2528")); t.is_false(s.counts.contains("Skill:Collision93932\tname\t=y"));
     t.equal(s.records.len, 4100); t.equal(s.records[4099], "Article:Overlay\tdraft\tSkill:Collision2527");
     for i in 4096 {
-        let name = str("Skill:X",i);
+        let name = str("Skill:X", i);
         let id = s.nodes.get(name); guard id else { t.fail(name); return; }
-        t.equal(id,i+4);
+        t.equal(id, i + 4);
     }
     let all = str(before, "\n", overlay);
     var h = profiling::Graph {}; var other = profiling::Snapshot { h };
@@ -197,8 +207,8 @@ fn test_fact_index_growth_and_overlay(t: Test&) {
     for value, i in s.records { t.equal(value, other.records[i]); }
     t.truth(g.edges[..] == h.edges[..]);
     var delta = str(""); var impact = str("");
-    s.differences(other,"removed",delta,impact); other.differences(s,"added",delta,impact);
-    t.equal(delta[..],""); t.equal(impact[..],"");
+    s.differences(other, "removed", delta, impact); other.differences(s, "added", delta, impact);
+    t.equal(delta[..], ""); t.equal(impact[..], "");
 }
 
 fn test_fact_article_predecessors(t: Test&) {

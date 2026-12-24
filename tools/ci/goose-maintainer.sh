@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+set -euo pipefail
+out=.cache/goose/maintainer-ci
+mkdir -p "$out"
+tools/goose build goose/bench/maintainer.goose --offline -o "$out/maintainer"
+python3 - "$out/maintainer" "$out" <<'PY'
+import copy
+import csv
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+binary = Path(sys.argv[1]).resolve()
+root = Path(sys.argv[2]).resolve()
+
+def run(*args, success=True):
+    p = subprocess.run([binary, *map(str, args)], capture_output=True, check=False)
+    assert (p.returncode == 0) == success, (args, p.returncode, p.stderr.decode(errors="replace"))
+    if not success:
+        assert not p.stdout, (args, p.stdout)
+    return p.stdout
+
+def page(title, namespace, revision, content, model="wikitext"):
+    return dict(title=title, ns=namespace, revisions=[dict(
+        revid=revision, slots={"main": {"contentmodel": model, "content": content}}
+    )])
+
+def response(pages):
+    return {"query": {"pages": pages}}
+
+def save(name, value):
+    path = root / name
+    path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    return path
+
+# Synthetic saved revisions, not assertions about today's wiki.
+gem_id = "Gem:Metadata/Items/Gem/SkillGemFireball#FireballVariant"
+pages = [
+    page("Template:Item", 10, 101, "{{#invoke:Skill|main}}"),
+    page("Module:Skill", 828, 102, """
+local s = require('Module:Shared')
+local d = mw.loadData('Module:Skill/data')
+local r = mw.ext.cargo.query('skills', 'name')
+return s
+""", "Scribunto"),
+    page("Fireball", 0, 103, """{{Item
+|class_id=Active Skill Gem
+|metadata_id=Metadata/Items/Gem/SkillGemFireball
+|skill_id=FireballPlayer
+|gem_effect_id=FireballVariant
+}} [[Fiery support]]
+"""),
+    page("MediaWiki:Common.css", 8, 104, "", "css"),
+]
+api = save("snapshot.json", response(pages))
+prefix = root / "index"
+run("index", prefix, api)
+facts = prefix.with_suffix(".facts.tsv")
+evidence = prefix.with_suffix(".evidence.tsv")
+triples = {tuple(row) for row in csv.reader(facts.read_text().splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE)}
+cites = list(csv.reader(evidence.read_text().splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE))
+assert all(len(row) == 3 for row in triples)
+assert all(len(row) == 7 for row in cites)
+assert triples == {tuple(row[:3]) for row in cites}
+assert ("Page:Template:Item", "invokes", "Page:Module:Skill") in triples
+assert ("Page:Module:Skill", "requires", "Page:Module:Shared") in triples
+assert ("Page:Module:Skill", "loads_data", "Page:Module:Skill/data") in triples
+assert ("Page:Module:Skill", "queries", "CargoTable:skills") in triples
+assert ("Page:Module:Skill", "reads_field", "CargoField:skills.name") in triples
+assert ("Page:Fireball", "transcludes", "Page:Template:Item") in triples
+assert ("Page:Fireball", "game identity", gem_id) in triples
+assert ["Page:Fireball", "game identity", gem_id, "Fireball", "103", "5", "direct"] in cites
+assert ["Page:MediaWiki:Common.css", "revision", "=104", "MediaWiki:Common.css", "104", "0", "direct"] in cites
+again = root / "again"
+run("index", again, api)
+assert facts.read_bytes() == again.with_suffix(".facts.tsv").read_bytes()
+assert evidence.read_bytes() == again.with_suffix(".evidence.tsv").read_bytes()
+
+game = root / "game.tsv"
+new = root / "new.tsv"
+base = f"{gem_id}\tname\t=Fireball\n{gem_id}\tprimary\tSkill:FireballPlayer\n"
+game.write_text(base + "Skill:FireballPlayer\tCastTime\t=1000\n")
+new.write_text(base + "Skill:FireballPlayer\tCastTime\t=1100\n")
+result = run("query", game, facts, evidence, gem_id, 100).decode()
+rows = list(csv.DictReader(result.splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE))
+assert rows and any(row["source"] == "Page:Fireball" and row["target"] == gem_id
+                    and row["revision"] == "103" and row["confidence"] == "direct" for row in rows), result
+assert len(list(csv.DictReader(run("query", game, facts, evidence, "Unknown:NoSuchRecord", 10).decode().splitlines(), delimiter="\t"))) == 0
+patch = json.loads(run("patch", game, new, facts, evidence, 100))
+assert patch["change_counts"]["removed_records"] == 1 and patch["change_counts"]["added_records"] == 1, patch
+assert any(row["entity"] == "Page:Fireball" for row in patch["review_candidates"]), patch
+assert not any(f["relation"] == "revision" for f in patch["changed_facts"]), patch
+
+# Every malformed batch must preserve a previously valid index.
+prior = (facts.read_bytes(), evidence.read_bytes())
+def rejected(value):
+    path = save("invalid.json", value)
+    run("index", prefix, api, path, success=False)
+    assert (facts.read_bytes(), evidence.read_bytes()) == prior
+
+rejected(response([pages[0]]))  # repeated exact page and revision
+rejected(response([page("template:item", 10, 999, "")]))  # canonical alias
+rejected(response([page("Different", 0, 101, "")]))  # duplicate revision
+rejected(response([{"ns": 0, "title": "Missing", "missing": True}]))
+rejected({"query": {"pages": [page("Partial", 0, 999, "")]}, "continue": {"rvcontinue": "unfinished"}})
+rejected({"query": {"pages": {"1": page("Legacy", 0, 999, "")}}})
+rejected({"query": {"pages": [page("Warnings", 0, 999, "")]}, "warnings": {}})
+rejected(response([page("Template:Mismatch", 0, 999, "")]))
+rejected(response([page("Unsupported", 0, 999, "", "unknown")]))
+rejected(response([page("Bad\tTitle", 0, 999, "")]))
+two = copy.deepcopy(page("Historical", 0, 999, ""))
+two["revisions"].append(copy.deepcopy(two["revisions"][0]))
+rejected(response([two]))
+raw = root / "duplicate-key.json"
+raw.write_text('{"query":{"pages":[],"pages":[]}}')
+run("index", prefix, api, raw, success=False)
+assert (facts.read_bytes(), evidence.read_bytes()) == prior
+for bad_limit in ["0", "-1", "+1", "1001", "1.5", "1foo"]:
+    run("query", game, facts, evidence, "Fireball", bad_limit, success=False)
+    run("patch", game, new, facts, evidence, bad_limit, success=False)
+bad_cite = root / "bad-cite.tsv"
+bad_cite.write_text("Page:Fireball\tgame identity\tSkill:Other\tFireball\t103\t5\tdirect\n")
+run("query", game, facts, bad_cite, "Fireball", 10, success=False)
+run("patch", game, new, facts, bad_cite, 10, success=False)
+print(f"maintainer acceptance: {len(triples)} unique wiki facts, {len(cites)} citations; indexed, queried, planned, validated")
+PY

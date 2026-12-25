@@ -99,11 +99,32 @@ fn reconstruct(root: u8[:], specs: game::TableSpec[:], inputs: Input[:], graph: 
     if totals.records == 0 || totals.malformed != 0 || !consistent(graph, ids, specs, inputs, totals.checked - totals.invalid) { abort("empty, malformed or inconsistent game data"); }
     return totals;
 }
-fn build_store(root: u8[:], game_id: i64, patch: u8[:], client: u8[:]) {
+extern fn cache_lock(path: const u8[:]) -> i32;
+extern fn dat_close(fd: i32);
+fn lock_store(root: u8[:]) -> i32 {
+    var path = str(root); path.push(0);
+    let fd = cache_lock(path);
+    if fd < 0 { abort("knowledge store unavailable or already updating"); }
+    return fd;
+}
+fn publish_current(root: u8[:], id: u8[:]) {
+    if !source::valid_sha256(id) || !write_file_atomic(str(root, "/pypoe-current"), id) { abort("cannot switch knowledge generation"); }
+}
+fn build_store(root: u8[:], game_id: i64, patch: u8[:], client: u8[:], refresh: bool) {
     let schema = game::layout_digest_for(game_id, patch);
     if !source::valid_patch(patch) || !source::valid_sha256(schema) || !is_dir(client) { abort("unsupported game build or missing client"); }
+    let mixed = source::mixed_archive_error(client); if mixed.len > 0 { abort(mixed); }
     let choice = source::client_build(client, patch); if choice.failed { abort(choice.text); }
     if !make_dir(root) { abort("cannot create knowledge directory"); }
+    let lock = lock_store(root); defer dat_close(lock);
+    // Do not mix the writable store with an installation or a draft directory.
+    if !file_exists(str(root, "/pypoe-current")) {
+        var names = str(""); if !list_dir(root, names) { abort("cannot inspect store"); }
+        for name in split(names, '\n') {
+            if name.len > 0 && !source::valid_sha256(name) { abort("expected a dedicated knowledge directory"); }
+        }
+        if refresh { abort("build a generation before refreshing"); }
+    }
     var store = Store { root: root }; let specs = game::catalog(game_id, patch);
     var index = storage::Index {}; var paths: const u8[:][>..] = []; var ends: i64[>..] = []; var names = str("");
     for spec in specs {
@@ -138,24 +159,56 @@ fn build_store(root: u8[:], game_id: i64, patch: u8[:], client: u8[:]) {
         format(tables, "table\t", specs[i].name, "\t", entry.status, "\t", entry.path, "\t", entry.rows, "\t", entry.object,
             "\t", entry.block_id, "\t", entry.offset, "\t", entry.size, "\n");
     }
-    for path in rule_paths() {
+    let table_bytes = tables.len;
+    var captured: bool[7] = [false; 7];
+    for path, i in rule_paths() {
         var data = str(""); var present = false; let ok = storage::load_checked(client, path, index, data, present);
         if !ok && present { abort(path); }
+        captured[i] = ok;
         format(tables, "rules\t", path, "\t", if ok { store.publish(data) } else { str("-") }, "\n");
     }
-    var graph = profiling::Graph {}; var ids = profiling::Identities {}; var coverage = str("");
-    let totals = reconstruct(root, specs, inputs, graph, ids, coverage);
-    let graph_id = store.publish(pack(graph, ids)); let evidence = store.publish(coverage);
-    let manifest = str("pypoe-knowledge-v1\t", game_id, "\t", patch, "\t", schema, "\t", graph_id, "\t", evidence, "\n", summary(totals), "\n", tables);
+    var descriptor = str(""); var active = str("");
+    if refresh {
+        active.append(current(root, ""));
+        with_generation(root, active, false) { prior, old =>
+            if game_id != old.game_id || !game::at_least(patch, old.patch) { abort("refresh requires the same game and a non-older build"); }
+            var incoming = dictionary<const u8[:], i64> {};
+            for spec, i in specs { incoming.insert(spec.name, i); }
+            for entry, i in prior.inputs {
+                let slot = incoming.get(prior.specs[i].name);
+                if slot && entry.rows >= 0 && inputs[slot].rows < 0 { abort(str("lost client table: ", prior.specs[i].name)); }
+            }
+            for hash, i in prior.rules {
+                if hash != "-" && !captured[i] { abort(str("lost rule file: ", rule_paths()[i])); }
+            }
+            // Reuse only when the captured paths, byte digests, row counts,
+            // schema and decoder version match. CSD files do not affect DAT edges.
+            if old.schema == schema && old.inventory.len >= table_bytes && old.inventory[..table_bytes] == tables[..table_bytes] && starts_with(old.inventory[table_bytes..], "rules\t") {
+                var index_bytes = str(""); var evidence = str("");
+                if read_object(root, old.graph, index_bytes) && read_object(root, old.coverage, evidence) {
+                    format(descriptor, old.graph, "\t", old.coverage, "\n", old.summary);
+                }
+            }
+        };
+    }
+    if descriptor.len == 0 {
+        var graph = profiling::Graph {}; var ids = profiling::Identities {}; var coverage = str("");
+        let totals = reconstruct(root, specs, inputs, graph, ids, coverage);
+        let graph_id = store.publish(pack(graph, ids)); let evidence = store.publish(coverage);
+        format(descriptor, graph_id, "\t", evidence, "\n", summary(totals));
+    }
+    let manifest = str("pypoe-knowledge-v1\t", game_id, "\t", patch, "\t", schema, "\t", descriptor, "\n", tables);
     let generation = store.publish(manifest);
-    if !write_file_atomic(str(root, "/pypoe-current"), generation) { abort("cannot switch knowledge generation"); }
-    print("published\t", generation, "\t", opened, "\t", specs.len, "\twritten\t", store.written, "\treused\t", store.reused);
-    print(summary(totals));
+    with_generation(root, generation, true) { v, h =>
+        if active[..] != generation[..] { publish_current(root, generation); }
+        print(if active[..] == generation[..] { "unchanged\t" } else { "published\t" }, generation, "\t", opened, "\t", specs.len, "\twritten\t", store.written, "\treused\t", store.reused);
+        print(h.summary);
+    };
 }
 
 struct Header {
     generation: const u8[:], game_id: i64, patch: const u8[:], schema: const u8[:], graph: const u8[:],
-    coverage: const u8[:], summary: const u8[:], links: i64, opened: i64,
+    coverage:   const u8[:], summary: const u8[:], links: i64, opened: i64, inventory: const u8[:],
 }
 fn current(root: u8[:], requested: u8[:]) -> u8[>..] {
     if requested.len > 0 { return str(requested); }
@@ -196,7 +249,7 @@ fn with_generation<F>(root: u8[:], requested: u8[:], need_graph: bool) {
         if f.len != 3 || f[0] != "rules" || f[1] != path || (f[2] != "-" && !source::valid_sha256(f[2])) { abort("invalid rule binding"); }
         rules[i] = f[2];
     }
-    let info = Header { id, game_id, h[2], h[3], h[4], h[5], lines[1], checked - invalid, opened };
+    let info = Header { id, game_id, h[2], h[3], h[4], h[5], lines[1], checked - invalid, opened, manifest[lines[0].len + lines[1].len + 2..] };
     var graph = profiling::Graph {}; var ids = profiling::Identities {}; var index = storage::Index {};
     if need_graph {
         var raw = str("");

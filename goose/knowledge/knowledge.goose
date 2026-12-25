@@ -10,9 +10,9 @@ import std;
 import os;
 
 const help = """
-Usage: pypoe knowledge build STORE GAME PATCH CLIENT
+Usage: pypoe knowledge build|refresh STORE GAME PATCH CLIENT
        pypoe knowledge COMMAND STORE [ARGS...] [--at GENERATION]
-  generations | history ENTITY GENERATION GENERATION ... | diff OLD_GENERATION
+  generations | activate GENERATION | history ENTITY GENERATION GENERATION ... | diff OLD_GENERATION
   status | verify | investigate | coverage | unresolved | facts | snapshot
   json ENTITY [OFFSET] | html ENTITY [OFFSET]
   inspect ENTITY | sources ENTITY | explain ENTITY COLUMN | via ENTITY TABLE
@@ -23,8 +23,13 @@ Use KIND:ID or TABLE.dat:#ROW. Rows belong to one generation only.
 """;
 fn command(args: u8[:][:]) {
     if args.len == 0 || (args.len == 1 && args[0] == "--help") { print(help); return; }
-    if args.len == 5 && args[0] == "build" && (args[2] == "1" || args[2] == "2") && args[1].len > 0 {
-        build_store(args[1], if args[2] == "1" { 1 } else { 2 }, args[3], args[4]); return;
+    if args.len == 5 && (args[0] == "build" || args[0] == "refresh") && (args[2] == "1" || args[2] == "2") && args[1].len > 0 {
+        build_store(args[1], if args[2] == "1" { 1 } else { 2 }, args[3], args[4], args[0] == "refresh"); return;
+    }
+    if args.len == 3 && args[0] == "activate" && args[2].len == 64 {
+        let lock = lock_store(args[1]); defer dat_close(lock);
+        with_generation(args[1], args[2], true) { v, h => v.verify(h); publish_current(v.root, h.generation); print("activated\t", h.generation); };
+        return;
     }
     if args.len == 2 && args[0] == "generations" { generations(args[1]); return; }
     if args.len == 3 && args[0] == "recheck" { recheck(args[1], args[2]); return; }

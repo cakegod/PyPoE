@@ -8,6 +8,7 @@ fi
 mkdir -p .cache/goose
 bash tools/ci/goose-link-fallback-test.sh
 bash tools/ci/goose-download.sh
+bash tools/ci/goose-knowledge.sh
 tools/goose build goose/tests/support/arguments_cli.goose --offline -o .cache/goose/arguments
 # Every current suite has mandatory cases, including those with optional rows.
 # Never accept a whole suite silently losing coverage.

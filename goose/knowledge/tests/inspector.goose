@@ -25,3 +25,17 @@ fn test_reference_page(t: Test&) {
     t.truth(node != null); t.contains(out, "\"total\":2"); t.contains(out, "\"element\":3");
     t.truth(find(out, "\"element\":4") < 0); t.contains(out, "\"id\":\"ItemA\"");
 }
+
+fn test_qualified_modifier(t: Test&) {
+    var g = profiling::Graph {}; g.table(1); g.table(1); g.relation(0, 1, 0); g.add(0, 0, 0);
+    g.relation(0, 0, 0); g.add(0, 0, 0);
+    var ids = profiling::Identities {}; ids.record("SpellDamage1"); ids.record("spell_damage_+%");
+    let specs = [game::TableSpec { "Mods.dat", 0, "Stat1:ref|out Stat1Min:int Stat1Max:int" }, game::TableSpec { "Stats.dat", 0, "Id:ref|string" }];
+    let inputs = [knowledge::Input { "Mods.dat", 1, "ok" }, knowledge::Input { "Stats.dat", 1, "ok" }];
+    var index = storage::Index {}; var v = knowledge::View { g, ids, specs, inputs, "", index };
+    let layout = game::layout(specs[0].description, 4);
+    let table = game::open_dat("\x01\0\0\0\0\0\0\0\0\0\0\0\x0e\0\0\0\x12\0\0\0\xbb\xbb\xbb\xbb\xbb\xbb\xbb\xbb", layout, 4);
+    var out = str("["); v.ranges(out, 0, table, false, -1, -1);
+    t.contains(out, "\"id\":\"spell_damage_+%\""); t.contains(out, "\"minimum\":14,\"maximum\":18");
+    t.contains(out, "\"lowField\":\"Stat1Min\"");
+}

@@ -40,7 +40,7 @@ fn outcome_mod_text(s: ItemOutcomes&, ctx: StatContext&, file: i64, row: i64, li
     var retained: const u8[:][>..] = [];
     if liquid { retained.push("local_jewel_effect_base_radius"); }
     let mid = text_at(mods, row, "Id");
-    for slot in stat_slots(mods, false) {
+    for slot in game::stat_slots(mods, false) {
         let n = linked(mods, row, slot.link);
         if n < 0 { continue; }
         if n >= stats.count { add_issue(issue, str(mid, ": invalid linked stat")); return str(""); }

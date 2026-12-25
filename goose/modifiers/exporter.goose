@@ -2,17 +2,7 @@ import std;
 import dictionary;
 import .prices;
 
-struct StatSlot { index: i64, link: game::Column, low: game::Column, high: game::Column }
 struct Inactive { index: i64, low: i64, high: i64 }
-
-fn stat_slots(t: game::Table&, first: bool) -> StatSlot[>..] {
-    var slots: StatSlot[>..] = [];
-    for i in 1..9 {
-        let link = t.column(str(if first { "StatsKey" } else { "Stat" }, i));
-        if link.size > 0 { slots.push(StatSlot { i, link, t.column(str("Stat", i, "Min")), t.column(str("Stat", i, "Max")) }); }
-    }
-    return slots;
-}
 
 fn stat_public(stats: game::Table&, n: i64) -> bool {
     let col = stats.column("IsPublic");
@@ -205,7 +195,7 @@ fn mod_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: Row
         }
     }
     if selected.len == 0 { fail("No modifiers found."); }
-    let slots = stat_slots(mods, first);
+    let slots = game::stat_slots(mods, first);
     let domain_col = mods.column("Domain"); let gen_col = mods.column("GenerationType");
     let id_col = mods.column("Id"); let name_col = mods.column("Name");
     let type_col = mods.column(if first { "ModTypeKey" } else { "ModType" });

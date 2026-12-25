@@ -54,17 +54,31 @@ fn mod_csd(first: bool, name: u8[:], generation: i64) -> const u8[:] {
     return "stat_descriptions.csd";
 }
 
+struct StatSlot { index: i64, link: Column, low: Column, high: Column }
+fn stat_slots(t: Table&, first: bool) -> StatSlot[>..] {
+    var slots: StatSlot[>..] = [];
+    for i in 1..9 {
+        let link = t.column(str(if first { "StatsKey" } else { "Stat" }, i));
+        if link.size > 0 { slots.push(StatSlot { i, link, t.column(str("Stat", i, "Min")), t.column(str("Stat", i, "Max")) }); }
+    }
+    return slots;
+}
+
 struct Substitution { field: const u8[:], current: i64, old: i64 }
-fn roll_slot(name: u8[:]) -> i64 {
+fn roll_slot(name: u8[:], passive: bool = false) -> i64 {
+    if passive {
+        if name.len == 10 && starts_with(name, "Stat") && name[4] >= '1' && name[4] <= '7' && name[5..] == "Value" { return name[4] - '0'; }
+        return -1;
+    }
     if name == "Level" || name == "MaxLevel" { return 0; }
     if name.len == 8 && starts_with(name, "Stat") && name[4] >= '1' && name[4] <= '8' && (name[5..] == "Min" || name[5..] == "Max") { return name[4] - '0'; }
     return -1;
 }
-fn intervene(t: Table&, row: i64, changes: Substitution[:], copy: u8[>..]&) -> bool {
+fn intervene(t: Table&, row: i64, changes: Substitution[:], copy: u8[>..]&, passive: bool = false) -> bool {
     if row < 0 || row >= t.count || copy.len != 0 { return false; }
     for edit, i in changes {
         let c = t.column(edit.field);
-        if roll_slot(edit.field) < 0 || c.encoding != "int" || edit.old < -2147483648 || edit.old > 2147483647 || missing_integer(Kind.Signed, edit.old) { return false; }
+        if roll_slot(edit.field, passive) < 0 || c.encoding != "int" || edit.old < -2147483648 || edit.old > 2147483647 || missing_integer(Kind.Signed, edit.old) { return false; }
         let x = t.cells(row, c); if x.missing(0) || x.integer(0) != edit.current { return false; }
         for already in changes[..i] { if already.field == edit.field { return false; } }
     }

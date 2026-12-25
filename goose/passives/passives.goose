@@ -95,7 +95,7 @@ fn passive2_tree_links<Field>(p: game::Table&, graphs: game::Table&, edges: Pass
     }
 }
 
-fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null, art: Drafts? = null) {
+fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows: RowOptions&, lua: bool, out: Drafts&, stream: bool = false, job: BatchPages? = null, art: Drafts? = null, interventions: game::Substitution[:] = []) {
     var images = dictionary<const u8[:], const u8[:]> {};
     let names = ["PassiveSkills", "AlternatePassiveSkills", "PassiveSkillTrees", "Stats", "Ascendancy", "AtlasPassiveSkillSubTrees", "SkillGems", "GemEffects", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "AlternateTreeVersions", "KeywordPopups", "BaseItemTypes", "ClientStrings", "Characters", "ClassPassiveSkillOverrides", "AscendancyPassiveSkillOverrides", "PassiveSkillVariants"];
     var bytes: u8[>..] = []; var cols: game::Column[>..] = []; var t: game::Table[>..] = [];
@@ -110,6 +110,11 @@ fn passive_export(root: u8[:], build: u8[:], lang: u8[:], r: WikiRequest&, rows:
         t.resize(names.len, game::Table { "", cols[..0], 8, 0, 0, 0 });
         for slot, i in slots { t[slot] = loaded[i]; }
     } else { wiki_tables(root, build, lang, 2, names, 16, bytes, cols, t); }
+    var private_data: u8[>..] = [];
+    if interventions.len > 0 {
+        if job || stream || art || rows.alternate || rows.stop != rows.start + 1 || !t[0].intervene(rows.start, interventions, private_data, true) { fail("Invalid isolated passive intervention."); }
+        t[0].data = private_data[..];
+    }
     let paths = ["Data/StatDescriptions/passive_skill_stat_descriptions.csd", "Data/StatDescriptions/atlas_stat_descriptions.csd", "Data/StatDescriptions/passive_skill_variant_stat_descriptions.csd", "Data/StatDescriptions/atlas_variant_stat_descriptions.csd", "Data/StatDescriptions/passive_skill_aura_stat_descriptions.csd"];
     var index = storage::Index {};
     if !storage::index_data(root, paths[..if rows.alternate { 1 } else { paths.len }], index) { fail("Cannot read passive descriptions."); }

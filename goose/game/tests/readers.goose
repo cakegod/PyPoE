@@ -441,3 +441,17 @@ fn test_counterfactual_copy(t: Test&) {
     t.is_false(table.intervene(0, [game::Substitution { "Stat1Min", 15, 9 }], bad));
     t.is_false(table.intervene(1, [game::Substitution { "Stat1Min", 14, 9 }], bad));
 }
+
+fn test_passive_intervention(t: Test&) {
+    let fields = game::layout("Stat1Value:int Stat1Min:int Stat8Value:int", 8);
+    let raw = ints(3, [14, 18, 23]); let table = game::open_dat(raw, fields, 8);
+    let edit = game::Substitution { "Stat1Value", 14, -2 };
+    var copy = str("");
+    t.is_false(table.intervene(0, [edit], copy));
+    t.is_false(table.intervene(0, [game::Substitution { "Stat1Min", 18, 0 }], copy, true));
+    t.is_false(table.intervene(0, [game::Substitution { "Stat8Value", 23, 0 }], copy, true));
+    t.is_false(table.intervene(0, [edit, edit], copy, true));
+    t.truth(table.intervene(0, [edit], copy, true));
+    let changed = game::open_dat(copy, fields, 8); let cell = changed.cells(0, fields[0]);
+    t.equal(cell.integer(0), -2); t.equal(raw[4], 14);
+}

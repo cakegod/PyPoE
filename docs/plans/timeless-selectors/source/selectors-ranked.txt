@@ -1,0 +1,180 @@
+--- line 390  score 48  sels 2  total 59
+.info-card--description > .info-card__card > .info-card__body, .info-card__header:has( > .left:empty + .middle > .subheading ):has( > .right:empty ) + .info-card__body:has( > .block.tc.-normal:only-child, > .block:only-child > .tc.-normal:only-child )
+   { text-align: start; background-color: var( --wiki-surface ); box-shadow: inset 0 2px 8px rgba( 0 0 0 / 35% ); }
+--- line 2792  score 44  sels 2  total 48
+.mw-body :is( input:not( [ type='checkbox' ] ):not( [ type='radio' ] ):not( [ type='submit' ] ):not( [ type='button' ] ), select, textarea ), .mw-body .oo-ui-inputWidget-input
+   { color: var( --wiki-text ); background-color: var( --wiki-field ); border-color: var( --wiki-field-edge ); border-radius: var( --wiki-radius ); box-shadow: none; }
+--- line 2166  score 43  sels 1  total 43
+&.item-table:has( > tbody > tr > td:first-child > .c-item-hoverbox--large ):not( :has( > :is( thead, tbody, tfoot ) > tr > :is( td, th ):is( [ rowspan ], [ colspan ] ) ) )
+   { > :is( thead, tbody ) > tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 2; } > tbody > tr > td:first-child { background-color: var( --wiki }
+--- line 1789  score 40  sels 1  total 40
+figure:is( [ typeof~='mw:File/Thumb' ], [ typeof~='mw:File/Frame' ] ) > :is( a, span ):first-child > :first-child:not( .mw-broken-media )
+   { border-color: var( --wiki-line ); background-color: var( --wiki-field ); }
+--- line 2251  score 39  sels 1  total 39
+table.wikitable > tbody > tr:has( > td ):has( :focus-visible ) > :is( th, td )
+   { background-color: var( --wiki-surface-hover ); }
+--- line 2193  score 37  sels 2  total 41
+.client-js .sortable:not( .jquery-tablesorter ) > * > tr:first-child > th:not( .unsortable ), .jquery-tablesorter th.headerSort
+   { background-image: url( "data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='21' height='9'%3e%3cpath d='m14.5 5-4 4-4-4zm0-1-4-4-4 4z' fill='%23 }
+--- line 2077  score 36  sels 1  total 36
+> tbody > tr > td > .hoverbox > .hoverbox__activator:has( > :is( span, .passive-icon-container ) .mw-broken-media )
+   { display: block; > :is( span, .passive-icon-container ), > .passive-icon-container > span > a { position: static; display: block; width: auto; height: auto; over }
+--- line 2156  score 35  sels 1  total 35
+&:has( > tbody > tr > td:first-child > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large ) ) > :is( thead, tbody ) > tr > :first-child
+   { width: 25%; }
+--- line 2033  score 35  sels 1  total 35
+&:has( > tbody > tr > td:first-child > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large, .c-skill-hoverbox--large ) ) > :is( thead, tbody ) > tr > :first-child
+   { width: clamp( 9rem, 19%, 20rem ); }
+--- line 1794  score 34  sels 1  total 34
+.mw-content-ltr figure[ typeof~='mw:File/Thumb' ]:not( [ typeof~='mw:Error' ] ) > a.mw-file-description::after
+   { filter: invert( 1 ); }
+--- line 2256  score 31  sels 1  total 31
+table.wikitable > tbody > tr:has( > td ):hover > :is( th, td )
+   { background-color: var( --wiki-surface-hover ); }
+--- line 2138  score 29  sels 1  total 29
+#mw-content .mw-parser-output table:is( .wikitable, .cargoTable, .mw-datatable, .item-table, .guide-table, .quest-table, .responsive-table ):not( table table ).item-table > :is( thead, tbody ) > tr
+   { > th[ data-sort-type='number' ], > th:has( > .tooltip img ) { width: 1%; } > td.-mod:last-child:has( > .c-skill-hoverbox, > strong.error ) { width: 16%; } }
+--- line 2182  score 26  sels 1  total 26
+> tbody > tr:is( :hover, :focus-within ) > td:first-child
+   { background-color: var( --wiki-surface-hover ); }
+--- line 2037  score 25  sels 1  total 25
+> tbody > tr > td > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large, .c-skill-hoverbox--large ) > .hoverbox__activator
+   { display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 8px; text-align: left; @media ( max-width: 740px ) { flex-direc }
+--- line 243  score 25  sels 1  total 25
+.page-Path_of_Exile_2_Wiki .mw-parser-output > p:first-child:has( > br:only-child )
+   { display: none; }
+--- line 2115  score 24  sels 1  total 24
+> td:first-child > .c-item-hoverbox:not( .c-item-hoverbox--large ) > .hoverbox__activator
+   { align-items: center; gap: var( --wiki-space-2xs ); }
+--- line 2112  score 24  sels 1  total 24
+> td.-mod[ data-sort-value ]:not( [ data-sort-value*=' ' ], :has( * ) )
+   { white-space: nowrap; }
+--- line 2096  score 24  sels 1  total 24
+#mw-content .mw-parser-output table:is( .wikitable, .cargoTable, .mw-datatable, .item-table, .guide-table, .quest-table, .responsive-table ):not( table table ):not( .quest-table, .navbox, .navbox-inner )
+   { width: auto; > :is( col, colgroup ), > colgroup > col, > :is( thead, tbody, tfoot ) > tr > :is( th, td ) { &[ width ] { width: auto; } } }
+--- line 2286  score 23  sels 1  total 23
+.mw-body .random-modifier-stats > tbody > tr:first-child > th
+   { background-color: var( --wiki-field ); box-shadow: inset 0 0 0 1px var( --wiki-line ); padding: 3px 8px; }
+--- line 2152  score 23  sels 1  total 23
+> tbody > tr > td:first-child .passive-icon-container .mw-broken-media
+   { overflow-wrap: anywhere; }
+--- line 3262  score 22  sels 6  total 54
+.wikiEditor-toolbar-dialog :is( select, textarea ), .wikiEditor-toolbar-dialog .ui-button, .wikiEditor-ui :is( .ace_search_field, .ace_searchbtn, .ace_button ), .wikiEditor-ui .ace_prompt_container input, .wikiEditor-toolbar-dialog input:not( [ type='checkbox' ] ):not( [ type='radio' ] ), .action-edit .oo-ui-messageDialog :is( .oo-ui-inputWidget-input, .oo-ui-buttonElement-button )
+   { background: var( --wiki-field ); color: var( --wiki-heading ); border-color: var( --wiki-field-edge ); text-shadow: none; box-shadow: none; color-scheme: dark; }
+--- line 2178  score 22  sels 1  total 22
+> tbody > tr:nth-child( even ) > td:first-child
+   { background-color: var( --wiki-surface-raised ); }
+--- line 3030  score 21  sels 3  total 52
+.mw-rcfilters-ui-filterWrapperWidget .oo-ui-tagItemWidget .oo-ui-buttonElement-button:is( :hover, :focus, :active ), .mw-rcfilters-ui-filterWrapperWidget .oo-ui-buttonElement-frameless > .oo-ui-buttonElement-button:is( :hover, :focus, :active ), .mw-rcfilters-ui-filterWrapperWidget .oo-ui-buttonElement-frameless:is( .oo-ui-buttonElement-active, .oo-ui-buttonElement-pressed, .oo-ui-toggleWidget-on ) > .oo-ui-buttonElement-button
+   { background: transparent; border-color: transparent; color: var( --wiki-link ); box-shadow: none; }
+--- line 1914  score 21  sels 2  total 37
+.wikitable > tr:nth-child( even ) > td, .wikitable > * > tr:nth-child( even ) > td
+   { background-color: var( --wiki-surface-raised ); }
+--- line 2212  score 21  sels 2  total 31
+.content-table:has( > :is( table:not( .quest-table ), .c-responsive-table ) ), .c-responsive-table__scroll:has( > table )
+   { max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+--- line 1909  score 21  sels 2  total 22
+.mw-datatable, .mw-body .mw-datatable > tbody > tr > :is( th, td )
+   { border: 1px solid var( --wiki-line ); }
+--- line 316  score 21  sels 1  total 21
+.mainpage-mechanics > tbody > tr > td :is( ul, dd )
+   { margin-inline-start: 1.1em; }
+--- line 3286  score 20  sels 11  total 125
+.wikiEditor-ui-toolbar .page-characters div .wikiEditor-character-highlighted, .wikiEditor-ui-toolbar .page-characters div span:hover, .wikiEditor-ui-toolbar .booklet .index .wikiEditor-character-highlighted, .wikiEditor-ui-toolbar .booklet > .index > :is( .current, :hover ), .wikiEditor-ui-toolbar .tool.oo-ui-buttonElement-frameless > .oo-ui-buttonElement-button:hover, .wikiEditor-ui-toolbar .tool.oo-ui-buttonElement-frameless.oo-ui-toggleWidget-on > .oo-ui-buttonElement-button, .wikiEditor-ui 
+   { background: var( --wiki-surface-hover ); color: var( --wiki-heading ); border-color: var( --wiki-link ); }
+--- line 1011  score 20  sels 1  total 20
+.mw-portlet:not( .emptyPortlet ) ~ .mw-portlet:not( .emptyPortlet )
+   { margin-block-start: var( --wiki-space-l ); }
+--- line 1738  score 19  sels 4  total 58
+#t-contributions a:is( :hover, :focus-visible ), #mw-content .mw-editsection a:is( :hover, :focus-visible ), #mw-content .tools-inline li a:is( :hover, :focus-visible ), #mw-content .tools-inline li.selected a
+   { color: var( --wiki-link-hover ); }
+--- line 1782  score 19  sels 3  total 47
+figure:is( [ typeof~='mw:File/Thumb' ], [ typeof~='mw:File/Frame' ] ), figure:is( [ typeof~='mw:File/Thumb' ], [ typeof~='mw:File/Frame' ] ) > figcaption, .mw-body :is( .mw-gallery-traditional, .mw-gallery-slideshow ) .gallerybox > .thumb
+   { border-color: var( --wiki-line ); background-color: var( --wiki-surface-raised ); }
+--- line 310  score 19  sels 1  total 19
+.mainpage-characters > tbody > tr > td img
+   { max-width: 100% !important; }
+--- line 3049  score 18  sels 3  total 46
+.mw-rcfilters-ui-filterWrapperWidget :is( .oo-ui-buttonElement-framed, .oo-ui-buttonElement-frameless ) > .oo-ui-buttonElement-button:focus, .mw-rcfilters-ui-filterWrapperWidget :is( .oo-ui-buttonElement-framed, .oo-ui-buttonElement-frameless ):is( .oo-ui-buttonElement-active, .oo-ui-buttonElement-pressed ) > .oo-ui-buttonElement-button:focus, .mw-rcfilters-ui-filterWrapperWidget .oo-ui-buttonElement-framed.oo-ui-toggleWidget-on > .oo-ui-buttonElement-button:focus
+   { box-shadow: inset 0 0 0 1px var( --wiki-link ); }
+--- line 1888  score 18  sels 4  total 43
+.wikitable > tr > :is( th, td ), .wikitable > * > tr > :is( th, td ), .mw_metadata :is( th, td ), table.cargoTable :is( th, td )
+   { border: 1px solid var( --wiki-line ); }
+--- line 3160  score 18  sels 2  total 32
+&:is( :checked, :indeterminate ) + span, &:is( :checked, :indeterminate ):focus + span
+   { background-color: var( --wiki-surface-raised ); border-color: var( --wiki-link ); }
+--- line 1924  score 18  sels 2  total 31
+> tr:nth-child( even ) > td, > * > tr:nth-child( even ) > td
+   { background-color: var( --wiki-surface-raised ); }
+--- line 2127  score 18  sels 2  total 19
+&.wiki-table--versions, &.responsive-table:has( > tbody > tr > td:first-child[ align='center' ] + td:last-child > ul )
+   { > :is( thead, tbody ) > tr > :first-child { text-align: center; } }
+--- line 3166  score 18  sels 1  total 18
+&:is( :checked, :indeterminate ):focus + span
+   { box-shadow: inset 0 0 0 1px var( --wiki-link ); }
+--- line 2169  score 18  sels 1  total 18
+> :is( thead, tbody ) > tr > :first-child
+   { position: sticky; inset-inline-start: 0; z-index: 2; }
+--- line 2162  score 18  sels 1  total 18
+> :is( thead, tbody ) > tr > :first-child
+   { width: 40%; }
+--- line 2130  score 18  sels 1  total 18
+> :is( thead, tbody ) > tr > :first-child
+   { text-align: center; }
+--- line 2025  score 18  sels 1  total 18
+> :is( thead, tbody ) > tr > :first-child
+   { text-align: left; vertical-align: middle; }
+--- line 1962  score 18  sels 1  total 18
+.wikitable > * > tr > :is( th, td )
+   { padding: var( --wiki-space-2xs ) var( --wiki-space-xs ); }
+--- line 1551  score 18  sels 1  total 18
+&:is( :target, :has( > .mw-headline:target ) )
+   { position: relative; &::before { content: ''; position: absolute; inset-inline-start: -8px; inset-block: 0.2em; inline-size: 3px; background-color: var( --wiki-a }
+--- line 289  score 18  sels 1  total 18
+.page-Path_of_Exile_2_Wiki .mainpage-characters > tbody > tr:only-child
+   { display: grid; grid-template-columns: repeat( 4, minmax( 0, 83px ) ); justify-content: center; gap: var( --wiki-space-2xs ); > td { display: contents; } img { d }
+--- line 2098  score 17  sels 3  total 30
+> :is( col, colgroup ), > colgroup > col, > :is( thead, tbody, tfoot ) > tr > :is( th, td )
+   { &[ width ] { width: auto; } }
+--- line 3041  score 17  sels 2  total 25
+> .oo-ui-buttonElement-button:is( :hover, :focus, :active, [ aria-expanded='true' ] ), &:is( .oo-ui-buttonElement-active, .oo-ui-buttonElement-pressed, .oo-ui-toggleWidget-on ) > .oo-ui-buttonElement-button
+   { background: var( --rcfilters-surface-hover ); border-color: var( --wiki-link ); color: var( --rcfilters-text-hover ); box-shadow: none; }
+--- line 2931  score 17  sels 1  total 17
+&:not( :last-child ):not( .mw-rcfilters-ui-itemMenuOptionWidget-identifier-talk )
+   { border-color: var( --wiki-line ); }
+--- line 2187  score 17  sels 1  total 17
+> tbody > tr > :is( td.-mod[ data-sort-value*=' ' ], td.-help )
+   { min-width: 10rem; }
+--- line 2174  score 17  sels 1  total 17
+> tbody > tr > td:first-child
+   { background-color: var( --wiki-surface ); }
+--- line 2151  score 17  sels 1  total 17
+#mw-content .mw-parser-output table:is( .wikitable, .cargoTable, .mw-datatable, .item-table, .guide-table, .quest-table, .responsive-table ):not( table table )
+   { > tbody > tr > td:first-child .passive-icon-container .mw-broken-media { overflow-wrap: anywhere; } &:has( > tbody > tr > td:first-child > :is( .c-passive-hover }
+--- line 2123  score 17  sels 1  total 17
+> :is( thead, tbody ) > tr > :is( th, td )
+   { text-align: start !important; }
+--- line 2110  score 17  sels 1  total 17
+#mw-content .mw-parser-output table:is( .wikitable, .cargoTable, .mw-datatable, .item-table, .guide-table, .quest-table, .responsive-table ):not( table table )
+   { &.item-table > :is( thead, tbody ) > tr { > td.-mod[ data-sort-value ]:not( [ data-sort-value*=' ' ], :has( * ) ) { white-space: nowrap; } > td:first-child > .c }
+--- line 1966  score 17  sels 1  total 17
+#mw-content .mw-parser-output table:is( .wikitable, .cargoTable, .mw-datatable, .item-table, .guide-table, .quest-table, .responsive-table ):not( table table )
+   { --wiki-cell-block: 6px; --wiki-cell-inline: 10px; box-sizing: border-box; padding: 0; font-variant-numeric: tabular-nums; line-height: 1.4; &:is( .item-table, . }
+--- line 1929  score 17  sels 1  total 17
+> tbody > tr:hover > td
+   { background-color: var( --wiki-surface ); }
+--- line 1876  score 16  sels 4  total 37
+:is( .mw_metadata, .mw-datatable ) th, .wikitable > tr > th, .wikitable > * > tr > th, table.cargoTable th
+   { color: var( --wiki-heading ); background-color: var( --wiki-surface-hover ); }
+--- line 3023  score 16  sels 1  total 16
+.mw-rcfilters-ui-filterWrapperWidget .oo-ui-tagItemWidget:is( :hover, :focus, :active )
+   { background: var( --rcfilters-surface-hover ); border-color: var( --wiki-link ); color: var( --rcfilters-text-hover ); box-shadow: inset 0 0 0 1px var( --wiki-li }
+--- line 2243  score 16  sels 1  total 16
+body.ns-0.action-view .mw-parser-output .content-table:has( > table.quest-table )
+   { max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+--- line 2143  score 16  sels 1  total 16
+> td.-mod:last-child:has( > .c-skill-hoverbox, > strong.error )
+   { width: 16%; }
+--- line 2957  score 15  sels 2  total 16
+.oo-ui-iconElement-icon:not( .oo-ui-iconElement-noColor ):not( .oo-ui-checkboxInputWidget-checkIcon ), .oo-ui-indicatorElement-indicator
+   { filter: var( --bright-text-filter ); }

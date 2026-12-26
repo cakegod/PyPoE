@@ -1,0 +1,13 @@
+{
+  "name": "timeless-selectors-verification",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pinned tools used to verify the Timeless.css selector simplification patch set.",
+  "type": "module",
+  "dependencies": {
+    "postcss": "8.5.35",
+    "postcss-nesting": "14.0.3",
+    "postcss-selector-parser": "7.2.1",
+    "specificity": "1.0.0"
+  }
+}

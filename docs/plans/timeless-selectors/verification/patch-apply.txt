@@ -1,0 +1,15 @@
+Patch application checks (from docs/plans/timeless-selectors):
+01-timeless-css-only.patch: applies to source/Timeless.css and equals Timeless.safe.css
+02-timeless-hoverbox-hooks.patch: applies after 01 and equals Timeless.css
+Timeless.css.patch: applies to source/Timeless.css and equals Timeless.css
+patches/not-ready/infocard-legacy-removal.patch: applies to Timeless.css (NOT READY; do not apply without checks)
+patches/not-ready/p2w-sticky-first.patch: applies to Timeless.css (NOT READY; do not apply without checks)
+patches/not-ready/p2w-table.patch: applies to Timeless.css (NOT READY; do not apply without checks)
+
+SHA-256:
+2b58650d1e535815ed61bb931adecff0a0944e7d5540c968bfbda8e8157dd5f4  source/Timeless.css
+87f8106535a047d65caeaf664614522c8df3798964380e86e54b250e3070dbe2  Timeless.safe.css
+16f65dfcf676f3b87f0d89f3a488b601961d3d29a4db8fe95feeea267e82cc6c  Timeless.css
+b719cdc9e8912875f12416b396b5dd63a0b58b45e9a0791f318cadb8c1b715ce  patches/01-timeless-css-only.patch
+5d68a1b45a1d14a8cd70fa5ad8863d367969f053d0c780b455f571db8a0010b8  patches/02-timeless-hoverbox-hooks.patch
+b9fb7387350cfa6da4305100b1e2b870e441c12b768d350d81e67d7aa076fa8c  patches/Timeless.css.patch

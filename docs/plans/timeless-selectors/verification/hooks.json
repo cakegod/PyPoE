@@ -1,0 +1,93 @@
+{
+  "mode": "hooks+original-to-new",
+  "files": {
+    "before": "source/Timeless.css",
+    "after": "Timeless.css"
+  },
+  "parse": "OK (postcss 8 + postcss-nesting 14)",
+  "css": {
+    "before": {
+      "chars": 86694,
+      "bytes": 86700,
+      "lines": 3401
+    },
+    "after": {
+      "chars": 85357,
+      "bytes": 85363,
+      "lines": 3399
+    }
+  },
+  "hookReplacementsInBefore": 11,
+  "counts": {
+    "ruleBodies": {
+      "before": 530,
+      "after": 531
+    },
+    "resolvedSelectorEntries": {
+      "before": 761,
+      "after": 755
+    },
+    "expandedAtomicSelectors": {
+      "before": 1719,
+      "after": 1719
+    },
+    "declarationItemsPerRuleBody": {
+      "before": 1184,
+      "after": 1186
+    },
+    "declarationItemsPerAtomicSelector": {
+      "before": 3463,
+      "after": 3463
+    },
+    "uniqueDeclarations": {
+      "before": 529,
+      "after": 529
+    }
+  },
+  "checks": {
+    "atomicSelectorDeclarations": {
+      "equal": true,
+      "changed": [],
+      "missing": [],
+      "added": []
+    },
+    "atomicSelectorsAndSpecificity": {
+      "equal": true,
+      "changed": [],
+      "missing": [],
+      "added": []
+    },
+    "contextAndDeclarationsPerAtom": {
+      "equal": true,
+      "changed": [],
+      "missing": [],
+      "added": []
+    },
+    "contextAndDeclarationsPerRuleBody": {
+      "equal": false,
+      "changed": [
+        {
+          "k": "[\"media:screen\",\"[[\\\"border-color\\\",\\\"var( --wiki-line )\\\",false],[\\\"background-color\\\",\\\"var( --wiki-surface-raised )\\\",false]]\"]",
+          "before": 1,
+          "after": 2
+        }
+      ],
+      "missing": [],
+      "added": [
+        {
+          "k": "[\"media:screen\",\"[[\\\"border-color\\\",\\\"var( --wiki-line )\\\",false],[\\\"background-color\\\",\\\"var( --wiki-surface-raised )\\\",false]]\"]",
+          "surplus": 1,
+          "before": 1,
+          "after": 2
+        }
+      ]
+    },
+    "uniqueDeclarationStrings": {
+      "missing": [],
+      "added": [],
+      "equal": true
+    },
+    "resolvedSelectorMultisetDiffCount": 42,
+    "firstRuleBodyOrderDiffIndex": 270
+  }
+}

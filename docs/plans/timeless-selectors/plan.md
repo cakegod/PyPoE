@@ -21,6 +21,16 @@ or behavior on any page.
 > This update changes only `plan.md`. No CSS file, patch, verification script,
 > report, template, module or live wiki page was changed.
 
+## Constraints and acceptance
+
+- Maximum CSS nesting depth is 2: a top-level rule may contain at most two
+  nested levels. Do not add a third nested level. Count nested style rules and
+  nested at-rules (such as `@media`) when checking depth. This limit applies to
+  every planned CSS rewrite or cleanup in this plan, including fixes,
+  dead-weight deletion, `@media screen` removal, structure consolidation and
+  hook work. If a rewrite would need a third nested level, flatten nested
+  selectors or split the rule instead.
+
 ## Current status and accepted direction
 
 - Current CSS outputs (`Timeless.css`, `Timeless.safe.css`), patches and
@@ -96,6 +106,11 @@ not listed as verified below is still on the "Unverified items" list.
 
 ## Work plan (accepted order)
 
+Every planned rewrite and cleanup in this work plan must obey the maximum CSS
+nesting depth of 2: a top-level rule may contain at most two nested levels. Do
+not add a third nested level. If a rewrite would need a third level, flatten
+nested selectors or split the rule instead.
+
 ### 1. Fix the current deliverables before any application
 
 Do this before any new CSS application or new hook work.
@@ -133,6 +148,8 @@ Fix:
   `patches/Timeless.css.patch` from the fixed files.
 - Add a regression case for the two counterexample DOMs to the verification
   checks. Check that no other complex-selector `:is()` hoist remains.
+- Keep the fixed selector within the maximum nesting depth of 2; do not add a
+  nested level when anchoring the wrapper branches.
 
 #### 1.2 Fix `verification/parse-check.mjs` and `verification/verify.mjs`
 
@@ -160,6 +177,9 @@ Fix:
     conditions, the dead `ok` expression, the independent checker's naive
     `:is()` expansion, and the report statement about three branch pairs
     instead of six rules losing one entry;
+  - enforce the maximum CSS nesting depth of 2: a top-level rule may contain at
+    most two nested levels; fail if a nested style rule or nested at-rule
+    creates a third nested level;
   - compare source order with an LIS/allowlist that fails on unexpected moves,
     and report real counts.
 - Rerun verification on both `Timeless.safe.css` and `Timeless.css` after all
@@ -198,7 +218,9 @@ Correct these in `plan.md`, `template-changes.md`, `reports/*` and
 ### 2. Fix the three real CSS bugs from the second review
 
 These were verified against the stylesheet; they are not fixed in the current
-artifacts.
+artifacts. Every fix in this step must keep the maximum CSS nesting depth of 2:
+a top-level rule may contain at most two nested levels; do not add a third
+nested level.
 
 #### 2a. Missing highlight states
 
@@ -253,6 +275,8 @@ covered:
 - The source already uses range syntax in places (`width <= 850px` at line
   1161, `width < 1100px` at lines 2019/2033/2230, `width < 45em` at line 379);
   align every pair with one consistent style.
+- Keep any media-query moves or additions within the maximum CSS nesting
+  depth of 2; do not add a third nested level.
 - Test at 850.5px and 1099.5px in a live browser/devtools and compare computed
   styles. Do this together with step 4 so removing `@media screen` does not
   reorder conditions.
@@ -272,7 +296,9 @@ there:
 
 These are static candidates verified in the stylesheet. Delete each only after
 a browser computed-style before/after test on live pages. If a page shows any
-visible effect, keep the rule and record why.
+visible effect, keep the rule and record why. Every deletion or rearrangement
+must keep the maximum CSS nesting depth of 2: a top-level rule may contain at
+most two nested levels; do not add a third nested level.
 
 1. **`.info-card--description` selector branch** (source line 392) matches
    nothing. Delete the dead branch after the live DOM test. Keep the legacy
@@ -323,6 +349,9 @@ container queries, hover and pointer conditions.
 - Remove `@media screen { ... }` wrappers and keep the inner rules in place,
   preserving source order and nesting.
 - Use range syntax where it removes gaps (step 2c).
+- Keep the result within the maximum CSS nesting depth of 2: a top-level rule
+  may contain at most two nested levels. Removing wrappers must not create a
+  third nested level; flatten nested selectors or split rules if needed.
 - Check source order and nesting so screen rendering is identical. Nested media
   conditions must still conjoin as before. Test computed styles at several
   widths and with hover/pointer conditions.
@@ -338,7 +367,13 @@ container queries, hover and pointer conditions.
   media-query blocks inside it in their original order, watching source order
   and cascade. Existing nested rules (lines 1984/1988) stay where they are.
   After steps 2-4, recheck the flattened selectors and all declarations rather
-  than relying on the baseline artifact.
+  than relying on the baseline artifact. **Nesting depth limit:** Count nested
+  `@media` blocks and nested style rules as nested levels. The top-level long
+  table rule may contain at most two nested levels; do not add a third nested
+  level. If nesting the media blocks and their inner selectors would create a
+  third level, flatten inner selectors (for example `&[ width ]` or `> ... >
+  :is( th, td )` branches) or split those rules instead. Recheck depth after
+  moving the media queries.
 - **CSS nesting support decision:** CSS nesting, including bare nested
   selectors, needs modern browsers. Chrome 120 / Safari 17.2 are needed for
   bare type selectors; `&` has older minimums (Firefox 117+, per MDN/caniuse;
@@ -353,6 +388,10 @@ attributes for all boolean hooks. Use the `p2w-` prefix. Keep old classes and
 old selectors until pages are purged or re-rendered and every emitter is
 verified. Only a producer that owns the element can emit its hook; a tooltip
 template cannot mark its parent `th`.
+
+All CSS rewrites for hooks must also obey the maximum CSS nesting depth of 2:
+a top-level rule may contain at most two nested levels; do not add a third
+nested level. Do not add a nested wrapper just to group hook selectors.
 
 #### 6.1 Hook table
 
@@ -457,7 +496,9 @@ These must stay CSS-only, with reasons recorded in the reports:
 ## Baseline from the first pass (commits 16abc7a5, f120ffda, b51c04aa)
 
 **These are historical baseline results, not an application-ready patch set.**
-They are kept as evidence and as the starting point for the fixes above.
+They are kept as evidence and as the starting point for the fixes above. When
+the artifacts are regenerated, they must meet the maximum CSS nesting depth of
+2; flatten any deeper nesting during the fix pass.
 
 Six subagents worked in parallel, one per selector family. Their results were
 merged into `patches/`, `Timeless.safe.css` and `Timeless.css`:
@@ -515,6 +556,10 @@ copies simplified; 2 hoverbox hooks designed in the final artifact (not ready)
 and 1 sticky hook staged outside it. Recompute after all fixes.
 
 ## Family equivalence arguments (baseline, with corrections)
+
+Every rewrite described in this section, including nesting changes and hook
+substitutions, must obey the maximum CSS nesting depth of 2: a top-level rule
+may contain at most two nested levels. Do not add a third nested level.
 
 ### Family 1 — Info-card
 
@@ -594,6 +639,9 @@ assumption is made. Optional `p2w-table` is blocked for full replacement
 because raw `.wikitable`/`.mw-datatable` tables come from MediaWiki core and
 `.cargoTable` comes from Cargo. The family 3 report's specificity `(2,8,13)`
 was a sum of branches; the real branch values are `(1,4,6)` / `(1,4,7)`.
+Keep the nested structure within the maximum CSS nesting depth of 2: a
+top-level rule may contain at most two nested levels; do not add a third
+nested level. Flatten inner selectors if needed.
 
 ### Family 4 — Form controls
 
@@ -684,6 +732,8 @@ Corrections for the family 6 report and related docs:
   candidates with unknown emitters. 11 F6 `:has(` occurrences stay kept (12 total, 1 rewritten).
   `reports/family-6.md` lists each kept item and reason; correct that list
   with the review notes.
+- Keep the RCFilters fix, dead-weight cleanup and other family 6 rewrites
+  within the maximum CSS nesting depth of 2; do not add a third nested level.
 
 ## Combined verification and browser checks
 
@@ -702,6 +752,9 @@ After the fixes, verification must show:
   at-rule declarations; unexpected rule-order changes fail; hook replacement
   counts match expected values; nested `:is()` expansion is correct; media
   context and negated media keys are handled correctly.
+- Every CSS output meets the maximum CSS nesting depth of 2: no top-level
+  rule contains more than two nested levels. Nested `@media` blocks and nested
+  style rules count as nested levels.
 - Recorded counts after fixes include the single long table selector, the
   hoverbox hook tokens, declaration counts and all allowed rule moves. Do not
   reuse the old counts without rerunning.
@@ -840,7 +893,9 @@ challenge returned HTTP 403. These are page checks, not commands to run.
    or apply `patches/Timeless.css.patch` once, after the module edits are live.
    The CSS-only patch has no template dependency; the hook CSS must only go
    live after step 5. Keep old selectors/classes until pages are purged or
-   re-rendered.
+   re-rendered. The applied CSS must meet the maximum CSS nesting depth of 2
+   (a top-level rule may contain at most two nested levels; no third nested
+   level).
 7. Implement the other hooks only after their individual live checks and
    conditions in step 6. Keep old selectors and classes during each
    transition.

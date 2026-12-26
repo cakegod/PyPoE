@@ -1,0 +1,11 @@
+--- a/Timeless.css
++++ b/Timeless.css
+@@ -2159,7 +2159,7 @@
+ 			}
+ 
+ 			/* Only large item names can stick. An outer span in any section disqualifies the table. */
+-			&.item-table:has( > tbody > tr > td:first-child > .c-item-hoverbox--large ):not( :has( > :is( thead, tbody, tfoot ) > tr > :is( td, th ):is( [ rowspan ], [ colspan ] ) ) ) {
++			&.item-table.p2w-sticky-first {
+ 				> :is( thead, tbody ) > tr > :first-child {
+ 					position: sticky;
+ 					inset-inline-start: 0;

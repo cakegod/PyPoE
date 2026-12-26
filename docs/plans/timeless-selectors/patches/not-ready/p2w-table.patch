@@ -1,0 +1,11 @@
+--- a/Timeless.css
++++ b/Timeless.css
+@@ -1968,7 +1968,7 @@
+ 	}
+ 
+ 	/* Top-level article tables only. Preserve nested table formatting. */
+-	#mw-content .mw-parser-output table:is( .wikitable, .cargoTable, .mw-datatable, .item-table, .guide-table, .quest-table, .responsive-table ):not( table table ) {
++	#mw-content .mw-parser-output table.p2w-table:not( table table ) {
+ 		/* Standard density. Header labels have one extra pixel of breathing room. */
+ 		--wiki-cell-block: 6px;
+ 		--wiki-cell-inline: 10px;

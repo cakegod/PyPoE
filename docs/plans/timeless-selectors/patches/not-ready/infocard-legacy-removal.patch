@@ -1,0 +1,13 @@
+--- a/Timeless.css
++++ b/Timeless.css
+@@ -388,9 +388,7 @@
+ }
+ 
+ @media screen {
+-	/* Keep the second selector for legacy infocards and cached markup. */
+-	.info-card--description > .info-card__card > .info-card__body,
+-	.info-card__header:has( > .left:empty + .middle > .subheading ):has( > .right:empty ) + .info-card__body:has( > .block.tc.-normal:only-child, > .block:only-child > .tc.-normal:only-child ) {
++	.info-card--description > .info-card__card > .info-card__body {
+ 		text-align: start;
+ 		background-color: var( --wiki-surface );
+ 		box-shadow: inset 0 2px 8px rgba( 0 0 0 / 35% );

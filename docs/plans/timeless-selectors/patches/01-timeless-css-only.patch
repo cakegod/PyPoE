@@ -1,0 +1,375 @@
+--- a/Timeless.css
++++ b/Timeless.css
+@@ -1781,16 +1781,22 @@
+ 		}
+ 	}
+ 
+-	figure:is( [ typeof~='mw:File/Thumb' ], [ typeof~='mw:File/Frame' ] ),
+-	figure:is( [ typeof~='mw:File/Thumb' ], [ typeof~='mw:File/Frame' ] ) > figcaption,
+-	.mw-body :is( .mw-gallery-traditional, .mw-gallery-slideshow ) .gallerybox > .thumb {
+-		border-color: var( --wiki-line );
+-		background-color: var( --wiki-surface-raised );
++	figure:is( [ typeof~='mw:File/Thumb' ], [ typeof~='mw:File/Frame' ] ) {
++		&,
++		> figcaption {
++			border-color: var( --wiki-line );
++			background-color: var( --wiki-surface-raised );
++		}
++
++		> :is( a, span ):first-child > :first-child:not( .mw-broken-media ) {
++			border-color: var( --wiki-line );
++			background-color: var( --wiki-field );
++		}
+ 	}
+ 
+-	figure:is( [ typeof~='mw:File/Thumb' ], [ typeof~='mw:File/Frame' ] ) > :is( a, span ):first-child > :first-child:not( .mw-broken-media ) {
++	.mw-body :is( .mw-gallery-traditional, .mw-gallery-slideshow ) .gallerybox > .thumb {
+ 		border-color: var( --wiki-line );
+-		background-color: var( --wiki-field );
++		background-color: var( --wiki-surface-raised );
+ 	}
+ 
+ 	.mw-content-ltr figure[ typeof~='mw:File/Thumb' ]:not( [ typeof~='mw:Error' ] ) > a.mw-file-description::after {
+@@ -1837,13 +1843,13 @@
+ 				display: block;
+ 				box-sizing: border-box;
+ 				padding: var( --wiki-space-s ) var( --wiki-space-m );
+-			}
+ 
+-			> :is( a, span ):first-child > img {
+-				box-sizing: border-box;
+-				max-width: 100%;
+-				height: auto;
+-				margin: 0;
++				> img {
++					box-sizing: border-box;
++					max-width: 100%;
++					height: auto;
++					margin: 0;
++				}
+ 			}
+ 
+ 			> figcaption {
+@@ -1876,8 +1882,7 @@
+ 	}
+ 
+ 	:is( .mw_metadata, .mw-datatable ) th,
+-	.wikitable > tr > th,
+-	.wikitable > * > tr > th,
++	:is( .wikitable > tr, .wikitable > * > tr ) > th,
+ 	table.cargoTable th {
+ 		color: var( --wiki-heading );
+ 		background-color: var( --wiki-surface-hover );
+@@ -1887,8 +1892,7 @@
+ 		padding: var( --wiki-space-3xs ) var( --wiki-space-2xs );
+ 	}
+ 
+-	.wikitable > tr > :is( th, td ),
+-	.wikitable > * > tr > :is( th, td ),
++	:is( .wikitable > tr, .wikitable > * > tr ) > :is( th, td ),
+ 	.mw_metadata :is( th, td ),
+ 	table.cargoTable :is( th, td ) {
+ 		border: 1px solid var( --wiki-line );
+@@ -1913,8 +1917,7 @@
+ 		border: 1px solid var( --wiki-line );
+ 	}
+ 
+-	.wikitable > tr:nth-child( even ) > td,
+-	.wikitable > * > tr:nth-child( even ) > td {
++	:is( .wikitable > tr, .wikitable > * > tr ):nth-child( even ) > td {
+ 		background-color: var( --wiki-surface-raised );
+ 	}
+ 
+@@ -1923,8 +1926,7 @@
+ 			background-color: var( --wiki-surface );
+ 		}
+ 
+-		> tr:nth-child( even ) > td,
+-		> * > tr:nth-child( even ) > td {
++		:is( & > tr, & > * > tr ):nth-child( even ) > td {
+ 			background-color: var( --wiki-surface-raised );
+ 		}
+ 
+@@ -2018,6 +2020,10 @@
+ 		&:has( > tbody > tr > td:first-child > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large, .c-skill-hoverbox--large ) ) {
+ 			@media ( width < 1100px ) {
+ 				width: 100%;
++
++				> :is( thead, tbody ) > tr > :first-child {
++					width: clamp( 9rem, 19%, 20rem );
++				}
+ 			}
+ 
+ 			&:is( .quest-table, .navbox, .navbox-inner ) {
+@@ -2030,12 +2036,6 @@
+ 			}
+ 		}
+ 
+-		@media ( width < 1100px ) {
+-			&:has( > tbody > tr > td:first-child > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large, .c-skill-hoverbox--large ) ) > :is( thead, tbody ) > tr > :first-child {
+-				width: clamp( 9rem, 19%, 20rem );
+-			}
+-		}
+-
+ 		> tbody > tr > td > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large, .c-skill-hoverbox--large ) > .hoverbox__activator {
+ 			display: flex;
+ 			flex-direction: row-reverse;
+@@ -2090,25 +2090,21 @@
+ 				font-size: 0.875rem;
+ 			}
+ 		}
+-	}
+-}
+ 
+-@media screen and ( min-width: 1100px ) {
+-	#mw-content .mw-parser-output table:is( .wikitable, .cargoTable, .mw-datatable, .item-table, .guide-table, .quest-table, .responsive-table ):not( table table ):not( .quest-table, .navbox, .navbox-inner ) {
+-		width: auto;
+-
+-		> :is( col, colgroup ),
+-		> colgroup > col,
+-		> :is( thead, tbody, tfoot ) > tr > :is( th, td ) {
+-			&[ width ] {
++		@media ( min-width: 1100px ) {
++			&:not( .quest-table, .navbox, .navbox-inner ) {
+ 				width: auto;
++
++				> :is( col, colgroup ),
++				> colgroup > col,
++				> :is( thead, tbody, tfoot ) > tr > :is( th, td ) {
++					&[ width ] {
++						width: auto;
++					}
++				}
+ 			}
+ 		}
+-	}
+-}
+ 
+-@media screen {
+-	#mw-content .mw-parser-output table:is( .wikitable, .cargoTable, .mw-datatable, .item-table, .guide-table, .quest-table, .responsive-table ):not( table table ) {
+ 		&.item-table > :is( thead, tbody ) > tr {
+ 			> td.-mod[ data-sort-value ]:not( [ data-sort-value*=' ' ], :has( * ) ) {
+ 				white-space: nowrap;
+@@ -2132,62 +2128,60 @@
+ 				text-align: center;
+ 			}
+ 		}
+-	}
+-}
+-
+-@media screen and ( width < 1100px ) {
+-	#mw-content .mw-parser-output table:is( .wikitable, .cargoTable, .mw-datatable, .item-table, .guide-table, .quest-table, .responsive-table ):not( table table ).item-table > :is( thead, tbody ) > tr {
+-		> th[ data-sort-type='number' ],
+-		> th:has( > .tooltip img ) {
+-			width: 1%;
+-		}
+-
+-		> td.-mod:last-child:has( > .c-skill-hoverbox, > strong.error ) {
+-			width: 16%;
+-		}
+-	}
+-}
+-
+-@media screen and ( max-width: 740px ) {
+-	#mw-content .mw-parser-output table:is( .wikitable, .cargoTable, .mw-datatable, .item-table, .guide-table, .quest-table, .responsive-table ):not( table table ) {
+-		/* Long missing-file identifiers can exceed a whole phone screen. */
+-		> tbody > tr > td:first-child .passive-icon-container .mw-broken-media {
+-			overflow-wrap: anywhere;
+-		}
+ 
+-		&:has( > tbody > tr > td:first-child > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large ) ) > :is( thead, tbody ) > tr > :first-child {
+-			width: 25%;
+-		}
+-
+-		&:has( > tbody > tr > td:first-child .passive-icon-container .mw-broken-media ) {
+-			> :is( thead, tbody ) > tr > :first-child {
+-				width: 40%;
++		@media ( width < 1100px ) {
++			&.item-table > :is( thead, tbody ) > tr {
++				> th[ data-sort-type='number' ],
++				> th:has( > .tooltip img ) {
++					width: 1%;
++				}
++
++				> td.-mod:last-child:has( > .c-skill-hoverbox, > strong.error ) {
++					width: 16%;
++				}
+ 			}
+ 		}
+ 
+-		/* Only large item names can stick. An outer span in any section disqualifies the table. */
+-		&.item-table:has( > tbody > tr > td:first-child > .c-item-hoverbox--large ):not( :has( > :is( thead, tbody, tfoot ) > tr > :is( td, th ):is( [ rowspan ], [ colspan ] ) ) ) {
+-			> :is( thead, tbody ) > tr > :first-child {
+-				position: sticky;
+-				inset-inline-start: 0;
+-				z-index: 2;
++		@media ( max-width: 740px ) {
++			/* Long missing-file identifiers can exceed a whole phone screen. */
++			> tbody > tr > td:first-child .passive-icon-container .mw-broken-media {
++				overflow-wrap: anywhere;
+ 			}
+ 
+-			> tbody > tr > td:first-child {
+-				background-color: var( --wiki-surface );
++			&:has( > tbody > tr > td:first-child > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large ) ) > :is( thead, tbody ) > tr > :first-child {
++				width: 25%;
+ 			}
+ 
+-			> tbody > tr:nth-child( even ) > td:first-child {
+-				background-color: var( --wiki-surface-raised );
++			&:has( > tbody > tr > td:first-child .passive-icon-container .mw-broken-media ) {
++				> :is( thead, tbody ) > tr > :first-child {
++					width: 40%;
++				}
+ 			}
+ 
+-			> tbody > tr:is( :hover, :focus-within ) > td:first-child {
+-				background-color: var( --wiki-surface-hover );
++			/* Only large item names can stick. An outer span in any section disqualifies the table. */
++			&.item-table:has( > tbody > tr > td:first-child > .c-item-hoverbox--large ):not( :has( > :is( thead, tbody, tfoot ) > tr > :is( td, th ):is( [ rowspan ], [ colspan ] ) ) ) {
++				> :is( thead, tbody ) > tr > :first-child {
++					position: sticky;
++					inset-inline-start: 0;
++					z-index: 2;
++				}
++
++				> tbody > tr > td:first-child {
++					background-color: var( --wiki-surface );
++				}
++
++				> tbody > tr:nth-child( even ) > td:first-child {
++					background-color: var( --wiki-surface-raised );
++				}
++
++				> tbody > tr:is( :hover, :focus-within ) > td:first-child {
++					background-color: var( --wiki-surface-hover );
++				}
+ 			}
+-		}
+ 
+-		> tbody > tr > :is( td.-mod[ data-sort-value*=' ' ], td.-help ) {
+-			min-width: 10rem;
++			> tbody > tr > :is( td.-mod[ data-sort-value*=' ' ], td.-help ) {
++				min-width: 10rem;
++			}
+ 		}
+ 	}
+ }
+@@ -2210,7 +2204,7 @@
+ /* Keep table scrolling local. Floated quest cards use the narrow-screen rule below. */
+ @media screen {
+ 	#mw-content .mw-parser-output {
+-		.content-table:has( > :is( table:not( .quest-table ), .c-responsive-table ) ),
++		.content-table:has( > table:not( .quest-table ), > .c-responsive-table ),
+ 		.c-responsive-table__scroll:has( > table ) {
+ 			max-inline-size: 100%;
+ 			overflow-x: auto;
+@@ -2357,12 +2351,14 @@
+ 	filter: var( --bright-text-filter );
+ }
+ 
+-#mw-content-text .mw-search-form-wrapper .oo-ui-textInputWidget .oo-ui-inputWidget-input:focus,
+-#mw-content-text div.drilldown-filters-wrapper .oo-ui-textInputWidget .oo-ui-inputWidget-input:focus,
+-#mw-content-text .mw-search-form-wrapper .oo-ui-buttonElement-button:focus {
+-	border-color: var( --wiki-link );
+-	box-shadow: 0 0 0 1px var( --wiki-link );
+-	outline: 0;
++#mw-content-text {
++	.mw-search-form-wrapper .oo-ui-textInputWidget .oo-ui-inputWidget-input:focus,
++	div.drilldown-filters-wrapper .oo-ui-textInputWidget .oo-ui-inputWidget-input:focus,
++	.mw-search-form-wrapper .oo-ui-buttonElement-button:focus {
++		border-color: var( --wiki-link );
++		box-shadow: 0 0 0 1px var( --wiki-link );
++		outline: 0;
++	}
+ }
+ 
+ div.drilldown-filters-wrapper,
+@@ -2791,15 +2787,17 @@
+ 		border-color: var( --wiki-line );
+ 	}
+ 
+-	.mw-body :is( input:not( [ type='checkbox' ] ):not( [ type='radio' ] ):not( [ type='submit' ] ):not( [ type='button' ] ),
+-	select,
+-	textarea ),
+-	.mw-body .oo-ui-inputWidget-input {
+-		color: var( --wiki-text );
+-		background-color: var( --wiki-field );
+-		border-color: var( --wiki-field-edge );
+-		border-radius: var( --wiki-radius );
+-		box-shadow: none;
++	.mw-body {
++		:is( input:not( [ type='checkbox' ] ):not( [ type='radio' ] ):not( [ type='submit' ] ):not( [ type='button' ] ),
++		select,
++		textarea ),
++		.oo-ui-inputWidget-input {
++			color: var( --wiki-text );
++			background-color: var( --wiki-field );
++			border-color: var( --wiki-field-edge );
++			border-radius: var( --wiki-radius );
++			box-shadow: none;
++		}
+ 	}
+ 
+ 	:is( button, input, select, textarea ):disabled,
+@@ -3022,36 +3020,36 @@
+ 		opacity: 1;
+ 	}
+ 
+-	.mw-rcfilters-ui-filterWrapperWidget .oo-ui-tagItemWidget:is( :hover, :focus, :active ) {
+-		background: var( --rcfilters-surface-hover );
+-		border-color: var( --wiki-link );
+-		color: var( --rcfilters-text-hover );
+-		box-shadow: inset 0 0 0 1px var( --wiki-link );
+-	}
+-
+-	.mw-rcfilters-ui-filterWrapperWidget .oo-ui-tagItemWidget .oo-ui-buttonElement-button:is( :hover, :focus, :active ),
+-	.mw-rcfilters-ui-filterWrapperWidget .oo-ui-buttonElement-frameless > .oo-ui-buttonElement-button:is( :hover, :focus, :active ),
+-	.mw-rcfilters-ui-filterWrapperWidget .oo-ui-buttonElement-frameless:is( .oo-ui-buttonElement-active, .oo-ui-buttonElement-pressed, .oo-ui-toggleWidget-on ) > .oo-ui-buttonElement-button {
+-		background: transparent;
+-		border-color: transparent;
+-		color: var( --wiki-link );
+-		box-shadow: none;
+-	}
+-
+-	.mw-rcfilters-ui-filterWrapperWidget .oo-ui-buttonElement-framed {
+-		> .oo-ui-buttonElement-button:is( :hover, :focus, :active, [ aria-expanded='true' ] ),
+-		&:is( .oo-ui-buttonElement-active, .oo-ui-buttonElement-pressed, .oo-ui-toggleWidget-on ) > .oo-ui-buttonElement-button {
++	.mw-rcfilters-ui-filterWrapperWidget {
++		.oo-ui-tagItemWidget:is( :hover, :focus, :active ) {
+ 			background: var( --rcfilters-surface-hover );
+ 			border-color: var( --wiki-link );
+ 			color: var( --rcfilters-text-hover );
++			box-shadow: inset 0 0 0 1px var( --wiki-link );
++		}
++
++		:is( .oo-ui-tagItemWidget .oo-ui-buttonElement-button, .oo-ui-buttonElement-frameless > .oo-ui-buttonElement-button ):is( :hover, :focus, :active ),
++		.oo-ui-buttonElement-frameless:is( .oo-ui-buttonElement-active, .oo-ui-buttonElement-pressed, .oo-ui-toggleWidget-on ) > .oo-ui-buttonElement-button {
++			background: transparent;
++			border-color: transparent;
++			color: var( --wiki-link );
+ 			box-shadow: none;
+ 		}
+-	}
+ 
+-	.mw-rcfilters-ui-filterWrapperWidget :is( .oo-ui-buttonElement-framed, .oo-ui-buttonElement-frameless ) > .oo-ui-buttonElement-button:focus,
+-	.mw-rcfilters-ui-filterWrapperWidget :is( .oo-ui-buttonElement-framed, .oo-ui-buttonElement-frameless ):is( .oo-ui-buttonElement-active, .oo-ui-buttonElement-pressed ) > .oo-ui-buttonElement-button:focus,
+-	.mw-rcfilters-ui-filterWrapperWidget .oo-ui-buttonElement-framed.oo-ui-toggleWidget-on > .oo-ui-buttonElement-button:focus {
+-		box-shadow: inset 0 0 0 1px var( --wiki-link );
++		.oo-ui-buttonElement-framed {
++			> .oo-ui-buttonElement-button:is( :hover, :focus, :active, [ aria-expanded='true' ] ),
++			&:is( .oo-ui-buttonElement-active, .oo-ui-buttonElement-pressed, .oo-ui-toggleWidget-on ) > .oo-ui-buttonElement-button {
++				background: var( --rcfilters-surface-hover );
++				border-color: var( --wiki-link );
++				color: var( --rcfilters-text-hover );
++				box-shadow: none;
++			}
++		}
++
++		:is( .oo-ui-buttonElement-framed, .oo-ui-buttonElement-frameless ) > .oo-ui-buttonElement-button:focus,
++		:is( :is( .oo-ui-buttonElement-framed, .oo-ui-buttonElement-frameless ):is( .oo-ui-buttonElement-active, .oo-ui-buttonElement-pressed ), .oo-ui-buttonElement-framed.oo-ui-toggleWidget-on ) > .oo-ui-buttonElement-button:focus {
++			box-shadow: inset 0 0 0 1px var( --wiki-link );
++		}
+ 	}
+ 
+ 	.mw-rcfilters-ui-filterWrapperWidget .oo-ui-inputWidget-input:focus-visible {

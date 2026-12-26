@@ -1,0 +1,29 @@
+--- a/Timeless.css
++++ b/Timeless.css
+@@ -2017,7 +2017,7 @@
+ 			}
+ 		}
+ 
+-		&:has( > tbody > tr > td:first-child > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large, .c-skill-hoverbox--large ) ) {
++		&:has( > tbody > tr > td:first-child > .p2w-hoverbox-large ) {
+ 			@media ( width < 1100px ) {
+ 				width: 100%;
+ 
+@@ -2036,7 +2036,7 @@
+ 			}
+ 		}
+ 
+-		> tbody > tr > td > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large, .c-skill-hoverbox--large ) > .hoverbox__activator {
++		> tbody > tr > td > .p2w-hoverbox-large > .hoverbox__activator {
+ 			display: flex;
+ 			flex-direction: row-reverse;
+ 			align-items: center;
+@@ -2148,7 +2148,7 @@
+ 				overflow-wrap: anywhere;
+ 			}
+ 
+-			&:has( > tbody > tr > td:first-child > :is( .c-passive-hoverbox--large, .c-item-hoverbox--large ) ) > :is( thead, tbody ) > tr > :first-child {
++			&:has( > tbody > tr > td:first-child > .p2w-hoverbox-large-ip ) > :is( thead, tbody ) > tr > :first-child {
+ 				width: 25%;
+ 			}
+ 

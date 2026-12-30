@@ -44,3 +44,20 @@ fn test_content_objects(t: Test&) {
     t.equal(store.publish("abcdef"), hash); t.equal(store.written, 2);
     t.truth(!knowledge::read_object(root, "../escape", read));
 }
+
+fn test_indexed_asset_isolation(t: Test&) {
+    var data = str("");
+    knowledge::append_file(data, "metadata/test.it", "archived", true);
+    knowledge::append_file(data, "metadata/missing.it", "", false);
+    var index = storage::Index {};
+    t.truth(knowledge::mount_files(data, index));
+    let root = t.temp_dir();
+    t.truth(write_file(str(root, "/local.it"), "not archived"));
+    var bytes = str(""); var present = false;
+    t.truth(!storage::load_checked(root, "local.it", index, bytes, present)); t.truth(!present);
+    t.truth(!storage::load_checked(root, "metadata/missing.it", index, bytes, present)); t.truth(present);
+    t.truth(storage::load_checked(root, "Metadata/Test.it", index, bytes, present)); t.equal(bytes[..], "archived");
+    var broken = storage::Index {}; t.truth(!knowledge::mount_files(data[..data.len - 1], broken));
+    var unsafe = str(""); knowledge::append_file(unsafe, "../escape.it", "", true);
+    var traversal = storage::Index {}; t.truth(!knowledge::mount_files(unsafe, traversal));
+}

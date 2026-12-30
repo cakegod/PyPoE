@@ -83,7 +83,7 @@ fn with_table<F>(v: View&, i: i64) {
     if t.width == 0 || t.count != input.rows { abort(input.path); }
     F(t);
 }
-fn investigate_entity(v: View&, a: u8[:][:], timeline: profiling::Timeline?) {
+fn investigate_entity(v: View&, a: u8[:][:], timeline: profiling::Timeline?, first_game: bool = false) {
     let mode = a[5];
     if mode == "motifs" { v.motif_report(v.required_table(a[6]), v.required_table(a[7])); return; }
     let node = v.entity(a[6], mode == "history" || mode == "compare"); if node < 0 { return; }
@@ -95,7 +95,7 @@ fn investigate_entity(v: View&, a: u8[:][:], timeline: profiling::Timeline?) {
     if mode == "route" || mode == "pareto" || mode == "connect" { v.passive_route(node, v.entity(a[7]), a); return; }
     if mode == "candidates" {
         let level, valid = parse_int(a[7]); if !valid { abort("invalid item level"); }
-        v.candidates(node, level, a[1] == "1"); return;
+        v.candidates(node, level, first_game || a[1] == "1"); return;
     }
     if mode == "inspect" && v.specs[table].name == "Stats.dat" { v.descriptions(node); }
     if mode == "impact" {
@@ -269,10 +269,11 @@ fn passive_route(v: View&, start: i32, goal: i32, args: u8[:][:]) {
                 let at = bytes.len; format(bytes, name, ".psg"); paths.push(bytes[at..]);
             }
             var index = storage::Index {};
-            if !storage::index_data(v.root, paths, index) { abort("tree index"); }
+            if !v.index.frozen && !storage::index_data(v.root, paths, index) { abort("tree index"); }
             for path, i in paths {
                 var raw = str(""); var tree = game::PassiveTree {};
-                if !storage::load(v.root, path, index, raw) || !read_tree(tree, raw) { print("unavailable\t", quoted(path)); continue; }
+                let loaded = if v.index.frozen { storage::load(v.root, path, v.index, raw) } else { storage::load(v.root, path, index, raw) };
+                if !loaded || !read_tree(tree, raw) { print("unavailable\t", quoted(path)); continue; }
                 let from = tree.ids.get(a); let to = tree.ids.get(b);
                 if !from || !to { print("not_in_tree\t", quoted(path)); continue; }
                 var graph = profiling::Graph {}; graph.topology(tree);

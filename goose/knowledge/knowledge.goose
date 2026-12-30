@@ -6,6 +6,7 @@ import .reason;
 import .history;
 import .derive;
 import .inspector;
+import .assets;
 import std;
 import os;
 
@@ -17,6 +18,8 @@ Usage: pypoe knowledge build|refresh STORE GAME PATCH CLIENT
   json ENTITY [OFFSET] | html ENTITY [OFFSET]
   inspect ENTITY | sources ENTITY | explain ENTITY COLUMN | via ENTITY TABLE
   path ENTITY ENTITY | impact ENTITY HOPS | proof ENTITY TABLE [WITHDRAWN_ENTITY]
+  inventory | candidates ITEM LEVEL | route PASSIVE PASSIVE
+  pareto PASSIVE PASSIVE FLAG | connect PASSIVE PASSIVE ...
   motifs TABLE TABLE | rank ENTITY TABLE
   derive RULE_FILE [WITHDRAW_EDGE] | recheck RUN_ID (experimental)
 Use KIND:ID or TABLE.dat:#ROW. Rows belong to one generation only.
@@ -42,15 +45,25 @@ fn command(args: u8[:][:]) {
         if !valid || offset < 0 { write_stderr(help); exit(2); }
         write_stdout(inspect_page(a[1], id, a[2], offset, mode == "html")); write_stdout("\n"); return;
     }
-    let metadata = contains(["status", "coverage", "unresolved", "investigate", "diff"], mode);
+    let assets = contains(["pareto", "connect", "route", "candidates"], mode);
+    let metadata = contains(["inventory", "status", "coverage", "unresolved", "investigate", "diff"], mode);
     if (pinned && id.len != 64) || a.len < 2 || a[1].len == 0 || !((a.len == 2 && ((metadata && mode != "diff") || contains(["verify", "facts", "snapshot"], mode))) ||
-        (a.len == 3 && contains(["inspect", "sources", "diff", "derive"], mode)) || (a.len == 4 && contains(["rank", "via", "path", "impact", "explain", "motifs", "derive"], mode)) ||
+        (a.len == 3 && contains(["inspect", "sources", "diff", "derive"], mode)) || (a.len == 4 && contains(["rank", "via", "route", "candidates", "path", "impact", "explain", "motifs", "derive"], mode)) ||
+        (mode == "connect" && a.len >= 4 && a.len <= 66) || (mode == "pareto" && a.len == 5) ||
         ((a.len == 4 || a.len == 5) && mode == "proof")) { write_stderr(help); exit(2); }
-    with_generation(a[1], id, !metadata) { v, h =>
+    with_generation(a[1], id, !metadata, assets) { v, h =>
         print("generation\t1\t", h.generation);
         print("build\t", h.game_id, "\t", h.patch, "\t", h.schema);
         print(h.summary);
-        if mode == "verify" { v.verify(h); }
+        if mode == "inventory" {
+            var text = str("");
+            if h.listing.len == 0 { print("unavailable\tasset inventory"); }
+            else {
+                if !read_object(v.root, h.listing, text) { abort("invalid asset inventory"); }
+                print("archive\t", h.archive, "\t", h.listing); write_stdout(text);
+            }
+        }
+        else if mode == "verify" { v.verify(h); }
         else if mode == "diff" { v.difference(h, a[2]); }
         else if mode == "derive" { v.derive(h, a[2], if a.len == 4 { a[3] } else { "-1" }); }
         else if metadata {
@@ -77,7 +90,7 @@ fn command(args: u8[:][:]) {
         else if mode == "snapshot" { v.export_facts(str(h.game_id, "@", h.patch)); }
         else {
             var query: u8[:][>..] = []; query.resize(5, a[0]); query.push(a[0]); query.append(a[2..]);
-            v.investigate_entity(query, null);
+            v.investigate_entity(query, null, h.game_id == 1);
         }
         print("end\t", h.opened, "\t", v.specs.len);
     };

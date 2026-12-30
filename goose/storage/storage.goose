@@ -316,12 +316,14 @@ fn read_span(path: u8[:], b: Bundle&, start: i64, bytes: i64, out: u8[>..]&) -> 
 }
 
 struct Entry { bundle: i64, offset: i64, size: i64, primary: bool }
+struct Asset { data: const u8[:], readable: bool }
 root struct Index {
     cache:   BlockCache?            = null,
     seed:    u64                    = 0,
     names:   u8[>..]                = [],
     offsets: i64[>..]               = [],
     entries: dictionary<u64, Entry> = dictionary<u64, Entry> {},
+    frozen: bool = false, files: dictionary<const u8[:], Asset> = dictionary<const u8[:], Asset> {},
 }
 
 fn index_data(root: u8[:], paths, idx: Index&, preferred: i64 = -1, scan: DirectoryScan? = null) -> bool {
@@ -405,6 +407,13 @@ fn load(root: u8[:], path: u8[:], index: Index&, out: u8[>..]&) -> bool {
 fn load_checked(root: u8[:], path: u8[:], index: Index&, out: u8[>..]&, present: bool&) -> bool {
     present = true;
     if !safe(path) { return false; }
+    if index.frozen {
+        let name = str(path); to_lower(name);
+        let entry = index.files.get(name);
+        guard entry else { present = false; return false; }
+        if !entry.readable { return false; }
+        out.append(entry.data); return true;
+    }
     let hit = index.entries.get(key(path, index.seed));
     if hit && hit.bundle >= 0 {
         let name = index.bundle_name(hit.bundle);

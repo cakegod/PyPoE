@@ -20,3 +20,10 @@ fn test_investigations(t: Test&) {
     t.equal(findings.len, 2); t.equal(findings[0].name, "Keys2"); t.equal(findings[0].minority, 26);
     t.equal(findings[1].reason, "unknown_name");
 }
+fn test_inventory_classification(t: Test&) {
+    t.equal(knowledge::resource("metadata/items/test.it"), "template");
+    t.equal(knowledge::resource("metadata/tree.psg"), "tree");
+    t.equal(knowledge::resource("data/statdescriptions/test.csd"), "description");
+    t.equal(knowledge::resource("data/balance/test.datc64"), "dat");
+    t.equal(knowledge::resource("data/balance/test.other"), "other");
+}

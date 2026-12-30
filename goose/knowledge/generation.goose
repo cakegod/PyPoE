@@ -134,7 +134,8 @@ fn build_store(root: u8[:], game_id: i64, patch: u8[:], client: u8[:], refresh: 
         ends.push(paths.len);
     }
     paths.append(rule_paths());
-    if !storage::index_data(client, paths, index) { abort("invalid client index"); }
+    var scan = storage::DirectoryScan { game_id };
+    if !storage::index_data(client, paths, index, -1, scan) { abort("invalid client index"); }
     var inputs: Input[>..] = []; var start = 0; var tables = str(""); var opened = 0; var hashes = str("");
     while inputs.len < specs.len {
         let first = inputs.len; var pending = str("");
@@ -167,6 +168,7 @@ fn build_store(root: u8[:], game_id: i64, patch: u8[:], client: u8[:], refresh: 
         captured[i] = ok;
         format(tables, "rules\t", path, "\t", if ok { store.publish(data) } else { str("-") }, "\n");
     }
+    attachments(store, client, specs, inputs, paths, scan, index, tables);
     var descriptor = str(""); var active = str("");
     if refresh {
         active.append(current(root, ""));
@@ -208,6 +210,7 @@ fn build_store(root: u8[:], game_id: i64, patch: u8[:], client: u8[:], refresh: 
 
 struct Header {
     generation: const u8[:], game_id: i64, patch: const u8[:], schema: const u8[:], graph: const u8[:],
+    archive: const u8[:], listing: const u8[:],
     coverage:   const u8[:], summary: const u8[:], links: i64, opened: i64, inventory: const u8[:],
 }
 fn current(root: u8[:], requested: u8[:]) -> u8[>..] {
@@ -216,7 +219,7 @@ fn current(root: u8[:], requested: u8[:]) -> u8[>..] {
     if read_file(str(root, "/pypoe-current"), 0, 65, id) != 64 { abort("no completed knowledge generation"); }
     return id;
 }
-fn with_generation<F>(root: u8[:], requested: u8[:], need_graph: bool) {
+fn with_generation<F>(root: u8[:], requested: u8[:], need_graph: bool, assets: bool = false) {
     let id = current(root, requested); var manifest = str("");
     if !read_object(root, id, manifest) { abort("invalid knowledge manifest or generation ID"); }
     let lines = split(manifest, '\n'); let h = split(lines[0], '\t');
@@ -225,7 +228,8 @@ fn with_generation<F>(root: u8[:], requested: u8[:], need_graph: bool) {
     let game_id = if h[1] == "1" { 1 } else { 2 };
     if game::layout_digest_for(game_id, h[2]) != h[3] { abort("schema changed; rebuild knowledge"); }
     let specs = game::catalog(game_id, h[2]); let paths = rule_paths();
-    if lines.len != 3 + specs.len + paths.len || lines[lines.len - 1].len != 0 { abort("incomplete knowledge manifest"); }
+    let base = 2 + specs.len + paths.len;
+    if (lines.len != base + 1 && lines.len != base + 2) || lines[lines.len - 1].len != 0 { abort("incomplete knowledge manifest"); }
     let metrics = split(lines[1], '\t');
     if metrics.len != 25 || metrics[0] != "summary" || metrics[16] != "0" { abort("invalid knowledge summary"); }
     let checked, a = parse_int(metrics[22]); let invalid, b = parse_int(metrics[24]);
@@ -249,12 +253,20 @@ fn with_generation<F>(root: u8[:], requested: u8[:], need_graph: bool) {
         if f.len != 3 || f[0] != "rules" || f[1] != path || (f[2] != "-" && !source::valid_sha256(f[2])) { abort("invalid rule binding"); }
         rules[i] = f[2];
     }
-    let info = Header { id, game_id, h[2], h[3], h[4], h[5], lines[1], checked - invalid, opened, manifest[lines[0].len + lines[1].len + 2..] };
+    var archive: const u8[:] = manifest[..0]; var listing: const u8[:] = manifest[..0];
+    if lines.len == base + 2 {
+        let f = split(lines[base], '\t');
+        if f.len != 6 || f[0] != "assets" || !source::valid_sha256(f[1]) || !source::valid_sha256(f[2]) { abort("invalid asset inventory"); }
+        archive = f[1]; listing = f[2];
+    }
+    let info = Header { id, game_id, h[2], h[3], h[4], archive, listing, h[5], lines[1], checked - invalid, opened, manifest[lines[0].len + lines[1].len + 2..] };
     var graph = profiling::Graph {}; var ids = profiling::Identities {}; var index = storage::Index {};
     if need_graph {
         var raw = str("");
         if !read_object(root, info.graph, raw) || !unpack(raw, graph, ids) || !consistent(graph, ids, specs, inputs, info.links) { abort("invalid knowledge index"); }
     }
+    var packed = str("");
+    if assets && (archive.len == 0 || !read_object(root, archive, packed) || !mount_files(packed, index)) { abort("missing or corrupt mechanics archive; rebuild from indexed client"); }
     var v = View { graph, ids, specs, inputs, root, index, rules };
     F(v, info);
 }
@@ -266,6 +278,10 @@ fn verify(v: View&, h: Header) {
     for hash in v.rules {
         if hash == "-" { continue; }
         var bytes = str(""); if !read_object(v.root, hash, bytes) { abort("missing or corrupt stat rules"); }
+    }
+    if h.archive.len > 0 {
+        var files = str(""); var listing = str(""); var idx = storage::Index {};
+        if !read_object(v.root, h.archive, files) || !mount_files(files, idx) || !read_object(v.root, h.listing, listing) { abort("missing or corrupt mechanics sources"); }
     }
     print("verified\t", h.generation, "\t", v.g.heads.len, "\t", h.links);
 }

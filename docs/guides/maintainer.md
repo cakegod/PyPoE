@@ -373,7 +373,7 @@ Run `tools/ci/goose-maintainer.sh /path/to/built-native-maintainer` to check a
 specific native executable; without an argument it builds one. The harness
 uses a fresh scratch run directory each time. Run the existing native test
 runner for all maintainer suites (`tools/goose-test verify-many
-goose/maintainer/tests/*.goose --jobs 1 --suite-jobs 1`); the standard runner
+goose/maintainer/tests/*.test.goose --jobs 1 --suite-jobs 1`); the standard runner
 keeps debug/native assertion and failure reporting intact.
 
 For a composite source-bound table task, see [maintenance tasks](maintainer-task.md).

@@ -3,7 +3,7 @@
 Run `make test` from the repository root. After that build, repeat a subset:
 
 ```sh
-PYPOE_REPLAY=map_export tools/goose-test verify goose/tests/replay.goose --jobs 2
+PYPOE_REPLAY=map_export tools/goose-test verify goose/tests/replay.test.goose --jobs 2
 ```
 
 `PYPOE_REPLAY` filters case names by substring. `--keep-failed` retains a failed invocation's scratch tree.

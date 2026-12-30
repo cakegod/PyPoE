@@ -323,7 +323,7 @@ root struct Index {
     names:   u8[>..]                = [],
     offsets: i64[>..]               = [],
     entries: dictionary<u64, Entry> = dictionary<u64, Entry> {},
-    frozen: bool = false, files: dictionary<const u8[:], Asset> = dictionary<const u8[:], Asset> {},
+    frozen:  bool                   = false, files: dictionary<const u8[:], Asset> = dictionary<const u8[:], Asset> {},
 }
 
 fn index_data(root: u8[:], paths, idx: Index&, preferred: i64 = -1, scan: DirectoryScan? = null) -> bool {

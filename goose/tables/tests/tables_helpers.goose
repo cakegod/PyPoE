@@ -1,0 +1,86 @@
+import os;
+import json;
+import std;
+import testing;
+import process;
+
+fn integer<T>(t: T&, node: json::Node?, expected: i64) {
+    let value, ok = json::as_i64(node);
+    if !ok || value != expected { t.check(false, str("expected integer ", expected)); }
+    t.equal(value, expected);
+}
+
+fn label<T>(t: T&, node: json::Node?, expected: u8[:]) {
+    let value, ok = json::as_string(node);
+    if !ok || value != expected { t.check(false, str("expected string ", expected)); }
+    t.equal(value, expected);
+}
+
+fn array<T>(t: T&, node: json::Node?, expected: i64) {
+    guard node else { t.check(false, "missing array"); return; }
+    match node.val {
+        Arr a => { t.equal(a.count, expected); },
+        _ => { t.check(false, "expected array"); },
+    }
+}
+
+fn check_export<T>(t: T&, text: u8[:], compact: bool) {
+    let line_break = ends_with(text, "\n") && ((find(text, "\n") == text.len - 1) == compact);
+    if !line_break { t.check(false, "incorrect JSON line breaks"); }
+    t.check(line_break);
+    var doc:     json::Node[>..] = [];
+    var decoded: u8[>..]         = [];
+    let root, err = json::parse(text, doc, decoded);
+    guard root else { t.check(false, err); return; }
+    array(t, root, 1);
+    let table = root.first;
+    label(t, json::member(table, "filename"), "ItemClasses.dat");
+    integer(t, json::member(table, "record_length"), 153);
+    let header = json::member(table, "header");
+    let id = json::member(header, "Id");
+    label(t, json::member(id, "type"), "ref|string");
+    integer(t, json::member(id, "rowid"), 0);
+    let rows = json::member(table, "data");
+    guard rows else { t.check(false, "missing rows"); return; }
+    array(t, rows, 105);
+    var i = 0;
+    json::each(rows) { row =>
+        if i == 0 {
+            label(t, json::member(row, "Id"), "LifeFlask");
+            label(t, json::member(row, "Name"), "Life Flasks");
+            array(t, json::member(row, "IdentifyAchievements"), 0);
+            let missing = json::member(row, "PickedUpQuest");
+            guard missing else { t.check(false, "omitted nullable column"); return; }
+            match missing.val { Null => {}, _ => { t.check(false, "expected JSON null"); } }
+            let flag, ok = json::as_bool(json::member(row, "CanBeCorrupted"));
+            if !ok || !flag { t.check(false, "expected true boolean"); }
+            t.check(ok && flag);
+        }
+        if i == 25 {
+            let ids = json::member(row, "IdentifyAchievements");
+            guard ids else { t.check(false, "missing list"); return; }
+            array(t, ids, 1);
+            integer(t, ids.first, 9539);
+        }
+        if i == 104 {
+            label(t, json::member(row, "Id"), "VisualBowArrow");
+            label(t, json::member(row, "Name"), "");
+        }
+        i++;
+    };
+}
+
+fn run_export<T>(t: T&, compact: bool) {
+    var repo: u8[>..] = [];
+    if !env("PYPOE_TEST_REPO", repo) || repo.len == 0 { t.check(false, "PYPOE_TEST_REPO is not set; run tools/goose-test ..."); }
+    let exe = str(repo, "/.cache/goose/pypoe");
+    let data_dir = str(repo, "/tests/fixtures/minimal_data");
+    var argv: (const u8[:])[>..] = [];
+    argv.push(exe[..]);
+    argv.append(["--offline", "table", "export", "--quiet", "--game", "1", "--data-dir"]);
+    argv.push(data_dir[..]);
+    argv.append(["ItemClasses", "--objects", "--record-length"]);
+    if compact { argv.push("--compact"); }
+    let _, out, _ = t.command(argv[..], ProcessOptions { cwd: repo, limit: 262144 });
+    check_export(t, out, compact);
+}

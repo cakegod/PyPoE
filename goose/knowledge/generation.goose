@@ -210,7 +210,7 @@ fn build_store(root: u8[:], game_id: i64, patch: u8[:], client: u8[:], refresh: 
 
 struct Header {
     generation: const u8[:], game_id: i64, patch: const u8[:], schema: const u8[:], graph: const u8[:],
-    archive: const u8[:], listing: const u8[:],
+    archive:    const u8[:], listing: const u8[:],
     coverage:   const u8[:], summary: const u8[:], links: i64, opened: i64, inventory: const u8[:],
 }
 fn current(root: u8[:], requested: u8[:]) -> u8[>..] {

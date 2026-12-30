@@ -4,5 +4,27 @@ cd "$(dirname "$0")/.."
 export GOOSE_WRAPPER="$PWD/tools/goose" PYPOE_TEST_REPO="$PWD" PYPOE_TEST_PARQUET="$PWD/.cache/goose/pypoe-parquet.so"
 # storage.build uses codec sources relative to the project root.
 if [[ -d .cache/goose/ooz ]]; then export GOOSE_TEST_CACHE_INPUT=ooz; fi
-if [[ ${1:-} == suites ]]; then shift; exec bash tools/ci/goose-suite-inventory.sh "$@"; fi
-exec tools/vendor/goose-test/goose-test "$@"
+framework=$PWD/.cache/goose/goose-test
+ref=ce937f2280b75d0c1defb0279417a4e362d6bb34
+current=
+[[ -r .cache/goose/goose-test.ref ]] && current=$(<.cache/goose/goose-test.ref)
+if [[ ! -x $framework/goose-test || $current != "$ref" ]]; then
+    mkdir -p .cache/goose
+    (
+        flock 9
+        current=
+        [[ -r .cache/goose/goose-test.ref ]] && current=$(<.cache/goose/goose-test.ref)
+        if [[ ! -x $framework/goose-test || $current != "$ref" ]]; then
+            tmp=.cache/goose/goose-test.tmp.$$
+            trap 'rm -rf -- "$tmp"' EXIT
+            rm -rf -- "$tmp"
+            git clone --quiet https://github.com/cakegod/goose-test "$tmp"
+            git -C "$tmp" checkout --quiet "$ref"
+            rm -rf -- "$framework"
+            mv -- "$tmp" "$framework"
+            printf '%s\n' "$ref" > .cache/goose/goose-test.ref
+            trap - EXIT
+        fi
+    ) 9>.cache/goose/goose-test.lock
+fi
+exec "$framework/goose-test" "$@"

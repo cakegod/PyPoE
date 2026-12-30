@@ -155,7 +155,7 @@ fn insert(pool: Node[>..]&, key: i32) {
   other arrays link in.
 - Plain `T&` is an 8-byte address; simplest when size does not matter.
 
-See `examples/03_tree.goose` for insertion, lookup, in-order traversal,
+See `examples/tree_03.goose` for insertion, lookup, in-order traversal,
 serialization, and tamper rejection.
 
 ## Recursive traversal
@@ -409,12 +409,12 @@ validation to where an id is created.
 
 | File | Shows |
 |---|---|
-| `examples/01_tour.goose` | every core feature in one linear program |
-| `examples/02_records.goose` | inline records, varint, format overload, index array |
-| `examples/03_tree.goose` | BST, relative links, recursion, serialization |
-| `examples/04_pools.goose` | `slot_pool`, `slice_pool`, document store |
-| `examples/05_parser.goose` | recursive descent, nested functions, `return ... from` |
-| `examples/06_wordcount.goose` | args, files, dictionary, sort |
-| `examples/07_threads.goose` | worker pool and typed queues |
-| `examples/08_libs.goose` | JSON, regex, CSV, base64, binary |
-| `examples/09_meta.goose` | `const for`, `const if`, `same`, `has_default` |
+| `examples/tour_01.goose` | every core feature in one linear program |
+| `examples/records_02.goose` | inline records, varint, format overload, index array |
+| `examples/tree_03.goose` | BST, relative links, recursion, serialization |
+| `examples/pools_04.goose` | `slot_pool`, `slice_pool`, document store |
+| `examples/parser_05.goose` | recursive descent, nested functions, `return ... from` |
+| `examples/wordcount_06.goose` | args, files, dictionary, sort |
+| `examples/threads_07.goose` | worker pool and typed queues |
+| `examples/libs_08.goose` | JSON, regex, CSV, base64, binary |
+| `examples/meta_09.goose` | `const for`, `const if`, `same`, `has_default` |

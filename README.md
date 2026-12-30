@@ -105,7 +105,7 @@ path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose se
 - `make lint` checks application and test sources with warnings treated as errors.
 - `make test-lint` runs the [vendored linter](tools/vendor/goose-lint/README.md)'s
   compiler-backed regression suite with the same compiler.
-- `make test-framework` runs the [goose-test](tools/vendor/goose-test/README.md) regression suite, including the migration feedback checks in `tools/vendor/goose-test/tests/feedback.sh`.
+- `make test-framework` runs the upstream [goose-test](https://github.com/cakegod/goose-test) regression suite. `tools/goose-test` caches the pinned framework checkout under `.cache/goose/goose-test`.
 - `make verify` runs linting, both tool suites and `make test`.
 - `make test` checks, builds and runs native tests in debug and compiled modes.
   If TinyCC rejects a root-linked test harness with its duplicate `exit`
@@ -123,13 +123,13 @@ path for setup and subsequent commands, e.g. `make GOOSE_BIN=/opt/goose/goose se
 After `make setup` and `make test` have prepared the CLI and parser helper:
 
 ```sh
-tools/goose-test list goose/tests/description.goose --rows
-tools/goose-test run goose/tests/description.goose --debug --case 0
-tools/goose-test verify goose/tests/description.goose --jobs 2 --quiet
+tools/goose-test --list
+tools/goose-test run goose/tests/arguments.test.goose --debug --case 0
+tools/goose-test verify goose/tests/arguments.test.goose --jobs 2 --quiet
 ```
 
 
-### Updating vendored tools (maintainers only)
+### Updating the vendored linter (maintainers only)
 
 `tools/vendor/goose-lint` is a squashed Git subtree, not a submodule. To update
 it from an independent repository, set `LINT_REPO` to its Git URL or local path,
@@ -138,14 +138,12 @@ then run from the project root with a clean working tree:
 ```sh
 git subtree pull --prefix=tools/vendor/goose-lint "$LINT_REPO" main --squash
 make lint test-lint
-# Likewise for the independent test framework:
-git subtree pull --prefix=tools/vendor/goose-test "$TEST_REPO" main --squash
-make test-framework
 ```
 
 To export changes made here for upstream review, use
 `git subtree split --prefix=tools/vendor/goose-lint -b lint-review` and push
 that branch to the linter repository. Neither operation is needed for normal builds.
+The test framework ref is pinned in `tools/goose-test` and cached on first use.
 
 ## Go further
 

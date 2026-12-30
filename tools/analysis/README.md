@@ -4,7 +4,7 @@ Run `tools/goose-analyze` from a plain checkout with the usual Goose toolchain i
 
 ```sh
 tools/goose-analyze --top 8 goose/game goose/equipment.goose
-tools/goose-test run tools/analysis/test.goose --native
+tools/goose-test run tools/analysis/analysis.test.goose --native
 ```
 
 The report is advisory: no thresholds fail CI, no source is changed, and suggested clones are not automatic fixes. Two rankings show executable statement count and cognitive complexity. Span is the number of source lines from the start of the function to its final brace, including trivia. Statements count executable children of blocks and chained `else if` branches, not declarations of types or functions. A nested function gets its own row and does not inflate its parent's statement/complexity totals.

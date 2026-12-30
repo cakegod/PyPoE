@@ -31,7 +31,7 @@ echo "gem inspect: article, source and hashes identical"
 .cache/goose/pypoe "${gem[@]}" --all --output-dir "$work/native" 2>"$work/native.err"
 diff -qr "$work/gems" "$work/native"
 diff -u "$work/py.err" <(sed 's@/native/gems.json@/gems/gems.json@g' "$work/native.err")
-PYPOE_GEM_FORMAT_PATHS="$(printf '%s\n' "$work"/native/*.wiki)" tools/goose-test run goose/tests/gem_format.goose --native --filter test_roundtrip_paths
+PYPOE_GEM_FORMAT_PATHS="$(printf '%s\n' "$work"/native/*.wiki)" tools/goose-test run goose/tests/gem_format.test.goose --native --filter goose/tests/gem_format::roundtrip_paths
 echo "gem export: uncut, public drafts, review summary and full audit identical"
 audit=(--offline gem check --data-dir "$root" --baseline "$work/gems/gems.json" --fail-on-change)
 for format in summary json; do

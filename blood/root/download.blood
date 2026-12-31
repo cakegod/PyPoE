@@ -1,0 +1,62 @@
+// Port of goose/download.goose: build validation, bundle URLs, path safety.
+namespace pypoe_blood.root
+
+fn dl_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+fn dl_lower(c: u8) -> bool { c >= 97u8 && c <= 122u8 }
+fn dl_upper(c: u8) -> bool { c >= 65u8 && c <= 90u8 }
+
+/// A build label is at most 64 bytes and contains only safe version bytes.
+pub fn workspace_build(value: str) -> bool {
+    if value.len() == 0u64 || value.len() > 64u64 { return false }
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        if !dl_digit(c) && !dl_lower(c) && !dl_upper(c) && c != 46u8 && c != 95u8 && c != 45u8 { return false }
+    }
+    true
+}
+
+pub fn bundle_path_ok(name: str) -> bool {
+    if name.len() == 0u64 { return false }
+    for i in 0u64..name.len() {
+        let c = name.byte(i)
+        if !dl_digit(c) && !dl_lower(c) && !dl_upper(c) && c != 46u8 && c != 95u8 && c != 45u8
+            && c != 47u8 && c != 32u8 { return false }
+        if i > 0u64 && c == 46u8 && name.byte(i - 1u64) == 46u8 { return false }
+    }
+    true
+}
+
+pub fn bundle_url(game_id: i64, patch: str, name: str) -> (str, bool) {
+    if !workspace_build(patch) || !bundle_path_ok(name) { return ("", false) }
+    let base = if game_id == 2i64 { "https://patch-poe2.poecdn.com/" } else { "https://patch.poecdn.com/" }
+    ("${base}${patch}/Bundles2/${name.replace(" ", "%20")}", true)
+}
+
+/// Extract a game build from the current.json feed without a JSON dependency.
+/// The scanner looks for `"poe1"` or `"poe2"` and reads the following string.
+pub fn feed_patch(game_id: i64, data: str) -> str {
+    let key = if game_id == 2i64 { "\"poe2\"" } else { "\"poe1\"" }
+    let hit = data.find(key) catch { std.NotFound { .. } => u64.MAX }
+    if hit == u64.MAX { return "" }
+    let at = hit + key.len()
+    let rest = "${data[at..]}"
+    let colon = rest.find(":") catch { std.NotFound { .. } => u64.MAX }
+    if colon == u64.MAX { return "" }
+    let tail = "${rest[colon + 1u64..].trim()}"
+    if tail.len() < 2u64 || tail.byte(0u64) != 34u8 { return "" }
+    let quote = tail[1u64..].find("\"") catch { std.NotFound { .. } => u64.MAX }
+    if quote == u64.MAX { return "" }
+    let value = "${tail[1u64..1u64 + quote]}"
+    if workspace_build(value) { value } else { "" }
+}
+
+/// Check that a cache-relative bundle path has no parent traversal components.
+pub fn cache_relative_ok(name: str) -> bool {
+    if !bundle_path_ok(name) { return false }
+    let root = if name.starts_with("/") { name } else { "" }
+    let _ = root
+    for part in name.split("/") {
+        if part == ".." { return false }
+    }
+    true
+}

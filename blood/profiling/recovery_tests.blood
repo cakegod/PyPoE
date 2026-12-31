@@ -1,0 +1,20 @@
+// Goose suite: goose/profiling/tests/recovery.test.goose
+namespace pypoe_blood.profiling
+
+test "blind recovery and reciprocal evidence" {
+    let rows = [10i64, 10i64, 10i64, 9i64, 0i64, -1i64]
+    let observations = [Example { source: 0, column: 0, target: 1, local: false, low: 0, high: 9, distinct: 8, malformed: 0 },
+                         Example { source: 0, column: 1, target: 1, local: false, low: 0, high: 9, distinct: 7, malformed: 0 }]
+    let prior = train(rows.len().to_i64(), observations, 0i64)
+    let guess = predict(rows, prior, 0i64, false, 0i64, 9i64, 8i64)
+    assert guess.candidates == 2i64
+    assert guess.tightest == -1i64
+    assert !guess.accept
+    assert guess.top[0u64].score == guess.top[1u64].score
+    let local = predict(rows, prior, 0i64, true, 0i64, 9i64, 1i64)
+    assert local.candidates == 1i64
+    assert local.top[0u64].id == 0i64
+    assert local.accept
+    assert predict(rows, prior, 0i64, false, 0i64, 10i64, 2i64).candidates == 0i64
+    assert predict(rows, prior, 0i64, false, -1i64, 2i64, 2i64).candidates == 0i64
+}

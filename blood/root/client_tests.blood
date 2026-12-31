@@ -1,0 +1,25 @@
+// Goose suite: goose/tests/client.test.goose
+// The client mod helpers live in the game namespace; this suite keeps the
+// same namespace so the same pure contracts are asserted.
+namespace pypoe_blood.game
+
+test "client mod helpers map tablet and chart description files" {
+    let patches = ["0.5.5.10", "1.0.0.1", "1.0.0.2.8"]
+    for patch in patches {
+        let codes = mod_domains(false, patch.clone())
+        let tablet = if patch == "0.5.5.10" { 34i64 } else { 36i64 }
+        assert mod_code(codes.view_of(), "tablet") == tablet
+        assert mod_code(codes.view_of(), "Vault Key") == tablet + 2i64
+        assert mod_csd(false, codes[(tablet - 1i64).to_u64()].clone(), 1i64) == "tablet_stat_descriptions.csd"
+        assert mod_csd(false, codes[(tablet + 1i64).to_u64()].clone(), 1i64) == "stat_descriptions.csd"
+    }
+    let charts = mod_domains(true, "")
+    assert mod_csd(true, charts[38u64].clone(), 1i64) == "map_stat_descriptions.csd"
+    assert mod_csd(true, charts[38u64].clone(), 37i64) == "deepwater_implicit_stat_descriptions.csd"
+    for i in 0i64..6i64 {
+        let mode = i / 2i64
+        let generation = 1i64 + i % 2i64
+        assert mod_matches(1i64, generation, mode, 0i64, 0i64, 0i64)
+        assert mod_matches(1i64, generation, mode, 0i64, 2i64, 2i64) == (i == 1i64 || i == 5i64)
+    }
+}

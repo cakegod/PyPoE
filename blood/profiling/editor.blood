@@ -1,0 +1,99 @@
+// Goose source: goose/profiling/editor.goose (editor index and numeric reading)
+namespace pypoe_blood.profiling
+
+pub struct EditorIndex {
+    pub supports: Vec<str> = Vec.new<str>()
+    pub support_targets: Vec<i32> = Vec.new<i32>()
+    pub names: Vec<i32> = Vec.new<i32>()
+    pub name_values: Vec<str> = Vec.new<str>()
+    pub series: Vec<i32> = Vec.new<i32>()
+    pub series_values: Vec<str> = Vec.new<str>()
+}
+
+fn e_index_of(keys: [i32], key: i32) -> i64 {
+    for i in 0u64..keys.len() { if keys[i] == key { return i.to_i64() } }
+    -1i64
+}
+
+pub fn EditorIndex.index_editor(mut index: EditorIndex, s: Snapshot) {
+    index.supports.clear()
+    index.support_targets.clear()
+    index.names.clear()
+    index.name_values.clear()
+    index.series.clear()
+    index.series_values.clear()
+    for row in s.records {
+        let tab = p_find(row, "\t")
+        if tab <= 0i64 { continue }
+        let source = p_slice(row, 0u64, tab.to_u64())
+        let rest = p_slice(row, tab.to_u64() + 1u64, row.len())
+        let is_gem = p_starts(source, "Gem:")
+        let is_skill = p_starts(source, "Skill:")
+        let is_stat = p_starts(source, "StatSet:")
+        if !is_gem && !is_skill && !is_stat { continue }
+        let id = s.node_id(source)
+        if id < 0i32 { continue }
+        if (is_gem || is_skill) && p_starts(rest, "name\t=") {
+            let v = p_slice(rest, 6u64, rest.len())
+            let at = e_index_of(index.names, id)
+            if at < 0i64 { index.names.push(id); index.name_values.push(v.clone()) }
+            else { index.name_values[at.to_u64()] = "" }
+            if is_gem {
+                // Primary skill via edge labelled "primary".
+                let target: i32 = -1i32
+                let count = 0i64
+                for e in s.graph.each_out(id.to_i64()) {
+                    if s.edge_field(e) == "primary" { target = e.dst; count += 1i64 }
+                }
+                if count == 1i64 {
+                    let found = false
+                    for i in 0u64..index.supports.len() {
+                        if index.supports[i] == v {
+                            found = true
+                            if index.support_targets[i] != target { index.support_targets[i] = -1i32 }
+                        }
+                    }
+                    if !found { index.supports.push(v.clone()); index.support_targets.push(target) }
+                }
+            }
+        } else if !is_gem {
+            let key = if is_skill { "Cooldown\t=" } else { "BaseMultiplier\t=" }
+            if !p_starts(rest, key) { continue }
+            let value = p_slice(rest, key.len(), rest.len())
+            let at = e_index_of(index.series, id)
+            if at < 0i64 { index.series.push(id); index.series_values.push(value) }
+            else { index.series_values[at.to_u64()] = "" }
+        }
+    }
+}
+
+pub fn EditorIndex.support(index: EditorIndex, name: str) -> Option<i32> {
+    for i in 0u64..index.supports.len() {
+        if index.supports[i] == name { return Option.Some(index.support_targets[i]) }
+    }
+    Option.None
+}
+
+pub fn EditorIndex.name(index: EditorIndex, id: i32) -> Option<str> {
+    for i in 0u64..index.names.len() {
+        if index.names[i] == id { return Option.Some(index.name_values[i].clone()) }
+    }
+    Option.None
+}
+
+pub fn EditorIndex.numeric_reading(index: EditorIndex, id: i32, level: i64) -> i64 {
+    let raw = ""
+    let found = false
+    for i in 0u64..index.series.len() {
+        if index.series[i] == id { raw = index.series_values[i].clone(); found = true; break }
+    }
+    if !found || raw.len() == 0u64 { return -1i64 }
+    let runs: Vec<SpanValue> = Vec.new<SpanValue>()
+    if !read_runs(raw, mut runs) { return -1i64 }
+    for run in runs {
+        if run.value < -10000i64 || run.value > 100000000i64 { return -1i64 }
+        if level == 0i64 && runs.len() == 1u64 && run.first == 1i64 { return run.value }
+        if level > 0i64 && run.first <= level && level <= run.last { return 10000i64 + run.value }
+    }
+    -1i64
+}

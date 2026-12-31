@@ -1,0 +1,266 @@
+// Sparse gem progression rows, validation and compact Item packing.
+namespace pypoe_blood.gems
+
+@derive(Eq)
+pub struct GemRow {
+    pub table: str
+    pub group: i64
+    pub slot: i64
+    pub key: str
+    pub value: str
+}
+
+pub struct GemProgression {
+    pub count: i64 = 0
+    pub fixed: i64 = 0
+    pub rows: Vec<GemRow> = []
+}
+
+pub fn gem_split_once(text: str, needle: str) -> (str, str, bool) {
+    let at = text.find(needle) catch { std.NotFound { .. } => u64.MAX }
+    if at == u64.MAX { return (text.clone(), "", false) }
+    ("${text[0u64..at]}", "${text[at + needle.len()..]}", true)
+}
+
+pub fn gem_identifier(s: str, stat: bool) -> bool {
+    if s.len() == 0u64 { return false }
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if gem_is_digit(c) || (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8) || c == 95u8 { continue }
+        if stat && (c == 46u8 || c == 43u8 || c == 37u8 || c == 45u8) { continue }
+        return false
+    }
+    true
+}
+
+pub fn gem_number(text: str, decimal: bool) -> bool {
+    let parsed = 0.0
+    let ok = try {
+        parsed = std.num.parse_f64(text.trim())?
+        true
+    } catch { _ => false }
+    if !ok || !std.f64.is_finite(parsed) { return false }
+    if decimal { return true }
+    std.f64.floor(parsed) == parsed
+}
+
+pub fn gem_mechanical(field: str, value: str, common: bool) -> bool {
+    if field == "cost_types" || field == "cost_amounts" {
+        for token in value.split(",") {
+            if field == "cost_types" {
+                if !common || !gem_identifier(token.trim_start(), false) { return false }
+            } else if !gem_number(token, false) { return false }
+        }
+        return true
+    }
+    let floats: Vec<str> = ["cost_multiplier", "attack_time", "critical_strike_chance",
+        "damage_effectiveness", "cooldown", "vaal_soul_gain_prevention_time",
+        "damage_multiplier", "duration"]
+    for name in floats { if name == field { return gem_number(value, true) } }
+    let ints: Vec<str> = ["level_requirement", "dexterity_requirement", "strength_requirement",
+        "intelligence_requirement", "stored_uses", "vaal_souls_requirement", "vaal_stored_uses",
+        "attack_speed_multiplier", "mana_reservation_flat", "mana_reservation_percent",
+        "life_reservation_flat", "life_reservation_percent", "spirit_reservation_flat", "experience"]
+    for name in ints { if name == field { return gem_number(value, false) } }
+    false
+}
+
+pub fn gem_header(table: str) -> str {
+    if table == "gem_static" { return "field; value" }
+    if table == "gem_levels" { return "level; field; value" }
+    if table == "gem_stats" { return "level; slot; value; stat_id" }
+    if table == "gem_quality_stats" { return "quality_type; slot; value; stat_id" }
+    if table == "gem_level_text" { return "level; text" }
+    ""
+}
+
+pub fn gem_row_less(a: GemRow, b: GemRow) -> bool {
+    if a.table != b.table {
+        let order: Vec<str> = ["gem_static", "gem_levels", "gem_stats", "gem_quality_stats", "gem_level_text"]
+        for key in order {
+            if key == a.table { return true }
+            if key == b.table { return false }
+        }
+    }
+    if a.group != b.group { return a.group < b.group }
+    if a.slot != b.slot { return a.slot < b.slot }
+    if a.key == b.key { return false }
+    let priority: Vec<str> = ["level_requirement", "strength_requirement", "dexterity_requirement",
+        "intelligence_requirement", "cost_types", "cost_amounts"]
+    for name in priority {
+        if a.key == name { return true }
+        if b.key == name { return false }
+    }
+    std.text.cmp(a.key, b.key) == .Less
+}
+
+fn sort_rows(mut rows: Vec<GemRow>) {
+    for i in 1u64..rows.len() {
+        let j = i
+        while j > 0u64 && gem_row_less(rows[j].clone(), rows[j - 1u64].clone()) {
+            rows.swap(j, j - 1u64)
+            j -= 1u64
+        }
+    }
+}
+
+pub fn gem_check_rows(mut p: GemProgression, mut quality: Vec<bool>) -> str {
+    sort_rows(mut p.rows)
+    let rows = p.rows.clone()
+    let start: i64 = 0i64
+    for i in 0u64..rows.len() {
+        let r = rows[i].clone()
+        if i > 0u64 && (r.table != rows[i - 1u64].table || r.group != rows[i - 1u64].group) {
+            start = i.to_i64()
+        }
+        if !gem_table_field(r.table) { return "gem_format" }
+        if r.table != "gem_quality_stats" && r.table != "gem_stats" && r.slot != 0i64 { return r.table.clone() }
+        if r.table == "gem_static" && r.group != 0i64 { return r.table.clone() }
+        if r.table == "gem_quality_stats" {
+            if r.group < 1i64 || r.group >= quality.len().to_i64() { return r.table.clone() }
+            quality[(r.group - 1i64).to_u64()] = true
+        } else if r.group == 0i64 && (r.table == "gem_static" || r.table == "gem_stats") {
+            // Static values have no level.
+        } else if r.group < 1i64 || (if p.fixed > 0i64 { r.group != p.fixed } else { r.group > p.count }) {
+            return r.table.clone()
+        }
+        if r.table == "gem_stats" || r.table == "gem_quality_stats" {
+            if r.slot != i.to_i64() - start + 1i64 || r.slot > 999i64
+                || !gem_identifier(r.key, true) || !gem_number(r.value, false) { return r.table.clone() }
+        } else if r.table == "gem_level_text" {
+            if r.value.trim().len() == 0u64 || r.value.contains("\n") || r.value.contains("\r") { return r.table.clone() }
+        } else if !gem_mechanical(r.key, r.value, r.table == "gem_static") { return r.table.clone() }
+        for j in start.to_u64()..i {
+            if rows[j].key == r.key { return r.table.clone() }
+        }
+    }
+    for i in 2u64..quality.len() {
+        if quality[i] && !quality[i - 1u64] { return "gem_quality_stats" }
+    }
+    ""
+}
+
+pub fn gem_flat_header(table: str, line: str) -> bool {
+    let labels = gem_header(table).split("; ")
+    let cells = gem_cells(line, table == "gem_level_text")
+    if cells.len() != labels.len() { return false }
+    for i in 0u64..cells.len() {
+        if cells[i] != labels[i] { return false }
+    }
+    true
+}
+
+fn read_gem_rows(f: GemField, mut p: GemProgression) -> bool {
+    let table = f.key.clone()
+    let lines: i64 = 0i64
+    for line in f.value.split("\n") {
+        if line.trim().len() == 0u64 { continue }
+        lines += 1i64
+        if lines == 1i64 {
+            if !gem_flat_header(table, line) { return false }
+            continue
+        }
+        let cells = gem_cells(line, table == "gem_level_text")
+        for cell in cells { if cell.len() == 0u64 { return false } }
+        if table == "gem_static" {
+            if cells.len() != 2u64 { return false }
+            p.rows.push(GemRow { table: table.clone(), group: 0, slot: 0, key: cells[0].clone(), value: cells[1].clone() })
+            continue
+        }
+        let group: i64 = if table == "gem_stats" && cells[0] == "static" { 0i64 } else { gens_index(cells[0]) }
+        if table == "gem_levels" {
+            if cells.len() != 3u64 { return false }
+            p.rows.push(GemRow { table: table.clone(), group: group, slot: 0, key: cells[1].clone(), value: cells[2].clone() })
+        } else if table == "gem_level_text" {
+            if cells.len() != 2u64 { return false }
+            p.rows.push(GemRow { table: table.clone(), group: group, slot: 0, key: "text", value: cells[1].clone() })
+        } else {
+            if cells.len() != 4u64 { return false }
+            p.rows.push(GemRow { table: table.clone(), group: group, slot: gens_index(cells[1]), key: cells[3].clone(), value: cells[2].clone() })
+        }
+    }
+    lines > 1i64
+}
+
+pub fn decode_gem(fields: Vec<GemField>, mut p: GemProgression) -> str {
+    let version = gem_value(fields, "gem_format")
+    let quality: Vec<bool> = Vec.filled(1000u64, false)
+    for f in fields {
+        if f.key == "gem_level_count" { p.count = gens_index(f.value) }
+        if f.key == "gem_fixed_level" { p.fixed = gens_index(f.value) }
+    }
+    if version != "1" && version != "3" {
+        if p.count != 0i64 || p.fixed != 0i64 || (version.len() > 0u64 && version != "2") { return "gem_format" }
+        return ""
+    }
+    if version == "1" && p.count == 0i64 && p.fixed == 0i64 {
+        let tables: Vec<str> = ["gem_levels", "gem_stats", "gem_quality_stats"]
+        for table in tables {
+            let raw = gem_value(fields, table).trim_start()
+            if raw.len() == 0u64 { continue }
+            let first = gem_split_once(raw, "\n")
+            if !gem_flat_header(table, first.0) { return "" }
+            break
+        }
+    }
+    if p.count < 0i64 || p.count > 200i64 { return "gem_level_count" }
+    if p.fixed != 0i64 && (p.fixed < 1i64 || p.fixed > 200i64 || p.count != 1i64) { return "gem_fixed_level" }
+    for f in fields {
+        let k = f.key.clone()
+        if gem_table_field(k) {
+            if !read_gem_rows(f.clone(), mut p) { return k }
+        } else if k.starts_with("quality_type") {
+            let split = gem_split_once("${k[12u64..]}", "_")
+            if split.2 && split.1 == "stat_text" {
+                let index = gens_index(split.0)
+                if index < 1i64 { return k.clone() }
+                if index < 1000i64 { quality[index.to_u64()] = true }
+            } else if split.2 && split.1.starts_with("stat") && split.1.len() > 4u64 && gem_is_digit(split.1.byte(4u64)) {
+                return k.clone()
+            }
+        } else if (k.starts_with("level") && k.len() > 5u64 && gem_is_digit(k.byte(5u64)))
+            || (k.starts_with("static_") && k != "static_stat_text") { return k.clone() }
+    }
+    gem_check_rows(mut p, mut quality)
+}
+
+pub fn pack_gem(mut p: GemProgression, mut fields: Vec<GemField>) -> str {
+    if p.count < 0i64 || p.count > 200i64 { return "gem_level_count" }
+    let quality: Vec<bool> = Vec.filled(1000u64, false)
+    for f in fields {
+        if f.key == "gem_level_count" || f.key == "gem_format" || gem_table_field(f.key) { return f.key.clone() }
+        if f.key.starts_with("quality_type") && f.key.ends_with("_stat_text") {
+            let stem = "${f.key[12u64..f.key.len() - 10u64]}"
+            let n = gens_index(stem)
+            if n < 1i64 || n >= 1000i64 { return f.key.clone() }
+            quality[n.to_u64()] = true
+        }
+    }
+    if p.fixed != 0i64 && (p.fixed < 1i64 || p.fixed > 200i64 || p.count != 1i64
+        || gem_value(fields, "gem_min_level").len() > 0u64) { return "gem_fixed_level" }
+    let error = gem_check_rows(mut p, mut quality)
+    if error.len() > 0u64 { return error }
+    fields.push(GemField { key: "gem_format", value: "1" })
+    if p.count > 0i64 { gem_field_add(mut fields, "gem_level_count", "${p.count}") }
+    if p.fixed > 0i64 { gem_field_add(mut fields, "gem_fixed_level", "${p.fixed}") }
+    let rows = p.rows.clone()
+    sort_rows(mut rows)
+    let i: u64 = 0u64
+    while i < rows.len() {
+        let table = rows[i].table.clone()
+        let body = "\n${gem_header(table)}"
+        while i < rows.len() && rows[i].table == table {
+            let r = rows[i].clone()
+            body.push("\n")
+            if table != "gem_static" {
+                if r.group == 0i64 { body.push("static; ") } else { body.push("${r.group}; ") }
+            }
+            if table == "gem_level_text" { body.push(r.value.clone()) }
+            else if r.slot > 0i64 { body.push("${r.slot}; ${r.value}; ${r.key}") }
+            else { body.push("${r.key}; ${r.value}") }
+            i += 1u64
+        }
+        fields.push(GemField { key: table.clone(), value: body })
+    }
+    ""
+}

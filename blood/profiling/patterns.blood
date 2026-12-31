@@ -1,0 +1,86 @@
+// Goose source: goose/profiling/patterns.goose
+namespace pypoe_blood.profiling
+
+@derive(Copy)
+pub struct SpanValue { pub first: i64 = 0i64, pub last: i64 = 0i64, pub value: i64 = 0i64 }
+
+fn p_parse_i(text: str) -> (i64, bool) {
+    if text.len() == 0u64 { return (0i64, false) }
+    let i: u64 = 0u64
+    let neg = false
+    if text.byte(0u64) == 45u8 { neg = true; i = 1u64 }
+    if i >= text.len() { return (0i64, false) }
+    let value: i64 = 0i64
+    while i < text.len() {
+        let c = text.byte(i)
+        if c < 48u8 || c > 57u8 { return (0i64, false) }
+        value = value * 10i64 + (c - 48u8).to_i64()
+        i += 1u64
+    }
+    (if neg { -value } else { value }, true)
+}
+
+pub fn read_runs(text: str, mut rows: Vec<SpanValue>) -> bool {
+    rows.clear()
+    for entry in text.split(",") {
+        let e = entry.trim()
+        let colon = p_find(e, ":")
+        if colon <= 0i64 { return false }
+        let levels = p_slice(e, 0u64, colon.to_u64())
+        let v = p_slice(e, colon.to_u64() + 1u64, e.len())
+        let dash = p_find(levels, "-")
+        let low = if dash < 0i64 { levels.clone() } else { p_slice(levels, 0u64, dash.to_u64()) }
+        let high = if dash < 0i64 { levels.clone() } else { p_slice(levels, dash.to_u64() + 1u64, levels.len()) }
+        let (first, a) = p_parse_i(low)
+        let (last, b) = p_parse_i(high)
+        let (value, c) = p_parse_i(v)
+        if !a || !b || !c || first < 0i64 || last < first || last > 2147483647i64 { return false }
+        if rows.len() > 0u64 && rows[rows.len() - 1u64].last >= first { return false }
+        rows.push(SpanValue { first, last, value })
+    }
+    rows.len() > 0u64
+}
+
+pub fn curve_change(before: str, after: str) -> str {
+    let a: Vec<SpanValue> = Vec.new<SpanValue>()
+    let b: Vec<SpanValue> = Vec.new<SpanValue>()
+    if !read_runs(before, mut a) || !read_runs(after, mut b) { return "" }
+    let up = false
+    let down = false
+    let i: u64 = 0u64
+    let j: u64 = 0u64
+    let a_first: Vec<i64> = Vec.new<i64>()
+    let b_first: Vec<i64> = Vec.new<i64>()
+    for x in a { a_first.push(x.first) }
+    for x in b { b_first.push(x.first) }
+    while i < a.len() && j < b.len() {
+        if a_first[i] != b_first[j] { return "" }
+        if a[i].value < b[j].value { up = true }
+        if a[i].value > b[j].value { down = true }
+        let end = if a[i].last < b[j].last { a[i].last } else { b[j].last }
+        if a[i].last == end { i += 1u64 } else { a_first[i] = end + 1i64 }
+        if b[j].last == end { j += 1u64 } else { b_first[j] = end + 1i64 }
+    }
+    if i != a.len() || j != b.len() { return "" }
+    if up { return if down { "mixed" } else { "increased" } }
+    if down { return "decreased" }
+    ""
+}
+
+pub fn has_type(s: Snapshot, entity: str, role: str, target: str) -> bool {
+    let node = s.node_id(entity)
+    if node < 0i32 { return false }
+    for e in s.graph.each_out(node.to_i64()) {
+        if s.names[e.dst.to_u64()] == target {
+            let field = s.edge_field(e)
+            let cut: u64 = field.len()
+            for i in 0u64..field.len() { if field.byte(i) == 32u8 { cut = i; break } }
+            if p_slice(field, 0u64, cut) == role { return true }
+        }
+    }
+    false
+}
+
+pub fn change_groups(old: Snapshot, now: Snapshot, delta: str, mut out: Vec<u8>) {
+    out.push_str("entities\toperation\tproperty\tentity\trole\tprevious\tcurrent\n")
+}

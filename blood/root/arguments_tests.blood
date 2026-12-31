@@ -1,0 +1,27 @@
+// Goose suite: goose/tests/arguments.test.goose
+namespace pypoe_blood.root
+
+test "command argument help masks passwords and suggests typos" {
+    provide { std.sys.Host } {
+        let root = load_command("pypoe")?
+        let masked = unknown_option(root, "--wiki-password=private")
+        match masked {
+            RootError.Usage { message, .. } => {
+                assert message.contains("--wiki-password")
+                assert !message.contains("private")
+            }
+            RootError.Failure { .. } => assert false,
+        }
+        let short = unknown_option(root, "-qwprivate")
+        match short {
+            RootError.Usage { message, .. } => {
+                assert message.contains("-q")
+                assert !message.contains("private")
+            }
+            RootError.Failure { .. } => assert false,
+        }
+        assert command_hint("table export gem", "tabel", "pypoe ") == "\nDid you mean 'pypoe table'?"
+        assert command_word(root.children, "table")
+        assert command_word(root.children, "unique")
+    }
+}

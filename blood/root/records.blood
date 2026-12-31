@@ -1,0 +1,91 @@
+// Goose source: goose/records.goose
+// Row selection options, review issue tracking and JSON record drafts.
+namespace pypoe_blood.root
+
+@derive(Eq)
+pub struct RowOptions {
+    pub alternate: bool = false
+    pub start: i64 = 0i64
+    pub stop: i64 = 0i64
+    pub domain: str = ""
+    pub generation: str = ""
+    pub mode: str = ""
+}
+
+/// Check the shape of a row selection before any table is read.
+pub fn validate_row_selection(topic: str, names_len: u64, ids_len: u64,
+    every: bool, filter: str, rows: RowOptions, domain_field: bool) -> str {
+    let route = "$topic export"
+    let has_rows = rows.start != 0i64 || rows.stop != 0i64
+    if names_len > 0u64 && (ids_len > 0u64 || has_rows || every) {
+        return "pypoe $route: Use names or a selection flag, not both"
+    }
+    if has_rows && (rows.start < 0i64 || rows.start >= rows.stop) {
+        return "pypoe $route: --rows needs 0 <= START < STOP"
+    }
+    if every && (filter.len() > 0u64 || domain_field) {
+        return "pypoe $route: Filters select matching records directly; remove --all"
+    }
+    let filters = filter.len() > 0u64 || rows.domain.len() > 0u64
+        || rows.generation.len() > 0u64 || rows.mode.len() > 0u64
+    if filters && (names_len > 0u64 || ids_len > 0u64 || has_rows) {
+        return "pypoe $route: These filters cannot be combined with names, --id or --rows"
+    }
+    if !(filters || names_len > 0u64 || ids_len > 0u64 || has_rows || every) {
+        return "pypoe $route: Give a name or choose a selection such as --id, --rows or --all"
+    }
+    ""
+}
+
+pub fn has_issue(issues: str, reason: str) -> bool {
+    if reason.len() == 0u64 { return false }
+    let start: u64 = 0u64
+    while start <= issues.len() {
+        let offset = history_find("${issues[start..]}", ". ")
+        let stop = if offset < 0i64 { issues.len() } else { start + offset.to_u64() }
+        if stop - start == reason.len() {
+            let same = true
+            for i in 0u64..reason.len() {
+                if issues.byte(start + i) != reason.byte(i) { same = false; break }
+            }
+            if same { return true }
+        }
+        if offset < 0i64 { break }
+        start = stop + 2u64
+    }
+    false
+}
+
+fn record_json_string(text: str) -> str {
+    let out: str = "\""
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c == 34u8 { out.push("\\\"") }
+        else if c == 92u8 { out.push("\\\\") }
+        else if c == 10u8 { out.push("\\n") }
+        else if c == 13u8 { out.push("\\r") }
+        else if c == 9u8 { out.push("\\t") }
+        else if c < 32u8 { out.push(" ") }
+        else { out.push_scalar(c.to_u32()) }
+    }
+    out.push("\"")
+    out
+}
+
+pub fn draft_record(row: i64, id: str, text: str, reason: str, unused: bool,
+    placeholder: bool, ranges: Vec<(i64, i64, i64)>) -> str {
+    let line = "[$row,"
+    line.push(record_json_string(id))
+    line.push(",")
+    line.push(record_json_string(text))
+    line.push(",")
+    line.push(record_json_string(reason))
+    line.push(",${unused},${placeholder},[")
+    for i in 0u64..ranges.len() {
+        if i > 0u64 { line.push(",") }
+        let r = ranges[i]
+        line.push("[${r.0},${r.1},${r.2}]")
+    }
+    line.push("]]\n")
+    line
+}

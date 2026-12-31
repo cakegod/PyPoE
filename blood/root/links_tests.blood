@@ -1,0 +1,20 @@
+// Goose suite: goose/tests/links.test.goose
+namespace pypoe_blood.root
+
+test "english links and keyword markup preserve the fixture contract" {
+    provide { std.sys.Host } {
+        let links = pypoe_blood.game.Links {}
+        assert links.init_links(true)
+        assert links.english("Blight Monsters and Blighted Bosses")
+            == "[[Blight]] [[Monster|Monsters]] and Blighted [[Boss|Bosses]]"
+        let lang = pypoe_blood.game.Links {}
+        assert lang.init_links(false)
+        lang.terms.insert("Buff", "Buff (effect)")
+        let text = "[Buff]\r\n[Total|Sum] [[Page|Text]] [Missing|Missings]"
+        assert lang.keywords(text, false, false) == "[[Buff (effect)|Buff]]<br>Sum [[Page|Text]] [[Missing]]s"
+        let skip = "[DNT] ${text}"
+        assert lang.keywords(skip, false, false) == skip
+        let fields = "[Attack|Attack] [Total|first|second] [[Page|Text]] []"
+        assert lang.keywords(fields, false, true) == "Attack  first|second [[Page|Text]] []"
+    }
+}

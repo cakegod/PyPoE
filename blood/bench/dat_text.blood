@@ -1,0 +1,58 @@
+// Goose source: goose/bench/dat_text.goose
+// Re-read the checked-in PoE 1 English ItemClasses and hash Id/Name strings.
+namespace pypoe_blood.bench
+
+pub fn dat_text_total(texts: [str]) -> i64 {
+    let total = 0i64
+    for text in texts {
+        total += text.len().to_i64()
+        if text.len() > 0u64 { total += text.byte(0u64).to_i64() }
+    }
+    total
+}
+
+pub fn dat_text_mode_ok(mode: str) -> bool {
+    mode == "project" || mode == "index"
+}
+
+/// Table lookup by Id for the index benchmark path. The first matching row
+/// wins, like `RowIndex.lookup` on unique ItemClasses IDs.
+pub fn dat_lookup_id(table: pypoe_blood.game.Table, column: pypoe_blood.game.Column, key: str) -> i64 {
+    for row in 0i64..table.count {
+        let value = table.text(row, column)
+        if value.1 && value.0 == key { return row }
+    }
+    -1i64
+}
+
+pub fn dat_text_score(table: pypoe_blood.game.Table, mode: str) -> i64 {
+    let id = table.column("Id")
+    let name = table.column("Name")
+    if mode == "index" {
+        let hit = dat_lookup_id(table, id, "VisualBowArrow")
+        return if hit >= 0i64 { hit + table.count } else { table.count }
+    }
+    let total = 0i64
+    for row in 0i64..table.count {
+        let a = table.text(row, id)
+        let b = table.text(row, name)
+        total += text_score(a.0, a.1) + text_score(b.0, b.1)
+    }
+    total
+}
+
+fn text_score(text: str, valid: bool) -> i64 {
+    if !valid { return 0i64 }
+    let total = text.len().to_i64()
+    if text.len() > 0u64 { total + text.byte(0u64).to_i64() } else { total }
+}
+
+/// Portable benchmark entry point: reads a DAT file and counts its strings or
+/// checks an index lookup. The CLI wrapper can pass a game root.
+pub fn run_dat_text(table: pypoe_blood.game.Table, mode: str, reps: i64) -> i64 fails { BenchError } {
+    if !dat_text_mode_ok(mode) { fail BenchError.InvalidOutput { message: "expected project or index" } }
+    if reps < 1i64 { fail BenchError.InvalidLimit { low: 1i64, high: 1000000000i64 } }
+    let total = 0i64
+    for _ in 0i64..reps { total += dat_text_score(table, mode) }
+    total
+}

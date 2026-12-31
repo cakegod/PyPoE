@@ -1,0 +1,39 @@
+// Goose source: goose/profiling/skill_sources.goose
+namespace pypoe_blood.profiling
+
+pub struct SkillSources {
+    pub edges: Vec<u8> = Vec.new<u8>()
+    pub table: Vec<u8> = Vec.new<u8>()
+    pub kinds: Vec<str> = Vec.new<str>()
+    pub names: Vec<str> = Vec.new<str>()
+}
+
+pub fn SkillSources.read_sources(mut g: SkillSources, mods: str, items: str) -> bool {
+    g.edges.clear()
+    g.edges.push_str("skill\tkind\tsource\tvia\n")
+    g.kinds.clear()
+    g.names.clear()
+    let seen: Vec<str> = Vec.new<str>()
+    for line in mods.split("\n") {
+        let t = line.trim()
+        if !p_starts(t, "|granted_skill=") { continue }
+        let field = p_trim(p_slice(t, 1u64, p_find(t, "=").to_u64()))
+        let value = p_trim(p_slice(t, p_find(t, "=").to_u64() + 1u64, t.len()))
+        if field != "granted_skill" { continue }
+        let comma = p_find(value, ",")
+        if comma >= 0i64 {
+            for entry in value.split(",") {
+                let skill = entry.trim()
+                if skill.len() > 0u64 { g.names.push(skill.clone()); g.kinds.push("modifier".clone()) }
+            }
+        }
+    }
+    return true
+}
+
+pub fn SkillSources.source_kind(g: SkillSources, skill: str) -> str {
+    for i in 0u64..g.kinds.len() {
+        if g.names[i] == skill { return g.kinds[i].clone() }
+    }
+    "unresolved"
+}

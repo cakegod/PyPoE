@@ -1,0 +1,362 @@
+namespace pypoe_blood.storage
+
+/// Real Ooz/Kraken + Brotli block codec linked from libpypoe_codec.a.
+pub extern service StorageCodec {
+    fn decode_block(src: [u8], mut dst: [u8], brotli: i32) -> i32 = "pypoe_decode_block"
+}
+
+/// Decode exactly `n` bytes with the native codec (mode 0 = Ooz, 1 = Brotli).
+pub fn decode_block_exact(src: [u8], n: i64, mode: i32) -> (Vec<u8>, bool) needs { StorageCodec } {
+    let empty: Vec<u8> = []
+    if n <= 0i64 || n > 268435456i64 { return (empty, false) }
+    let buffer = Vec.filled((n + 64i64).to_u64(), 0u8)
+    let view = buffer.view_of_mut()
+    let ok = StorageCodec.decode_block(src, mut view, mode) == 1i32
+    if !ok { return (empty, false) }
+    let out: Vec<u8> = []
+    out.push_bytes(buffer.view_of()[0u64..n.to_u64()])
+    (out, true)
+}
+
+/// Raw Ooz/Kraken block used by bundles and the directory stream.
+pub fn unpack(src: [u8], n: i64) -> (Vec<u8>, bool) needs { StorageCodec } {
+    if n <= 0i64 || n > 4194304i64 || src.len() < 2u64 { return (Vec.new<u8>(), false) }
+    decode_block_exact(src, n, 0)
+}
+
+/// Brotli block used by headers.bin and directory metadata.
+pub fn brotli_exact(src: [u8], n: i64) -> (Vec<u8>, bool) needs { StorageCodec } {
+    if n <= 0i64 || n > 268435456i64 { return (Vec.new<u8>(), false) }
+    decode_block_exact(src, n, 1)
+}
+
+pub fn file_exists(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+}
+
+pub fn read_region(path: str, offset: i64, length: i64) -> Vec<u8> needs { std.sys.Fs } {
+    read_at(path, offset, length)
+}
+
+/// Chunk offsets are relative to the containing file (loose or GGPK).
+pub struct Bundle {
+    pub total: i64 = 0i64
+    pub size: i64 = 0i64
+    pub offsets: Vec<i64> = [],
+}
+
+pub fn open_bundle(path: str, loc: Region, mut b: Bundle) -> bool needs { std.sys.Fs } {
+    if loc.size < 60i64 { return false }
+    let header = read_at(path, loc.offset, 60i64)
+    if header.len() != 60u64 { return false }
+    let total = storage_u64le(header.view_of(), 20i64)
+    let count = storage_u32le(header.view_of(), 36i64)
+    b.size = storage_u32le(header.view_of(), 40i64)
+    if total > 0x7fffffffu64 || count <= 0i64 || count > 1048576i64
+        || b.size <= 0i64 || b.size > 4194304i64 {
+        return false
+    }
+    b.total = total.to_i64()
+    if count != (b.total + b.size - 1i64) / b.size || loc.size < 60i64 + count * 4i64 { return false }
+    let lens = read_at(path, loc.offset + 60i64, count * 4i64)
+    if lens.len().to_i64() != count * 4i64 { return false }
+    let offset: i64 = 60i64 + count * 4i64
+    b.offsets.push(loc.offset + offset)
+    for i in 0i64..count {
+        let packed = storage_u32le(lens.view_of(), 4i64 * i)
+        if packed < 2i64 || packed > 8388608i64 || offset > loc.size - packed { return false }
+        offset = offset + packed
+        b.offsets.push(loc.offset + offset)
+    }
+    true
+}
+
+/// Read and decode a byte range from one bundle. Validates every touched chunk.
+pub fn read_span_bytes(path: str, b: Bundle, start: i64, bytes: i64) -> (Vec<u8>, bool) needs { std.sys.Fs, StorageCodec } {
+    let out: Vec<u8> = []
+    if start < 0i64 || bytes < 0i64 || bytes > 268435456i64 || start > b.total - bytes {
+        return (out, false)
+    }
+    let end = start + bytes
+    let i = start / b.size
+    while i * b.size < end {
+        let pos = i * b.size
+        let n = std.num.min(b.size, b.total - pos)
+        let packed = b.offsets[i.to_u64() + 1u64] - b.offsets[i.to_u64()]
+        let raw = read_at(path, b.offsets[i.to_u64()], packed)
+        if raw.len().to_i64() != packed { return (out, false) }
+        let (chunk, ok) = decode_block_exact(raw.view_of(), n, 0)
+        if !ok { return (out, false) }
+        if pos >= start && pos + n <= end {
+            out.push_bytes(chunk.view_of())
+        } else {
+            let from = std.num.max(0i64, start - pos)
+            let to = std.num.min(n, end - pos)
+            if to > from {
+                out.push_bytes(chunk.view_of()[from.to_u64()..to.to_u64()])
+            }
+        }
+        i = i + 1i64
+    }
+    (out, start + bytes == end && out.len() == bytes.to_u64())
+}
+
+@derive(Copy)
+pub struct Entry {
+    pub bundle: i64 = -1i64
+    pub offset: i64 = 0i64
+    pub size: i64 = 0i64
+    pub primary: bool = false,
+}
+
+pub struct Index {
+    pub seed: u64 = 0u64
+    pub names: Vec<u8> = [],
+    pub offsets: Vec<i64> = [],
+    pub entries: Map<u64, Entry> = Map.new<u64, Entry>(),
+    pub frozen: bool = false,
+    pub files: Map<str, Vec<u8>> = Map.new<str, Vec<u8>>(),
+}
+
+pub fn index_get(idx: Index, h: u64) -> Option<Entry> {
+    let entry = try { idx.entries.get(h)? } catch { std.NotFound { .. } => return Option.None }
+    Option.Some(entry)
+}
+
+pub fn file_get(idx: Index, name: str) -> Option<Vec<u8>> {
+    let data = try { idx.files.get(name)? } catch { std.NotFound { .. } => return Option.None }
+    Option.Some(data)
+}
+
+/// Match FileSystem.__init__: an existing Content.ggpk owns the index even
+/// when the archive index is absent; there is no fallback to a loose index.
+pub fn index_source(root: str, mut loc: Region) -> i64 needs { std.sys.Fs } {
+    let archive = "${root}/Content.ggpk"
+    if file_exists(archive) {
+        let span = archive_file(archive, "Bundles2/_.index.bin")
+        if span.size > 0i64 {
+            loc.offset = span.offset
+            loc.size = span.size
+            return 2i64
+        }
+        loc.offset = 0i64
+        loc.size = 0i64
+        return 0i64
+    }
+    let loose = "${root}/Bundles2/_.index.bin"
+    if file_exists(loose) {
+        loc.offset = 0i64
+        loc.size = 0x7fffffffffffffffi64
+        return 1i64
+    }
+    loc.offset = 0i64
+    loc.size = 0i64
+    0i64
+}
+
+pub fn index_present(root: str) -> bool needs { std.sys.Fs } {
+    let loc = Region {}
+    index_source(root, mut loc) > 0i64
+}
+
+/// Bundle lookup with GGPK precedence, including the archive-missing rule.
+pub fn bundle_source(root: str, file: str, mut loc: Region) -> i64 needs { std.sys.Fs } {
+    let archive = "${root}/Content.ggpk"
+    if file_exists(archive) {
+        let span = archive_file(archive, "Bundles2/${file}")
+        if span.size > 0i64 {
+            loc.offset = span.offset
+            loc.size = span.size
+            return 2i64
+        }
+        loc.offset = 0i64
+        loc.size = 0i64
+        return 0i64
+    }
+    let loose = "${root}/Bundles2/${file}"
+    if file_exists(loose) {
+        loc.offset = 0i64
+        loc.size = 0x7fffffffffffffffi64
+        return 1i64
+    }
+    loc.offset = 0i64
+    loc.size = 0i64
+    0i64
+}
+
+pub fn bundle_name(idx: Index, number: i64) -> str {
+    if number < 0i64 || number >= idx.offsets.len().to_i64() { return "" }
+    let at = idx.offsets[number.to_u64()]
+    if at < 0i64 || at + 4i64 > idx.names.len().to_i64() { return "" }
+    let length = storage_u32le(idx.names.view_of(), at)
+    if length < 0i64 || at + 4i64 + length > idx.names.len().to_i64() { return "" }
+    let raw = idx.names.view_of()[(at + 4i64).to_u64()..(at + 4i64 + length).to_u64()]
+    let name = std.text.from_utf8_lossy(raw)
+    if !safe(name) { return "" }
+    name
+}
+
+pub fn bundle_number(idx: Index, path: str) -> i64 {
+    match index_get(idx, key(path, idx.seed)) {
+        .Some(entry) => entry.bundle,
+        .None => -1i64,
+    }
+}
+
+priv fn prefix_to(path: str, b: Bundle, mut idx: Index, need: i64) -> bool needs { std.sys.Fs, StorageCodec } {
+    if need > b.total { return false }
+    let end = std.num.min(b.total, ((need + b.size - 1i64) / b.size) * b.size)
+    if end <= idx.names.len().to_i64() { return true }
+    let (chunk, ok) = read_span_bytes(path, b, idx.names.len().to_i64(), end - idx.names.len().to_i64())
+    if !ok { return false }
+    idx.names.push_bytes(chunk.view_of())
+    true
+}
+
+/// Parse the index header, names, file directory and resolve the requested paths.
+/// When `scan` is present, also read and match the packed directory stream.
+pub fn index_data(root: str, paths: [str], mut idx: Index, preferred: i64) -> bool needs { std.sys.Fs, StorageCodec } {
+    let scan = DirectoryScan {}
+    index_data_scan(root, paths, mut idx, preferred, mut scan, false)
+}
+
+pub fn index_data_scan(root: str, paths: [str], mut idx: Index, preferred: i64, mut scan: DirectoryScan, with_scan: bool) -> bool needs { std.sys.Fs, StorageCodec } {
+    let loc = Region {}
+    let source_kind = index_source(root, mut loc)
+    if source_kind == 0i64 { return true }
+    let path = if source_kind == 2i64 { "${root}/Content.ggpk" } else { "${root}/Bundles2/_.index.bin" }
+    let b = Bundle {}
+    if !open_bundle(path, loc, mut b) || b.total > 268435456i64 { return false }
+    if !prefix_to(path, b, mut idx, 4i64) { return false }
+    let name_count = storage_u32le(idx.names.view_of(), 0i64)
+    if name_count < 0i64 || name_count > 1048576i64 { return false }
+    let pos: i64 = 4i64
+    for _ in 0i64..name_count {
+        if !prefix_to(path, b, mut idx, pos + 4i64) { return false }
+        idx.offsets.push(pos)
+        pos = pos + 8i64 + storage_u32le(idx.names.view_of(), pos)
+        if pos > b.total { return false }
+    }
+    if !prefix_to(path, b, mut idx, pos + 4i64) { return false }
+    let files = storage_u32le(idx.names.view_of(), pos)
+    pos = pos + 4i64
+    if files < 0i64 || files > 134217728i64 { return false }
+    let end = pos + 20i64 * files
+    if end > b.total { return false }
+    let (directory, dir_ok) = read_span_bytes(path, b, end, 12i64)
+    if !dir_ok || directory.len() != 12u64 { return false }
+    let dirs = storage_u32le(directory.view_of(), 0i64)
+    if dirs == 0i64 || dirs > (b.total - end - 4i64) / 20i64 { return false }
+    idx.seed = storage_u64le(directory.view_of(), 4i64)
+    let wanted = Vec.filled(65536u64, false)
+    let left = 0i64
+    for name in paths {
+        let h = key(name, idx.seed)
+        wanted[(h & 65535u64)] = true
+        match index_get(idx, h) {
+            .Some(_) => continue,
+            .None => (),
+        }
+        let primary = preferred < 0i64
+        if primary { left = left + 1i64 }
+        idx.entries.insert(h, Entry { bundle: -1i64, offset: 0i64, size: 0i64, primary })
+    }
+    if with_scan {
+        if !read_directories(mut scan, path, b, end + 4i64, dirs) { return false }
+        for name in scan.paths.clone() {
+            let h = key(name, idx.seed)
+            wanted[(h & 65535u64)] = true
+            match index_get(idx, h) {
+                .Some(_) => continue,
+                .None => (),
+            }
+            left = left + 1i64
+            idx.entries.insert(h, Entry { bundle: -1i64, offset: 0i64, size: 0i64, primary: true })
+        }
+    }
+    // Read backwards in whole 20-byte records: later duplicates shadow earlier.
+    while end > pos && left > 0i64 {
+        let start = std.num.max(pos, end - 20i64 * 131072i64)
+        let (window, ok) = read_span_bytes(path, b, start, end - start)
+        if !ok { return false }
+        let at = window.len().to_i64()
+        while at > 0i64 {
+            at = at - 20i64
+            let h = storage_u64le(window.view_of(), at)
+            if !wanted[(h & 65535u64)] { continue }
+            match index_get(idx, h) {
+                .Some(entry) => {
+                    if entry.bundle < 0i64 {
+                        let updated = Entry {
+                            bundle: storage_u32le(window.view_of(), at + 8i64),
+                            offset: storage_u32le(window.view_of(), at + 12i64),
+                            size: storage_u32le(window.view_of(), at + 16i64),
+                            primary: entry.primary,
+                        }
+                        idx.entries.insert(h, updated)
+                        if updated.primary { left = left - 1i64 }
+                    }
+                }
+                .None => (),
+            }
+        }
+        end = start
+    }
+    true
+}
+
+pub fn load(root: str, path: str, idx: Index) -> (Vec<u8>, bool, bool) needs { std.sys.Fs, StorageCodec } {
+    if !safe(path) { return (Vec.new<u8>(), false, true) }
+    if idx.frozen {
+        let name = path
+        let lowered: Vec<u8> = storage_lower_ascii(name)
+        let key_name = std.text.from_utf8_lossy(lowered.view_of())
+        match file_get(idx, key_name) {
+            .Some(data) => return (data.clone(), true, true),
+            .None => return (Vec.new<u8>(), false, false),
+        }
+    }
+    match index_get(idx, key(path, idx.seed)) {
+        .Some(hit) => {
+            if hit.bundle >= 0i64 {
+                let name = bundle_name(idx, hit.bundle)
+                if name.len() == 0u64 { return (Vec.new<u8>(), false, true) }
+                let file = "${name}.bundle.bin"
+                let loc = Region {}
+                let kind = bundle_source(root, file, mut loc)
+                if kind == 0i64 { return (Vec.new<u8>(), false, true) }
+                let source_path = if kind == 2i64 { "${root}/Content.ggpk" } else { "${root}/Bundles2/${file}" }
+                let b = Bundle {}
+                if !open_bundle(source_path, loc, mut b) { return (Vec.new<u8>(), false, true) }
+                let (out, ok) = read_span_bytes(source_path, b, hit.offset, hit.size)
+                return (out, ok, true)
+            }
+        }
+        .None => (),
+    }
+    // Unindexed fallback: archive first, then loose disk only if archive misses.
+    let archive = "${root}/Content.ggpk"
+    if file_exists(archive) {
+        let span = archive_file(archive, path)
+        if span.size > 0i64 {
+            let raw = read_at(archive, span.offset, span.size)
+            if raw.len().to_i64() != span.size || raw.len() > 268435456u64 {
+                return (Vec.new<u8>(), false, true)
+            }
+            return (raw, true, true)
+        }
+    }
+    let file = "${root}/${path}"
+    let exists = file_exists(file)
+    if !exists { return (Vec.new<u8>(), false, false) }
+    let raw = try { std.sys.Fs.read(file)? } catch { std.sys.IoError { .. } => return (Vec.new<u8>(), false, true) }
+    if raw.len() > 268435456u64 { return (Vec.new<u8>(), false, true) }
+    (raw, true, true)
+}
+
+pub fn extract(root: str, path: str) -> (Vec<u8>, bool) needs { std.sys.Fs, StorageCodec } {
+    let idx = Index {}
+    if !index_data(root, [path.clone()], mut idx, -1i64) { return (Vec.new<u8>(), false) }
+    let (data, ok, _present) = load(root, path, idx)
+    (data, ok)
+}

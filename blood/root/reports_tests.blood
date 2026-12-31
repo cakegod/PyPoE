@@ -1,0 +1,23 @@
+// Goose suite: goose/tests/reports.test.goose
+// Contracts: release report validation from parsed JSON documents.
+namespace pypoe_blood.root
+
+test "release report validation checks run, mode and comparison counts" {
+    let row = std.json.Value.parse("{\"run_id\":\"run-a\",\"mode\":\"preview\",\"counts\":{},\"topics\":[],\"fields\":[],\"modules\":[]}")?
+    assert pypoe_blood.release.validate(row, "run-a", "preview") == ""
+    assert pypoe_blood.release.validate(row, "run-b", "preview") == "The report belongs to a different run."
+    assert pypoe_blood.release.validate(row, "run-a", "publish") == "Expected a release publish report."
+    let negative = std.json.Value.parse("{\"run_id\":\"run-a\",\"mode\":\"preview\",\"counts\":{\"rows\":-1},\"topics\":[],\"fields\":[],\"modules\":[]}")?
+    assert pypoe_blood.release.validate(negative, "run-a", "preview") == "Invalid comparison counts."
+    let blank_topic = std.json.Value.parse("{\"run_id\":\"run-a\",\"mode\":\"preview\",\"counts\":{},\"topics\":[\" \"],\"fields\":[],\"modules\":[]}")?
+    assert pypoe_blood.release.validate(blank_topic, "run-a", "preview") == "Invalid comparison topics."
+}
+
+test "approval comparison settings require build, data dir, cache and boolean switches" {
+    let row = std.json.Value.parse("{\"game\":2,\"create\":true,\"allow_download\":false,\"build\":\"1.0.0.1\",\"data_dir\":\"client\",\"cache_file\":\"cache.json\",\"fields\":[],\"modules\":[]}")?
+    assert pypoe_blood.release.settings_error(row) == ""
+    let missing = std.json.Value.parse("{\"game\":2,\"allow_download\":false,\"build\":\"1.0.0.1\",\"data_dir\":\"client\",\"cache_file\":\"cache.json\",\"fields\":[],\"modules\":[]}")?
+    assert pypoe_blood.release.settings_error(missing) == "Approval report has invalid comparison settings."
+    let bad_bool = std.json.Value.parse("{\"game\":2,\"create\":\"yes\",\"allow_download\":false,\"build\":\"1.0.0.1\",\"data_dir\":\"client\",\"cache_file\":\"cache.json\",\"fields\":[],\"modules\":[]}")?
+    assert pypoe_blood.release.settings_error(bad_bool) == "Approval report has invalid comparison settings."
+}

@@ -1,0 +1,16 @@
+// Goose suite: goose/tests/batch_acceptance.test.goose
+// The CLI acceptance harness needs the wired batch command. This asserts the
+// ordered frame and filename invariants that the output writer relies on.
+namespace pypoe_blood.root
+
+test "batch frames keep title size and body bytes in order" {
+    let stream = ""
+    batch_frame(mut stream, "Item: One")
+    batch_frame(mut stream, "")
+    assert stream.len() == 4u64 + 8u64 + 4u64
+    assert stream.byte(0u64) == 8u8 && stream.byte(4u64) == 73u8
+    assert stream.byte(12u64) == 0u8 && stream.byte(16u64) == 0u8
+    assert batch_filename(1i64, "Item: One") == "00001_Item_ One.wiki"
+    assert batch_filename(12i64, "  . hidden ") == "00012_hidden.wiki"
+    assert batch_title("Item:", "foo__bar") == "Item:foo~~bar"
+}

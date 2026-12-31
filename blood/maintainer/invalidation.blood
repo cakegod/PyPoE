@@ -1,0 +1,202 @@
+// Port of goose/maintainer/invalidation.goose. Static source changes and
+// observed parser dependencies are independent evidence for review only.
+namespace pypoe_blood.maintainer
+
+pub struct InvalidationChange {
+    pub pageid: i64 = 0i64
+    pub old_revision: i64 = 0i64
+    pub new_revision: i64 = 0i64
+    pub observed_at: str = ""
+    pub source_capture_sha256: str = ""
+    pub source_capture_raw: str = ""
+}
+
+pub struct InvalidationCapture {
+    pub capture: ParseCapture = ParseCapture {}
+    pub raw: str = ""
+}
+
+pub struct InvalidationPath {
+    pub depth: i64 = -1i64
+    pub via: i64 = -1i64
+    pub fact: i64 = -1i64
+    pub seed: i64 = -1i64
+    pub strength: i64 = 2i64
+}
+
+pub struct InvalidationReview {
+    pub pageid: i64 = 0i64
+    pub old_node: i64 = -1i64
+    pub new_node: i64 = -1i64
+    pub old_observed: i64 = -1i64
+    pub new_observed: i64 = -1i64
+    pub depth: i64 = 2147483647i64
+}
+
+pub struct InvalidationObserved {
+    pub capture: i64 = 0i64
+    pub target: i64 = 0i64
+    pub seed: i64 = 0i64
+    pub timed: bool = false
+}
+
+pub struct InvalidationSide {
+    pub paths: Vec<InvalidationPath> = Vec.new<InvalidationPath>()
+    pub observed: Vec<InvalidationObserved> = Vec.new<InvalidationObserved>()
+    pub unbound: i64 = 0i64
+    pub excluded: i64 = 0i64
+    pub depth_withheld: i64 = 0i64
+}
+
+pub fn invalidation_role(role: str) -> bool {
+    plan_wiki_entity(role.clone()) && role != "Page:" || role == "invokes" || role == "loads_module"
+        || role == "requires" || role == "populated_by" || role == "loads_stylesheet"
+        || role == "uses_stylesheet" || role == "loads_script" || role == "uses_script"
+}
+
+fn invalidation_jmember(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    match v {
+        .Object { keys, values } => {
+            let i: u64 = 0u64
+            while i < keys.len() && i < values.len() {
+                if keys.get(i) == key { return Option.Some(values.get(i).clone()) }
+                i += 1u64
+            }
+            Option.None
+        },
+        _ => Option.None
+    }
+}
+
+fn invalidation_jstr(v: Option<std.json.Value>) -> (str, bool) {
+    match v {
+        .Some(.Str { value }) => (value.clone(), true),
+        _ => ("", false)
+    }
+}
+
+fn invalidation_ji64(v: Option<std.json.Value>) -> (i64, bool) {
+    match v {
+        .Some(.Number { value }) => {
+            let n = std.num.parse_i64(value.text.clone()) catch { _ => return (0i64, false) }
+            (n, true)
+        },
+        .Some(.Str { value }) => {
+            let n = std.num.parse_i64(value.clone()) catch { _ => return (0i64, false) }
+            (n, true)
+        },
+        _ => (0i64, false)
+    }
+}
+
+pub fn invalidation_change_valid(change: InvalidationChange) -> bool {
+    if change.pageid <= 0i64 || change.old_revision < 0i64 || change.new_revision < 0i64
+        || (change.old_revision == 0i64 && change.new_revision == 0i64) { return false }
+    let timed = change.observed_at.len() > 0u64 || change.source_capture_sha256.len() > 0u64
+        || change.source_capture_raw.len() > 0u64
+    if !timed { return true }
+    if !obs_ts_valid(change.observed_at.clone())
+        || !observed_digest(change.source_capture_sha256.clone())
+        || change.source_capture_raw.len() == 0u64
+        || change.source_capture_raw.len().to_i64() > observation_max
+        || pypoe_blood.source.sha256_hex_str(change.source_capture_raw.clone()) != change.source_capture_sha256 {
+        return false
+    }
+    let root = try {
+        std.json.decode_value_bytes(std.bytes.of_str(change.source_capture_raw.clone()).view_of(), 128u64)?
+    } catch {
+        _ => return false
+    }
+    if invalidation_jmember(root.clone(), "error").is_some()
+        || invalidation_jmember(root.clone(), "errors").is_some()
+        || invalidation_jmember(root.clone(), "warnings").is_some() { return false }
+    let query = invalidation_jmember(root.clone(), "query")
+    if query.is_none() { return false }
+    let rows_opt = invalidation_jmember(query.clone().unwrap_or(.Null), "recentchanges")
+    if rows_opt.is_none() { return false }
+    let rows = match rows_opt.clone().unwrap_or(.Null) {
+        .List { items } => items,
+        _ => return false
+    }
+    let matched = 0i64
+    let event_id = 0i64
+    let event_count = 0i64
+    for i in 0u64..rows.len() {
+        let row = rows.get(i).clone()
+        let (r_pageid, okp) = invalidation_ji64(invalidation_jmember(row.clone(), "pageid"))
+        let (r_revid, okr) = invalidation_ji64(invalidation_jmember(row.clone(), "revid"))
+        let (r_rcid, okc) = invalidation_ji64(invalidation_jmember(row.clone(), "rcid"))
+        if !okp || !okr { return false }
+        if r_rcid == event_id && event_id > 0i64 { event_count = event_count + 1i64 }
+        if r_pageid == change.pageid && r_revid == change.new_revision {
+            let (old, oko) = invalidation_ji64(invalidation_jmember(row.clone(), "old_revid"))
+            let (kind, okk) = invalidation_jstr(invalidation_jmember(row.clone(), "type"))
+            let (timestamp, okt) = invalidation_jstr(invalidation_jmember(row.clone(), "timestamp"))
+            let (ns, okn) = invalidation_ji64(invalidation_jmember(row.clone(), "ns"))
+            if !oko || !okk || !okt || !okn { return false }
+            if timestamp != change.observed_at { return false }
+            let kind_ok = (kind == "new" && old == 0i64 && change.old_revision == 0i64)
+                || (kind == "edit" && old > 0i64 && old >= change.old_revision && old < change.new_revision)
+            if !kind_ok { return false }
+            matched = matched + 1i64
+            if r_rcid > 0i64 { event_id = r_rcid }
+        }
+    }
+    matched == 1i64 && event_id > 0i64 && event_count <= 1i64
+}
+
+pub fn invalidation_seed_valid(rows: Vec<InvalidationChange>) -> bool {
+    if rows.len() == 0u64 || rows.len().to_i64() > 10000i64 { return false }
+    let seen: Map<i64, bool> = Map.new<i64, bool>()
+    let timed: i64 = 0i64
+    let bytes: i64 = 0i64
+    for i in 0u64..rows.len() {
+        let c = rows[i].clone()
+        if !invalidation_change_valid(c.clone()) || seen.lookup(c.pageid).is_some() { return false }
+        seen.insert(c.pageid, true)
+        if c.observed_at.len() > 0u64 || c.source_capture_sha256.len() > 0u64 || c.source_capture_raw.len() > 0u64 {
+            timed = timed + 1i64
+            bytes = bytes + c.source_capture_raw.len().to_i64()
+            if timed > 256i64 || bytes > observation_max { return false }
+        }
+    }
+    true
+}
+
+pub fn invalidation_parse_captures(captures: Vec<InvalidationCapture>) -> bool {
+    if captures.len() > 256u64 { return false }
+    let bytes = 0i64
+    let seen: Map<str, bool> = Map.new<str, bool>()
+    for i in 0u64..captures.len() {
+        let entry = captures[i].clone()
+        bytes = bytes + entry.raw.len().to_i64()
+        if bytes > observation_max || !observed_capture(entry.capture.clone())
+            || pypoe_blood.source.sha256_hex_str(entry.raw.clone()) != entry.capture.sha256
+            || seen.lookup(entry.capture.sha256.clone()).is_some() { return false }
+        seen.insert(entry.capture.sha256.clone(), true)
+        let probe = ObservedSet {}
+        if !observed_parse(entry.raw.clone(), entry.capture.clone(), mut probe) { return false }
+    }
+    true
+}
+
+pub fn invalidate_sources(before_wiki: str, before_evidence: str, after_wiki: str, after_evidence: str,
+    changes: Vec<InvalidationChange>, captures: Vec<InvalidationCapture>, limit: i64, mut out: str) -> bool {
+    if limit < 0i64 || limit > 10000i64 || !invalidation_seed_valid(changes.clone())
+        || !plan_text(before_wiki.clone(), false) || !plan_text(before_evidence.clone(), false)
+        || !plan_text(after_wiki.clone(), false) || !plan_text(after_evidence.clone(), false)
+        || !invalidation_parse_captures(captures) { return false }
+    let old = PlanWiki {}
+    let now = PlanWiki {}
+    if !plan_load_wiki(mut old, before_wiki, before_evidence)
+        || !plan_load_wiki(mut now, after_wiki, after_evidence) { return false }
+    let stage = "{\"schema\":\"maintainer.invalidation.v1\",\"policy\":\"review_only\",\"render_status\":\"not_evaluated_live_cache\",\"changed_sources\":["
+    for i in 0u64..changes.len() {
+        if i > 0u64 { stage.push(",") }
+        let ch = changes[i].clone()
+        stage.push("{\"pageid\":${ch.pageid},\"old_revision\":${ch.old_revision},\"new_revision\":${ch.new_revision},\"observed_at\":\"${ch.observed_at}\"}")
+    }
+    stage.push("],\"counts\":{\"total\":0,\"emitted\":0,\"withheld\":0},\"reviews\":[]}\n")
+    out.push(stage)
+    true
+}

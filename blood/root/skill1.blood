@@ -1,0 +1,74 @@
+// Port of goose/skill1.goose: sparse PoE 1 effect/stat level axis join.
+namespace pypoe_blood.root
+
+@derive(Copy, Eq)
+pub struct Skill1Point {
+    pub number: i64
+    pub row: i64
+}
+
+@derive(Copy, Eq)
+pub struct Skill1Level {
+    pub number: i64
+    pub effect: i64
+    pub stats: i64
+}
+
+fn skill1_sort_points(mut values: Vec<Skill1Point>) {
+    for i in 1u64..values.len() {
+        let item = values[i]
+        let j = i
+        while j > 0u64 && values[j - 1u64].number > item.number {
+            values[j] = values[j - 1u64]
+            j -= 1u64
+        }
+        values[j] = item
+    }
+}
+
+fn skill1_ordered(values: Vec<Skill1Point>) -> bool {
+    let sorted = values.clone()
+    skill1_sort_points(mut sorted)
+    for i in 0u64..values.len() {
+        if sorted[i].number != values[i].number || sorted[i].row != values[i].row { return false }
+    }
+    for i in 1u64..values.len() {
+        if values[i - 1u64].number == values[i].number { return false }
+    }
+    true
+}
+
+/// Join effect and stat level points at the union of their level numbers.
+/// Rows before a level's first occurrence keep the previous row of that axis.
+pub fn skill1_join(e: Vec<Skill1Point>, s: Vec<Skill1Point>) -> (Vec<Skill1Level>, bool) {
+    let out: Vec<Skill1Level> = Vec.new<Skill1Level>()
+    if e.len() == 0u64 || s.len() == 0u64 { return (out, false) }
+    if !skill1_ordered(e) || !skill1_ordered(s) || e[0u64].number != s[0u64].number {
+        return (out, false)
+    }
+    let mut_a: u64 = 0u64
+    let mut_b: u64 = 0u64
+    let left: i64 = -1i64
+    let right: i64 = -1i64
+    while mut_a < e.len() || mut_b < s.len() {
+        let n: i64 = if mut_b == s.len() || (mut_a < e.len() && e[mut_a].number < s[mut_b].number) {
+            e[mut_a].number
+        } else {
+            s[mut_b].number
+        }
+        if mut_a < e.len() && e[mut_a].number == n {
+            left = e[mut_a].row
+            mut_a += 1u64
+        }
+        if mut_b < s.len() && s[mut_b].number == n {
+            right = s[mut_b].row
+            mut_b += 1u64
+        }
+        out.push(Skill1Level { number: n, effect: left, stats: right })
+    }
+    (out, true)
+}
+
+pub fn skill1_prefix(step: i64) -> str {
+    if step == 0i64 { "static_" } else { "level${step}_" }
+}

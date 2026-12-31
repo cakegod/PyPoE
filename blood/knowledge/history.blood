@@ -1,0 +1,108 @@
+namespace pypoe_blood.knowledge
+
+// Generation history, triage ranking and patch interval helpers.
+
+pub fn generations(root: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let names = k_list(root)
+    let .Some(entries) = names else { return }
+    let active = current(root, "")
+    let count: i64 = 0i64
+    for id in entries {
+        if !k_valid_sha256(id) { continue }
+        let prefix = k_read_at("$root/$id", 0i64, 19i64)
+        let .Some(head) = prefix else { continue }
+        let text = std.text.from_utf8_slice(head.view_of()) ?? ""
+        if text != "pypoe-knowledge-v1\t" { continue }
+        let manifest: Vec<u8> = []
+        if !read_object(root, id.clone(), mut manifest) { assert(false) }
+        let body = std.text.from_utf8_slice(manifest.view_of()) ?? ""
+        let cut = k_split_once(body, "\n")
+        let f = k_split_all(cut.0, "\t")
+        if !cut.2 || f.len() != 6u64 || (f[1] != "1" && f[1] != "2") || !k_valid_patch(f[2]) || !k_valid_sha256(f[3]) {
+            assert(false)
+        }
+        let state = if active is .Some(a) && a == id { "current" } else { "stored" }
+        k_print("generation\t1\t$id\t${f[1]}\t${f[2]}\t${f[3]}\t$state")
+        count = count + 1i64
+    }
+    k_print("end\t$count")
+}
+
+pub fn intervals(root: str, token: str, versions: Vec<str>) needs { std.sys.Fs, std.sys.Stdio } {
+    let cut = k_split_once(token, ":")
+    if !cut.2 || cut.1.len() == 0u64 || cut.1.starts_with("#") { assert(false) }
+    let game_id: i64 = 0i64
+    let patch = ""
+    for i in 0u64..versions.len() {
+        let id = versions[i]
+        if !k_valid_sha256(id) { assert(false) }
+        let loaded = load_generation(root, id.clone(), true)
+        if loaded.2.len() != 0u64 { assert(false) }
+        let v = loaded.0
+        let h = loaded.1
+        if i > 0u64 && !later(game_id, patch, h.game_id, h.patch) { assert(false) }
+        game_id = h.game_id
+        patch = h.patch.clone()
+        k_print("observation\t$i\t${id}\t${h.game_id}\t${h.patch}\t${h.schema}")
+    }
+    k_print("end\t${versions.len()}\t0")
+}
+
+pub fn difference(v: View, h: Header, base: str) needs { std.sys.Fs, std.sys.Stdio } {
+    if !k_valid_sha256(base) { assert(false) }
+    let loaded = load_generation(v.root, base, false)
+    if loaded.2.len() != 0u64 { assert(false) }
+    let prior = loaded.0
+    let old = loaded.1
+    if old.game_id != h.game_id { assert(false) }
+    k_print("baseline\t$base\t${old.patch}\t${old.schema}")
+    for spec in v.specs {
+        let found = false
+        for p in prior.specs { if p.name == spec.name { found = true } }
+        if !found { k_print("catalog_added\t${spec.name}") }
+    }
+    for spec in prior.specs {
+        let found = false
+        for s in v.specs { if s.name == spec.name { found = true } }
+        if !found { k_print("catalog_removed\t${spec.name}") }
+    }
+    for i in 0u64..v.rules.len() {
+        if i < prior.rules.len() && prior.rules[i] != v.rules[i] {
+            k_print("rules_change\t${rule_paths()[i]}\t${prior.rules[i]}\t${v.rules[i]}")
+        }
+    }
+}
+
+// Rank counterexamples before merely unfamiliar fields. Values outside the
+// most common bucket are a review workload, not a confidence estimate.
+pub fn triage(coverage: str) -> Vec<Finding> {
+    let findings: Vec<Finding> = []
+    for line in k_split_all(coverage, "\n") {
+        if line.len() == 0u64 { continue }
+        let f = k_split_all(line, "\t")
+        if f.len() != 17u64 || f[0] != "coverage" { assert(false) }
+        let values = k_parse_int(f[6])
+        let invalid = k_parse_int(f[9])
+        let peak = k_parse_int(f[16])
+        if !values.1 || !invalid.1 || !peak.1 || values.0 < 0i64 || peak.0 < 0i64 || invalid.0 < 0i64 { assert(false) }
+        let reason = if invalid.0 > 0i64 { "unmatched" }
+            else if f[4] == "unbound" || f[4] == "unavailable" { f[4].clone() }
+            else if f[3].starts_with("Unknown") { "unknown_name" }
+            else { "" }
+        if reason.len() > 0u64 {
+            let minority = values.0 - peak.0
+            findings.push(Finding {
+                kind: f[1].clone(), column: f[2].clone(), name: f[3].clone(), encoding: f[14].clone(),
+                reason: reason, invalid: invalid.0, minority: if minority > 0i64 { minority } else { 0i64 }, values: values.0,
+            })
+        }
+    }
+    findings.sort_by { a, b =>
+        if a.invalid != b.invalid { if a.invalid > b.invalid { .Less } else { .Greater } }
+        else if a.minority != b.minority { if a.minority > b.minority { .Less } else { .Greater } }
+        else if a.values != b.values { if a.values > b.values { .Less } else { .Greater } }
+        else if a.kind != b.kind { std.text.cmp(a.kind, b.kind) }
+        else { std.text.cmp(a.column, b.column) }
+    }
+    findings
+}

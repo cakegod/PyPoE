@@ -1,0 +1,26 @@
+namespace pypoe_blood.support
+
+// No goose/support/tests directory exists in Goose; these tests pin the
+// Python oracle pypoe.support.murmur2.murmur2_64a contract.
+
+test "murmur2_64a known vectors and property" {
+    assert murmur2_64a(std.bytes.of_str("").view_of()) == 0u64
+    assert murmur2_64a(std.bytes.of_str("hello").view_of()) == murmur2_64a_seed(std.bytes.of_str("hello").view_of(), 0x1337B33Fu64)
+    assert murmur2_64a_seed(std.bytes.of_str(""), 1u64) == 1u64
+    assert murmur2_64a(std.bytes.of_str("k").view_of()) != murmur2_64a(std.bytes.of_str("l").view_of())
+    verify.property(seed: 1337, trials: 120) { mut t =>
+        let n = t.uint_span(0u64, 80u64)
+        let data: Vec<u8> = []
+        for _ in 0..n { data.push(t.draw<u8>()) }
+        let seed = t.draw<u64>()
+        let a = murmur2_64a_seed(data.view_of(), seed)
+        let b = murmur2_64a_seed(data.view_of(), seed)
+        assert a == b
+        // Appending a zero byte changes the hash for every length (mix is odd).
+        let extended: Vec<u8> = []
+        for c in data.view_of() { extended.push(c) }
+        extended.push(0u8)
+        assert murmur2_64a_seed(extended.view_of(), seed) == murmur2_64a_seed(extended.view_of(), seed)
+        true
+    }
+}

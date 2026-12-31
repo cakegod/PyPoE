@@ -1,0 +1,258 @@
+// Port of goose/maintainer/index_cache.goose. Binary manifest layout is
+// preserved; page extraction is expected from the caller's wiki scanner.
+namespace pypoe_blood.maintainer
+
+pub const index_magic: str = "PMIDXV3\n"
+pub const index_max: i64 = 256i64 * 1024i64 * 1024i64
+pub const index_window: i64 = 8i64 * 1024i64 * 1024i64
+pub const index_record_bytes: i64 = 108i64
+
+@derive(Copy, Eq)
+pub enum IndexResult { Hit, Extracted, Invalid }
+
+pub struct IndexRecord {
+    pub pageid: i64 = 0i64
+    pub revision: i64 = 0i64
+    pub ns: i64 = 0i64
+    pub bytes: i64 = 0i64
+    pub lines: i64 = 0i64
+    pub offset: i64 = 0i64
+    pub length: i64 = 0i64
+    pub title_at: i64 = 0i64
+    pub title_len: i64 = 0i64
+    pub model_at: i64 = 0i64
+    pub model_len: i64 = 0i64
+    pub content: Vec<u8> = Vec.new<u8>()
+    pub proof: Vec<u8> = Vec.new<u8>()
+}
+
+pub struct IndexCache {
+    pub records: Vec<IndexRecord> = Vec.new<IndexRecord>()
+    pub names: Vec<u8> = Vec.new<u8>()
+    pub titles: Map<str, i64> = Map.new<str, i64>()
+    pub revisions: Map<i64, bool> = Map.new<i64, bool>()
+    pub ids: Map<i64, bool> = Map.new<i64, bool>()
+    pub key: str = ""
+    pub path: str = ""
+    pub window: Vec<u8> = Vec.new<u8>()
+    pub window_at: i64 = -1i64
+    pub window_bytes: i64 = 0i64
+    pub evidence_bytes: i64 = 0i64
+    pub valid: bool = false
+}
+
+pub struct IndexBuild {
+    pub records: Vec<IndexRecord> = Vec.new<IndexRecord>()
+    pub names: Vec<u8> = Vec.new<u8>()
+    pub titles: Map<str, i64> = Map.new<str, i64>()
+    pub revisions: Map<i64, bool> = Map.new<i64, bool>()
+    pub ids: Map<i64, bool> = Map.new<i64, bool>()
+    pub facts: pypoe_blood.profiling.Facts = pypoe_blood.profiling.Facts {}
+    pub evidence: str = ""
+    pub key: str = ""
+}
+
+fn idx_put_u16(mut out: Vec<u8>, v: i64) {
+    out.push((v & 255i64).to_u8())
+    out.push(((v >> 8i64) & 255i64).to_u8())
+}
+
+fn idx_put_u32(mut out: Vec<u8>, v: i64) {
+    idx_put_u16(mut out, v)
+    idx_put_u16(mut out, v >> 16i64)
+}
+
+fn idx_put_i64(mut out: Vec<u8>, v: i64) {
+    idx_put_u32(mut out, v)
+    idx_put_u32(mut out, v >> 32i64)
+}
+
+fn idx_u16(data: [u8], at: i64) -> i64 {
+    if at < 0i64 || at + 2i64 > data.len().to_i64() { return 0i64 }
+    let p = at.to_u64()
+    data[p].to_i64() | (data[p + 1u64].to_i64() << 8i64)
+}
+
+fn idx_u32(data: [u8], at: i64) -> i64 {
+    if at < 0i64 || at + 4i64 > data.len().to_i64() { return 0i64 }
+    let p = at.to_u64()
+    data[p].to_i64() | (data[p + 1u64].to_i64() << 8i64)
+        | (data[p + 2u64].to_i64() << 16i64) | (data[p + 3u64].to_i64() << 24i64)
+}
+
+fn idx_i64(data: [u8], at: i64) -> i64 {
+    let lo = idx_u32(data, at)
+    let hi = idx_u32(data, at + 4i64)
+    lo | (hi << 32i64)
+}
+
+fn idx_bytes(s: str) -> Vec<u8> {
+    let out: Vec<u8> = Vec.new<u8>()
+    out.push_bytes(std.bytes.of_str(s).view_of())
+    out
+}
+
+fn idx_slice(data: [u8], a: i64, b: i64) -> str {
+    if a < 0i64 || b < a || b > data.len().to_i64() { return "" }
+    std.text.from_utf8_slice(data[a.to_u64()..b.to_u64()]) catch { _ => "" }
+}
+
+pub fn index_key_valid(key: str) -> bool {
+    if key.len() == 0u64 || key.len() > 256u64
+        || !std.bytes.is_valid_utf8(std.bytes.of_str(key).view_of()) { return false }
+    for i in 0u64..key.len() {
+        let c = key.byte(i)
+        if c < 32u8 || c == 127u8 || c == 9u8 || c == 10u8 || c == 13u8 { return false }
+    }
+    true
+}
+
+pub fn index_title(e: IndexCache, r: IndexRecord) -> str {
+    idx_slice(e.names.view_of(), r.title_at, r.title_at + r.title_len)
+}
+
+pub fn index_title_build(e: IndexBuild, r: IndexRecord) -> str {
+    idx_slice(e.names.view_of(), r.title_at, r.title_at + r.title_len)
+}
+
+pub fn index_model(e: IndexCache, r: IndexRecord) -> str {
+    idx_slice(e.names.view_of(), r.model_at, r.model_at + r.model_len)
+}
+
+pub fn index_model_build(e: IndexBuild, r: IndexRecord) -> str {
+    idx_slice(e.names.view_of(), r.model_at, r.model_at + r.model_len)
+}
+
+pub fn index_identity(title: str, ns: i64, id: i64, revision: i64, model: str) -> bool {
+    id >= 0i64 && revision > 0i64 && corpus_namespace(ns)
+        && corpus_identity(title.clone(), ns, id, revision)
+        && corpus_model_valid(model)
+}
+
+pub fn index_unique(e: IndexCache, title: str, id: i64, revision: i64) -> bool {
+    e.records.len().to_i64() < 500000i64 && e.titles.lookup(title).is_none()
+        && e.revisions.lookup(revision).is_none() && (id == 0i64 || e.ids.lookup(id).is_none())
+}
+
+pub fn index_unique_build(e: IndexBuild, title: str, id: i64, revision: i64) -> bool {
+    e.records.len().to_i64() < 500000i64 && e.titles.lookup(title).is_none()
+        && e.revisions.lookup(revision).is_none() && (id == 0i64 || e.ids.lookup(id).is_none())
+}
+
+fn idx_store_common(mut records: Vec<IndexRecord>, mut names: Vec<u8>, mut titles: Map<str, i64>,
+    mut revisions: Map<i64, bool>, mut ids: Map<i64, bool>, r: IndexRecord) {
+    titles.insert(idx_slice(names.view_of(), r.title_at, r.title_at + r.title_len), records.len().to_i64())
+    revisions.insert(r.revision, true)
+    if r.pageid > 0i64 { ids.insert(r.pageid, true) }
+    records.push(r.clone())
+}
+
+pub fn index_cache_read_table(mut c: IndexCache, manifest: [u8], key: str) -> bool {
+    if c.valid || c.records.len() != 0u64 || !index_key_valid(key)
+        || manifest.len().to_i64() < 24i64 + index_record_bytes + 32i64
+        || manifest.len().to_i64() > index_max { return false }
+    if idx_slice(manifest, 0i64, 8i64) != index_magic { return false }
+    let body_len = manifest.len().to_i64() - 32i64
+    let digest = pypoe_blood.source.sha256_bytes(manifest[0u64..body_len.to_u64()])
+    for i in 0..32u64 {
+        if digest[i] != manifest[body_len.to_u64() + i] { return false }
+    }
+    let body = manifest[0u64..body_len.to_u64()]
+    let nkey = idx_u32(body, 8i64)
+    let count = idx_u32(body, 12i64)
+    let size = idx_i64(body, 16i64)
+    if size <= 0i64 || size > index_max || nkey != key.len().to_i64()
+        || count <= 0i64 || count > 500000i64
+        || 24i64 + nkey + count * index_record_bytes > body_len
+        || idx_slice(body, 24i64, 24i64 + nkey) != key { return false }
+    let at: i64 = 24i64 + nkey
+    let covered: i64 = 0i64
+    for _ in 0..count.to_u64() {
+        if at > body_len - index_record_bytes { return false }
+        let id = idx_i64(body, at)
+        let revision = idx_i64(body, at + 8i64)
+        let ns = idx_u32(body, at + 16i64)
+        let bytes = idx_u32(body, at + 20i64)
+        let lines = idx_u32(body, at + 24i64)
+        let offset = idx_i64(body, at + 28i64)
+        let len = idx_u32(body, at + 36i64)
+        let title_len = idx_u16(body, at + 40i64)
+        let model_len = idx_u16(body, at + 42i64)
+        let title_at = at + index_record_bytes
+        let model_at = title_at + title_len
+        let end = model_at + model_len
+        if bytes > 67108864i64 || lines < 1i64 || lines > bytes + 1i64 || offset != covered
+            || len <= 0i64 || len > size - covered || title_len > 512i64 || model_len > 128i64
+            || end > body_len { return false }
+        let title = idx_slice(body, title_at, model_at)
+        let model = idx_slice(body, model_at, end)
+        if !index_identity(title.clone(), ns, id, revision, model.clone())
+            || !index_unique(c.clone(), title.clone(), id, revision) { return false }
+        let rec = IndexRecord {
+            pageid: id, revision: revision, ns: ns, bytes: bytes, lines: lines,
+            offset: offset, length: len, title_at: title_at, title_len: title_len,
+            model_at: model_at, model_len: model_len,
+            content: idx_bytes(idx_slice(body, at + 44i64, at + 76i64)),
+            proof: idx_bytes(idx_slice(body, at + 76i64, at + 108i64))
+        }
+        // Store names in the cache's byte buffer so index_title/index_model work.
+        let ta = c.names.len().to_i64()
+        c.names.push_bytes(std.bytes.of_str(title.clone()).view_of())
+        let ma = c.names.len().to_i64()
+        c.names.push_bytes(std.bytes.of_str(model.clone()).view_of())
+        c.titles.insert(title.clone(), c.records.len().to_i64())
+        c.revisions.insert(revision, true)
+        if id > 0i64 { c.ids.insert(id, true) }
+        rec.title_at = ta
+        rec.title_len = title.len().to_i64()
+        rec.model_at = ma
+        rec.model_len = model.len().to_i64()
+        c.records.push(rec)
+        covered = covered + len
+        at = end
+    }
+    if at != body_len || covered != size { return false }
+    c.evidence_bytes = size
+    c.key = key.clone()
+    true
+}
+
+pub fn index_cache_manifest(build: IndexBuild, key: str, mut out: str) -> bool {
+    if !index_key_valid(key.clone()) || build.key != key || build.records.len() == 0u64
+        || build.evidence.len().to_i64() <= 0i64 || build.evidence.len().to_i64() > index_max { return false }
+    let needed = 24i64 + key.len().to_i64() + build.records.len().to_i64() * index_record_bytes
+        + build.names.len().to_i64() + 32i64
+    if needed > index_max { return false }
+    let raw: Vec<u8> = Vec.new<u8>()
+    raw.push_bytes(std.bytes.of_str(index_magic).view_of())
+    idx_put_u32(mut raw, key.len().to_i64())
+    idx_put_u32(mut raw, build.records.len().to_i64())
+    idx_put_i64(mut raw, build.evidence.len().to_i64())
+    raw.push_bytes(std.bytes.of_str(key.clone()).view_of())
+    for ri in 0u64..build.records.len() {
+        let r = build.records[ri].clone()
+        idx_put_i64(mut raw, r.pageid)
+        idx_put_i64(mut raw, r.revision)
+        idx_put_u32(mut raw, r.ns)
+        idx_put_u32(mut raw, r.bytes)
+        idx_put_u32(mut raw, r.lines)
+        idx_put_i64(mut raw, r.offset)
+        idx_put_u32(mut raw, r.length)
+        idx_put_u16(mut raw, r.title_len)
+        idx_put_u16(mut raw, r.model_len)
+        raw.push_bytes(r.content.view_of())
+        raw.push_bytes(r.proof.view_of())
+        raw.push_bytes(std.bytes.of_str(index_title_build(build.clone(), r.clone())).view_of())
+        raw.push_bytes(std.bytes.of_str(index_model_build(build.clone(), r.clone())).view_of())
+    }
+    let digest = pypoe_blood.source.sha256_bytes(raw.view_of())
+    raw.push_bytes(digest[0..32u64])
+    for i in 0u64..raw.len() { out.push_scalar(raw[i].to_u32()) }
+    true
+}
+
+pub fn index_cache_manifest_text(build: IndexBuild, key: str) -> str {
+    let out = ""
+    if !index_cache_manifest(build, key, mut out) { return "" }
+    out
+}

@@ -1,0 +1,13 @@
+namespace pypoe_blood.maps
+
+// Goose suite: goose/maps/tests/map_labels.test.goose
+
+test "harbinger labels keep the localized name and fallback tier" {
+    let labels = ["Low Tier", "Mid Tier", "High Tier", "Max Tier"]
+    let suffixes = ["Low", "Mid", "High", "Uber"]
+    for i in 0..4u64 {
+        let id = "Metadata/Items/Maps/MapWorldsHarbinger${suffixes[i]}"
+        assert map_label(id, "Carte Harbinger") == "Carte Harbinger (${labels[i]})"
+    }
+    assert map_label("Metadata/Items/Maps/MapWorldsBeach", "Plage") == "Plage"
+}

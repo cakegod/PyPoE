@@ -1,0 +1,29 @@
+namespace pypoe_blood.monsters
+
+// Goose suite: goose/monsters/tests/filter_cli.test.goose
+// The Goose test compares the full CLI against a pinned PoE 2 client. The
+// Blood contract check pins the same filter-selection rules at the helper
+// level: valid anchored patterns select the same row, malformed patterns fail
+// to compile, and execution errors are distinct from non-matches.
+test "monster filter regex selection contract" {
+    provide { pypoe_blood.selection.SelectionRegex } {
+        for pattern in ["^Any$$", "Any$$", "(?=Any)Any$$", "^(?!Other)(?:Any|AnotherNeverPresent)$$"] {
+            let ebuf = Vec.filled(512u64, 0u8)
+            let err = ebuf.view_of_mut()
+            let handle = pypoe_blood.selection.compile(std.bytes.of_str(pattern).view_of(), mut err)
+            assert handle != 0u64
+            let result = pypoe_blood.selection.match_start(handle, std.bytes.of_str("Any").view_of(), mut err)
+            assert result == 1i32
+            assert ebuf[0] == 0u8
+            pypoe_blood.selection.close(handle)
+        }
+        for invalid in ["(", "(?=Any", "(?=Any)(*ACCEPT)", "(?=Any)Any\\K"] {
+            let ebuf = Vec.filled(512u64, 0u8)
+            let err = ebuf.view_of_mut()
+            let handle = pypoe_blood.selection.compile(std.bytes.of_str(invalid).view_of(), mut err)
+            assert handle == 0u64
+            assert ebuf[0] != 0u8
+            pypoe_blood.selection.close(handle)
+        }
+    }
+}

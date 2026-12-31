@@ -1,0 +1,138 @@
+// Gem CLI argument model and route validation (goose/gem_cli.goose).
+namespace pypoe_blood.root
+
+pub enum GemSelector {
+    Unset
+    Name { value: str }
+    Id { value: str }
+    All
+}
+
+pub struct GemArguments {
+    pub selector: GemSelector = GemSelector.Unset
+    pub effect: str = ""
+    pub article: str = ""
+    pub revision: str = ""
+}
+
+pub struct GemCommandOptions {
+    pub config: str = ""
+    pub language: str = ""
+    pub root: str = ""
+    pub patch: str = ""
+    pub debug: bool = false
+}
+
+pub fn selector_label(selection: GemSelector) -> str {
+    match selection {
+        .Unset => "",
+        .Name { .. } => "NAME",
+        .Id { .. } => "--id",
+        .All => "--all",
+    }
+}
+
+/// Record a selector, rejecting a second selector of another kind. Returns a
+/// usage error text when the combination is invalid.
+pub fn choose_gem(mut g: GemArguments, route: str, selection: GemSelector) -> str {
+    let old = selector_label(g.selector.clone())
+    let next = selector_label(selection.clone())
+    if old.len() > 0u64 && old != next {
+        return "pypoe ${route}: argument ${next}: not allowed with argument ${old}"
+    }
+    if old == "NAME" {
+        match selection.clone() {
+            .Name { value } => {
+                return "pypoe ${route}: unrecognized arguments: ${value}\nQuote a name or search phrase as one argument. Try: pypoe ${route} --help"
+            },
+            _ => {},
+        }
+    }
+    g.selector = selection.clone()
+    ""
+}
+
+/// Return the query operand, or `(query, error)` where error is non-empty.
+pub fn gem_query(g: GemArguments, route: str) -> (str, str) {
+    match g.selector.clone() {
+        .Name { value } => {
+            if value.trim().len() == 0u64 || gr_lower(value.clone()).starts_with("metadata/") {
+                return ("", "pypoe ${route}: Give one gem name or use --id Metadata/… for an exact game ID.")
+            }
+            (value.clone(), "")
+        },
+        .Id { value } => {
+            if !value.starts_with("Metadata/") || "${value[9u64..]}".trim().len() == 0u64 {
+                return ("", "pypoe ${route}: --id needs the exact Metadata/... identifier.")
+            }
+            (value.clone(), "")
+        },
+        .All => ("", ""),
+        .Unset => {
+            if route == "gem package" {
+                return ("", "pypoe ${route}: Give a gem name or --id Metadata/….")
+            }
+            if route == "gem inspect" {
+                return ("", "pypoe gem inspect: one of the arguments NAME --id is required\nExample: pypoe gem inspect \"Ice Nova\"")
+            }
+            ("", "pypoe gem export: one of the arguments NAME --id --all is required\nExample: pypoe gem export -o ice.wiki \"Ice Nova\"")
+        },
+    }
+}
+
+pub fn valid_utf8_bytes(bytes: Vec<u8>) -> bool {
+    let ok = try { let _text = std.text.from_utf8_slice(bytes.view_of())?; true } catch { _ => false }
+    ok
+}
+
+pub fn gem_route_options(route: str, g: GemArguments, target: str, folder: bool) -> str {
+    let (query, query_err) = gem_query(g.clone(), route.clone())
+    if query_err.len() > 0u64 { return query_err }
+    let every = query.len() == 0u64
+    let package = route == "gem package"
+    if package && (every || !folder) {
+        return "pypoe ${route}: Choose one gem and --output-dir DIR."
+    }
+    if every && (!folder || g.effect.len() > 0u64) {
+        return "pypoe ${route}: Use --all with --output-dir DIR and no --effect."
+    }
+    if !package && !every && folder {
+        return "pypoe ${route}: --output-dir requires --all. For one gem, use -o FILE."
+    }
+    let _ = target
+    ""
+}
+
+/// Dispatch a validated gem route to the export, inspect or package layer.
+/// Returns (exit code, output text, error text). File publication is the CLI
+/// shell's job so this module stays independent of the host file system.
+pub fn gem_command(options: GemCommandOptions, g: GemArguments, route: str,
+    target: str, folder: bool, quiet: bool) -> (i64, str, str) {
+    let check = gem_route_options(route.clone(), g.clone(), target.clone(), folder)
+    if check.len() > 0u64 { return (2i64, "", check) }
+    let (query, _) = gem_query(g.clone(), route.clone())
+    let every = query.len() == 0u64
+    let client = GemBuild { root: options.root.clone(), build: options.patch.clone(),
+        lang: if options.language.len() > 0u64 { options.language.clone() } else { "English" },
+        digest: "" }
+    if route == "gem inspect" {
+        let article_err = validate_inspect_arguments(g.article.clone(), g.revision.clone())
+        if article_err.len() > 0u64 { return (2i64, "", article_err) }
+        let archive = pypoe_blood.gems.GemArchive {}
+        let (report, err) = gem_inspect(client, archive, "", "", false)
+        if err.len() > 0u64 { return (1i64, "", err) }
+        return (0i64, report, "")
+    }
+    if route == "gem package" {
+        let err = validate_gem_package(client, query.clone(), folder)
+        if err.len() > 0u64 { return (2i64, "", err) }
+        return (0i64, "", "")
+    }
+    if every {
+        let out_target = target.clone()
+        let (_code, out) = export_all_gems(client, mut out_target, Vec.new<GemFile>(), quiet, options.debug)
+        return (0i64, out, "")
+    }
+    let (code, out) = gem_export(client, query, g.effect.clone(), quiet)
+    (code, out, if code == 0i64 { "" } else { out.clone() })
+}

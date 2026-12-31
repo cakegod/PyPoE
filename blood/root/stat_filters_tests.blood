@@ -1,0 +1,68 @@
+// Goose suite: goose/tests/stat_filters.test.goose
+// Contracts: stat filter groups, skill stat lists and copy expansion.
+// Kept in the formats namespace to exercise the same parser as the Goose suite.
+namespace pypoe_blood.formats
+
+fn sf_contract_parse(text: str, mut file: StatFilters) -> str {
+    read_filters(encode_utf16le(text, true), mut file)
+}
+
+test "stat filters parse groups, skills and nested references" {
+    let text = "group base\r\n{\r\nfire\r\n}\r\ngroup damage\r\n{\r\nbase_input\r\n$$base\r\n}\r\nskill_id \"stats.txt\"\r\n{\r\n$$damage\r\nfinal_damage\r\n}\r\n"
+    let file = StatFilters {}
+    assert sf_contract_parse(text, mut file) == ""
+    match file.groups.lookup_str("damage") {
+        .Some(group) => {
+            assert group.stats.len() == 2u64
+            assert group.stats[0u64] == "base_input"
+            assert group.stats[1u64] == "fire"
+        }
+        .None => assert false
+    }
+    match file.skills.lookup_str("skill_id") {
+        .Some(skill) => {
+            assert skill.path == "stats.txt"
+            assert skill.stats.len() == 3u64
+            assert skill.stats[0u64] == "base_input"
+            assert skill.stats[1u64] == "fire"
+            assert skill.stats[2u64] == "final_damage"
+        }
+        .None => assert false
+    }
+}
+
+test "stat filters resolve copies transitively and ignore repeated copy lines" {
+    let text = "copy third second\ncopy second first\ncopy second first // repeated\nfirst \"metadata/skill-stats.txt\"\n{\n$$damage\nbonus_+% #supports_all\n}\ngroup damage\n{\npower\n}\n"
+    let file = StatFilters {}
+    assert sf_contract_parse(text, mut file) == ""
+    for name in ["first", "second", "third"] {
+        match file.skills.lookup_str(name) {
+            .Some(entry) => {
+                assert entry.path == "metadata/skill-stats.txt"
+                assert entry.stats.len() == 3u64
+                assert entry.stats[0u64] == "power"
+                assert entry.stats[1u64] == "bonus_+%"
+                assert entry.stats[2u64] == "#supports_all"
+            }
+            .None => assert false
+        }
+    }
+}
+
+test "stat filters reject malformed input without publishing state" {
+    let cases: Vec<str> = [
+        "copy a b",
+        "copy a b\ncopy b a",
+        "copy a b\ncopy a c",
+        "group g\n{\n}\ngroup g\n{\n}\n",
+        "group g\n{\nstat",
+        "skill_id \"unterminated\n{\n}\n",
+    ]
+    for text in cases {
+        let file = StatFilters {}
+        assert sf_contract_parse(text, mut file).len() > 0u64
+        assert file.stats.len() == 0u64
+        assert file.groups.len() == 0u64
+        assert file.skills.len() == 0u64
+    }
+}

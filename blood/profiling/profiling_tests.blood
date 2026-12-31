@@ -1,0 +1,11 @@
+// Goose suite: goose/profiling/tests/profiling.test.goose
+namespace pypoe_blood.profiling
+
+test "uncatalogued DAT shape" {
+    let data: Vec<u8> = [2u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0xbbu8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8]
+    let sh = shape(data.view_of())
+    assert sh.0 == 2i64
+    assert sh.1 == 3i64
+    let bad_data: Vec<u8> = [4u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0xbbu8, 0u8]
+    assert shape(bad_data.view_of()).0 == -1i64
+}

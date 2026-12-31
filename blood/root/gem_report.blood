@@ -1,0 +1,206 @@
+// Compact gem audit report model and JSON writer (goose/gem_report.goose).
+namespace pypoe_blood.root
+
+pub const PYPOE_VERSION: str = "2.0.0"
+
+pub struct GemBuild {
+    pub root: str = ""
+    pub build: str = ""
+    pub lang: str = "English"
+    pub digest: str = ""
+}
+
+pub struct GemRecord {
+    pub name: str = ""
+    pub metadata: str = ""
+    pub effect: str = ""
+    pub variant: str = ""
+    pub kind: str = ""
+    pub fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    pub findings: str = ""
+    pub checks: Vec<str> = Vec.new<str>()
+    pub missing: Vec<str> = Vec.new<str>()
+    pub internal: str = ""
+    pub status: str = ""
+    pub reasons: str = ""
+    pub body: str = ""
+}
+
+@derive(Eq)
+pub struct GemCount {
+    pub key: str = ""
+    pub count: i64 = 0i64
+}
+
+pub struct GemBatch {
+    pub bytes: str = ""
+    pub cells: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    pub strings: Vec<str> = Vec.new<str>()
+    pub records: Vec<GemRecord> = Vec.new<GemRecord>()
+    pub totals: Vec<GemCount> = Vec.new<GemCount>()
+    pub excluded: i64 = 0i64
+    pub warnings: i64 = 0i64
+}
+
+pub fn increase(mut counts: Vec<GemCount>, key: str) {
+    let i: u64 = 0u64
+    while i < counts.len() {
+        if counts[i].key == key {
+            counts[i].count += 1i64
+            return
+        }
+        i += 1u64
+    }
+    counts.push(GemCount { key: key.clone(), count: 1i64 })
+}
+
+pub fn batch_total(batch: GemBatch, status: str) -> i64 {
+    for entry in batch.totals.clone() {
+        if entry.key == status { return entry.count }
+    }
+    0i64
+}
+
+pub fn gr_string_pair(mut out: str, key: str, value: str, nullable: bool) {
+    rj_quote(mut out, key)
+    out.push(" ")
+    if nullable && value.len() == 0u64 { out.push("null") }
+    else { rj_quote(mut out, value) }
+}
+
+pub fn gr_string_list(mut out: str, values: Vec<str>, indent: str) {
+    out.push("[")
+    let i: u64 = 0u64
+    while i < values.len() {
+        if i > 0u64 { out.push(",") }
+        out.push("\n")
+        out.push(indent.clone())
+        out.push("  ")
+        rj_quote(mut out, values[i].clone())
+        i += 1u64
+    }
+    if values.len() > 0u64 {
+        out.push("\n")
+        out.push(indent.clone())
+    }
+    out.push("]")
+}
+
+fn finding_detail(mut out: str, item: pypoe_blood.gems.FindingDetail, indent: str) {
+    rj_quote(mut out, item.key.clone())
+    out.push(" ")
+    match item.value {
+        .Text { value } => rj_quote(mut out, value.clone()),
+        .Number { value } => out.push("${value}"),
+        .Texts { values } => gr_string_list(mut out, values.clone(), indent.clone()),
+        .Numbers { values } => {
+            out.push("[")
+            let i: u64 = 0u64
+            while i < values.len() {
+                if i > 0u64 { out.push(",") }
+                out.push("\n            ")
+                out.push("${values[i]}")
+                i += 1u64
+            }
+            if values.len() > 0u64 { out.push("\n          ") }
+            out.push("]")
+        },
+    }
+}
+
+pub fn finding_json(mut out: str, audit: pypoe_blood.gems.GemAudit) {
+    out.push("[")
+    let i: u64 = 0u64
+    while i < audit.items.len() {
+        let item = audit.items[i].clone()
+        if i > 0u64 { out.push(",") }
+        out.push("\n        {\n          ")
+        gr_string_pair(mut out, "severity", if item.error { "error" } else { "review" }, false)
+        out.push(",\n          ")
+        gr_string_pair(mut out, "check", item.check.clone(), false)
+        let end: u64 = if i + 1u64 < audit.items.len() { audit.items[i + 1u64].first.to_u64() }
+            else { audit.details.len() }
+        let d = item.first.to_u64()
+        while d < end {
+            out.push(",\n          ")
+            finding_detail(mut out, audit.details[d].clone(), "          ")
+            d += 1u64
+        }
+        out.push("\n        }")
+        i += 1u64
+    }
+    if audit.items.len() > 0u64 { out.push("\n      ") }
+    out.push("]")
+}
+
+pub fn report_record(mut out: str, row: GemRecord) {
+    out.push("\n    {\n      ")
+    gr_string_pair(mut out, "name", row.name.clone(), false)
+    out.push(",\n      ")
+    gr_string_pair(mut out, "id", row.metadata.clone(), false)
+    out.push(",\n      ")
+    gr_string_pair(mut out, "effect", row.effect.clone(), true)
+    out.push(",\n      ")
+    gr_string_pair(mut out, "variant", row.variant.clone(), true)
+    if row.fields.len() > 0u64 {
+        out.push(",\n      \"fields\": {")
+        let i: u64 = 0u64
+        while i < row.fields.len() {
+            if i > 0u64 { out.push(",") }
+            out.push("\n        ")
+            let field = row.fields[i].clone()
+            gr_string_pair(mut out, field.key.clone(), field.value.clone(), false)
+            i += 1u64
+        }
+        out.push("\n      }")
+    }
+    out.push(",\n      ")
+    gr_string_pair(mut out, "game_class", row.kind.clone(), false)
+    out.push(",\n      \"findings\": ")
+    out.push(row.findings.clone())
+    if row.missing.len() > 0u64 {
+        out.push(",\n      \"untranslated_stats\": ")
+        gr_string_list(mut out, row.missing.clone(), "      ")
+    }
+    if row.internal.len() > 0u64 {
+        out.push(",\n      ")
+        gr_string_pair(mut out, "internal_reason", row.internal.clone(), false)
+    }
+    out.push(",\n      ")
+    gr_string_pair(mut out, "status", row.status.clone(), false)
+    out.push("\n    }")
+}
+
+pub fn gem_report(mut out: str, batch: GemBatch, client: GemBuild, comparison: str) {
+    out.push("{\n  \"audit_version\": 2,\n  ")
+    gr_string_pair(mut out, "build", client.build.clone(), false)
+    out.push(",\n  ")
+    gr_string_pair(mut out, "bundle_index_sha256", client.digest.clone(), false)
+    out.push(",\n  ")
+    gr_string_pair(mut out, "pypoe_version", PYPOE_VERSION, false)
+    out.push(",\n  ")
+    gr_string_pair(mut out, "language", client.lang.clone(), false)
+    out.push(",\n  \"excluded_internal_or_unnamed\": ${batch.excluded},\n  \"counts\": {")
+    let i: u64 = 0u64
+    while i < batch.totals.len() {
+        if i > 0u64 { out.push(",") }
+        out.push("\n    ")
+        let tally = batch.totals[i].clone()
+        rj_quote(mut out, tally.key.clone())
+        out.push(" ${tally.count}")
+        i += 1u64
+    }
+    out.push("\n  },\n  \"records\": [")
+    i = 0u64
+    while i < batch.records.len() {
+        if i > 0u64 { out.push(",") }
+        report_record(mut out, batch.records[i].clone())
+        i += 1u64
+    }
+    out.push("\n  ]")
+    if comparison.len() > 0u64 {
+        out.push(",\n  \"comparison\": ")
+        out.push(comparison.clone())
+    }
+    out.push("\n}")
+}

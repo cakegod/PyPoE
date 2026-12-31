@@ -1,0 +1,165 @@
+// Gem package artwork planning and manifest assembly (goose/gem_package.goose).
+namespace pypoe_blood.root
+
+pub const GEM_COVER_ROOT: str = "Art/Textures/Interface/2D/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImage"
+
+fn gr_bad_stem_char(c: u8) -> bool {
+    if c < 32u8 { return true }
+    let bad = "<>:\"/\\|?*#[]{}"
+    for i in 0u64..bad.len() {
+        if bad.byte(i) == c { return true }
+    }
+    false
+}
+
+/// Turn a display name into a safe file stem, collapsing unsafe runs.
+pub fn art_stem(text: str) -> str {
+    let out = ""
+    let replacing = false
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if gr_bad_stem_char(c) {
+            if !replacing { out.push("_") }
+            replacing = true
+        } else {
+            out.push_scalar(c.to_u32())
+            replacing = false
+        }
+    }
+    let a: u64 = 0u64
+    let b: u64 = out.len()
+    while a < b && (out.byte(a) == 32u8 || out.byte(a) == 46u8) { a += 1u64 }
+    let mut_end = b
+    while mut_end > a && (out.byte(mut_end - 1u64) == 32u8 || out.byte(mut_end - 1u64) == 46u8) {
+        mut_end -= 1u64
+    }
+    if a == mut_end { return "" }
+    "${out[a..mut_end]}"
+}
+
+pub struct ArtOutput {
+    pub paths: Vec<str> = Vec.new<str>()
+    pub name: str = ""
+    pub role: str = ""
+    pub owner: str = ""
+    pub main: bool = false
+}
+
+pub struct ArtPlan {
+    pub paths: Vec<str> = Vec.new<str>()
+    pub outputs: Vec<ArtOutput> = Vec.new<ArtOutput>()
+}
+
+pub fn candidate(mut plan: ArtPlan, path: str) {
+    if path.len() > 0u64 { plan.paths.push(path.clone()) }
+}
+
+pub fn slash_after(path: str) -> i64 {
+    let i: i64 = 0i64
+    for n in 0u64..path.len() {
+        if path.byte(n) == 47u8 { i = n.to_i64() + 1i64 }
+    }
+    i
+}
+
+pub fn cover_art(mut plan: ArtPlan, id: str) {
+    if pypoe_blood.gems.gem_identifier(id.clone(), false) {
+        plan.paths.push("${GEM_COVER_ROOT}${id}.dds")
+    }
+}
+
+/// Plan icon and cover textures for one granted effect.
+pub fn effect_art(mut plan: ArtPlan, stem: str, base_id: str, effect: str, active_id: str,
+    icon: str, primary: bool) -> i64 {
+    let start = plan.paths.len()
+    if icon.len() > 0u64 {
+        let i = slash_after(icon.clone())
+        let at = i.to_u64()
+        plan.paths.push("${icon[0u64..at]}4k/${icon[at..]}")
+        plan.paths.push(icon.clone())
+    }
+    if start < plan.paths.len() {
+        let paths: Vec<str> = Vec.new<str>()
+        for idx in start..plan.paths.len() { paths.push(plan.paths[idx].clone()) }
+        plan.outputs.push(ArtOutput { paths: paths,
+            name: if primary { stem.clone() } else { art_stem("${stem} (${effect})") },
+            role: "icon", owner: effect.clone(), main: primary })
+    }
+    let cover_start = plan.paths.len()
+    let base_at = slash_after(base_id.clone()).to_u64()
+    let base = "${base_id[base_at..]}"
+    if primary && base.starts_with("SkillGem") {
+        let tail = "${base[8u64..]}"
+        if pypoe_blood.gems.gem_identifier(tail.clone(), false) {
+            plan.paths.push("${GEM_COVER_ROOT}${tail}.dds")
+        }
+    }
+    let ids = [active_id.clone(), effect.clone()]
+    for id in ids {
+        if pypoe_blood.gems.gem_identifier(id.clone(), false) {
+            plan.paths.push("${GEM_COVER_ROOT}${id}.dds")
+        }
+        if id.ends_with("Player") {
+            let short = "${id[0u64..id.len() - 6u64]}"
+            if pypoe_blood.gems.gem_identifier(short.clone(), false) {
+                plan.paths.push("${GEM_COVER_ROOT}${short}.dds")
+            }
+        }
+    }
+    if cover_start < plan.paths.len() {
+        let paths: Vec<str> = Vec.new<str>()
+        for idx in cover_start..plan.paths.len() { paths.push(plan.paths[idx].clone()) }
+        plan.outputs.push(ArtOutput { paths: paths,
+            name: if primary { stem.clone() } else { art_stem("${stem} (${effect})") },
+            role: "cover", owner: effect.clone(), main: primary })
+    }
+    start.to_i64()
+}
+
+pub struct GemPackage {
+    pub stage: str = ""
+    pub output: str = ""
+    pub client: GemBuild = GemBuild {}
+    pub download: bool = false
+    pub quiet: bool = false
+    pub remaining: i64 = 536870912i64
+    pub names: Map<str, bool> = Map.new<str, bool>()
+    pub images: Map<str, str> = Map.new<str, str>()
+    pub manifest: str = ""
+}
+
+pub fn gem_package_manifest_line(client: GemBuild, file: str, variant: str, effect: str,
+    review: bool, images: str, first: bool) -> str {
+    let out = ""
+    if !first { out.push(",") }
+    out.push("{\"infobox\":")
+    rj_quote(mut out, file)
+    out.push(",\"variant\":")
+    if variant.len() > 0u64 { rj_quote(mut out, variant) } else { out.push("null") }
+    out.push(",\"effect\":")
+    if effect.len() > 0u64 { rj_quote(mut out, effect) } else { out.push("null") }
+    out.push(",\"status\":\"${if review { "review" } else { "checked" }}\",\"images\":[")
+    out.push(images.clone())
+    out.push("]}")
+    let _ = client
+    out
+}
+
+pub fn manifest_header(client: GemBuild, metadata_id: str) -> str {
+    let out = "{\"build\":"
+    rj_quote(mut out, client.build.clone())
+    out.push(",\"bundle_index_sha256\":")
+    rj_quote(mut out, client.digest.clone())
+    out.push(",\"metadata_id\":")
+    rj_quote(mut out, metadata_id)
+    out.push(",\"gem_format\":\"numbered\",\"variants\":[")
+    out
+}
+
+/// Validate package output constraints without touching the file system.
+pub fn validate_gem_package(client: GemBuild, query: str, folder: bool) -> str {
+    if query.len() == 0u64 { return "pypoe gem package: Give a gem name or --id Metadata/…." }
+    if !folder { return "pypoe gem package: Choose one gem and --output-dir DIR." }
+    if client.digest.len() != 64u64 { return "Gem packages need the pinned build's Bundles2 index." }
+    ""
+}

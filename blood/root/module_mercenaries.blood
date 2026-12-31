@@ -1,0 +1,14 @@
+namespace pypoe_blood.root
+
+// Port of goose/module_mercenaries.goose icon naming contract. Icons are
+// emitted once per explicit destination; this helper extracts the display
+// stem from a client DDS path without leaking the full path into the module.
+
+pub fn mercenary_icon_name(path: str) -> str {
+    let cleaned = if path.ends_with(".dds") { path[0u64..(path.len() - 4u64)] } else { path }
+    let start: u64 = 0u64
+    for i in 0u64..cleaned.len() {
+        if cleaned.byte(i) == 47u8 { start = i + 1u64 }
+    }
+    cleaned[start..].clone()
+}

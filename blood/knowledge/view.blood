@@ -1,0 +1,160 @@
+namespace pypoe_blood.knowledge
+
+// Entity lookup labels and JSON reference views. Unlike Goose out-parameters,
+// the Blood port returns newly built strings (functional style, no aliasing).
+
+pub fn View.entity(v: View, token: str, observation: bool) -> i64 {
+    let cut = k_split_once(token, ":")
+    if !cut.2 || cut.1.len() == 0u64 {
+        if observation { return -1i64 }
+        assert(false)
+    }
+    let kind = cut.0
+    let key = cut.1
+    for i in 0u64..v.specs.len() {
+        let spec = v.specs[i]
+        if kind != spec.name && kind != kind_of(spec.name) { continue }
+        let count = v.inputs[i].rows
+        if count < 0i64 { return -1i64 }
+        if key.byte(0u64) == 35u8 {
+            let n = k_parse_int(key[1u64..].clone())
+            if !n.1 || n.0 < 0i64 || n.0 >= count { assert(false) }
+            return v.g.bases[i] + n.0
+        }
+        let node = v.ids.resolve(v.g.bases[i], count, key)
+        if observation && node < 0i64 { return -1i64 }
+        if node == -2i64 || node < 0i64 {
+            if observation { return -1i64 }
+            assert(false)
+        }
+        return node
+    }
+    if observation { return -1i64 }
+    assert(false)
+    -1i64
+}
+
+pub fn View.label(v: View, node: i64) -> str {
+    let i = v.g.owner(node)
+    let key = v.ids.identity(node)
+    "${kind_of(v.specs[i.to_u64()].name)}\t${node - v.g.bases[i.to_u64()]}\t${k_quote(key)}"
+}
+
+fn k_endpoint(v: View, node: i64) -> str {
+    let table = v.g.owner(node)
+    let spec = v.specs[table.to_u64()]
+    let input = v.inputs[table.to_u64()]
+    "{\"kind\":${k_quote(kind_of(spec.name))},\"table\":${k_quote(spec.name)},\"row\":${node - v.g.bases[table.to_u64()]},\"id\":${k_quote(v.ids.identity(node))},\"path\":${k_quote(input.path)},\"sha256\":${k_quote(input.object)}}"
+}
+
+/// Page of incoming or outgoing edges as JSON. Iteration follows the graph's
+/// insertion-order linked lists (newest edge first), like Goose's graph walk.
+pub fn View.neighbours(v: View, node: i64, incoming: bool, offset: i64, limit: i64) -> str {
+    let out = "{\"edges\":["
+    let total: i64 = 0i64
+    let shown: i64 = 0i64
+    for edge_id in v.g.edges_at(node, incoming) {
+        let e = v.g.edges[edge_id.to_u64()]
+        if total >= offset && total - offset < limit {
+            if shown > 0i64 { out.push(",") }
+            let rel = v.g.relations[e.rel.to_u64()]
+            let fields = generation_words(v.specs[rel.source.to_u64()].description)
+            let field = k_split_once(fields[rel.column.to_u64()], ":")
+            let peer = if incoming { e.src } else { e.dst }
+            out.push("{\"column\":${rel.column},\"field\":${k_quote(field.0)},\"encoding\":${k_quote(field.1)},\"element\":${e.element},\"peer\":")
+            out.push(k_endpoint(v, peer))
+            out.push("}")
+            shown = shown + 1i64
+        }
+        total = total + 1i64
+    }
+    out.push("],\"offset\":$offset,\"total\":$total}")
+    out
+}
+
+fn k_json_find_ranges(v: View, node: i64, table: pypoe_blood.game.Table, first: bool) -> Vec<str> {
+    let out: Vec<str> = []
+    let owner = v.g.owner(node)
+    let row = node - v.g.bases[owner.to_u64()]
+    let passive = v.specs[owner.to_u64()].name == "PassiveSkills.dat"
+    for edge_id in v.g.edges_at(node, false) {
+        let e = v.g.edges[edge_id.to_u64()]
+        let rel = v.g.relations[e.rel.to_u64()]
+        if v.specs[rel.target.to_u64()].name != "Stats.dat" { continue }
+        let link = table.columns[rel.column.to_u64()]
+        if passive {
+            if !first && link.name == "Stats" && e.element < 7i64 {
+                let cname = "Stat${e.element + 1i64}Value"
+                let c = table.column(cname)
+                if c.size != 0i64 {
+                    let a = table.cells(row, c)
+                    if a.count > 0i64 && !a.missing(0i64) {
+                        out.push("{\"source\":${k_endpoint(v, node)},\"stat\":${k_endpoint(v, e.dst)},\"slot\":${e.element + 1i64},\"column\":${rel.column},\"element\":${e.element},\"lowField\":${k_quote(c.name)},\"highField\":${k_quote(c.name)},\"minimum\":${a.integer(0i64)},\"maximum\":${a.integer(0i64)}}")
+                    }
+                }
+            }
+            continue
+        }
+        // Modifier stat links use <field>Min and <field>Max value columns.
+        let low_name = "${link.name}Min"
+        let high_name = "${link.name}Max"
+        let low = table.column(low_name)
+        let high = table.column(high_name)
+        if low.size == 0i64 || high.size == 0i64 || low.encoding != "int" || high.encoding != "int" { continue }
+        let a = table.cells(row, low)
+        let b = table.cells(row, high)
+        if a.count == 0i64 || b.count == 0i64 || a.missing(0i64) || b.missing(0i64) { continue }
+        let wait_slot = e.element
+        out.push("{\"source\":${k_endpoint(v, node)},\"stat\":${k_endpoint(v, e.dst)},\"slot\":$wait_slot,\"column\":${rel.column},\"element\":${e.element},\"lowField\":${k_quote(low.name)},\"highField\":${k_quote(high.name)},\"minimum\":${a.integer(0i64)},\"maximum\":${b.integer(0i64)}}")
+    }
+    out
+}
+
+/// Stat evidence objects for one entity, as a JSON array body (no brackets).
+pub fn View.ranges(v: View, node: i64, table: pypoe_blood.game.Table, first: bool) -> str {
+    let out = ""
+    for part in k_json_find_ranges(v, node, table, first) {
+        if out.len() > 0u64 { out.push(",") }
+        out.push(part)
+    }
+    out
+}
+
+pub fn View.stat_evidence(v: View, node: i64, table: pypoe_blood.game.Table, first: bool) -> str needs { std.sys.Fs } {
+    let kind = v.specs[v.g.owner(node).to_u64()].name
+    if kind == "Mods.dat" || kind == "PassiveSkills.dat" { return v.ranges(node, table, first) }
+    if kind != "BaseItemTypes.dat" { return "" }
+    let out = ""
+    let owner = v.g.owner(node)
+    let row = node - v.g.bases[owner.to_u64()]
+    if kind == "BaseItemTypes.dat" {
+        for edge_id in v.g.edges_at(node, false) {
+            let e = v.g.edges[edge_id.to_u64()]
+            let rel = v.g.relations[e.rel.to_u64()]
+            if v.specs[rel.target.to_u64()].name != "Mods.dat" { continue }
+            let cname = table.columns[rel.column.to_u64()].name
+            let wanted = if first { "Implicit_ModsKeys" } else { "Implicit_Mods" }
+            if cname != wanted { continue }
+            let mods = v.table_at(rel.target.to_u64())
+            let part = v.ranges(e.dst, mods, first)
+            if part.len() > 0u64 {
+                if out.len() > 0u64 { out.push(",") }
+                out.push(part)
+            }
+        }
+    }
+    out
+}
+
+fn k_spec_table(spec: pypoe_blood.game.TableSpec, data: [u8]) -> pypoe_blood.game.Table {
+    k_table_bytes(spec, data, 8i64)
+}
+
+/// Load a table from the view's loose root for inspection helpers.
+pub fn View.table_at(v: View, table: u64) -> pypoe_blood.game.Table needs { std.sys.Fs } {
+    let input = v.inputs[table]
+    let bytes: Vec<u8> = []
+    let idx = AssetIndex {}
+    if !read_input(v.root, input, idx, mut bytes) { assert(false) }
+    k_table_bytes(v.specs[table], bytes.view_of(), k_word(input.path))
+}

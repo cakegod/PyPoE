@@ -1,0 +1,76 @@
+namespace pypoe_blood.knowledge
+
+// Goose suite: goose/knowledge/tests/inspector.test.goose
+
+fn insp_has_text(text: str, piece: str) -> bool {
+    k_split_once(text, piece).2
+}
+
+fn reference_view() -> View {
+    let g = Graph {}
+    g.table(1i64)
+    g.table(1i64)
+    g.relation(0i64, 1i64, 0i64)
+    g.add(0i64, 0i64, 3i64)
+    g.add(0i64, 0i64, 4i64)
+    let ids = Identities {}
+    ids.record("ItemA")
+    ids.record("SkillB")
+    let specs: Vec<pypoe_blood.game.TableSpec> = [
+        pypoe_blood.game.TableSpec { name: "A.dat", header: 0i64, description: "Skills:ref|list|ref|out" },
+        pypoe_blood.game.TableSpec { name: "B.dat", header: 0i64, description: "Id:ref|string" },
+    ]
+    let inputs: Vec<pypoe_blood.knowledge.Input> = [
+        Input { path: "A.dat", rows: 1i64, status: "ok" },
+        Input { path: "B.dat", rows: 1i64, status: "ok" },
+    ]
+    View { g: g, ids: ids, specs: specs, inputs: inputs, root: "", files: [], rules: [] }
+}
+
+test "embedded evidence escapes raw HTML in the inspector page" {
+    provide { std.sys.Host } {
+        let page = html("{\"id\":\"</script><img src=x>\"}")
+        assert insp_has_text(page, "\\u003c/script>\\u003cimg src=x>")
+        assert !insp_has_text(page, "<img src=x>")
+    }
+}
+
+test "reference page paginates incoming edges in insertion order" {
+    let v = reference_view()
+    let out = v.neighbours(1i64, true, 1i64, 1i64)
+    assert insp_has_text(out, "\"total\":2")
+    assert insp_has_text(out, "\"element\":3")
+    assert !insp_has_text(out, "\"element\":4")
+    assert insp_has_text(out, "\"id\":\"ItemA\"")
+}
+
+test "qualified modifier stat ranges carry both bounds" {
+    let g = Graph {}
+    g.table(1i64)
+    g.table(1i64)
+    g.relation(0i64, 1i64, 0i64)
+    g.add(0i64, 0i64, 0i64)
+    g.relation(0i64, 0i64, 0i64)
+    g.add(0i64, 0i64, 0i64)
+    let ids = Identities {}
+    ids.record("SpellDamage1")
+    ids.record("spell_damage_+%")
+    let specs: Vec<pypoe_blood.game.TableSpec> = [
+        pypoe_blood.game.TableSpec { name: "Mods.dat", header: 0i64, description: "Stat1:ref|out Stat1Min:int Stat1Max:int" },
+        pypoe_blood.game.TableSpec { name: "Stats.dat", header: 0i64, description: "Id:ref|string" },
+    ]
+    let inputs: Vec<pypoe_blood.knowledge.Input> = [
+        Input { path: "Mods.dat", rows: 1i64, status: "ok" },
+        Input { path: "Stats.dat", rows: 1i64, status: "ok" },
+    ]
+    let v = View { g: g, ids: ids, specs: specs.clone(), inputs: inputs, root: "", files: [], rules: [] }
+    let layout: Vec<pypoe_blood.game.Column> = try { pypoe_blood.game.layout(specs[0].description, 4i64, specs[0].name)? } catch {
+        pypoe_blood.game.GameError.Failure { .. } => { assert(false); [] }
+    }
+    let bytes: Vec<u8> = [1u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 14u8, 0u8, 0u8, 0u8, 18u8, 0u8, 0u8, 0u8, 0xbbu8, 0xbbu8, 0xbbu8, 0xbbu8, 0xbbu8, 0xbbu8, 0xbbu8, 0xbbu8]
+    let table = pypoe_blood.game.open_dat(bytes.view_of(), layout, 4i64)
+    let out = v.ranges(0i64, table, false)
+    assert insp_has_text(out, "\"id\":\"spell_damage_+%\"")
+    assert insp_has_text(out, "\"minimum\":14,\"maximum\":18")
+    assert insp_has_text(out, "\"lowField\":\"Stat1Min\"")
+}

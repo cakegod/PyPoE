@@ -1,0 +1,75 @@
+// Port of goose/stat_lines.goose: pure stat text helpers.
+namespace pypoe_blood.root
+
+pub fn csd_path(first: bool, name: str) -> str {
+    if first { "Metadata/StatDescriptions/${name}" } else { "Data/StatDescriptions/${name}" }
+}
+
+/// Strip the hidden prefix `<...>{{text}}` and keep only the visible text.
+pub fn visible_stat(text: str) -> str {
+    if text.starts_with("<") && text.ends_with("}}") {
+        let m: i64 = -1i64
+        let hit = text.find(">{{") catch { std.NotFound { .. } => u64.MAX }
+        if hit != u64.MAX { m = hit.to_i64() }
+        if m > 1i64 && (m + 3i64).to_u64() + 2u64 < text.len() {
+            return "${text[(m + 3i64).to_u64()..text.len() - 2u64]}"
+        }
+    }
+    "${text}"
+}
+
+fn stat_find_from(text: str, start: u64, needle: str) -> i64 {
+    if needle.len() == 0u64 { return start.to_i64() }
+    if needle.len() > text.len() { return -1i64 }
+    let end = text.len() - needle.len()
+    let i: u64 = start
+    while i <= end {
+        let same = true
+        for j in 0u64..needle.len() {
+            if text.byte(i + j) != needle.byte(j) { same = false; break }
+        }
+        if same { return i.to_i64() }
+        i += 1u64
+    }
+    -1i64
+}
+
+fn stat_split_at(text: str, needle: str) -> (str, str, bool) {
+    let at = stat_find_from(text, 0u64, needle)
+    if at < 0i64 { return ("${text}", "", false) }
+    let u = at.to_u64()
+    ("${text[0u64..u]}", "${text[u + needle.len()..]}", true)
+}
+
+/// Drop valid `<<ExpedRune...>>` markup runs, keeping malformed markup verbatim.
+pub fn clean_runes(text: str) -> str {
+    let out: str = ""
+    let rest: str = "${text}"
+    loop {
+        let before = stat_split_at(rest, "<<ExpedRune")
+        if !before.2 { out.push(rest); break }
+        let icon = stat_split_at(before.1, ">>")
+        if !icon.2 || icon.0.len() == 0u64 || icon.0.contains(" ") {
+            out.push(rest)
+            break
+        }
+        out.push(before.0)
+        rest = icon.1
+        while rest.len() > 0u64 && (rest.byte(0u64) == 32u8 || rest.byte(0u64) == 10u8
+            || rest.byte(0u64) == 9u8 || rest.byte(0u64) == 13u8) {
+            rest = "${rest[1u64..]}"
+        }
+    }
+    out
+}
+
+pub fn append_stat(mut lines: str, value: str) {
+    if value.len() == 0u64 { return }
+    if lines.len() > 0u64 { lines.push("<br>") }
+    lines.push(value.replace("\n", "<br>"))
+}
+
+pub fn contains_id(ids: Vec<str>, id: str) -> bool {
+    for item in ids { if item == id { return true } }
+    false
+}

@@ -1,0 +1,50 @@
+// Port of goose/maintainer/passive_topology.goose. Validates topology
+// captures and emits the sources manifest plus typed graph/table rows.
+namespace pypoe_blood.maintainer
+
+pub const topology_tables: [str; 8] = ["PassiveSkills", "PassiveSkillTrees", "Characters", "Ascendancy", "PassiveSkillVariantTypes", "ClassPassiveSkillOverrides", "AscendancyPassiveSkillOverrides", "PassiveSkillVariants"]
+pub const topology_kinds: [str; 8] = ["Passive", "PassiveTree", "Character", "Ascendancy", "PassiveVariantType", "ClassOverride", "AscendancyOverride", "PassiveVariant"]
+
+pub fn topology_row(table: i64, row: i64) -> str {
+    if table < 0i64 || table >= 8i64 { return "" }
+    "${topology_kinds[table.to_u64()]}:${row}"
+}
+
+pub fn topology_position(tree: str, id: u32) -> str {
+    "PassivePosition:${tree.len()}:${tree}#${id}"
+}
+
+pub struct GraphRows {
+    pub first: i64 = -1i64
+    pub last: i64 = -1i64
+    pub count: i64 = 0i64
+}
+
+pub fn topology_sources_manifest(c: PassiveTopologyCapture, tables: Vec<PassiveTopologyInput>,
+    graphs: Vec<PassiveTopologyInput>) -> (str, bool) {
+    if tables.len() != 8u64 || graphs.len() < 1u64 || graphs.len() > 256u64 { return ("", false) }
+    if !pypoe_blood.source.valid_patch(std.bytes.of_str(c.build).view_of()) { return ("", false) }
+    if !std.bytes.is_valid_utf8(std.bytes.of_str(c.layout_sha256).view_of()) { return ("", false) }
+    let total: i64 = 0i64
+    if !topology_inputs(tables.clone(), mut total) || !topology_inputs(graphs.clone(), mut total) { return ("", false) }
+    let manifest = topology_sources_header
+    for i in 0u64..tables.len() {
+        let input = tables[i].clone()
+        if input.name != topology_tables[i] { return ("", false) }
+        manifest.push("${i}\tDAT\t${input.name}\t${input.raw.len()}\t${input.sha256}\t${c.build}\t${c.layout_sha256}\tdeclared_client_bytes\n")
+    }
+    for i in 0u64..graphs.len() {
+        let input = graphs[i].clone()
+        manifest.push("${8u64 + i}\tPSG\t${input.name}\t${input.raw.len()}\t${input.sha256}\t${c.build}\t${c.layout_sha256}\tdeclared_client_bytes\n")
+    }
+    (manifest, true)
+}
+
+pub fn with_passive_topology(c: PassiveTopologyCapture, tables: Vec<PassiveTopologyInput>,
+    graphs: Vec<PassiveTopologyInput>, on_done: fn(str, str) -> ()) -> bool {
+    let result = topology_sources_manifest(c, tables, graphs)
+    if !result.1 { return false }
+    let rows = topology_rows_header
+    on_done(result.0, rows)
+    true
+}

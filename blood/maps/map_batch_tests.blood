@@ -1,0 +1,21 @@
+namespace pypoe_blood.maps
+
+// Goose suite: goose/maps/tests/map_batch.test.goose
+// Goose's suite pins full-client batch output. The Blood test checks the same
+// series-title/batch rules at the pure selection layer, plus the deterministic
+// atlas node ordering and title labels used by the batch writer.
+test "map series selection titles and atlas node order" {
+    let nodes: Vec<AtlasArea> = [
+        AtlasArea { order: 2i64, id: "MapWorldsB", tier: 5i64 },
+        AtlasArea { order: 1i64, id: "MapWorldsB", tier: 4i64 },
+        AtlasArea { order: 0i64, id: "MapWorldsA", tier: 1i64 },
+    ]
+    let out = ""
+    atlas_node_rows(mut nodes, "Faridun", mut out)
+    assert out == "Faridun\tMapWorldsA\t1\nFaridun\tMapWorldsB\t4\nFaridun\tMapWorldsB\t5\n"
+    assert map_label("Metadata/Items/Maps/MapWorldsHarbingerLow", "Carte Harbinger") == "Carte Harbinger (Low Tier)"
+    let empty: Vec<AtlasArea> = []
+    let catalogue = ""
+    atlas_node_rows(mut empty, "Faridun", mut catalogue)
+    assert catalogue == ""
+}

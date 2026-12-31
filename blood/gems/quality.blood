@@ -1,0 +1,108 @@
+// Alternative quality and advanced thaumaturgy evidence.
+namespace pypoe_blood.gems
+
+pub struct SkillLines {
+    pub rows: Vec<str> = []
+}
+
+pub fn SkillLines.unique_line(mut lines: SkillLines, text: str) {
+    if text.len() == 0u64 { return }
+    for row in lines.rows { if row == text { return } }
+    lines.rows.push(text.clone())
+}
+
+pub fn SkillLines.joined(lines: SkillLines) -> str {
+    let out = ""
+    for text in lines.rows { out.push(text.clone()); out.push("<br>") }
+    let n = out.len()
+    if n >= 4u64 { "${out[0u64..n - 4u64]}" } else { out }
+}
+
+/// Validate the complete DAT vector before filtering zeroes or writing slots.
+pub fn quality_pairs(ids: pypoe_blood.game.Cells, values: pypoe_blood.game.Cells,
+    names: Vec<str>, mut out: Vec<pypoe_blood.game.Stat>) -> str {
+    if ids.count != values.count {
+        return "IDs and values have different lengths: ${ids.count}, ${values.count}"
+    }
+    for i in 0i64..ids.count {
+        let n = ids.integer(i)
+        if ids.missing(i) || n < 0i64 || n >= names.len().to_i64() {
+            return "missing or duplicate stat ID at slot ${i}: None"
+        }
+        let id = names[n.to_u64()].clone()
+        let duplicate = false
+        for j in 0i64..i {
+            let prior = ids.integer(j)
+            if prior >= 0i64 && prior < names.len().to_i64() && names[prior.to_u64()] == id { duplicate = true; break }
+        }
+        if id.len() == 0u64 || duplicate {
+            return "missing or duplicate stat ID at slot ${i}: ${gem_repr(id)}"
+        }
+        if values.missing(i) || (values.kind != pypoe_blood.game.Kind.Signed && values.kind != pypoe_blood.game.Kind.Unsigned) {
+            return "expected integer amount for ${id} at slot ${i}"
+        }
+        if values.integer(i) != 0i64 {
+            for j in 0u64..out.len() {
+                if out[j].id == id { return "ambiguous quality stat ${gem_repr(id)}" }
+            }
+        }
+    }
+    for i in 0i64..ids.count {
+        let v = values.integer(i)
+        if v != 0i64 { out.push(pypoe_blood.game.Stat { id: names[ids.integer(i).to_u64()].clone(), low: 0i64, high: v }) }
+    }
+    ""
+}
+
+pub fn append_quality(mut p: GemProgression, values: Vec<pypoe_blood.game.Stat>) -> str {
+    let breaks: Vec<f64> = []
+    for i in 0u64..values.len() {
+        let stat_id = values[i].id.clone()
+        let stat_high = values[i].high
+        let amount = if stat_high < 0i64 { -stat_high } else { stat_high }
+        if amount > 0i64 && amount < 1000i64 {
+            let at = 1000.0 / amount.to_f64()
+            let found = false
+            for point in breaks { if point == at { found = true } }
+            if !found { breaks.push(at) }
+        }
+        p.rows.push(GemRow { table: "gem_quality_stats", group: 1, slot: i.to_i64() + 1i64,
+            key: stat_id.clone(), value: "${stat_high}" })
+    }
+    let text = ""
+    if breaks.len() > 0u64 {
+        for i in 1u64..breaks.len() {
+            let j = i
+            while j > 0u64 && breaks[j - 1u64] > breaks[j] {
+                breaks.swap(j, j - 1u64)
+                j -= 1u64
+            }
+        }
+        for i in 0u64..breaks.len() {
+            if i > 0u64 { text.push(",") }
+            std.text.push_f64_shortest(mut text, breaks[i])
+        }
+    }
+    text
+}
+
+pub fn quality_fallback(effect: str, values: Vec<pypoe_blood.game.Stat>, language: str) -> str {
+    if language != "English" || values.len() != 1u64 || values[0u64].high <= 0i64 { return "" }
+    let id = values[0u64].id.clone()
+    let amount = values[0u64].high
+    if effect == "RaiseHuskPlayer" && id == "base_number_of_husks_allowed" {
+        return "+( ${scaled_gem_number(amount, 1000)}-${scaled_gem_number(amount, 50)} ) to maximum number of Husks".replace("( ", "(").replace(" )", ")")
+    }
+    if effect == "ChayulaCloneBodySwapPlayer" && id == "active_skill_base_area_of_effect_radius" {
+        return "+( ${scaled_gem_number(amount, 10000)}-${scaled_gem_number(amount, 500)} ) metres to Explosion radius".replace("( ", "(").replace(" )", ")")
+    }
+    if effect == "TriggeredSandDiskBloodGroundPlayer" && id == "base_skill_effect_duration" {
+        return "+( ${scaled_gem_number(amount, 1000000)}-${scaled_gem_number(amount, 50000)} ) seconds to Blood Ground duration".replace("( ", "(").replace(" )", ")")
+    }
+    ""
+}
+
+pub fn hidden_set(labels: pypoe_blood.game.Table, s: SkillData, stat_set: i64) -> bool {
+    let row = gem_table_ref(s.sets, stat_set, "Label")
+    row >= 0i64 && gem_table_text(labels, row, "Id") == "Hidden"
+}

@@ -1,0 +1,28 @@
+// Goose suite: goose/tests/cli.test.goose
+namespace pypoe_blood.root
+
+test "cli routes expose help text and reject invalid choices" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        let root = command_info(index, "pypoe")?
+        let table = subcommand(index, root.clone(), "table")?
+        let export = subcommand(index, table, "export")?
+        assert export.text.starts_with("Usage: pypoe table export")
+        let bad = try {
+            let _ = subcommand(index, root, "advanced")?
+            ""
+        } catch {
+            RootError.Usage { message, .. } => message
+            RootError.Failure { message } => "failure|$message"
+        }
+        assert bad.contains("invalid choice: 'advanced'")
+        let unknown = unknown_option(root, "--wiki-password=private")
+        match unknown {
+            RootError.Usage { message, .. } => {
+                assert message.contains("unrecognized arguments: --wiki-password")
+                assert !message.contains("private")
+            }
+            RootError.Failure { .. } => assert false,
+        }
+    }
+}

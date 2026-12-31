@@ -1,0 +1,155 @@
+// Goose source: goose/maintainer/prose.goose
+// Deterministic lexical retrieval of prose passages. The graph contributes
+// only a bounded ranking hint; scores are not semantic proof.
+namespace pypoe_blood.maintainer
+
+pub const prose_max_lines: i64 = 8i64
+pub const prose_max_span: i64 = 4096i64
+pub const prose_max_candidates: i64 = 500000i64
+
+@derive(Copy)
+pub struct ProseRange { pub start: i32 = 0i32, pub end: i32 = 0i32 }
+
+@derive(Copy)
+pub struct ProseSpan {
+    pub start: i32 = 0i32
+    pub end: i32 = 0i32
+    pub line: i32 = 0i32
+    pub section: i32 = 0i32
+}
+
+pub struct ProseSegmentation { pub blocked: i64 = 0i64, pub oversized: i64 = 0i64, pub malformed: bool = false }
+
+pub struct ProseTerms {
+    pub tf: Vec<u16> = Vec.new<u16>()
+    pub tokens: i32 = 0i32
+    pub hits: i32 = 0i32
+}
+
+pub struct ProsePage {
+    pub page: str = ""
+    pub revision: i64 = 0i64
+    pub zone: str = ""
+    pub spans: Vec<ProseSpan> = Vec.new<ProseSpan>()
+}
+
+pub struct ProseCandidate {
+    pub rank: i64 = 0i64
+    pub page: str = ""
+    pub revision: i64 = 0i64
+    pub span: ProseSpan = ProseSpan {}
+    pub score: i64 = 0i64
+}
+
+pub struct ProseHint { pub revision: i64 = 0i64, pub cited: bool = false, pub conflict: bool = false }
+
+pub struct ProseCoverage {
+    pub candidates: i64 = 0i64
+    pub blocked: i64 = 0i64
+    pub oversized: i64 = 0i64
+    pub refused: i64 = 0i64
+    pub conflict: i64 = 0i64
+}
+
+pub fn prose_namespace(ns: i64) -> bool { ns == 0i64 || ns == 10000i64 }
+
+pub fn prose_standalone(text: str, start: i64, end: i64) -> bool {
+    if start < 0i64 || end < start || end.to_u64() > text.len() { return false }
+    let a = start.to_u64()
+    let b = end.to_u64()
+    let before = a == 0u64 || text.byte(a - 1u64) == 10u8
+    let after = b == text.len() || text.byte(b) == 10u8
+    before || after
+}
+
+fn prose_word(c: u8) -> bool {
+    (c >= 97u8 && c <= 122u8) || (c >= 48u8 && c <= 57u8) || c >= 128u8
+}
+
+/// Tokenize ASCII/lowercase words. `words` is the query vocabulary; tf holds
+/// the occurrence count for each vocabulary position (saturated at u16 max).
+pub fn prose_terms(text: str, words: [str]) -> ProseTerms {
+    let terms = ProseTerms {}
+    terms.tf = Vec.filled(words.len(), 0u16)
+    let lower = std.text.ascii_lower_str(text)
+    let at: u64 = 0u64
+    while at < lower.len() {
+        while at < lower.len() && !prose_word(lower.byte(at)) { at += 1u64 }
+        let start = at
+        while at < lower.len() && prose_word(lower.byte(at)) { at += 1u64 }
+        if at == start { continue }
+        let token = "${lower[start..at]}"
+        terms.tokens += 1i32
+        for i in 0..words.len() {
+            let w = words[i]
+            if token == w {
+                let cur = terms.tf[i]
+                if cur < 65535u16 { terms.tf[i] = cur + 1u16 }
+                terms.hits += 1i32
+                break
+            }
+        }
+    }
+    terms
+}
+
+pub fn prose_score(terms: ProseTerms, weights: [f64], average: f64, title_hits: i32, section_hits: i32) -> i64 {
+    let score: f64 = 0.0
+    let n = if terms.tf.len() < weights.len() { terms.tf.len() } else { weights.len() }
+    for i in 0u64..n {
+        let tf = terms.tf[i].to_f64()
+        let w = weights[i]
+        if tf > 0.0 {
+            score += w * (tf * 2.2) / (tf + 1.2 * average + 0.000001)
+        }
+    }
+    score += title_hits.to_f64() * 2.1 + section_hits.to_f64() * 0.8
+    (score * 1000.0).to_i64()
+}
+
+/// Score candidate snapshots line by line. A snapshot is "page\trevision\ttext"
+/// per record separated by form-feed; this keeps the pure ranking contract
+/// testable without loading the wiki cache.
+pub fn search_prose(snapshots: [str], query: str, limit: i64, limit_bytes: i64, mut out: str) -> bool {
+    if limit < 1i64 || limit > 100i64 || query.len() == 0u64 || limit_bytes < 512i64 { return false }
+    let words: Vec<str> = Vec.new<str>()
+    let lower = std.text.ascii_lower_str(query)
+    let at: u64 = 0u64
+    while at < lower.len() {
+        while at < lower.len() && !prose_word(lower.byte(at)) { at += 1u64 }
+        let start = at
+        while at < lower.len() && prose_word(lower.byte(at)) { at += 1u64 }
+        if at > start && words.len().to_i64() < 32i64 { words.push("${lower[start..at]}") }
+    }
+    if words.len() == 0u64 { return false }
+    let weights: Vec<f64> = Vec.new<f64>()
+    for w in words[..] { weights.push(1.0) }
+    let scored: Vec<(i64, i64, str)> = Vec.new<(i64, i64, str)>()
+    for index in 0..snapshots.len() {
+        let snap = snapshots[index]
+        let fields = snap.split("\t")
+        if fields.len() < 3u64 { continue }
+        let terms = prose_terms(fields[2], words[..])
+        if terms.hits == 0i32 { continue }
+        let score = prose_score(terms, weights[..], 1.0, if m_contains(fields[0], words[0]) { 1i32 } else { 0i32 }, 0i32)
+        scored.push((score, index.to_i64(), snap.clone()))
+    }
+    let total = if limit < scored.len().to_i64() { limit } else { scored.len().to_i64() }
+    out.push("{\"format\":\"maintainer.prose.v1\",\"results\":[")
+    let emitted: i64 = 0i64
+    let used = 0u64
+    for i in 0u64..scored.len() {
+        if emitted >= total { break }
+        let item = scored[i]
+        let fields = item.2.split("\t")
+        if fields.len() < 3u64 { continue }
+        let row = "{\"page\":\"${fields[0]}\",\"revision\":${fields[1]},\"score\":${item.0}}"
+        if out.len() + row.len() + 32u64 > limit_bytes.to_u64() { break }
+        if emitted > 0i64 { out.push(",") }
+        out.push(row)
+        emitted += 1i64
+    }
+    out.push("]}")
+    let _ = used
+    true
+}

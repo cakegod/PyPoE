@@ -1,0 +1,399 @@
+// Gem description consistency checks ported from goose/gem_consistency.goose.
+// Pure text and stat rules; all functions are deterministic and tested directly.
+namespace pypoe_blood.root
+
+fn gr_find(s: str, needle: str) -> i64 {
+    let at = s.find(needle) catch { std.NotFound { .. } => u64.MAX }
+    if at == u64.MAX { -1i64 } else { at.to_i64() }
+}
+
+fn gr_split_once(s: str, sep: str) -> (str, str, bool) {
+    let at = gr_find(s, sep)
+    if at < 0i64 { return (s.clone(), "", false) }
+    let a = s[0u64..at.to_u64()]
+    let b = s[(at.to_u64() + sep.len())..]
+    (a.clone(), b.clone(), true)
+}
+
+fn gr_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+
+fn gr_is_number(text: str, signed: bool) -> bool {
+    if text.len() == 0u64 { return false }
+    let i: u64 = 0u64
+    if text.byte(0u64) == 45u8 {
+        if !signed { return false }
+        i = 1u64
+    }
+    if i >= text.len() { return false }
+    let dot = false
+    let digits = false
+    while i < text.len() {
+        let c = text.byte(i)
+        if gr_digit(c) { digits = true }
+        else if c == 46u8 && signed && !dot { dot = true }
+        else { return false }
+        i += 1u64
+    }
+    digits
+}
+
+/// Expand only unsigned, parenthesised ranges. Preserve signs and wording.
+pub fn range_end(line: str, high: bool) -> str {
+    let out = ""
+    let first = true
+    for part in line.split("(") {
+        if first {
+            out.push(part.clone())
+            first = false
+            continue
+        }
+        let gr_t1 = gr_split_once(part.clone(), ")")
+        let pair = gr_t1.0
+        let rest = gr_t1.1
+        let closed = gr_t1.2
+        let gr_t2 = gr_split_once(pair, "-")
+        let a = gr_t2.0
+        let b = gr_t2.1
+        let found = gr_t2.2
+        if closed && found && gr_is_number(a.clone(), false) && gr_is_number(b.clone(), false) {
+            out.push(if high { b.clone() } else { a.clone() })
+            out.push(rest.clone())
+        } else {
+            out.push("(")
+            out.push(part.clone())
+        }
+    }
+    out
+}
+
+/// A zero-duration quality description is suspect only with a unique level
+/// duration in milliseconds that agrees on nonzero whole seconds.
+pub fn duration_issue(fields: Vec<pypoe_blood.gems.GemField>, quality: str, summary: str) -> str {
+    if gr_find(quality, " over 0 seconds") < 0i64 { return "" }
+    let id: i64 = -1i64
+    let seconds: i64 = 0i64
+    let idx: i64 = 0i64
+    for f in fields.clone() {
+        if !(f.key.starts_with("level1_stat") && f.key.ends_with("_id") && f.value.ends_with("_duration_ms")) {
+            idx += 1i64
+            continue
+        }
+        if id >= 0i64 { return "" }
+        let value_key = "${f.key[0u64..f.key.len() - 3u64]}_value"
+        let raw = pypoe_blood.gems.gem_value(fields.clone(), value_key)
+        let ms = try { std.num.parse_i64(raw)? } catch { _ => -1i64 }
+        if ms <= 0i64 || ms % 1000i64 != 0i64 { return "" }
+        id = idx
+        seconds = ms / 1000i64
+        idx += 1i64
+    }
+    if id < 0i64 { return "" }
+    for line in quality.split("<br>") {
+        let gr_t3 = gr_split_once(line.clone(), " over 0 seconds")
+        let prefix = gr_t3.0
+        let tail = gr_t3.1
+        let found = gr_t3.2
+        if !found { continue }
+        for other in summary.split("<br>") {
+            let marker = " over ${seconds} seconds"
+            let gr_t4 = gr_split_once(other.clone(), marker)
+            let start = gr_t4.0
+            let end = gr_t4.1
+            let present = gr_t4.2
+            if present && end == tail && text_delta(prefix.clone(), start.clone()) == "Numbers" {
+                return fields[id.to_u64()].value.clone()
+            }
+        }
+    }
+    ""
+}
+
+/// Which side of a wiki/client cast-time sentence a shown number represents.
+pub fn actor_time(via: str, seconds: str) -> str {
+    let gr_t5 = gr_split_once(via, "primary cast ")
+    let label = gr_t5.0
+    let values = gr_t5.1
+    let start = gr_t5.2
+    let gr_t6 = gr_split_once(values, " ms; commanded effect ")
+    let first = gr_t6.0
+    let rest = gr_t6.1
+    let mid = gr_t6.2
+    if !start || label.len() != 0u64 || !mid || !rest.ends_with(" ms") { return "Unknown" }
+    let a = try { std.num.parse_i64(first)? } catch { _ => -1i64 }
+    let tail = rest[0u64..rest.len() - 3u64]
+    let b = try { std.num.parse_i64(tail.clone())? } catch { _ => -1i64 }
+    let value = try { std.num.parse_f64(seconds)? } catch { _ => 0.0f64 }
+    let number = gr_is_number(seconds, true)
+    if a < 0i64 || b < 0i64 || !number { return "Unknown" }
+    if value == a.to_f64() / 1000.0f64 {
+        return if a == b { "Both" } else { "Primary" }
+    }
+    if value == b.to_f64() / 1000.0f64 { return "Commanded effect" }
+    "Neither"
+}
+
+fn half_step_supported(fields: Vec<pypoe_blood.gems.GemField>, prefix: str, a: str, b: str) -> bool {
+    for f in fields.clone() {
+        if !(f.key.starts_with(prefix.clone()) && f.key.ends_with("_id")) { continue }
+        let ms = f.value == "base_active_skill_buff_stack_gain_frequency_ms"
+            || f.value == "blood_boil_application_interval_ms"
+        if !ms && gr_find(f.value.clone(), "_per_minute") < 0i64 { continue }
+        let value_key = "${f.key[0u64..f.key.len() - 3u64]}_value"
+        let n = try { std.num.parse_i64(pypoe_blood.gems.gem_value(fields.clone(), value_key))? } catch { _ => -1i64 }
+        let unit: i64 = if ms { 10i64 } else { 6i64 }
+        if n <= 0i64 || n > 2147483647i64 || n % unit != unit / 2i64 { continue }
+        let scale: i64 = if ms { 100i64 } else { 10i64 }
+        if pypoe_blood.gems.scaled_gem_number(n / unit, scale) == a
+            && pypoe_blood.gems.scaled_gem_number(n / unit + 1i64, scale) == b { return true }
+    }
+    false
+}
+
+/// Require a same-level stat exactly halfway between each pair of numbers.
+pub fn half_step(fields: Vec<pypoe_blood.gems.GemField>, field: str, before: str, after: str) -> bool {
+    let gr_t7 = gr_split_once(field, "_stat_text")
+    let level = gr_t7.0
+    let tail = gr_t7.1
+    let found = gr_t7.2
+    if !found || tail.len() != 0u64 || !level.starts_with("level") { return false }
+    let prefix = "${level}_stat"
+    let i: u64 = 0u64
+    let j: u64 = 0u64
+    let changed = false
+    while i < before.len() && j < after.len() {
+        if gr_digit(before.byte(i)) && gr_digit(after.byte(j)) {
+            let x = i
+            while x < before.len() && gr_digit(before.byte(x)) { x += 1u64 }
+            if x + 1u64 < before.len() && before.byte(x) == 46u8 && gr_digit(before.byte(x + 1u64)) {
+                x += 1u64
+                while x < before.len() && gr_digit(before.byte(x)) { x += 1u64 }
+            }
+            let y = j
+            while y < after.len() && gr_digit(after.byte(y)) { y += 1u64 }
+            if y + 1u64 < after.len() && after.byte(y) == 46u8 && gr_digit(after.byte(y + 1u64)) {
+                y += 1u64
+                while y < after.len() && gr_digit(after.byte(y)) { y += 1u64 }
+            }
+            let left = before[i..x]
+            let right = after[j..y]
+            if left != right {
+                if !half_step_supported(fields.clone(), prefix.clone(), left.clone(), right.clone()) { return false }
+                changed = true
+            }
+            i = x
+            j = y
+        } else if before.byte(i) == after.byte(j) {
+            i += 1u64
+            j += 1u64
+        } else {
+            return false
+        }
+    }
+    changed && i == before.len() && j == after.len()
+}
+
+/// Compare a range with a unique same-wording level line.
+pub fn range_match(line: str, levels: str, high: bool) -> str {
+    let end = range_end(line.clone(), high)
+    if end == line { return "" }
+    let result: i64 = 0i64
+    for candidate in levels.split("<br>") {
+        if candidate != end && text_delta(candidate.clone(), end.clone()) != "Numbers" { continue }
+        if result != 0i64 { return "Ambiguous" }
+        result = if candidate == end { 1i64 } else { 2i64 }
+    }
+    if result == 1i64 { return "Match" }
+    if result == 2i64 { return "Mismatch" }
+    ""
+}
+
+/// Check whether a flat tier explains removed lines while preserving the range.
+pub fn tier_explains(before: str, after: str, first: str, tier: str) -> bool {
+    if before == after || range_end(before.clone(), true) != range_end(after.clone(), true) { return false }
+    let count: i64 = 0i64
+    for line in before.split("<br>") {
+        if line.len() == 0u64 { continue }
+        let wrapped = "<br>${line}<br>"
+        if gr_find("${after}<br>".clone(), wrapped) >= 0i64 { continue }
+        if range_match(line.clone(), first.clone(), false) != "Match" { return false }
+        let matched = false
+        for current in after.split("<br>") {
+            if range_end(current.clone(), true) == range_end(line.clone(), true)
+                && range_match(current.clone(), tier.clone(), false) == "Match" {
+                if matched { return false }
+                matched = true
+            }
+        }
+        if !matched { return false }
+        count += 1i64
+    }
+    count > 0i64
+}
+
+pub fn primary_summary(text: str) -> str {
+    let gr_t8 = gr_split_once(text.clone(), "<br><br>")
+    let first_part = gr_t8.0
+    let _rest = gr_t8.1
+    let more = gr_t8.2
+    let gr_t9 = gr_split_once(first_part, "<br><big>")
+    let section = gr_t9.0
+    let _next = gr_t9.1
+    let other = gr_t9.2
+    section
+}
+
+/// Check a single direct percentage quality stat against the rendered range.
+pub fn quality_percent(fields: Vec<pypoe_blood.gems.GemField>, quality: str) -> str {
+    let id = pypoe_blood.gems.gem_value(fields.clone(), "quality_type1_stat1_id")
+    if !(id.ends_with("_+%") || id.ends_with("_%") || id.ends_with("_+%_final")) { return "" }
+    if pypoe_blood.gems.gem_value(fields.clone(), "quality_type1_stat2_id").len() > 0u64 { return "" }
+    let value = try { std.num.parse_i64(pypoe_blood.gems.gem_value(fields.clone(), "quality_type1_stat1_value"))? } catch { _ => -1i64 }
+    if value <= 0i64 || value > 1000000i64 { return "" }
+    let gr_t10 = gr_split_once(quality.clone(), "(")
+    let prefix = gr_t10.0
+    let numbers = gr_t10.1
+    let found = gr_t10.2
+    let gr_t11 = gr_split_once(numbers, ")%")
+    let pair = gr_t11.0
+    let tail = gr_t11.1
+    let percent = gr_t11.2
+    let gr_t12 = gr_split_once(pair, "-")
+    let low = gr_t12.0
+    let high = gr_t12.1
+    let range = gr_t12.2
+    if !found || !percent || !range || !gr_is_number(low.clone(), true) || !gr_is_number(high.clone(), true) { return "" }
+    if tail.contains("(") || gr_find(quality, "<br>") >= 0i64 { return "" }
+    if (low == "0" || low == pypoe_blood.gems.scaled_gem_number(value, 1000i64))
+        && high == pypoe_blood.gems.scaled_gem_number(value, 50i64) { return "Match" }
+    "Review scaling"
+}
+
+pub fn queue_priority(hold: str, kind: str, actor: bool) -> str {
+    if hold.len() > 0u64 { return "" }
+    if actor { return "Actor" }
+    if kind == "Prior client" { return "Patch" }
+    if kind == "Number" { return "Review" }
+    ""
+}
+
+pub struct VisibleEffect {
+    pub section: str
+    pub text: str
+    pub used: bool = false
+}
+
+pub struct EffectChange {
+    pub kind: str
+    pub left: str
+    pub right: str
+    pub left_section: str
+    pub right_section: str
+}
+
+fn gr_collect_effects(text: str) -> Vec<VisibleEffect> {
+    let out: Vec<VisibleEffect> = Vec.new<VisibleEffect>()
+    let section = ""
+    for part in text.split("<br>") {
+        let line = part.trim()
+        if line.len() == 0u64 { continue }
+        if line.starts_with("<big>") && line.ends_with("</big>") {
+            section = line.clone()
+            continue
+        }
+        out.push(VisibleEffect { section: section.clone(), text: line.clone(), used: false })
+    }
+    out
+}
+
+/// Consume each occurrence once, preferring exact matches in the same section.
+pub fn effect_changes(wiki: str, client: str) -> Vec<EffectChange> {
+    let a = gr_collect_effects(wiki)
+    let b = gr_collect_effects(client)
+    let out: Vec<EffectChange> = Vec.new<EffectChange>()
+    let pass: i64 = 0i64
+    while pass < 3i64 {
+        let i: u64 = 0u64
+        while i < a.len() {
+            if a[i].used { i += 1u64; continue }
+            let j: u64 = 0u64
+            while j < b.len() {
+                if b[j].used || (pass != 2i64 && a[i].section != b[j].section) { j += 1u64; continue }
+                let mut_match = false
+                if pass == 1i64 {
+                    let delta = text_delta(a[i].text.clone(), b[j].text.clone())
+                    mut_match = delta == "Numbers" || delta == "Zero lower bound"
+                } else {
+                    mut_match = a[i].text == b[j].text
+                }
+                if !mut_match { j += 1u64; continue }
+                a[i].used = true
+                b[j].used = true
+                if pass != 0i64 {
+                    out.push(EffectChange {
+                        kind: if pass == 1i64 { "Different operands" } else { "Section changed" },
+                        left: a[i].text.clone(), right: b[j].text.clone(),
+                        left_section: a[i].section.clone(), right_section: b[j].section.clone(),
+                    })
+                }
+                break
+            }
+            i += 1u64
+        }
+        pass += 1i64
+    }
+    for left in a.clone() {
+        if !left.used {
+            out.push(EffectChange { kind: "Wiki only", left: left.text.clone(), right: "",
+                left_section: left.section.clone(), right_section: "" })
+        }
+    }
+    for right in b.clone() {
+        if !right.used {
+            out.push(EffectChange { kind: "Client only", left: "", right: right.text.clone(),
+                left_section: "", right_section: right.section.clone() })
+        }
+    }
+    out
+}
+
+/// Compare visible text. Only mask unsigned magnitudes; keep signs and units.
+pub fn text_delta(before: str, after: str) -> str {
+    if before == after { return "Presentation" }
+    if before.len() == 0u64 { return "Client only" }
+    if after.len() == 0u64 { return "Wiki only" }
+    let shape_before = gr_shape(before.clone(), true)
+    if shape_before == after { return "Zero lower bound" }
+    if gr_shape(before.clone(), false) == gr_shape(after.clone(), false) { return "Numbers" }
+    let lines: i64 = 0i64
+    for _line in before.split("<br>") { lines -= 1i64 }
+    for _line in after.split("<br>") { lines += 1i64 }
+    if lines != 0i64 { return if lines > 0i64 { "More client lines" } else { "More wiki lines" } }
+    "Wording or effect"
+}
+
+fn gr_shape(text: str, ranges: bool) -> str {
+    let out = ""
+    let i: u64 = 0u64
+    while i < text.len() {
+        if !gr_digit(text.byte(i)) {
+            out.push_scalar(text.byte(i).to_u32())
+            i += 1u64
+            continue
+        }
+        let start = i
+        while i < text.len() && gr_digit(text.byte(i)) { i += 1u64 }
+        if i + 1u64 < text.len() && text.byte(i) == 46u8 && gr_digit(text.byte(i + 1u64)) {
+            i += 1u64
+            while i < text.len() && gr_digit(text.byte(i)) { i += 1u64 }
+        }
+        if !ranges {
+            out.push("0")
+        } else if start > 0u64 && text.byte(start - 1u64) == 40u8 && i + 1u64 < text.len()
+            && text.byte(i) == 45u8 && gr_digit(text.byte(i + 1u64)) {
+            out.push("0")
+        } else {
+            out.push("${text[start..i]}")
+        }
+    }
+    out
+}

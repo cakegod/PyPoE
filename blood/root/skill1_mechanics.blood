@@ -1,0 +1,66 @@
+// Port of goose/skill1_mechanics.goose. Mechanical column table and fields.
+namespace pypoe_blood.root
+
+pub struct Skill1Column {
+    pub source: str
+    pub target: str
+    pub mode: i64 = 0i64
+    pub divisor: i64 = 1i64
+    pub bonus: i64 = 0i64
+    pub stats: bool = false
+}
+
+@derive(Copy, Eq)
+pub struct Skill1Text {
+    pub start: u32 = 0u32
+    pub stop: u32 = 0u32
+}
+
+pub struct Skill1Mechanics {
+    pub bytes: str = ""
+    pub values: Vec<Skill1Text> = Vec.new<Skill1Text>()
+    pub levels: i64 = 0i64
+}
+
+// Keep the legacy dictionary insertion order, including both crit columns.
+pub fn skill1_columns() -> Vec<Skill1Column> {
+    let result: Vec<Skill1Column> = Vec.new<Skill1Column>()
+    result.push(Skill1Column { source: "CostAmounts", target: "cost_amounts", mode: 2i64 })
+    result.push(Skill1Column { source: "CostTypes", target: "cost_types", mode: 3i64 })
+    result.push(Skill1Column { source: "CostMultiplier", target: "cost_multiplier", mode: 1i64 })
+    result.push(Skill1Column { source: "StoredUses", target: "stored_uses" })
+    result.push(Skill1Column { source: "Cooldown", target: "cooldown", divisor: 1000i64 })
+    result.push(Skill1Column { source: "VaalSouls", target: "vaal_souls_requirement" })
+    result.push(Skill1Column { source: "VaalStoredUses", target: "vaal_stored_uses" })
+    result.push(Skill1Column { source: "SoulGainPreventionDuration", target: "vaal_soul_gain_prevention_time", divisor: 1000i64 })
+    result.push(Skill1Column { source: "SpellCritChance", target: "critical_strike_chance", divisor: 100i64, stats: true })
+    result.push(Skill1Column { source: "AttackCritChance", target: "critical_strike_chance", divisor: 100i64, stats: true })
+    result.push(Skill1Column { source: "DamageEffectiveness", target: "damage_effectiveness", mode: 1i64, divisor: 100i64, bonus: 100i64, stats: true })
+    result.push(Skill1Column { source: "BaseMultiplier", target: "damage_multiplier", mode: 1i64, divisor: 100i64, bonus: 100i64, stats: true })
+    result.push(Skill1Column { source: "AttackSpeedMultiplier", target: "attack_speed_multiplier", mode: 1i64, bonus: 100i64 })
+    result.push(Skill1Column { source: "BaseDuration", target: "duration", mode: 4i64, divisor: 1000i64 })
+    result.push(Skill1Column { source: "ManaReservationFlat", target: "mana_reservation_flat" })
+    result.push(Skill1Column { source: "ManaReservationPercent", target: "mana_reservation_percent", divisor: 100i64 })
+    result.push(Skill1Column { source: "LifeReservationFlat", target: "life_reservation_flat" })
+    result.push(Skill1Column { source: "LifeReservationPercent", target: "life_reservation_percent", divisor: 100i64 })
+    result.push(Skill1Column { source: "AttackTime", target: "attack_time", divisor: 1000i64 })
+    result
+}
+
+/// Return `(key, value)` pairs for one level without callbacks or I/O.
+pub fn skill1_mechanical_fields(m: Skill1Mechanics, support: bool, step: i64) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = Vec.new<(str, str)>()
+    if step < 0i64 || step > m.levels { return out }
+    let prefix = skill1_prefix(step)
+    let columns = skill1_columns()
+    let base = (step * columns.len().to_i64()).to_u64()
+    for c in 0u64..columns.len() {
+        let slot = base + c
+        if slot >= m.values.len() { continue }
+        let value = m.values[slot]
+        if value.stop > value.start && (support || columns[c].source != "CostMultiplier") {
+            out.push(("${prefix}${columns[c].target}", "${m.bytes[value.start.to_u64()..value.stop.to_u64()]}"))
+        }
+    }
+    out
+}

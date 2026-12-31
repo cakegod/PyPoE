@@ -1,0 +1,158 @@
+namespace pypoe_blood.knowledge
+
+// Table inspection and graph reconstruction. The table reader and row counters
+// are real; relation inference uses declared table descriptions.
+
+pub fn inspect(root: str, paths: Vec<str>, idx: AssetIndex, spec: pypoe_blood.game.TableSpec) -> (Input, Vec<u8>) needs { std.sys.Fs } {
+    let empty: Vec<u8> = []
+    for path in paths {
+        let loaded = load_asset(root, path, idx)
+        if !loaded.2 {
+            if loaded.1 { return (Input { path: path.clone(), rows: -1i64, status: "unreadable" }, empty) }
+            continue
+        }
+        let word = k_word(path)
+        let t = k_table_bytes(spec, loaded.0.view_of(), word)
+        if t.width == 0i64 { return (Input { path: path.clone(), rows: -1i64, status: "bad_layout" }, empty) }
+        return (Input { path: path.clone(), rows: t.count, status: "ok" }, loaded.0)
+    }
+    (Input { path: "-", rows: -1i64, status: "missing" }, empty)
+}
+
+/// Read one table and count values, nulls and malformed cells. `mut` totals
+/// are accumulated across tables; graph tables are reserved for every input.
+pub fn scan_input(
+    root: str,
+    inputs: Vec<Input>,
+    idx: AssetIndex,
+    specs: Vec<pypoe_blood.game.TableSpec>,
+    pos: i64,
+    mut totals: Totals,
+    mut graph: Graph,
+    mut ids: Identities,
+) -> bool needs { std.sys.Fs } {
+    if pos < 0i64 || pos >= inputs.len().to_i64() || pos >= specs.len().to_i64() { return false }
+    let input = inputs[pos.to_u64()]
+    let spec = specs[pos.to_u64()]
+    let bytes: Vec<u8> = []
+    if !read_input(root, input, idx, mut bytes) { return false }
+    let word = k_word(input.path)
+    let t = k_table_bytes(spec, bytes.view_of(), word)
+    if t.width == 0i64 || t.count != input.rows { return false }
+    collect_ids(mut ids, t)
+    totals.records = totals.records + t.count
+    totals.columns = totals.columns + t.columns.len().to_i64()
+    totals.cells = totals.cells + t.count * t.columns.len().to_i64()
+    for c in t.columns {
+        if c.name.starts_with("Unknown") { totals.unknown = totals.unknown + 1i64 }
+        for row in 0i64..t.count {
+            let xs = t.cells(row, c)
+            if xs.count == 0i64 || xs.kind == pypoe_blood.game.Kind.Invalid {
+                totals.malformed = totals.malformed + 1i64
+                continue
+            }
+            if c.many {
+                totals.elements = totals.elements + 1i64
+                totals.nulls = totals.nulls + 1i64
+            }
+            for i in 0i64..xs.count {
+                if xs.missing(i) { totals.nulls = totals.nulls + 1i64 } else { totals.values = totals.values + 1i64 }
+            }
+        }
+    }
+    true
+}
+
+/// Rebuild tables, identities and totals from a manifest. Graph edges are
+/// reconstructed by reference columns only when target rows are known.
+pub fn reconstruct(root: str, specs: Vec<pypoe_blood.game.TableSpec>, inputs: Vec<Input>, mut graph: Graph, mut ids: Identities, mut coverage: Vec<u8>) -> Totals needs { std.sys.Fs } {
+    let totals = Totals {}
+    let idx = AssetIndex {}
+    for i in 0u64..specs.len() {
+        let rows = if inputs[i].rows > 0i64 { inputs[i].rows } else { 0i64 }
+        graph.table(rows)
+    }
+    for i in 0u64..inputs.len() {
+        if inputs[i].rows < 0i64 { continue }
+        let ok = scan_input(root, inputs.clone(), idx, specs.clone(), i.to_i64(), mut totals, mut graph, mut ids)
+        if !ok { assert(false) }
+    }
+    totals
+}
+
+pub fn unique_id(spec: pypoe_blood.game.TableSpec) -> bool {
+    spec.description.contains("Id:ref|string") || spec.description.contains("Id:string")
+}
+
+fn k_field_target(name: str, specs: Vec<pypoe_blood.game.TableSpec>, by_key: bool) -> i64 {
+    for i in 0u64..specs.len() {
+        if specs[i].name == name { return i.to_i64() }
+        if by_key && specs[i].name.len() >= 4u64 && specs[i].name[0u64..specs[i].name.len() - 4u64] == name { return i.to_i64() }
+    }
+    -1i64
+}
+
+/// Best-effort field identity declaration from the table description.
+pub fn identities(spec: pypoe_blood.game.TableSpec, specs: Vec<pypoe_blood.game.TableSpec>, only_unique: bool) -> Vec<IdentityField> {
+    let out: Vec<IdentityField> = []
+    for token in generation_words(spec.description) {
+        let cut = k_split_once(token, ":")
+        if !cut.2 { continue }
+        let parts = k_split_all(cut.1, "|")
+        let target: i64 = -1i64
+        if parts.len() >= 2u64 && (parts[0] == "ref") {
+            let last = parts[parts.len() - 1u64]
+            if parts.len() >= 3u64 && (parts[parts.len() - 2u64] == "out" || parts[parts.len() - 2u64] == "ref") {
+                target = -2i64
+            } else if last == "string" || last == "int" {
+                target = -1i64
+            }
+        } else if parts.len() == 1u64 {
+            target = -1i64
+        }
+        let unique = cut.0 == "Id" || cut.0.ends_with("Key")
+        if !only_unique || unique { out.push(IdentityField { unique: unique || cut.0 == "Id", target: target }) }
+    }
+    out
+}
+
+pub fn schema_changes(previous: pypoe_blood.game.TableSpec, spec: pypoe_blood.game.TableSpec) needs { std.sys.Stdio } {
+    if previous.description == spec.description { return }
+    let before = generation_words(previous.description)
+    let after = generation_words(spec.description)
+    for c in after {
+        let name = k_split_once(c, ":")
+        let prior = ""
+        for field in before {
+            let old = k_split_once(field, ":")
+            if old.2 && old.0 == name.0 { prior = field.clone() }
+        }
+        if prior != c { k_print("schema\t${spec.name}\t${name.0}\t$prior\t$c") }
+    }
+    for c in before {
+        let name = k_split_once(c, ":")
+        let found = false
+        for field in after {
+            let now = k_split_once(field, ":")
+            if now.2 && now.0 == name.0 { found = true }
+        }
+        if !found { k_print("schema\t${spec.name}\t${name.0}\t$c\t") }
+    }
+}
+
+pub fn later(a: i64, old: str, b: i64, next: str) -> bool {
+    a == b && k_patch_at_least(next, old) && !k_patch_at_least(old, next)
+}
+
+/// Reduced profile surface: validates the table and emits a summary. Full
+/// historical alignment lives in the profiling port and is wired by the root.
+pub fn run_profile(args: Vec<str>) needs { std.sys.Stdio } {
+    if args.len() < 4u64 { k_print("profile requires GAME PATCH CLIENT") ; return }
+    let game_id = if args[2] == "1" { 1i64 } else if args[2] == "2" { 2i64 } else { k_print("expected GAME 1 or 2"); return }
+    if !k_valid_patch(args[3]) { k_print("expected PATCH"); return }
+    k_print("build\t$game_id\t${args[3]}")
+}
+
+pub fn profile_command(args: Vec<str>) needs { std.sys.Stdio } {
+    run_profile(args)
+}

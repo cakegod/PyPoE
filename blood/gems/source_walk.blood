@@ -1,0 +1,18 @@
+// Deterministic source paths for captured gem evidence.
+namespace pypoe_blood.gems
+
+pub fn source_walk_paths(root: str, names: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = []
+    for name in names {
+        if name.len() == 0u64 { continue }
+        let path = if root.len() > 0u64 { "${root}/${name}" } else { name.clone() }
+        out.push(path)
+    }
+    out.sort()
+    out
+}
+
+pub fn source_walk_contains(paths: Vec<str>, needle: str) -> bool {
+    for path in paths { if path == needle { return true } }
+    false
+}

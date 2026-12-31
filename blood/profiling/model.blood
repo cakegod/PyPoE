@@ -1,0 +1,294 @@
+// Goose source: goose/profiling/graph.goose, facts.goose, fact_index.goose
+// Ported to idempotent value types: a snapshot owns its graph and text indexes.
+namespace pypoe_blood.profiling
+
+@derive(Copy)
+pub struct Heads { pub outgoing: i32 = -1i32, pub incoming: i32 = -1i32 }
+
+@derive(Copy)
+pub struct Relation { pub source: i32 = 0i32, pub target: i32 = 0i32, pub column: i32 = 0i32 }
+
+@derive(Copy)
+pub struct Edge {
+    pub src: i32 = 0i32,
+    pub dst: i32 = 0i32,
+    pub rel: i32 = 0i32,
+    pub element: i32 = 0i32,
+    pub next: i32 = -1i32,
+    pub prev: i32 = -1i32,
+}
+
+pub struct Graph {
+    pub bases: Vec<i32> = Vec.new<i32>()
+    pub heads: Vec<Heads> = Vec.new<Heads>()
+    pub relations: Vec<Relation> = Vec.new<Relation>()
+    pub edges: Vec<Edge> = Vec.new<Edge>()
+}
+
+pub struct Facts { pub rows: Vec<u8> = Vec.new<u8>() }
+
+pub struct Snapshot {
+    pub graph: Graph = Graph {}
+    pub names: Vec<str> = Vec.new<str>()
+    pub records: Vec<str> = Vec.new<str>()
+    pub occurrences: Vec<i64> = Vec.new<i64>()
+}
+
+pub fn Graph.table(mut g: Graph, rows: i64) {
+    g.bases.push(g.heads.len().to_i32())
+    for _ in 0i64..rows { g.heads.push(Heads {}) }
+}
+
+pub fn Graph.relation(mut g: Graph, source: i64, target: i64, column: i64) {
+    g.relations.push(Relation {
+        source: source.to_i32(),
+        target: target.to_i32(),
+        column: column.to_i32(),
+    })
+}
+
+pub fn Graph.add(mut g: Graph, row: i64, target: i64, element: i64) {
+    let id = g.edges.len().to_i32()
+    let rel = g.relations.len().to_i64() - 1i64
+    let r = g.relations[rel.to_u64()]
+    let src = (g.bases[r.source.to_u64()].to_i64() + row).to_i32()
+    let dst = (g.bases[r.target.to_u64()].to_i64() + target).to_i32()
+    let out = g.heads[src.to_u64()].outgoing
+    let inc = g.heads[dst.to_u64()].incoming
+    g.edges.push(Edge {
+        src, dst, rel: rel.to_i32(), element: element.to_i32(), next: out, prev: inc,
+    })
+    g.heads[src.to_u64()].outgoing = id
+    g.heads[dst.to_u64()].incoming = id
+}
+
+pub fn Graph.valid(g: Graph) -> bool {
+    let heads: Vec<Heads> = Vec.new<Heads>()
+    for _ in 0u64..g.heads.len() { heads.push(Heads {}) }
+    let last: i64 = 0i64
+    for start in g.bases {
+        if start.to_i64() < last || start.to_i64() > heads.len().to_i64() { return false }
+        last = start.to_i64()
+    }
+    let rel: i32 = -1i32
+    for i in 0u64..g.edges.len() {
+        let e = g.edges[i]
+        if e.rel < rel || e.rel < 0i32 || e.rel.to_u64() >= g.relations.len() || e.element < 0i32 { return false }
+        rel = e.rel
+        let r = g.relations[e.rel.to_u64()]
+        let ot = r.source.to_u64()
+        let dt = r.target.to_u64()
+        if ot >= g.bases.len() || dt >= g.bases.len() { return false }
+        let ob = g.bases[ot].to_i64()
+        let oe = if ot + 1u64 < g.bases.len() { g.bases[ot + 1u64].to_i64() } else { heads.len().to_i64() }
+        let db = g.bases[dt].to_i64()
+        let de = if dt + 1u64 < g.bases.len() { g.bases[dt + 1u64].to_i64() } else { heads.len().to_i64() }
+        if e.src.to_i64() < ob || e.src.to_i64() >= oe || e.dst.to_i64() < db || e.dst.to_i64() >= de { return false }
+        if heads[e.src.to_u64()].outgoing != e.next || heads[e.dst.to_u64()].incoming != e.prev { return false }
+        heads[e.src.to_u64()].outgoing = i.to_i32()
+        heads[e.dst.to_u64()].incoming = i.to_i32()
+    }
+    if heads.len() != g.heads.len() { return false }
+    for i in 0u64..heads.len() {
+        if heads[i].outgoing != g.heads[i].outgoing || heads[i].incoming != g.heads[i].incoming { return false }
+    }
+    true
+}
+
+pub fn Snapshot.intern(mut s: Snapshot, name: str) -> i32 {
+    for i in 0u64..s.names.len() {
+        if s.names[i] == name { return i.to_i32() }
+    }
+    let id = s.names.len().to_i32()
+    s.names.push(name.clone())
+    s.graph.heads.push(Heads {})
+    id
+}
+
+pub fn Snapshot.node_id(s: Snapshot, name: str) -> i32 {
+    let key = if p_find(name, ":") >= 0i64 { name } else { "Skill:$name" }
+    for i in 0u64..s.names.len() {
+        if s.names[i] == key || s.names[i] == name { return i.to_i32() }
+    }
+    -1i32
+}
+
+pub fn p_trim(text: str) -> str {
+    let a: u64 = 0u64
+    let b: u64 = text.len()
+    while a < b && (text.byte(a) == 32u8 || text.byte(a) == 9u8 || text.byte(a) == 10u8 || text.byte(a) == 13u8) { a += 1 }
+    while b > a && (text.byte(b - 1u64) == 32u8 || text.byte(b - 1u64) == 9u8 || text.byte(b - 1u64) == 10u8 || text.byte(b - 1u64) == 13u8) { b -= 1 }
+    "${text[a..b]}"
+}
+
+pub fn p_find(text: str, needle: str) -> i64 {
+    if needle.len() == 0u64 { return 0i64 }
+    if text.len() < needle.len() { return -1i64 }
+    let last = text.len() - needle.len()
+    for i in 0u64..=last {
+        let ok = true
+        for j in 0u64..needle.len() {
+            if text.byte(i + j) != needle.byte(j) { ok = false; break }
+        }
+        if ok { return i.to_i64() }
+    }
+    -1i64
+}
+
+pub fn p_starts(text: str, prefix: str) -> bool {
+    if text.len() < prefix.len() { return false }
+    for i in 0u64..prefix.len() { if text.byte(i) != prefix.byte(i) { return false } }
+    true
+}
+
+pub fn p_ends(text: str, suffix: str) -> bool {
+    if text.len() < suffix.len() { return false }
+    let base = text.len() - suffix.len()
+    for i in 0u64..suffix.len() { if text.byte(base + i) != suffix.byte(i) { return false } }
+    true
+}
+
+pub fn p_slice(text: str, a: u64, b: u64) -> str {
+    "${text[a..b]}"
+}
+
+pub fn Snapshot.load_facts(mut s: Snapshot, text: str) -> bool {
+    s.graph.table(0i64)
+    s.graph.relation(0i64, 0i64, 0i64)
+    let tail = text.clone()
+    while tail.len() > 0u64 {
+        let cut = p_find(tail, "\n")
+        let row = if cut < 0i64 { tail } else { p_slice(tail, 0u64, cut.to_u64()) }
+        tail = if cut < 0i64 { "" } else { p_slice(tail, cut.to_u64() + 1u64, tail.len()) }
+        if row.len() == 0u64 || row.byte(0u64) == 13u8 { continue }
+        let tab = p_find(row, "\t")
+        if tab <= 0i64 { return false }
+        let source = p_slice(row, 0u64, tab.to_u64())
+        let rest = p_slice(row, tab.to_u64() + 1u64, row.len())
+        let tab2 = p_find(rest, "\t")
+        if tab2 < 0i64 { return false }
+        let label = p_slice(rest, 0u64, tab2.to_u64())
+        let target = p_slice(rest, tab2.to_u64() + 1u64, rest.len())
+        if source.len() == 0u64 || label.len() == 0u64 || target.len() == 0u64 { return false }
+        let record = s.records.len().to_i64()
+        s.records.push(row.clone())
+        s.occurrences.push(1i64)
+        let src = s.intern(source)
+        if target.byte(0u64) != 61u8 {
+            if p_find(target, ":") <= 0i64 { return false }
+            let dst = s.intern(target)
+            s.graph.add(src.to_i64(), dst.to_i64(), record)
+        }
+    }
+    s.names.len() > 0u64 && s.graph.valid()
+}
+
+pub fn Snapshot.edge_field(s: Snapshot, e: Edge) -> str {
+    let rec: str = s.records[e.element.to_u64()].clone()
+    let count: i64 = 0i64
+    let start: u64 = 0u64
+    for i in 0u64..rec.len() {
+        if rec.byte(i) == 9u8 {
+            if count == 1i64 { return "${rec[start..i]}" }
+            count += 1
+            start = i + 1u64
+        }
+    }
+    if count == 1i64 { return "${rec[start..rec.len()]}" }
+    ""
+}
+
+pub fn Graph.each_out(g: Graph, node: i64) -> Vec<Edge> {
+    let result: Vec<Edge> = Vec.new<Edge>()
+    let id = g.heads[node.to_u64()].outgoing
+    while id >= 0i32 {
+        let e = g.edges[id.to_u64()]
+        result.push(e)
+        id = e.next
+    }
+    result
+}
+
+pub fn Graph.each_in(g: Graph, node: i64) -> Vec<Edge> {
+    let result: Vec<Edge> = Vec.new<Edge>()
+    let id = g.heads[node.to_u64()].incoming
+    while id >= 0i32 {
+        let e = g.edges[id.to_u64()]
+        result.push(e)
+        id = e.prev
+    }
+    result
+}
+
+/// Compare fact multisets and list affected dependents.
+pub fn Snapshot.differences(s: Snapshot, other: Snapshot, side: str, mut delta: Vec<u8>) {
+    for i in 0u64..s.records.len() {
+        let row = s.records[i]
+        let n = s.occurrences[i]
+        for j in 0u64..other.records.len() {
+            if other.records[j] == row { n -= other.occurrences[j] }
+        }
+        if n <= 0i64 { continue }
+        delta.push_str("$side\t$n\t$row\n")
+    }
+}
+
+pub fn each_record(text: str, kind: str, on_record: (str, str, Vec<str>) -> bool) -> bool {
+    if p_trim(text).len() == 0u64 { return false }
+    let open = if kind == "mod" { "{{Mod" } else if kind == "item" { "{{Item" } else if kind == "gem" { "{{Gem" } else if kind == "passive" { "{{Passive skill" } else { "{{${kind}" }
+    let tail = text.clone()
+    let seen_ids: Vec<str> = Vec.new<str>()
+    while tail.len() > 0u64 {
+        let at = p_find(tail, open)
+        if at < 0i64 {
+            return p_trim(tail).len() == 0u64
+        }
+        if p_trim(p_slice(tail, 0u64, at.to_u64())).len() != 0u64 { return false }
+        let close = p_find(p_slice(tail, at.to_u64(), tail.len()), "}}")
+        if close < 0i64 { return false }
+        let block = p_slice(tail, at.to_u64(), at.to_u64() + close.to_u64())
+        tail = p_slice(tail, at.to_u64() + close.to_u64() + 2u64, tail.len())
+        let lines = block.split("\n")
+        let id: str = ""
+        let page: str = kind
+        let keys: Vec<str> = Vec.new<str>()
+        for i in 1u64..lines.len() {
+            let line = p_trim(lines[i])
+            if line.len() == 0u64 || line.byte(0u64) != 124u8 { continue }
+            let body = p_trim(p_slice(line, 1u64, line.len()))
+            let eq = p_find(body, "=")
+            if eq < 0i64 { return false }
+            let key = p_trim(p_slice(body, 0u64, eq.to_u64()))
+            let value = p_trim(p_slice(body, eq.to_u64() + 1u64, body.len()))
+            if key.len() == 0u64 { return false }
+            if key == "id" || key == "metadata_id" {
+                if id.len() > 0u64 { return false }
+                id = value
+            }
+            keys.push(key)
+        }
+        if id.len() == 0u64 {
+            id = value_of_id(block, kind)
+            if id.len() == 0u64 { return false }
+        }
+        for x in seen_ids { if x == id { return false } }
+        seen_ids.push(id.clone())
+        if !on_record(id, page, keys) { return false }
+    }
+    true
+}
+
+fn value_of_id(block: str, kind: str) -> str {
+    for line in block.split("\n") {
+        let t = p_trim(line)
+        if t.len() > 0u64 && t.byte(0u64) == 124u8 {
+            let body = p_trim(p_slice(t, 1u64, t.len()))
+            let eq = p_find(body, "=")
+            if eq > 0i64 {
+                let key = p_trim(p_slice(body, 0u64, eq.to_u64()))
+                if key == "id" || key == "metadata_id" { return p_trim(p_slice(body, eq.to_u64() + 1u64, body.len())) }
+            }
+        }
+    }
+    ""
+}

@@ -1,0 +1,185 @@
+namespace pypoe_blood.release
+
+// Goose suite: goose/release/tests/catalog.test.goose
+// Contract tests for the content-addressed Scribunto catalog.
+
+fn rt_float(value: f64) -> str {
+    let out: str = ""
+    let ok = lua_float_literal(mut out, value)
+    if !ok { return "<not-finite>" }
+    out
+}
+
+test "catalog digest matches SHA-256 vectors" {
+    assert catalog_digest("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert catalog_digest("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
+
+test "Lua literals keep bytes, nil, false and large ids exact" {
+    assert lua_u64_literal(18446744073709551615u64) == "\"18446744073709551615\""
+    let cells: Vec<Cell> = [int_cell(0i64), bool_cell(false), nil_cell(), text_cell("\x00")]
+    assert lua_cells_literal(cells) == "{0,false,nil,\"\\000\"}"
+    assert lua_map_literal("quote\"", "\\x") == "{[\"quote\\\"\"]=\"\\\\x\"}"
+    assert rt_float(0.0 / 0.0) == "<not-finite>"
+    assert rt_float(1e15) == "1000000000000000.0"
+    assert rt_float(1.2e15) == "1200000000000000.0"
+    assert rt_float(1e16) == "1e+16"
+    assert rt_float(1e-5) == "1e-05"
+    assert rt_float(1e-4) == "0.0001"
+    assert rt_float(-0.0) == "-0.0"
+}
+
+fn catalog_read_text(path: str) -> str needs { std.sys.Fs } {
+    let data: Vec<u8> = try { std.sys.Fs.read(path)? } catch { _ => [] }
+    std.text.from_utf8_lossy(data)
+}
+
+test "rows split shards, deduplicate ids and record unindexed rows" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodrelease")?
+        let root = td.path().clone()
+        let none: Vec<str> = []
+        let cat = Catalog {}
+        init(mut cat, root.clone(), "1.0", 196608i64, none, "")
+        let fields: Vec<str> = ["Id", "Text"]
+        let types: Vec<str> = ["ref|string", "ref|string"]
+        let flat: Vec<Cell> = [
+            text_cell("dup"), text_cell("x"),
+            nil_cell(), text_cell("y"),
+            text_cell("dup"), text_cell("z"),
+            text_cell(""), text_cell("w"),
+        ]
+        let ds = Dataset {}
+        let err = add_rows(mut cat, "Lookup", fields, types, "Id", flat, 4i64, mut ds, [])
+        assert err == ""
+        assert ds.count == 4i64
+        assert ds.name == "Lookup"
+        assert ds.key == "Id"
+        let dup = unindexed_rows(cat, "Lookup", "dup")
+        assert dup.len() == 2u64 && dup[0] == 0i64 && dup[1] == 2i64
+        let blank = unindexed_rows(cat, "Lookup", "")
+        assert blank.len() == 2u64 && blank[0] == 1i64 && blank[1] == 3i64
+        assert cat.shards.len() == 1u64
+        let shard = catalog_read_text(cat.shards[0u64].path)
+        assert shard.starts_with("return {[\"fields\"]={\"Id\",\"Text\"}")
+        assert shard.contains("[\"ids\"]={[\"dup\"]=0}")
+        let empty = Manifest {}
+        let text = manifest(cat.clone(), empty)
+        let parsed = Manifest {}
+        assert read_manifest(text, mut parsed) == ""
+        assert parsed.datasets.len() == 1u64
+        assert parsed.datasets[0u64].name == "Lookup"
+        assert parsed.datasets[0u64].count == 4i64
+        assert parsed.datasets[0u64].digest == ds.digest
+        // Edited manifest text is rejected.
+        let edited = "${text} -- changed"
+        let rejected = Manifest {}
+        assert read_manifest(edited, mut rejected).contains("edited")
+        td.close_quiet()
+    }
+}
+
+test "zero id is indexed and is never the blank group" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodrelease")?
+        let root = td.path().clone()
+        let none: Vec<str> = []
+        let cat = Catalog {}
+        init(mut cat, root.clone(), "1.0", 196608i64, none, "")
+        let fields: Vec<str> = ["Id"]
+        let types: Vec<str> = ["int"]
+        let flat: Vec<Cell> = [int_cell(0i64), nil_cell()]
+        let ds = Dataset {}
+        assert add_rows(mut cat, "Numbers", fields, types, "Id", flat, -1i64, mut ds, []) == ""
+        let blank = unindexed_rows(cat.clone(), "Numbers", "")
+        assert blank.len() == 1u64 && blank[0] == 1i64
+        assert unindexed_rows(cat.clone(), "Numbers", "0").len() == 0u64
+        let shard = catalog_read_text(cat.shards[0u64].path)
+        assert shard.contains("[\"ids\"]={[\"0\"]=1}")
+        td.close_quiet()
+    }
+}
+
+test "release validation requires exhaustive outcomes and verified shards" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodrelease")?
+        let root = td.path().clone()
+        let expected: Vec<str> = ["Known", "Absent"]
+        let draft = Catalog {}
+        init(mut draft, root.clone(), "1.2", 196608i64, expected, "")
+        let ds = Dataset {}
+        assert add_rows(mut draft, "Known", [], [], "", [], 0i64, mut ds, []) == ""
+        let none = Manifest {}
+        let rel1 = ReleaseResult {}
+        let err1 = validate_release(mut draft, none, "1.2", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", mut rel1)
+        assert err1.contains("every discovered table")
+        assert record_issue(mut draft, "Known", CatalogIssue.Error).contains("Duplicate")
+        assert record_issue(mut draft, "Absent", CatalogIssue.Absent) == ""
+        let rel2 = ReleaseResult {}
+        assert validate_release(mut draft, none, "1.3", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", mut rel2).contains("builds differ")
+        let rel3 = ReleaseResult {}
+        assert validate_release(mut draft, none, "1.2", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", mut rel3) == ""
+        assert rel3.shards.len() == draft.shards.len()
+        let parsed = Manifest {}
+        assert read_manifest(rel3.text, mut parsed) == ""
+        assert parsed.datasets.len() == 1u64
+        td.close_quiet()
+    }
+}
+
+test "missing table never replaces prior rows with zero rows" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodrelease")?
+        let base = td.path().clone()
+        let no_expected: Vec<str> = []
+        let old = Catalog {}
+        init(mut old, "${base}/old", "1.0", 196608i64, no_expected, "")
+        let old_ds = Dataset {}
+        let rows: Vec<Cell> = [text_cell("Row0"), int_cell(1i64)]
+        assert add_rows(mut old, "Old", ["Id", "Value"], ["ref|string", "int"], "Id", rows, 1i64, mut old_ds, []) == ""
+        let empty = Manifest {}
+        let old_text = manifest(old.clone(), empty)
+        let old_manifest = Manifest {}
+        assert read_manifest(old_text, mut old_manifest) == ""
+        let expected: Vec<str> = ["old", "Empty"]
+        let fresh = Catalog {}
+        init(mut fresh, "${base}/new", "1.1", 196608i64, expected, "")
+        assert record_issue(mut fresh, "old", CatalogIssue.Absent) == ""
+        let empty_ds = Dataset {}
+        assert add_rows(mut fresh, "Empty", [], [], "", [], 0i64, mut empty_ds, []) == ""
+        let rel = ReleaseResult {}
+        assert validate_release(mut fresh, old_manifest, "1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", mut rel) == ""
+        assert rel.retained.len() == 1u64
+        assert rel.retained[0u64].name == "Old"
+        assert rel.retained[0u64].count == 1i64
+        let parsed = Manifest {}
+        assert read_manifest(rel.text, mut parsed) == ""
+        assert find_dataset(parsed.datasets.clone(), "Old") >= 0i64
+        let empty_at = find_dataset(parsed.datasets.clone(), "Empty")
+        assert empty_at >= 0i64
+        assert parsed.datasets[empty_at.to_u64()].digest == empty_ds.digest
+        td.close_quiet()
+    }
+}
+
+test "retained shard reference fixtures match the Goose oracle" {
+    provide { std.sys.Host } {
+    let raw: Vec<u8> = try { std.sys.Fs.read("../goose/release/tests/fixtures/catalog.jsonl")? } catch { _ => try { std.sys.Fs.read("../../goose/release/tests/fixtures/catalog.jsonl")? } catch { _ => [] } }
+    let text = std.text.from_utf8_lossy(raw)
+    let lines = text.split("\n")
+    let checked = 0i64
+    for line in lines {
+        if line.len() == 0u64 { continue }
+        let doc = std.json.Value.parse(line) ?? .Null
+        let source = match doc.get_view("text") { .Some(v) => v.clone().as_str() ?? "", .None => "" }
+        let count = match doc.get_view("count") { .Some(v) => v.clone().as_i64() ?? -1i64, .None => -1i64 }
+        let reason = match doc.get_view("reason") { .Some(v) => v.clone().as_str() ?? "", .None => "" }
+        let refs: Vec<str> = []
+        let result = referenced_shards(source, count, mut refs)
+        assert (result.len() == 0u64) == (reason.len() == 0u64)
+        assert result.contains(reason) || reason.len() == 0u64
+        checked += 1i64
+    }
+    assert checked >= 23i64
+    }
+}

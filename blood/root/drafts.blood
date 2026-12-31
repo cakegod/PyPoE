@@ -1,0 +1,73 @@
+// Port of goose/drafts.goose: pure local-path and draft file helpers.
+namespace pypoe_blood.root
+
+pub fn draft_terminated(path: str) -> str {
+    let out = "${path}"
+    out.push_scalar(0u32)
+    out
+}
+
+/// Normalize a user-supplied path without touching the file system.
+/// `home` is injected so tests can use a fake environment value.
+pub fn local_path(value: str, home: str) -> str {
+    let input: str = if value == "~" || value.starts_with("~/") { "${home}${value[1u64..]}" } else { "${value}" }
+    let clean: str = ""
+    if input.starts_with("/") { clean.push("/") }
+    for part in input.split("/") {
+        if part.len() == 0u64 || part == "." { continue }
+        if clean.len() > 0u64 && clean.byte(clean.len() - 1u64) != 47u8 { clean.push("/") }
+        clean.push(part)
+    }
+    if clean.len() == 0u64 { clean.push(".") }
+    clean
+}
+
+fn draft_bad_char(c: u8) -> bool {
+    c < 32u8 || c == 60u8 || c == 62u8 || c == 58u8 || c == 34u8 || c == 47u8
+        || c == 92u8 || c == 124u8 || c == 63u8 || c == 42u8
+}
+
+pub fn filename(name: str) -> str {
+    let out = ""
+    for i in 0u64..name.len() {
+        let c = name.byte(i)
+        if draft_bad_char(c) { out.push("_") } else { std.text.push_scalar(mut out, c.to_u32()) }
+    }
+    out
+}
+
+fn draft_push_byte(mut out: str, c: u8) {
+    std.text.push_scalar(mut out, c.to_u32())
+}
+
+pub fn lua_field(mut out: str, key: str, value: str) {
+    out.push("    [\"")
+    out.push(key)
+    out.push("\"] = \"")
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        if c == 34u8 || c == 92u8 || c < 32u8 {
+            out.push("\\0")
+            if c < 10u8 { out.push("0") }
+            out.push("${c}")
+        } else { draft_push_byte(mut out, c) }
+    }
+    out.push("\",\n")
+}
+
+/// Escape a review note with the same printable form as Goose.
+pub fn draft_review_escape(note: str) -> str {
+    let line = ""
+    for i in 0u64..note.len() {
+        let c = note.byte(i)
+        if c == 10u8 { line.push("\\n") }
+        else if c == 13u8 { line.push("\\r") }
+        else if c < 32u8 || c == 127u8 {
+            let hex = "0123456789abcdef"
+            line.push("\\x")
+            draft_push_byte(mut line, hex.byte((c / 16u8).to_u64()))
+            draft_push_byte(mut line, hex.byte((c % 16u8).to_u64()))
+        } else { draft_push_byte(mut line, c) }
+    }
+    line
+}

@@ -1,0 +1,16 @@
+// Goose suite: goose/tests/batch_pinned.test.goose
+// Full pinned output needs a matching PoE 2 client cache. This checks the
+// deterministic PoE 2 family list and stream framing contract.
+namespace pypoe_blood.root
+
+test "pinned poe2 batch exposes the fixed family list and frame layout" {
+    let families = batch_families(2i64)
+    assert families.len() == 14u64
+    assert families[0u64] == "items"
+    assert families[1u64] == "uniques"
+    assert families[13u64] == "ascendancy"
+    let stream = ""
+    batch_frame(mut stream, "page")
+    assert stream.len() == 8u64
+    assert stream.byte(0u64) == 4u8 && stream.byte(4u64) == 112u8 && stream.byte(7u64) == 101u8
+}

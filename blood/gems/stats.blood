@@ -1,0 +1,26 @@
+// Stat vector evidence and repeated implicit detection.
+namespace pypoe_blood.gems
+
+pub struct StatWindow {
+    pub first: i64 = 0
+}
+
+pub fn stat_duplicates(names: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in 0u64..names.len() {
+        for j in 0u64..i {
+            if names[j] == names[i] {
+                let found = false
+                for x in out.clone() { if x == names[i] { found = true } }
+                if !found { out.push(names[i].clone()) }
+                break
+            }
+        }
+    }
+    out.sort()
+    out
+}
+
+pub fn stat_gap(field: str, stats: i64, amounts: i64) -> StatGap {
+    StatGap { field: field.clone(), stats: stats, amounts: amounts }
+}

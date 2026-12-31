@@ -1,0 +1,24 @@
+namespace pypoe_blood.browser
+
+// Goose suite: goose/browser/tests/renderer.test.goose
+
+test "browser drafts" {
+    let data = ""
+    browser_string(mut data, "</script>\n\"θ\"")
+    assert data == "\"\\u003c/script>\\n\\\"θ\\\"\""
+    let html = browser_page_with("<html><!--catalog--></html>", "{\"items\":[]", false, "")
+    assert html == "<html>{\"items\":[]}</html>"
+    let live = browser_page_with("<html><!--catalog--></html>", "{\"items\":[]", true, "")
+    assert live.contains("\"workspace\":true")
+}
+
+test "browser sources" {
+    let data = ""
+    browser_row(mut data, "Ice Nova", "Active Skill Gem", "Nova", "Check <level>", "{{Item}}", "Ice Nova - review.wiki")
+    assert data.contains("Check \\u003clevel>")
+    assert data.contains("{{Item}}\\n")
+    assert data.contains("Ice Nova - review.wiki")
+    let local = ""
+    browser_local_rows(mut local, "3.30.0.9.2", "English", "", "")
+    assert local == ",\"build\":\"3.30.0.9.2\",\"language\":\"English\",\"bases\":[],\"gems\":[]"
+}

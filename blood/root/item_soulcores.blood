@@ -1,0 +1,82 @@
+// Goose source: goose/item_soulcores.goose
+// Soul core augment summaries keyed by BaseItemTypes row.
+namespace pypoe_blood.root
+
+@derive(Eq)
+pub struct SoulCoreFields {
+    pub level: i64 = 0i64
+    pub type_id: str = ""
+    pub type_name: str = ""
+    pub limit: str = ""
+    pub ordinary: str = ""
+    pub bonded: str = ""
+    pub help: str = ""
+    pub review: str = ""
+    pub currency_optional: bool = false
+}
+
+pub struct ItemSoulcores {
+    pub ready: bool = false
+    pub text: Vec<u8> = Vec.new<u8>()
+    pub items: Map<i64, SoulCoreFields> = Map.new<i64, SoulCoreFields>()
+}
+
+pub fn soulcore_values(ids: Vec<i64>, amounts: Vec<i64>, mut issues: str) -> Vec<pypoe_blood.game.Stat> {
+    let values: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+    if ids.len() != amounts.len() {
+        add_issue(mut issues, "Augment stat IDs and values have different lengths")
+        return values
+    }
+    return values
+}
+
+pub fn soulcore_lines_from(ids: Vec<str>, amounts: Vec<i64>, missing_ids: Vec<bool>,
+    field: str, mut issues: str) -> Vec<pypoe_blood.game.Stat> {
+    let values: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+    if ids.len() != amounts.len() {
+        add_issue(mut issues, "Augment ${field} IDs and values have different lengths")
+        return values
+    }
+    for i in 0u64..ids.len() {
+        let missing = i < missing_ids.len() && missing_ids[i]
+        if missing || ids[i].len() == 0u64 {
+            add_issue(mut issues, "Augment ${field} missing or duplicate stat ID at slot $i")
+            return Vec.new<pypoe_blood.game.Stat>()
+        }
+        let duplicate = false
+        for old in values {
+            if old.id == ids[i] { duplicate = true }
+        }
+        if duplicate {
+            add_issue(mut issues, "Augment ${field} missing or duplicate stat ID at slot $i: '${ids[i]}'")
+            return Vec.new<pypoe_blood.game.Stat>()
+        }
+        values.push(pypoe_blood.game.Stat { id: "${ids[i]}", low: amounts[i], high: amounts[i] })
+    }
+    values
+}
+
+pub fn item_soulcore_fields(s: ItemSoulcores, base: pypoe_blood.game.Table, item: i64,
+    mut fields: Vec<pypoe_blood.gems.GemField>) -> str {
+    let entry = match s.items.lookup(item) {
+        .Some(value) => value,
+        .None => {
+            let (id, ok) = base.text(item, base.column("Id"))
+            let label = if ok { id } else { "${item}" }
+            return "Missing SoulCore data for $label"
+        }
+    }
+    if entry.level > 0i64 {
+        fields.push(pypoe_blood.gems.GemField { key: "required_level", value: "${entry.level}" })
+    }
+    for key_value in [
+        ("augment_limit", entry.limit), ("augment_type_id", entry.type_id),
+        ("augment_type", entry.type_name), ("augment_stat_text", entry.ordinary),
+        ("augment_stat_text_bonded", entry.bonded), ("help_text", entry.help),
+    ] {
+        if key_value.1.len() > 0u64 {
+            fields.push(pypoe_blood.gems.GemField { key: key_value.clone().0, value: "${key_value.1}" })
+        }
+    }
+    "${entry.review}"
+}

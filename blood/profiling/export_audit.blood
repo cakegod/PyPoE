@@ -1,0 +1,34 @@
+// Goose source: goose/profiling/export_audit.goose (numeric matching helpers)
+namespace pypoe_blood.profiling
+
+pub fn matches_number(text: str, expected: i64, scale: i64) -> bool {
+    let t = text.trim()
+    if t.len() == 0u64 { return false }
+    let i: u64 = 0u64
+    let neg = false
+    if t.byte(0u64) == 45u8 { neg = true; i = 1u64 }
+    let value: i64 = 0i64
+    let dec: i64 = 0i64
+    let saw_digit = false
+    while i < t.len() {
+        let c = t.byte(i)
+        if c >= 48u8 && c <= 57u8 {
+            value = value * 10i64 + (c - 48u8).to_i64()
+            saw_digit = true
+            if dec > 0i64 { dec *= 10i64 }
+        } else if c == 46u8 && dec == 0i64 {
+            dec = 1i64
+        } else {
+            break
+        }
+        i += 1u64
+    }
+    if !saw_digit { return false }
+    if neg { value = -value }
+    if dec > 0i64 { value = value * (scale / dec) } else { value = value * scale }
+    value == expected
+}
+
+pub fn matches_cell(text: str, expected: i64) -> bool {
+    matches_number(text, expected, 1i64)
+}

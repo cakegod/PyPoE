@@ -1,0 +1,38 @@
+// Goose source: goose/item_outcomes.goose
+// Crafting outcome summaries and liquid-emotion grouping.
+namespace pypoe_blood.root
+
+@derive(Eq)
+pub struct OutcomeText {
+    pub body: str = ""
+    pub issue: str = ""
+}
+
+pub struct ItemOutcomes {
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    pub rows: Vec<i32> = Vec.new<i32>()
+    pub counts: Vec<i32> = Vec.new<i32>()
+    pub rendered: bool = false
+    pub descriptions: Vec<u8> = Vec.new<u8>()
+    pub essence: Vec<OutcomeText> = Vec.new<OutcomeText>()
+    pub ordinary: Vec<OutcomeText> = Vec.new<OutcomeText>()
+    pub fractured: Vec<OutcomeText> = Vec.new<OutcomeText>()
+}
+
+/// Liquid outcomes distinguish a missing pair from an empty slot; e.g. three
+/// equal primary jewels without a Diamond are not an "all jewels" outcome.
+pub fn outcome_pair_groups(pairs: Vec<i64>) -> i64 {
+    if pairs.len() != 8u64 { return 0i64 }
+    for i in 2u64..8u64 {
+        if pairs[i] != pairs[i % 2u64] { return 4i64 }
+    }
+    1i64
+}
+
+pub fn outcome_has_primary(group: i64, pairs: Vec<i64>) -> bool {
+    if group <= 0i64 || group > 4i64 { return false }
+    let base = ((group - 1i64) * 2i64).to_u64()
+    base + 1u64 < pairs.len() && (pairs[base] >= 0i64 || pairs[base + 1u64] >= 0i64)
+}

@@ -1,0 +1,20 @@
+// Goose suite: goose/tests/module_legacy.test.goose
+// The full harvest tag nesting exporter is not wired yet. This asserts the
+// harvest link special cases and nested colour markup used by legacy modules.
+namespace pypoe_blood.root
+
+test "harvest links keep special cases and game record counts" {
+    let links = HarvestLinks {
+        base: [("Orb", 1i64), ("Ambiguous", 2i64)],
+        categories: ["Amulet"],
+        words: [("Relic", true)],
+    }
+    assert harvest_link(links, "Orb", false) == "{{iil|Orb}}"
+    assert harvest_link(links, "Ambiguous", false) == "[[Ambiguous]]"
+    assert harvest_link(links, "Amulet", false) == "[[Amulet]]"
+    assert harvest_link(links, "Relic", true) == "{{iil|Relic}}"
+    assert harvest_link(links, "4x Scarab", false) == "4x [[Scarab]]"
+    assert harvest_link(links, "Unknown", false) == "Unknown"
+    assert pack_markup("A <currencyitem>{3x <white>{Orb}}") == "A {{c|currencyitem|3x {{c|white|Orb}}}}"
+    assert pack_markup("plain <<rune>>") == "plain <<rune>>"
+}

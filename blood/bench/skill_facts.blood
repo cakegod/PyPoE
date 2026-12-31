@@ -1,0 +1,141 @@
+// Goose source: goose/bench/skill_facts.goose
+// Keep the raw DAT scale; a level axis is local to one effect or stat set.
+namespace pypoe_blood.bench
+
+@derive(Copy)
+pub struct SampleRow {
+    pub level: i64 = 0i64
+    pub row: i64 = 0i64
+}
+
+@derive(Copy)
+pub struct LevelPoint {
+    pub key: i64 = 0i64
+    pub level: i64 = 0i64
+    pub value: i64 = 0i64
+}
+
+pub struct SkillSeries {
+    pub kind: str = ""
+    pub id: str = ""
+    pub key: str = ""
+    pub points: Vec<LevelPoint> = Vec.new<LevelPoint>()
+}
+
+pub fn sort_samples(rows: [SampleRow]) -> Vec<SampleRow> {
+    let out: Vec<SampleRow> = Vec.new<SampleRow>()
+    for row in rows { out.push(row) }
+    for i in 1u64..out.len() {
+        let current = out[i]
+        let j = i
+        while j > 0u64 && out[j - 1u64].level > current.level {
+            out[j] = out[j - 1u64]
+            j -= 1u64
+        }
+        out[j] = current
+    }
+    out
+}
+
+/// Build one scalar curve from pre-sampled rows. Missing cells are skipped,
+/// preserving the level values at their original scale.
+pub fn scalar_curve_values(table: pypoe_blood.game.Table, rows: [SampleRow], key: str) -> SkillSeries {
+    let series = SkillSeries { kind: "Skill", id: "", key: key.clone() }
+    let col = table.column(key)
+    if col.size == 0i64 { return series }
+    for sample in sort_samples(rows) {
+        let cells = table.cells(sample.row, col)
+        if cells.count == 0i64 || cells.missing(0i64) { continue }
+        series.points.push(LevelPoint { key: 0i64, level: sample.level, value: cells.integer(0i64) })
+    }
+    series
+}
+
+pub fn series_rows(series: SkillSeries) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for p in series.points {
+        out.push("${series.kind}\t${series.id}\t${series.key}\t${p.level}\t${p.value}")
+    }
+    out
+}
+
+pub fn samples_for(table: pypoe_blood.game.Table, rows: [i64], level_field: str) -> Vec<SampleRow> {
+    let out: Vec<SampleRow> = Vec.new<SampleRow>()
+    let col = table.column(level_field)
+    for row in rows {
+        let cells = table.cells(row, col)
+        let level = if cells.count == 0i64 || cells.missing(0i64) { 0i64 } else { cells.integer(0i64) }
+        out.push(SampleRow { level, row })
+    }
+    sort_samples(out.view_of())
+}
+
+/// Validate that a stat vector and its value vector have equal counts; report
+/// the first missing pair as an incomplete marker, like Goose `pairs`.
+pub fn pair_alignment(ids: pypoe_blood.game.Cells, values: pypoe_blood.game.Cells, field: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    if ids.count != values.count { out.push("incomplete\t${field}") }
+    for i in 0i64..ids.count {
+        if ids.missing(i) { continue }
+        if i >= values.count || values.missing(i) {
+            out.push("incomplete\t${field}\t${i}")
+        } else {
+            out.push("pair\t${field}\t${ids.integer(i)}\t${values.integer(i)}")
+        }
+    }
+    out
+}
+
+/// Table columns needed by SkillGemSupports; rows are base item IDs, not one
+/// particular effect. Returns true when every reference is in range.
+pub fn validate_supports(skills: pypoe_blood.game.Table, base: pypoe_blood.game.Table, table: pypoe_blood.game.Table) -> bool {
+    if table.width == 0i64 { return false }
+    let ids: Vec<str> = Vec.new<str>()
+    for row in 0i64..skills.count {
+        let b = pypoe_blood.gems.gem_table_ref(skills, row, "BaseItemType")
+        if b < 0i64 || b >= base.count { return false }
+        let text = pypoe_blood.gems.gem_table_text(base, b, "Id")
+        ids.push(text)
+    }
+    let gem_col = table.column("SkillGem")
+    let supports_col = table.column("Supports")
+    for row in 0i64..table.count {
+        let cells = table.cells(row, gem_col)
+        if cells.count == 0i64 || cells.missing(0i64) { return false }
+        let id = cells.integer(0i64)
+        if id < 0i64 || id >= ids.len().to_i64() { return false }
+        let list = table.list(row, supports_col)
+        if !list.1 { return false }
+        for i in 0i64..list.0.count {
+            if list.0.missing(i) { continue }
+            let target = list.0.integer(i)
+            if target < 0i64 || target >= ids.len().to_i64() { return false }
+        }
+    }
+    true
+}
+
+/// Render the suggestion TSV for the SkillGemSupports table.
+pub fn client_supports_rows(patch: str, skills: pypoe_blood.game.Table, base: pypoe_blood.game.Table, table: pypoe_blood.game.Table) -> Vec<str> {
+    let rows: Vec<str> = Vec.new<str>()
+    let ids: Vec<str> = Vec.new<str>()
+    for i in 0i64..skills.count {
+        let b = pypoe_blood.gems.gem_table_ref(skills, i, "BaseItemType")
+        ids.push(pypoe_blood.gems.gem_table_text(base, b, "Id"))
+    }
+    let gem_col = table.column("SkillGem")
+    let supports_col = table.column("Supports")
+    for row in 0i64..table.count {
+        let id_cells = table.cells(row, gem_col)
+        let source = id_cells.integer(0i64)
+        let list = table.list(row, supports_col)
+        if source < 0i64 || source >= ids.len().to_i64() || !list.1 { continue }
+        for i in 0i64..list.0.count {
+            if list.0.missing(i) { continue }
+            let target = list.0.integer(i)
+            if target < 0i64 || target >= ids.len().to_i64() { continue }
+            rows.push("${patch}\t${ids[source.to_u64()]}\t${ids[target.to_u64()]}")
+        }
+    }
+    rows
+}

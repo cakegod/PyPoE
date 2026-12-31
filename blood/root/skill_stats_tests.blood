@@ -1,0 +1,35 @@
+// Goose suite: goose/tests/skill_stats.test.goose
+// Contracts: stat lookup rows, choice families, stat hash offsets and CSD paths.
+namespace pypoe_blood.root
+
+test "skill stat lookup rows parse offsets and fallbacks" {
+    let fields: Vec<str> = ["passive_hash", "PassiveSkills", "Hashes", "row", "1", "?"]
+    let parsed = stat_lookup_from_fields(fields)
+    assert parsed.1
+    assert parsed.0.name == "passive_hash"
+    assert parsed.0.offset == 1i64
+    assert parsed.0.fallback == "?"
+    assert stat_lookup_uses_row(parsed.0)
+    assert !stat_lookup_from_fields(Vec.new<str>()).1
+}
+
+test "skill choice families and hash keys match the oracle" {
+    assert choice_family("lesser_affinity") == 0i64
+    assert choice_family("medium_affinity") == 1i64
+    assert choice_family("greater_affinity") == 2i64
+    assert choice_family("headhunter_indexable_monster_mod_name") == 3i64
+    assert choice_family("other") == -1i64
+    assert choice_tier(1i64) == "Medium"
+    assert stat_hash_key("passive_hash", -1i64, 0i64) == 65535i64
+    assert stat_hash_key("other", 10i64, 2i64) == 8i64
+}
+
+test "skill stat CSD paths and visible text strip presentation markup" {
+    assert csd_path(true, "base.csd") == "Metadata/StatDescriptions/base.csd"
+    assert csd_path(false, "base.csd") == "Data/StatDescriptions/base.csd"
+    assert visible_stat("plain") == "plain"
+    assert visible_stat("<a>{{Visible}}") == "Visible"
+    assert visible_stat("<broken") == "<broken"
+    assert clean_runes("A<<ExpedRuneFire>> B") == "AB"
+    assert clean_runes("A<<ExpedRuneBad Icon>> B") == "A<<ExpedRuneBad Icon>> B"
+}

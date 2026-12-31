@@ -1,0 +1,61 @@
+// Wiki infobox rendering with numbered arguments and progression cells.
+namespace pypoe_blood.gems
+
+pub fn wiki_item(fields: Vec<GemField>) -> str {
+    let out = "{{Item\n"
+    for f in fields {
+        out.push("|${f.key}")
+        for _ in f.key.len()..40u64 { out.push(" ") }
+        out.push("= ")
+        out.push(gem_wiki_escape(f.value.clone()))
+        out.push("\n")
+    }
+    out.push("}}")
+    out
+}
+
+pub fn wiki_gem(page: SkillPage) -> str {
+    let fields: Vec<GemField> = page.fields.clone()
+    let out = "{{Item\n"
+    let sorted: Vec<GemField> = []
+    for f in fields {
+        if gem_table_field(f.key) || f.key == "gem_format" || f.key == "gem_level_count" || f.key == "gem_fixed_level" { continue }
+        sorted.push(f.clone())
+    }
+    for i in 1u64..sorted.len() {
+        let j = i
+        while j > 0u64 && gem_order_less(gem_field_order(sorted[j].key), gem_field_order(sorted[j - 1u64].key)) {
+            sorted.swap(j, j - 1u64)
+            j -= 1u64
+        }
+    }
+    for f in sorted {
+        out.push("|${f.key}")
+        for _ in f.key.len()..40u64 { out.push(" ") }
+        out.push("= ")
+        out.push(gem_wiki_escape(f.value.clone()))
+        out.push("\n")
+    }
+    out.push("}}")
+    out
+}
+
+pub fn wiki_summary(page: SkillPage) -> str {
+    let out = ""
+    let multi = gem_value(page.fields.clone(), "skill_section2_text").len() > 0u64
+    let heading: u64 = 0u64
+    let has_heading = false
+    for key in 1u64..4u64 {
+        let name_key = "skill_section${key}_name"
+        let text_key = "skill_section${key}_text"
+        let name = gem_value(page.fields.clone(), name_key)
+        let text = gem_value(page.fields.clone(), text_key)
+        if text.len() == 0u64 { continue }
+        if out.len() > 0u64 { out.push("<br><br>") }
+        let label = if name.len() > 0u64 { name }
+            else if multi && out.len() == 0u64 { gem_value(page.fields.clone(), "active_skill_name") } else { "" }
+        if label.len() > 0u64 { out.push("<big>{{c|gem|${label}}}</big><br>") }
+        out.push("${text.replace("\n", "<br>")}")
+    }
+    out
+}

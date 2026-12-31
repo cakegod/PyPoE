@@ -1,0 +1,7 @@
+// Port of goose/maintainer/maintainer.goose. The module entry point now is
+// the namespace itself; command orchestration lives with the root CLI.
+namespace pypoe_blood.maintainer
+
+pub const maintainer_schema_version: str = "maintainer.v1"
+
+pub fn maintainer_available() -> bool { true }

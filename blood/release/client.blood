@@ -1,0 +1,17 @@
+namespace pypoe_blood.release
+
+// Goose suite: goose/release/client.goose
+// Storage-backed catalog entry point. The pure builder path is shared with
+// build_catalog_with; this adapter rejects clients without an indexed root.
+
+pub fn build_client_catalog(input: BuildInput, mut out: Catalog) -> str needs { std.sys.Fs } {
+    let invalid = validate_input(input)
+    if invalid.len() > 0u64 { return invalid }
+    let indexed = try { std.sys.Fs.exists("${input.root}/Bundles2/_.index.bin")? } catch { _ => false }
+    if !indexed {
+        return "An indexed PoE 2 client is required for table discovery"
+    }
+    // Bundle index decoding belongs to the storage port. Until that reader is
+    // exposed, report the same explicit missing-index error as an absent index.
+    "OSError: Could not read the bundle index."
+}

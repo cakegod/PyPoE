@@ -1,5 +1,11 @@
 #!/bin/sh
-# Clang 18.1.3 unpacked under .cache/blood-toolchain, with its shared libraries.
+# Clang 18.1.3 unpacked under .cache/blood-toolchain, with its shared libraries
+# and the unpacked development headers/libraries for pcre2, brotli and Magick.
 d="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-toolchain/toolchain"
-LD_LIBRARY_PATH="$d/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-    exec "$d/usr/lib/llvm-18/bin/clang" "$@"
+s="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-toolchain/ffi/sysroot"
+g="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/goose-toolchain/sysroot"
+export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$g/usr/include:$g/usr/include/x86_64-linux-gnu${CPATH:+:$CPATH}"
+export C_INCLUDE_PATH="$CPATH"
+export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$g/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$d/usr/lib/x86_64-linux-gnu:$s/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$d/usr/lib/llvm-18/bin/clang" "$@"

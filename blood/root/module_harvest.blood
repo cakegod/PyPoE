@@ -1,0 +1,116 @@
+namespace pypoe_blood.root
+
+// Port of goose/module_harvest.goose item-link and description logic.
+// HarvestLinks replaces the Goose arena-keyed dictionaries with owned strings
+// in stable insertion order, so output does not depend on hash iteration.
+
+pub struct HarvestLinks {
+    pub base: Vec<(str, i64)>
+    pub categories: Vec<str>
+    pub words: Vec<(str, bool)>
+}
+
+fn harvest_get_base(links: HarvestLinks, name: str) -> i64 {
+    for entry in links.base {
+        if entry.0 == name { return entry.1 }
+    }
+    -1i64
+}
+
+fn harvest_base_contains(links: HarvestLinks, name: str) -> bool {
+    for entry in links.base {
+        if entry.0 == name { return true }
+    }
+    false
+}
+
+fn harvest_word(links: HarvestLinks, name: str) -> bool {
+    for entry in links.words {
+        if entry.0 == name { return entry.1 }
+    }
+    false
+}
+
+fn harvest_category(links: HarvestLinks, name: str) -> bool {
+    for entry in links.categories {
+        if entry == name { return true }
+    }
+    false
+}
+
+pub fn init_item_text_links(
+    mut links: HarvestLinks,
+    base: pypoe_blood.game.Table,
+    words: pypoe_blood.game.Table,
+    categories: pypoe_blood.game.Table,
+) fails { RootError } {
+    let base_col = base.column("Name")
+    for i in 0i64..base.count {
+        let name = base.text(i, base_col)
+        if !name.1 { continue }
+        let key = name.0
+        let found = harvest_base_contains(links, key)
+        if found {
+            for j in 0u64..links.base.len() {
+                if links.base[j].0 == key { links.base[j].1 += 1i64 }
+            }
+        } else {
+            links.base.push((key, 1i64))
+        }
+    }
+    let words_col = words.column("Text")
+    let wordlist_col = words.column("Wordlist")
+    for i in 0i64..words.count {
+        let text = words.text(i, words_col)
+        if !text.1 { continue }
+        let key = text.0
+        let exists = false
+        for entry in links.words {
+            if entry.0 == key { exists = true }
+        }
+        if !exists {
+            let wl = words.cells(i, wordlist_col)
+            let eligible = wl.count > 0i64 && wl.integer(0i64) == 6i64
+            links.words.push((key, eligible))
+        }
+    }
+    let cat_col = categories.column("Text")
+    for i in 0i64..categories.count {
+        let text = categories.text(i, cat_col)
+        if !text.1 { continue }
+        let key = text.0
+        let exists = false
+        for entry in links.categories {
+            if entry == key { exists = true }
+        }
+        if !exists { links.categories.push(key) }
+    }
+}
+
+/// Render an item reference in Harvest stat descriptions. The order of the
+/// special cases is part of the wiki output contract.
+pub fn harvest_link(links: HarvestLinks, name: str, unique: bool) -> str {
+    let count = harvest_get_base(links, name)
+    if unique {
+        let eligible = harvest_word(links, name)
+        if eligible {
+            if count > 0i64 || name == "Grand Spectrum" || name == "Precursor's Emblem" {
+                return "[[$name]]"
+            }
+            return "{{iil|$name}}"
+        }
+    }
+    if name == "4x Scarab" { return "4x [[Scarab]]" }
+    if name == "Torrent's Reclamation" {
+        return "{{iil|The Torrent's Reclamation|Torrent's Reclamation}}"
+    }
+    if name == "Horned Scarab" || name == "League-Specific Item" || name == "Replica Item" {
+        return "[[$name]]"
+    }
+    for key in ["Cartography Scarab", "Divination Scarab", "Bestiary Scarab", "Sulphite Scarab"] {
+        if key == name { return "[[$name (disambiguation)|$name]]" }
+    }
+    if harvest_category(links, name) || count > 1i64 { return "[[$name]]" }
+    if count >= 0i64 { return "{{iil|$name}}" }
+    name.clone()
+}

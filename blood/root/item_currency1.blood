@@ -1,0 +1,121 @@
+// Goose source: goose/item_currency1.goose
+// PoE 1 currency, card, quest and fragment relation cache.
+namespace pypoe_blood.root
+
+pub struct ItemCurrency1 {
+    pub links_ready: bool = false
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    pub currency: Map<i64, i64> = Map.new<i64, i64>()
+    pub quest: Map<i64, i64> = Map.new<i64, i64>()
+    pub card: Map<i64, i64> = Map.new<i64, i64>()
+    pub fragment: Map<i64, i64> = Map.new<i64, i64>()
+    pub oil: Map<i64, i64> = Map.new<i64, i64>()
+}
+
+pub fn item1_currency_kind(kind: str) -> bool {
+    for allowed in ["Currency", "DelveStackableSocketableCurrency", "IncubatorStackable",
+        "Breachstone", "InstanceLocalItem", "Gold", "BrequelFruit", "StackableCurrency",
+        "DivinationCard", "HarvestSeed", "HarvestPlantBooster", "MapFragment"] {
+        if kind == allowed { return true }
+    }
+    false
+}
+
+pub fn item1_lines(raw: str) -> str {
+    let result: str = ""
+    for i in 0u64..raw.len() {
+        let c = raw.byte(i)
+        if c == 10u8 {
+            result.push("<br>")
+        } else if c != 13u8 {
+            result.push_scalar(c.to_u32())
+        }
+    }
+    result
+}
+
+fn currency_cell(t: pypoe_blood.game.Table, row: i64, col_name: str) -> i64 {
+    let col = t.column(col_name)
+    let xs = t.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { -1i64 } else { xs.integer(0i64) }
+}
+
+fn currency_text(t: pypoe_blood.game.Table, row: i64, col_name: str) -> str {
+    let col = t.column(col_name)
+    let (value, ok) = t.text(row, col)
+    if ok { value } else { "" }
+}
+
+/// Record the kind-specific currency fields onto a field list.
+pub fn item1_currency_fields(e: ItemCurrency1, links: pypoe_blood.game.Links,
+    kind: str, item: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> str {
+    if e.tables.len() < 6u64 { return "Currency relation tables are not loaded" }
+    if kind == "QuestItem" {
+        let row = match e.quest.lookup(item) {
+            .Some(value) => value,
+            .None => return ""
+        }
+        let strings = e.tables[5]
+        for field_no in 0u64..2u64 {
+            let name = if field_no == 0u64 { "HelpText" } else { "Description" }
+            let idx = currency_cell(e.tables[1], row, name)
+            if idx >= 0i64 && idx < strings.count {
+                let raw = currency_text(strings, idx, "Text")
+                if raw.len() > 0u64 {
+                    let key = if field_no == 0u64 { "help_text" } else { "description" }
+                    let value = if field_no == 0u64 { item1_lines(raw) } else { raw }
+                    set_item_field(mut fields, key, value)
+                }
+            }
+        }
+        return ""
+    }
+    if !item1_currency_kind(kind) { return "" }
+    let row = match e.currency.lookup(item) {
+        .Some(value) => value,
+        .None => return "No matching CurrencyItems.dat64 record"
+    }
+    let table = e.tables[0]
+    fields.push(pypoe_blood.gems.GemField { key: "stack_size",
+        value: "${currency_cell(table, row, "StackSize")}" })
+    let d = currency_text(table, row, "Description")
+    if d.len() > 0u64 {
+        let text = pypoe_blood.game.Links.keywords(links,
+            item1_lines(d).replace("{0}", "#"), true, true)
+        let value = if kind == "IncubatorStackable" { text.replace("{0}", "#") } else { text }
+        set_item_field(mut fields, "description", value)
+    }
+    let h = currency_text(table, row, "Directions")
+    if h.len() > 0u64 {
+        set_item_field(mut fields, "help_text",
+            pypoe_blood.game.Links.keywords(links, item1_lines(h), true, true))
+    }
+    let tab = currency_cell(table, row, "CurrencyTab_StackSize")
+    if tab > 0i64 { set_item_field(mut fields, "stack_size_currency_tab", "${tab}") }
+    if kind == "MapFragment" {
+        match e.fragment.lookup(item) {
+            .Some(fragment) => {
+                let limit = currency_cell(e.tables[3], fragment, "MapFragmentLimit")
+                set_item_field(mut fields, "map_fragment_limit", "${limit}")
+                let mods = e.tables[3].list(fragment, e.tables[3].column("ModsKeys"))
+                let cells = mods.0
+                if mods.1 {
+                    for n in 0u64..cells.count.to_u64() {
+                        let idx = n.to_i64()
+                        if !cells.missing(idx) {
+                            let mod_row = cells.integer(idx)
+                            if mod_row >= 0i64 && mod_row < e.tables[8].count {
+                                let id = currency_text(e.tables[8], mod_row, "Id")
+                                set_item_field(mut fields, "map_fragment_bonus${n + 1u64}", id)
+                            }
+                        }
+                    }
+                }
+            },
+            .None => {}
+        }
+    }
+    ""
+}

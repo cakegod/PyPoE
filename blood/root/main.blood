@@ -1,0 +1,65 @@
+namespace pypoe_blood.root
+
+// Port of goose/main.goose dispatch. The Blood entrypoint owns argv and the
+// exit status; this router returns the same 0/1/2 codes. Routes whose Blood
+// exporter is not wired yet fail with an explicit message instead of silently
+// producing incomplete output.
+
+fn write_line(text: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(std.bytes.of_str("$text\n").view_of())?
+}
+
+fn write_err(text: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(text)
+}
+
+fn failure(message: str) -> i64 needs { std.sys.Stdio } {
+    write_err("Error: $message")
+    1i64
+}
+
+fn usage(route: str, message: str) -> i64 needs { std.sys.Stdio } {
+    let suffix = if message.ends_with(" ") { "" } else { "\n" }
+    write_err("pypoe $route: $message${suffix}Try: pypoe $route --help")
+    2i64
+}
+
+pub fn run(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    if args.len() == 0u64 { return usage("", "expected a command") }
+    let route = if args.len() > 1u64 { args[1].clone() } else { "" }
+    if route == "table" {
+        return pypoe_blood.cli.run(args)?
+    }
+    if route == "--help" || route == "-h" || route == "" {
+        let index = try { load_index()? } catch {
+            RootError.Usage { route, message } => return usage(route, message),
+            RootError.Failure { message } => return failure(message),
+        }
+        let root = try { command_info(index, "pypoe")? } catch {
+            RootError.Failure { message } => return failure(message),
+            RootError.Usage { message, .. } => return usage("", message),
+        }
+        if root.text.len() == 0u64 { return failure("Help text unavailable.") }
+        write_line(root.text)?
+        return 0i64
+    }
+    if route == "--version" || route == "-V" {
+        write_line("pypoe blood 0.1.0")?
+        return 0i64
+    }
+    // Other root commands are ported by their owning root modules. Keep the
+    // failure explicit and point at the matching help until they are wired.
+    let index = try { load_index()? } catch {
+        RootError.Usage { route: r, message } => return usage(r, message),
+        RootError.Failure { message } => return failure(message),
+    }
+    let known = try { command_info(index, "pypoe")? } catch {
+        RootError.Failure { message } => return failure(message),
+        RootError.Usage { message, .. } => return usage("", message),
+    }
+    if !command_word(known.children, route) {
+        let hint = command_hint(known.children, route, "pypoe ")
+        return usage(route, "unrecognized arguments: $route$hint")
+    }
+    failure("command '$route' is not wired in the Blood CLI yet")
+}

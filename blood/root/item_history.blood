@@ -1,0 +1,214 @@
+// Goose source: goose/item_history.goose
+// Consecutive-word history matching and version ordering for item removals.
+namespace pypoe_blood.root
+
+fn history_is_alpha_num(c: u8) -> bool {
+    (c >= 97u8 && c <= 122u8) || (c >= 48u8 && c <= 57u8)
+}
+
+fn history_find(text: str, needle: str) -> i64 {
+    if needle.len() == 0u64 { return 0i64 }
+    if needle.len() > text.len() { return -1i64 }
+    for i in 0u64..text.len() - needle.len() + 1u64 {
+        if text.matches_at(i, needle) { return i.to_i64() }
+    }
+    -1i64
+}
+
+fn history_ends_with_byte(text: str, suffix: str) -> bool { text.ends_with(suffix) }
+
+/// Match consecutive words, not substrings or a common suffix of an item name.
+pub fn history_words(text: str) -> str {
+    let lower = folded(text, 0i64)
+    let result: str = " "
+    let at: u64 = 0u64
+    while at < lower.len() {
+        let start = at
+        while at < lower.len() && history_is_alpha_num(lower.byte(at)) { at += 1u64 }
+        let token = "${lower[start..at]}"
+        if token.len() > 0u64 {
+            let plural = token.len() > 3u64 && token.ends_with("s") && !token.ends_with("ss")
+            let stem = if plural { "${token[0u64..token.len() - 1u64]}" } else { token }
+            result.push(stem)
+            result.push_char(std.text.Char(' '))
+        }
+        if at + 2u64 <= lower.len() && lower.matches_at(at, "'s") {
+            at += 2u64
+        } else if at < lower.len() {
+            at += 1u64
+        }
+    }
+    result
+}
+
+pub fn removal_line(text: str, item: str) -> bool {
+    let line = folded(text, 0i64)
+    if line == "drop disabled." || line == "removed from the game." || line == "no longer in game."
+        || line.starts_with("can no longer be found.") { return true }
+    for prefix in ["fixed ", "a bug ", "an bug "] {
+        if line.starts_with(prefix) { return false }
+    }
+    let words_only = history_words(text)
+    if !words_only.starts_with(" the item ") && !words_only.starts_with(" this item ")
+        && (item.len() < 2u64 || history_find(words_only, item) < 0i64) { return false }
+    for phrase in [
+        " no longer drop ", " no longer be obtained ", " no longer be found ",
+        " no longer obtainable ", " no longer in game ", " is unable to drop ",
+        " are unable to drop ", " has been removed ", " have been removed ",
+        " has been disabled ", " have been disabled ", " disabled from dropping ",
+        " will be deleted ", " mark the removal of ",
+    ] {
+        if history_find(words_only, phrase) >= 0i64 { return true }
+    }
+    false
+}
+
+fn history_split_once(s: str, at: u64) -> (str, str) {
+    ("${s[0u64..at]}", "${s[at + 1u64..]}")
+}
+
+fn history_literal_end(rest: str) -> u64 {
+    if !rest.starts_with("<<") { return 0u64 }
+    let close = find_after(rest, ">>", 2u64)
+    if close < 0i64 { 0u64 } else { close.to_u64() + 2u64 }
+}
+
+fn find_after(s: str, needle: str, from: u64) -> i64 {
+    if from >= s.len() { return -1i64 }
+    if needle.len() > s.len() - from { return -1i64 }
+    for i in from..s.len() - needle.len() + 1u64 {
+        if s.matches_at(i, needle) { return i.to_i64() }
+    }
+    -1i64
+}
+
+/// Only top-level history rows provide evidence. A later reintroduction in
+/// active history invalidates even a correctly dated removal.
+pub fn has_removal_note(article: str, version: str, name: str, released: i64, build: i64) -> bool {
+    let item = history_words(folded(name, 0i64))
+    let section = false
+    let depth: i64 = 0i64
+    let row = false
+    let selected = false
+    let found = false
+    let at: u64 = 0u64
+    let bullet = false
+    let text: str = ""
+    let folded_article = folded(article, 0i64)
+    // Keep original alignment for tag parsing: folding ASCII preserves length.
+    let src = article
+    while at < src.len() {
+        let rest = "${src[at..]}"
+        if rest.byte(0u64) == 60u8 {
+            let n = history_literal_end(rest)
+            if n > 0u64 { at += n; continue }
+            let end = find_after(rest, ">", 0u64)
+            if end < 0i64 { return false }
+            let tag = folded("${rest[0u64..end.to_u64() + 1u64]}", 0i64)
+            if tag.starts_with("<span ") || tag.starts_with("<div ") {
+                if tag.contains("hidden") || tag.contains("display")
+                    || tag.contains("invisible") || tag.contains("d-none") {
+                    let close = if tag.starts_with("<div ") { "</div>" } else { "</span>" }
+                    let finish = find_after(rest, close, 0u64)
+                    if finish < 0i64 { return false }
+                    at += finish.to_u64() + close.len()
+                    continue
+                }
+            }
+            if tag != "</span>" && tag != "<span>" && !tag.starts_with("<span style=\"color:") { return false }
+            if tag.contains("hidden") || tag.contains(";") || tag.contains("display") { return false }
+            at += end.to_u64() + 1u64
+            continue
+        }
+        if rest.starts_with("{{") {
+            if depth == 0i64 && section {
+                let body_text = "${rest[2u64..]}"
+                let bar = find_after(body_text, "|", 0u64)
+                if bar >= 0i64 {
+                    let kind = "${body_text[0u64..bar.to_u64()]}"
+                    let body = "${body_text[bar.to_u64() + 1u64..]}"
+                    if folded("${kind.trim()}", 0i64) == "version history table row" {
+                        let bar2 = find_after(body, "|", 0u64)
+                        if bar2 < 0i64 { return false }
+                        let date = "${body[0u64..bar2.to_u64()]}"
+                        row = true
+                        selected = "${date.trim()}" == version
+                        if version.len() == 0u64 {
+                            let key = history_version("${date.trim()}", false)
+                            selected = key > released && key <= build
+                        }
+                        at += kind.len() + date.len() + 4u64
+                        depth = 1i64
+                        continue
+                    }
+                }
+            }
+            depth += 1i64
+            at += 2u64
+            continue
+        }
+        let closing = rest.starts_with("}}")
+        if depth == 0i64 && (at == 0u64 || src.byte(at - 1u64) == 10u8)
+            && rest.starts_with("==") && !rest.starts_with("===") {
+            let nl = find_after(rest, "\n", 0u64)
+            let heading = if nl < 0i64 { rest } else { "${rest[0u64..nl.to_u64()]}" }
+            let title = folded("${heading.trim()}", 0i64)
+            section = title == "==version history==" || title == "==legacy variants=="
+        }
+        if row && depth == 1i64 {
+            if bullet && (rest.byte(0u64) == 10u8 || closing) {
+                let line = folded("${text.trim()}", 0i64)
+                for marker in ["reintroduced", "drop enabled", "obtainable again",
+                    "available again", "re-enabled", "reenabled"] {
+                    if line.contains(marker) { return false }
+                }
+                if selected && removal_line(line, item) { found = true }
+                text.clear()
+                bullet = false
+            } else if rest.byte(0u64) == 42u8 && at > 0u64 && src.byte(at - 1u64) == 10u8 {
+                bullet = true
+            } else if bullet {
+                text.push_scalar(rest.byte(0u64).to_u32())
+            }
+        }
+        if closing {
+            if depth == 0i64 { return false }
+            depth -= 1i64
+            if depth == 0i64 { row = false }
+            at += 2u64
+        } else {
+            at += 1u64
+        }
+    }
+    // Touch folded_article so the compiler keeps the ASCII folding assumption.
+    depth == 0i64 && found && (folded_article.len() == src.len() || src.len() == 0u64)
+}
+
+/// Article versions use three components plus a letter. A full client build
+/// with a nonzero fourth or later component follows all suffixes of its patch.
+pub fn history_version(version: str, client: bool) -> i64 {
+    if version.len() == 0u64 { return -1i64 }
+    let last = version.byte(version.len() - 1u64)
+    let suffix: i64 = if last >= 97u8 && last <= 122u8 { (last - 97u8).to_i64() + 1i64 } else { 0i64 }
+    let cut = if suffix > 0i64 { version.len() - 1u64 } else { version.len() }
+    let parts = "${version[0u64..cut]}".split(".")
+    if parts.len() != 3u64 && (!client || parts.len() < 2u64 || parts.len() > 6u64) { return -1i64 }
+    let result: i64 = 0i64
+    let revision = false
+    for i in 0u64..parts.len() {
+        let part = parts[i]
+        if part.len() == 0u64 || part.len() > 4u64 { return -1i64 }
+        let all_digits = for j in 0u64..part.len() {
+            if !root_digit(part.byte(j)) { break false }
+        } else { true }
+        if !all_digits { return -1i64 }
+        let n = std.text.parse_u64("${part}") ?? 0u64
+        if i < 3u64 {
+            result = result * 10000i64 + n.to_i64()
+        } else if n > 0u64 {
+            revision = true
+        }
+    }
+    if parts.len() == 2u64 { result = result * 10000i64 }
+    result * 32i64 + (if revision { 31i64 } else { suffix })
+}

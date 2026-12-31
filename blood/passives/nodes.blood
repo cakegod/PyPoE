@@ -1,0 +1,151 @@
+namespace pypoe_blood.passives
+
+pub enum PassiveError {
+    Failure { message: str }
+}
+
+pub struct PassiveNode {
+    pub skill: u32
+    pub targets: Vec<u32> = Vec.new<u32>()
+}
+
+pub struct PassiveGraphData {
+    pub nodes: Vec<PassiveNode> = Vec.new<PassiveNode>()
+    pub error: str = ""
+}
+
+fn pn_u32le(raw: [u8], at: i64) -> (u32, bool) {
+    if at < 0i64 || at + 4i64 > raw.len().to_i64() { return (0u32, false) }
+    let p = at.to_u64()
+    let value = raw[p].to_u32()
+        | (raw[p + 1u64].to_u32() << 8u32)
+        | (raw[p + 2u64].to_u32() << 16u32)
+        | (raw[p + 3u64].to_u32() << 24u32)
+    (value, true)
+}
+
+fn pn_at(raw: [u8], at: i64) -> u32 { pn_u32le(raw, at).0 }
+
+// Decode a PSG file into its complete node list, preserving wire order,
+// duplicate node ids and duplicate edges.
+pub fn parse_passive_nodes(raw: [u8]) -> PassiveGraphData {
+    let out = PassiveGraphData {}
+    if raw.len() < 3u64 { out.error = "Truncated PSG header"; return out }
+    let orbit_end = 3i64 + raw[2u64].to_i64()
+    let roots = pn_u32le(raw, orbit_end)
+    if !roots.1 { out.error = "Truncated PSG orbit or root count"; return out }
+    if roots.0 > 1000u32 { out.error = "root_length is unrealistically large"; return out }
+    let root_start = orbit_end + 4i64
+    let pos: i64 = root_start
+    let mut_r = 0u32
+    while mut_r < roots.0 {
+        if raw.len().to_i64() - pos < 8i64 { out.error = "Truncated PSG root"; return out }
+        if pn_at(raw, pos + 4i64) != 0u32 { out.error = "Unknown root curvature"; return out }
+        pos += 8i64
+        mut_r += 1u32
+    }
+    let groups = pn_u32le(raw, pos)
+    if !groups.1 { out.error = "Truncated PSG group count"; return out }
+    pos += 4i64
+    let mut_g = 0u32
+    while mut_g < groups.0 {
+        if raw.len().to_i64() - pos < 21i64 { out.error = "Truncated PSG group"; return out }
+        let node_count = pn_at(raw, pos + 17i64)
+        pos += 21i64
+        let mut_n = 0u32
+        while mut_n < node_count {
+            if raw.len().to_i64() - pos < 16i64 { out.error = "Truncated PSG node"; return out }
+            let skill = pn_at(raw, pos)
+            let count = pn_at(raw, pos + 12i64)
+            let start = pos + 16i64
+            let end = start + count.to_i64() * 8i64
+            if end > raw.len().to_i64() { out.error = "Truncated connections"; return out }
+            let node = PassiveNode { skill: skill }
+            let mut_e = 0u32
+            while mut_e < count {
+                node.targets.push(pn_at(raw, start + mut_e.to_i64() * 8i64))
+                mut_e += 1u32
+            }
+            out.nodes.push(node)
+            pos = end
+            mut_n += 1u32
+        }
+        mut_g += 1u32
+    }
+    out
+}
+
+fn pt_node(mut tree: pypoe_blood.game.PassiveTree, id: u32) -> i64 {
+    let found = tree.ids.lookup(id.to_i64())
+    if found.is_some() { return found.unwrap_or(-1i64) }
+    let index = tree.rows.len().to_i64()
+    tree.ids.insert(id.to_i64(), index)
+    tree.rows.push(pypoe_blood.game.PassiveBranch { id: id, first: -1i64, last: -1i64 })
+    index
+}
+
+fn pt_connect(mut tree: pypoe_blood.game.PassiveTree, index: i64, target: u32, unique: bool) {
+    if unique {
+        let mut_arc: i64 = tree.rows[index.to_u64()].first
+        while mut_arc >= 0i64 {
+            if tree.arcs[mut_arc.to_u64()].target == target { return }
+            mut_arc = tree.arcs[mut_arc.to_u64()].next
+        }
+    }
+    let last = tree.rows[index.to_u64()].last
+    let next = tree.arcs.len().to_i64()
+    if last < 0i64 {
+        tree.rows[index.to_u64()].first = next
+    } else {
+        tree.arcs[last.to_u64()].next = next
+    }
+    tree.rows[index.to_u64()].last = next
+    tree.arcs.push(pypoe_blood.game.PassiveArc { target: target, next: -1i64 })
+}
+
+fn pt_arcs(tree: pypoe_blood.game.PassiveTree, id: u32) -> Vec<u32> {
+    let out: Vec<u32> = Vec.new<u32>()
+    let row = tree.ids.lookup(id.to_i64())
+    if row.is_none() { return out }
+    let mut_arc: i64 = tree.rows[row.unwrap_or(-1i64).to_u64()].first
+    while mut_arc >= 0i64 {
+        let arc = tree.arcs[mut_arc.to_u64()]
+        if tree.ids.contains(arc.target.to_i64()) { out.push(arc.target) }
+        mut_arc = arc.next
+    }
+    out
+}
+
+// Add reverse edges in node order after all explicit links, deduplicating
+// each reverse edge but keeping duplicate explicit edges.
+fn pt_complete(mut tree: pypoe_blood.game.PassiveTree) {
+    let mut_o = 0u64
+    let before = tree.rows.len()
+    while mut_o < before {
+        let id = tree.rows[mut_o].id
+        let targets = pt_arcs(tree, id)
+        for target in targets {
+            let row = tree.ids.lookup(target.to_i64())
+            if row.is_some() { pt_connect(mut tree, row.unwrap_or(-1i64), id, true) }
+        }
+        mut_o += 1u64
+    }
+}
+
+pub fn tree_connections(tree: pypoe_blood.game.PassiveTree, id: u32) -> Vec<u32> {
+    pt_arcs(tree, id)
+}
+
+// Merge duplicate PSG nodes into stable row entries and add reverse edges.
+pub fn index_passive_nodes(raw: [u8], mut tree: pypoe_blood.game.PassiveTree, mut requested: Vec<u32>) -> bool {
+    let parsed = parse_passive_nodes(raw)
+    if parsed.error.len() > 0u64 { return false }
+    for node in parsed.nodes {
+        let duplicate = tree.ids.contains(node.skill.to_i64())
+        let row = pt_node(mut tree, node.skill)
+        requested.push(node.skill)
+        for target in node.targets { pt_connect(mut tree, row, target, duplicate) }
+    }
+    pt_complete(mut tree)
+    true
+}

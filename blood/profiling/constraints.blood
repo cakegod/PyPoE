@@ -1,0 +1,114 @@
+// Goose source: goose/profiling/constraints.goose
+// Direct backtracking solver over lines of disjunctions (one line = one clause).
+namespace pypoe_blood.profiling
+
+pub struct Conditions {
+    pub labels: Vec<str> = Vec.new<str>()
+    pub clauses: Vec<Vec<i32>> = Vec.new<Vec<i32>>()
+    pub active: Vec<bool> = Vec.new<bool>()
+    pub assignment: Vec<i32> = Vec.new<i32>()
+    pub trail: Vec<i32> = Vec.new<i32>()
+    pub work: i64 = 0i64
+}
+
+pub fn Conditions.lookup_symbol(p: Conditions, name: str) -> i32 {
+    for i in 0u64..p.labels.len() {
+        if p.labels[i] == name { return i.to_i32() + 1i32 }
+    }
+    -1i32
+}
+
+pub fn Conditions.read_conditions(mut p: Conditions, text: str) -> bool {
+    p.assignment.clear()
+    p.assignment.push(0i32)
+    for line in text.split("\n") {
+        let fields = line.trim().split(" ")
+        let tokens: Vec<str> = Vec.new<str>()
+        for f in fields { if f.len() > 0u64 { tokens.push(f.clone()) } }
+        if tokens.len() == 0u64 { continue }
+        if p.active.len() >= 4096u64 || tokens.len() > 256u64 { return false }
+        let clause: Vec<i32> = Vec.new<i32>()
+        for token in tokens {
+            let negative = token.byte(0u64) == 33u8
+            let name = if negative { "${token[1u64..]}" } else { token.clone() }
+            if name.len() == 0u64 || name.byte(0u64) == 33u8 { return false }
+            let id = p.lookup_symbol(name)
+            if id < 0i32 {
+                id = p.assignment.len().to_i32()
+                p.labels.push(name.clone())
+                p.assignment.push(0i32)
+            }
+            if clause.len() == 0u64 || clause[clause.len() - 1u64] != id {
+                clause.push(if negative { -id } else { id })
+            }
+        }
+        if clause.len() == 0u64 { return false }
+        p.clauses.push(clause)
+        p.active.push(true)
+    }
+    p.labels.len() > 0u64 && p.labels.len() <= 256u64
+}
+
+pub fn Conditions.decide(mut p: Conditions, term: i32) {
+    let id = if term > 0i32 { term } else { -term }
+    p.trail.push(id)
+    p.assignment[id.to_u64()] = if term > 0i32 { 1i32 } else { -1i32 }
+}
+
+pub fn Conditions.undo(mut p: Conditions, size: u64) {
+    while p.trail.len() > size {
+        let id = p.trail.pop() ?? 0i32
+        p.assignment[id.to_u64()] = 0i32
+    }
+}
+
+fn search(mut p: Conditions) -> bool {
+    let branch: i32 = 0i32
+    loop {
+        branch = 0i32
+        let forced = false
+        for i in 0u64..p.clauses.len() {
+            if !p.active[i] { continue }
+            let choices: i64 = 0i64
+            let last: i32 = 0i32
+            for t in p.clauses[i] {
+                p.work += 1i64
+                if p.work > 50000000i64 { return false }
+                let id = if t > 0i32 { t } else { -t }
+                let a = p.assignment[id.to_u64()]
+                if a == 0i32 {
+                    choices += 1i64
+                    last = t
+                    if branch == 0i32 { branch = t }
+                } else if (a > 0i32) == (t > 0i32) {
+                    choices = -1i64
+                    break
+                }
+            }
+            if choices == 0i64 { return false }
+            if choices == 1i64 { p.decide(last); forced = true }
+        }
+        if !forced { break }
+    }
+    if branch == 0i32 { return true }
+    let base = p.trail.len()
+    p.decide(branch)
+    if search(mut p) { return true }
+    p.undo(base)
+    p.decide(-branch)
+    if search(mut p) { return true }
+    p.undo(base)
+    false
+}
+
+pub fn Conditions.solve(mut p: Conditions) -> bool {
+    p.undo(0u64)
+    search(mut p)
+}
+
+pub fn Conditions.minimize(mut p: Conditions) {
+    for i in 0u64..p.active.len() {
+        p.active[i] = false
+        if p.solve() { p.active[i] = true }
+    }
+}

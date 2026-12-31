@@ -1,0 +1,53 @@
+namespace pypoe_blood.knowledge
+
+// JSON and HTML entity pages. The HTML shell is read from the checked-in
+// inspector.html asset (copy of Goose's page); the entity payload is embedded
+// with "<" escaped.
+
+fn k_page_template() -> str needs { std.sys.Fs } {
+    let local = k_text_file("knowledge/inspector.html")
+    if local is .Some(text) { return text }
+    let repo = k_text_file("blood/knowledge/inspector.html")
+    if repo is .Some(text) { return text }
+    "<!doctype html><html><body><!--entity--></body></html>"
+}
+
+pub fn html(data: str) -> str needs { std.sys.Fs } {
+    let page = k_page_template()
+    let marker = "<!--entity-->"
+    let cut = k_split_once(page, marker)
+    if !cut.2 { return page }
+    let escaped = std.text.replace(data, "<", "\\u003c")
+    "${cut.0}${escaped}${cut.1}"
+}
+
+pub fn View.document(v: View, h: Header, token: str, offset: i64) -> str needs { std.sys.Fs } {
+    let node = v.entity(token, false)
+    let owner = v.g.owner(node)
+    let row = node - v.g.bases[owner.to_u64()]
+    let out = "{\"version\":1,\"generation\":${k_quote(h.generation)},\"game\":${h.game_id},\"build\":${k_quote(h.patch)},\"schema\":${k_quote(h.schema)},\"opened\":${h.opened},\"catalogued\":${v.specs.len()},\"entity\":"
+    out.push(k_endpoint(v, node))
+    out.push(",\"fields\":[")
+    let table = v.table_at(owner.to_u64())
+    for i in 0u64..table.columns.len() {
+        if i > 0u64 { out.push(",") }
+        let c = table.columns[i]
+        let value = cell_json(table, row, c)
+        out.push("{\"column\":$i,\"name\":${k_quote(c.name)},\"encoding\":${k_quote(c.encoding)},\"offset\":${c.offset},\"width\":${c.size},\"raw\":${k_quote(value)}}")
+    }
+    out.push("],\"statRanges\":[")
+    out.push(v.stat_evidence(node, table, h.game_id == 1i64))
+    out.push("],\"outgoing\":")
+    out.push(v.neighbours(node, false, offset, 200i64))
+    out.push(",\"incoming\":")
+    out.push(v.neighbours(node, true, offset, 200i64))
+    out.push("}")
+    out
+}
+
+pub fn inspect_page(root: str, id: str, token: str, offset: i64, web: bool) -> str needs { std.sys.Fs } {
+    let loaded = load_generation(root, id, true)
+    if loaded.2.len() != 0u64 { return "" }
+    let data = loaded.0.document(loaded.1, token, offset)
+    if web { html(data) } else { data }
+}

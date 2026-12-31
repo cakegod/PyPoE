@@ -1,0 +1,60 @@
+namespace pypoe_blood.modifiers
+
+// Goose suite: goose/modifiers/tests/poe1_mod_parity.test.goose
+
+fn parity_stat(id: str, low: i64, high: i64) -> pypoe_blood.game.Stat {
+    pypoe_blood.game.Stat { id: id.clone(), low: low, high: high }
+}
+
+test "conflicting poe1 mods fail instead of publishing partial rows" {
+    let rolls = [
+        parity_stat("monster_dropped_item_rarity_+%", 100i64, 100i64),
+        parity_stat("monster_dropped_item_rarity_+%", 200i64, 200i64),
+    ]
+    let error = try {
+        let _ = merge_rolls(true, "MapEndgameBossBonusRarity", rolls)?
+        ""
+    } catch {
+        ModError.Conflict { id, stat } => "Conflicting amounts for ${stat} in ${id}",
+        _ => "unexpected",
+    }
+    assert error == "Conflicting amounts for monster_dropped_item_rarity_+% in MapEndgameBossBonusRarity"
+}
+
+test "poe2 conflicts are omitted and reported in sorted order" {
+    let rolls = [
+        parity_stat("dummy_stat_display_nothing", 1i64, 1i64),
+        parity_stat("dummy_stat_display_nothing", 2i64, 2i64),
+    ]
+    let merged = merge_rolls(false, "Modifier", rolls)?
+    assert merged.values.len() == 0u64
+    assert merged.conflicts.len() == 1u64
+    assert merged.conflicts[0u64] == "dummy_stat_display_nothing"
+}
+
+test "five equal raw slots keep one logical description" {
+    let rolls = [
+        parity_stat("monster_dropped_item_rarity_+%", 30000i64, 30000i64),
+        parity_stat("monster_dropped_item_rarity_+%", 30000i64, 30000i64),
+        parity_stat("monster_dropped_item_rarity_+%", 30000i64, 30000i64),
+        parity_stat("monster_dropped_item_rarity_+%", 30000i64, 30000i64),
+        parity_stat("monster_dropped_item_rarity_+%", 30000i64, 30000i64),
+    ]
+    let poe1 = merge_rolls(true, "MapPinnacleBossBonusRarity", rolls)?
+    assert poe1.retained.len() == 5u64
+    assert poe1.values.len() == 1u64
+    let poe2 = merge_rolls(false, "MapPinnacleBossBonusRarity", rolls)?
+    assert poe2.values.len() == 1u64
+    assert poe2.conflicts.len() == 0u64
+}
+
+test "inverted stats and domain titles match the client contract" {
+    let mana = inverted(parity_stat("base_mana_cost_+_with_channelling_skills", -10i64, -20i64))
+    assert mana.low == 10i64 && mana.high == 20i64
+    let life = inverted(parity_stat("base_maximum_life", -55i64, -55i64))
+    assert life.low == -55i64 && life.high == -55i64
+    let untouched = inverted(parity_stat("base_strength", -5i64, 8i64))
+    assert untouched.low == -5i64 && untouched.high == 8i64
+    assert mod_title("heist_area") == "Heist Area"
+    assert mod_title("monster") == "Monster"
+}

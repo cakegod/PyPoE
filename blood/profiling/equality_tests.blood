@@ -1,0 +1,13 @@
+// Goose suite: goose/profiling/tests/equality.test.goose
+namespace pypoe_blood.profiling
+
+test "exact rewrite equivalence" {
+    assert equivalent("A 0 + B * neg neg", "B A *") == 1i64
+    assert equivalent("A B + A B + min", "B A +") == 1i64
+    assert equivalent("A ms_to_s", "A 1000 /") == 1i64
+    assert equivalent("A B + 0 *", "0") == 1i64
+    assert equivalent("A B +", "A B *") == 0i64
+    assert equivalent("A 0 /", "0") == -1i64
+    assert equivalent("A B /", "1") == -1i64
+    assert equivalent("A +", "A") == -1i64
+}

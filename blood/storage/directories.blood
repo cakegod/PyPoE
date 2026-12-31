@@ -11,7 +11,7 @@ pub struct DirectoryScan {
     pub tables_only: bool = false
 }
 
-priv fn collect_directory(mut scan: DirectoryScan, raw: [u8]) -> bool {
+fn collect_directory(mut scan: DirectoryScan, raw: [u8]) -> bool {
     let prefixes: Vec<Vec<u8>> = []
     let defining = false
     let at: i64 = 0i64
@@ -71,4 +71,67 @@ priv fn collect_directory(mut scan: DirectoryScan, raw: [u8]) -> bool {
         continue
     }
     at == total
+}
+
+
+/// Read the packed directory stream inside the index bundle. Every chunk and
+/// every outer page is decoded and validated; descriptors use relative offsets
+/// into the expanded inner stream.
+pub fn read_directories(mut scan: DirectoryScan, path: str, b: Bundle, start: i64, count: i64) -> bool needs { std.sys.Fs, StorageCodec } {
+    if count < 0i64 || start < 0i64 { return false }
+    let size = count * 20i64
+    let limit = b.total - start
+    if size > limit - 60i64 || limit > 268435456i64 { return false }
+    let (raw, ok) = read_span_bytes(path, b, start, size + 60i64)
+    if !ok || raw.len() != (size + 60i64).to_u64() { return false }
+    let length = storage_u64le(raw.view_of(), size + 20i64)
+    let chunks = storage_u32le(raw.view_of(), size + 36i64)
+    let chunk_size = storage_u32le(raw.view_of(), size + 40i64)
+    if length > 268435456u64 || chunk_size <= 0i64 || chunk_size > 4194304i64 || chunks <= 0i64 || chunks > 1048576i64 {
+        return false
+    }
+    let total = length.to_i64()
+    if chunks != (total + chunk_size - 1i64) / chunk_size || chunks > (limit - size - 60i64) / 4i64 { return false }
+    let (lens, lens_ok) = read_span_bytes(path, b, start + size + 60i64, 4i64 * chunks)
+    if !lens_ok { return false }
+    let offset = start + size + 60i64 + 4i64 * chunks
+    let offsets = Vec.new<i64>()
+    offsets.push(offset)
+    for i in 0i64..chunks {
+        let n = storage_u32le(lens.view_of(), 4i64 * i)
+        if n < 2i64 || n > 8388608i64 || n > b.total - offset { return false }
+        offset = offset + n
+        offsets.push(offset)
+    }
+    let expanded = Vec.new<u8>()
+    for i in 0i64..chunks {
+        let packed_at = offsets[i.to_u64()]
+        let packed_len = offsets[i.to_u64() + 1u64] - packed_at
+        let (packed, packed_ok) = read_span_bytes(path, b, packed_at, packed_len)
+        if !packed_ok { return false }
+        let n = std.num.min(chunk_size, total - i * chunk_size)
+        let (chunk, chunk_ok) = decode_block_exact(packed.view_of(), n, 0)
+        if !chunk_ok { return false }
+        expanded.push_bytes(chunk.view_of())
+    }
+    if expanded.len() != total.to_u64() { return false }
+    // Validate unused outer pages too, like Goose's trailing-page checks.
+    let page = start / b.size
+    let last_page = (b.total - 1i64) / b.size
+    while page <= last_page {
+        let pos = page * b.size
+        let n = std.num.min(b.size, b.total - pos)
+        let (_page, page_ok) = read_span_bytes(path, b, pos, n)
+        if !page_ok { return false }
+        page = page + 1i64
+    }
+    for i in 0i64..count {
+        let pos = storage_u32le(raw.view_of(), 20i64 * i + 8i64)
+        let len = storage_u32le(raw.view_of(), 20i64 * i + 12i64)
+        if len < 0i64 || pos < 0i64 || len > total - pos { return false }
+        if len == 0i64 { continue }
+        let slice = expanded.view_of()[pos.to_u64()..(pos + len).to_u64()]
+        if !collect_directory(mut scan, slice) { return false }
+    }
+    true
 }

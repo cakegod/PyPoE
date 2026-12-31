@@ -1,0 +1,77 @@
+// Goose suite: goose/tests/artwork.test.goose
+// Real fixture vectors through the linked MagickWand DDS/PNG codec.
+namespace pypoe_blood.formats
+
+fn artwork_expect(raw: [u8], sample: [u8]) needs { TextureCodec } {
+    let t = Texture {}
+    let reason = decode_dds(mut t, raw)
+    assert reason == ""
+    assert t.w == 4i64 && t.h == 4i64
+    assert t.rgba.len() == 64u64
+    if t.rgba.len() == 64u64 {
+        for i in 0u64..16u64 {
+            for c in 0u64..4u64 {
+                assert t.rgba[4u64 * i + c] == sample[c]
+            }
+        }
+    }
+}
+
+test "raw DDS channel fixtures decode and malformed headers are rejected" {
+    provide { std.sys.Host, TextureCodec } {
+        let rg8 = std.sys.Fs.read("../goose/tests/fixtures/artwork/rg8.dds")?
+        let bgra = std.sys.Fs.read("../goose/tests/fixtures/artwork/bgra.dds")?
+        let bgrx = std.sys.Fs.read("../goose/tests/fixtures/artwork/bgrx.dds")?
+        artwork_expect(rg8.view_of(), [0x04u8, 0x11u8, 0x00u8, 0xffu8])
+        artwork_expect(bgra.view_of(), [0x07u8, 0x04u8, 0x03u8, 0x5au8])
+        artwork_expect(bgrx.view_of(), [0x07u8, 0x04u8, 0x03u8, 0xffu8])
+        assert decode_dds(mut Texture {}, [68u8, 68u8, 83u8, 32u8]) == "Invalid DDS header"
+        assert decode_dds(mut Texture {}, bgra.view_of()[0u64..150u64]) == "Incomplete DDS pixel data"
+    }
+}
+
+test "compressed DDS fixtures decode with the MagickWand codec" {
+    provide { std.sys.Host, TextureCodec } {
+        let red: [u8] = [0xffu8, 0x00u8, 0x00u8, 0x88u8]
+        let names = ["DXT3.dds", "DXT4.dds", "DXT5.dds", "rgba.dds", "bc3srgb.dds"]
+        for name in names {
+            let data = std.sys.Fs.read("../goose/tests/fixtures/artwork/${name}")?
+            artwork_expect(data.view_of(), red)
+        }
+        let dxt1 = std.sys.Fs.read("../goose/tests/fixtures/artwork/DXT1.dds")?
+        artwork_expect(dxt1.view_of(), [0xffu8, 0x00u8, 0x00u8, 0xffu8])
+        let bc7 = std.sys.Fs.read("../goose/tests/fixtures/artwork/bc7.dds")?
+        artwork_expect(bc7.view_of(), [0xfeu8, 0x18u8, 0x28u8, 0x80u8])
+    }
+}
+
+test "partial blocks preserve pixels on odd dimensions" {
+    provide { std.sys.Host, TextureCodec } {
+        let stems = ["odd_rgba", "odd_bc1", "odd_bc3"]
+        for stem in stems {
+            let input = std.sys.Fs.read("../goose/tests/fixtures/artwork/${stem}.dds")?
+            let expected = std.sys.Fs.read("../goose/tests/fixtures/artwork/${stem}.rgba")?
+            let t = Texture {}
+            assert decode_dds(mut t, input.view_of()) == ""
+            assert t.w == 7i64 && t.h == 5i64
+            assert t.rgba.len() == expected.len()
+            assert t.rgba.view_of() == expected.view_of()
+        }
+    }
+}
+
+test "write_png writes PNG32 and refuses to overwrite" {
+    provide { std.sys.Host, TextureCodec } {
+        let bc7 = std.sys.Fs.read("../goose/tests/fixtures/artwork/bc7.dds")?
+        let t = Texture {}
+        assert decode_dds(mut t, bc7.view_of()) == ""
+        let path = "/tmp/pypoe_blood_artwork_test.png"
+        let _ = try { std.sys.Fs.remove(path)? } catch { std.sys.IoError { .. } => () }
+        assert write_png(t, path) == ""
+        let png = std.sys.Fs.read(path)?
+        assert png.len() > 8u64
+        assert png[0u64] == 0x89u8 && png[1u64] == 0x50u8 && png[2u64] == 0x4eu8 && png[3u64] == 0x47u8
+        assert write_png(t, path) == "Cannot write PNG texture"
+        let _ = try { std.sys.Fs.remove(path)? } catch { std.sys.IoError { .. } => () }
+    }
+}

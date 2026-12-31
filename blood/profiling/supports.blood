@@ -1,0 +1,90 @@
+// Goose source: goose/profiling/supports.goose
+namespace pypoe_blood.profiling
+
+pub struct SupportMatrix {
+    pub supports: Vec<i32> = Vec.new<i32>()
+    pub active: Vec<i32> = Vec.new<i32>()
+    pub cells: Vec<u8> = Vec.new<u8>()
+}
+
+pub fn SupportMatrix.build_matrix(mut m: SupportMatrix, s: Snapshot) {
+    m.supports.clear()
+    m.active.clear()
+    m.cells.clear()
+    for i in 0u64..s.records.len() {
+        let row = s.records[i]
+        let tab = p_find(row, "\t")
+        if tab <= 0i64 { continue }
+        let src = p_slice(row, 0u64, tab.to_u64())
+        let rest = p_slice(row, tab.to_u64() + 1u64, row.len())
+        let is_support = p_starts(src, "Skill:") && p_starts(rest, "IsSupport\t=true")
+        let is_primary = p_starts(src, "Gem:") && p_starts(rest, "primary\tSkill:")
+        if is_support {
+            let id = s.node_id(src)
+            if id >= 0i32 {
+                let dup = false
+                for x in m.supports { if x == id { dup = true } }
+                if !dup { m.supports.push(id) }
+            }
+        }
+        if is_primary {
+            let id = s.node_id(src)
+            if id >= 0i32 {
+                let dup = false
+                for x in m.active { if x == id { dup = true } }
+                if !dup { m.active.push(id) }
+            }
+        }
+    }
+    for a in 0u64..m.active.len() {
+        for b in 0u64..m.supports.len() {
+            let code = 'P'
+            // Supports are incompatible with excluded types or weapon restrictions.
+            let sup = m.supports[b].to_i64()
+            let act = m.active[a].to_i64()
+            for e in s.graph.each_out(sup) {
+                let field = s.edge_field(e)
+                if p_starts(field, "ExcludedActiveSkillTypes") || p_starts(field, "SupportWeaponRestrictions") { code = 88u8 }
+            }
+            let support_flag = false
+            for e in s.graph.each_out(sup) { if s.edge_field(e) == "IsSupport" { support_flag = true } }
+            if !support_flag { code = 78u8 }
+            let types = false
+            for e in s.graph.each_out(act) { if p_starts(s.edge_field(e), "ActiveSkillTypes") { types = true } }
+            if !types { code = 78u8 }
+            m.cells.push(code)
+        }
+    }
+}
+
+pub struct SupportContexts {
+    pub codes: Vec<u8> = Vec.new<u8>(),
+    pub offsets: Vec<i64> = Vec.new<i64>(),
+    pub domain: Vec<i32> = Vec.new<i32>(),
+    pub present: Vec<u8> = Vec.new<u8>(),
+}
+
+pub fn SupportContexts.index_contexts(mut c: SupportContexts, s: Snapshot) {
+    let m = SupportMatrix {}
+    m.build_matrix(s)
+    c.codes.clear()
+    for b in m.cells { c.codes.push(b) }
+    c.offsets.clear()
+    for _ in 0u64..m.active.len() + 1u64 { c.offsets.push(0i64) }
+}
+
+pub fn SupportContexts.code_at(c: SupportContexts, row: i64, column: i64) -> u8 {
+    if row < 0i64 || column < 0i64 { return 63u8 }
+    let at = row.to_u64() * c.offsets.len().saturating_sub(1u64) + column.to_u64()
+    if at < c.codes.len() && at < 1u64 { c.codes[at] } else if at < c.codes.len() { c.codes[at] } else { 63u8 }
+}
+
+pub fn code_row(codes: [u8], offsets: [i64], row: i64, count: i64) -> str {
+    let start: u64 = 0u64
+    if row >= 0i64 && row.to_u64() < offsets.len() { start = offsets[row.to_u64()].to_u64() }
+    let out: str = ""
+    for i in 0u64..count.to_u64() {
+        if start + i < codes.len() { out = "${out}${p_slice("..........................................", codes[start + i].to_u64(), codes[start + i].to_u64() + 1u64)}" }
+    }
+    out
+}

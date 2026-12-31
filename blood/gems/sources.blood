@@ -1,0 +1,27 @@
+// Stat description source paths and numbered stat-set files.
+namespace pypoe_blood.gems
+
+pub fn skill_path(s: SkillData, effect: i64) -> str {
+    let active = gem_table_ref(s.effects, effect, "ActiveSkill")
+    if active < 0i64 { return "Data/StatDescriptions/gem_stat_descriptions.csd" }
+    let path = gem_table_text(s.active, active, "StatDescription")
+    if !path.starts_with("Data/") && !path.starts_with("data/") {
+        return "Data/StatDescriptions/${path}"
+    }
+    path
+}
+
+pub fn gem_book_source(book: pypoe_blood.game.Descriptions, path: str) -> i64 {
+    let hit = book.sources.lookup(path)
+    if hit.is_some() { return hit.unwrap_or(-1i64) }
+    -1i64
+}
+
+pub fn skill_file(s: SkillData, effect: i64, book: pypoe_blood.game.Descriptions, number: i64) -> i64 {
+    let path = skill_path(s, effect)
+    if number > 0i64 && path.ends_with("/statset_0.csd") {
+        let local = gem_book_source(book, "${path[0u64..path.len() - 5u64]}${number}.csd")
+        if local >= 0i64 { return local }
+    }
+    gem_book_source(book, path)
+}

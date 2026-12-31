@@ -1,0 +1,180 @@
+// Port of goose/maintainer/draft_projection.goose.
+// Projects literal exporter observations from drafts into facts. No prose or
+// arbitrary link becomes a typed dependency.
+namespace pypoe_blood.maintainer
+
+pub struct DraftCapture {
+    pub topic: str = "",
+    pub build: str = "",
+    pub sha256: str = "",
+    pub records: i64 = 0,
+}
+
+pub struct DraftFields {
+    pub names: Vec<str> = []
+    pub values: Map<str, str> = Map.new<str, str>()
+}
+
+const DRAFT_PROJECTION_LIMIT: i64 = 268435456i64
+
+fn dp_is_alnum(c: u8) -> bool {
+    (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+}
+
+pub fn draft_field(f: DraftFields, name: str) -> str {
+    let hit = f.values.lookup(name)
+    match hit {
+        Option.Some(v) => v,
+        Option.None => "",
+    }
+}
+
+pub fn draft_key(key: str) -> bool {
+    if key.len() == 0u64 || key.len() > 128u64 { return false }
+    for i in 0u64..key.len() {
+        let v = key.byte(i)
+        if !dp_is_alnum(v) && v != '_' && v != '-' && v != ' ' { return false }
+    }
+    true
+}
+
+pub fn draft_scalar(s: str) -> bool {
+    if s.len() == 0u64 || s.len() > 65536u64 { return false }
+    for i in 0u64..s.len() {
+        let ch = s.byte(i)
+        if ch < 32u8 || ch == 127u8 { return false }
+    }
+    true
+}
+
+pub fn draft_decimal(s: str, signed: bool) -> bool {
+    if s.len() == 0u64 || s.len() > 24u64 { return false }
+    let i = 0u64
+    if signed && s.byte(0u64) == '-' { i = 1u64 }
+    let start = i
+    while i < s.len() && s.byte(i) >= '0' && s.byte(i) <= '9' { i += 1u64 }
+    if i == start { return false }
+    if i == s.len() { return true }
+    if s.byte(i) != '.' { return false }
+    i += 1u64
+    let fraction = i
+    while i < s.len() && s.byte(i) >= '0' && s.byte(i) <= '9' { i += 1u64 }
+    i == s.len() && i > fraction
+}
+
+fn dp_contains_int(text: str) -> bool {
+    let i = 0u64
+    if i < text.len() && (text.byte(i) == '-' || text.byte(i) == '+') { i += 1u64 }
+    if i >= text.len() { return false }
+    while i < text.len() {
+        let c = text.byte(i)
+        if c < '0' || c > '9' { return false }
+        i += 1u64
+    }
+    true
+}
+
+pub fn draft_validate_fields(topic: str, f: DraftFields) -> bool {
+    for ni in 0u64..f.names.len() {
+        let key = f.names[ni]
+        if !draft_key(key) { return false }
+        let value = draft_field(f, key)
+        if value.len() > 1048576u64 || value.contains("\u{0}") { return false }
+        if topic == "gem" && key.ends_with("_cost_amounts") {
+            let prefix = key[0u64..key.len() - 12u64]
+            let explicit = f.values.lookup("${prefix}_cost_types")
+            let fallback = f.values.lookup("static_cost_types")
+            let types = match explicit {
+                Option.Some(v) => v,
+                Option.None => match fallback { Option.Some(v) => v, Option.None => "" },
+            }
+            if types.len() > 0u64 {
+                let amounts = value.split(",")
+                let kinds = types.split(",")
+                if amounts.len() != kinds.len() { return false }
+                for ai in 0u64..amounts.len() {
+                    if !draft_decimal(amounts[ai].trim(), true) { return false }
+                }
+            }
+        }
+    }
+    true
+}
+
+pub fn draft_kind(topic: str) -> str {
+    if topic == "gem" { return "Gem" }
+    if topic == "mod" { return "Modifier" }
+    if topic == "passive" { return "Passive" }
+    "Item"
+}
+
+fn dp_id_token(value: str) -> bool {
+    // Metadata ids use [A-Za-z0-9_.-]+ (no path separators or control bytes).
+    if value.len() == 0u64 || value.len() > 256u64 { return false }
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        if !(dp_is_alnum(c) || c == '_' || c == '-' || c == '.') { return false }
+    }
+    true
+}
+
+pub fn draft_identity(topic: str, id: str, f: DraftFields) -> str {
+    if topic == "item" || topic == "gem" {
+        let cls = draft_field(f, "class_id")
+        let gem_class = cls == "Active Skill Gem" || cls == "Meta Skill Gem" || cls == "Support Skill Gem"
+        let rarity = draft_field(f, "rarity_id")
+        if !dp_id_token(id) || !draft_scalar(cls) || !(rarity.len() == 0u64 || rarity == "normal") {
+            return ""
+        }
+        if gem_class != (topic == "gem") { return "" }
+        if topic == "item" && f.values.contains("base_item_id") { return "" }
+        if topic == "gem" {
+            let variant = draft_field(f, "gem_effect_id")
+            let skill = draft_field(f, "skill_id")
+            if !dp_id_token(variant) || !dp_id_token(skill) { return "" }
+            return "${id}#${variant}"
+        }
+        return id.clone()
+    }
+    if dp_id_token(id) { id.clone() } else { "" }
+}
+
+pub fn draft_project_field(key: str, value: str) -> bool {
+    if !draft_scalar(value) { return false }
+    let names = ["name", "class_id", "rarity_id", "required_level", "max_level", "required_strength",
+        "required_dexterity", "required_intelligence", "size_x", "size_y", "block", "weapon_range",
+        "attack_speed", "critical_strike_chance", "reload_time", "movement_speed", "gem_tier",
+        "cast_time", "skill_id", "gem_effect_id", "domain_name", "generation_type", "is_keystone",
+        "is_notable", "is_free", "skill_points", "weapon_points_granted", "ascendancy_class",
+        "is_in_game", "tags"]
+    for i in 0u64..names.len() {
+        if key == names[i] { return true }
+    }
+    let prefixes = ["physical_damage", "armour", "evasion", "energy_shield", "ward", "accuracy", "life", "mana"]
+    for i in 0u64..prefixes.len() {
+        if key.starts_with(prefixes[i]) && draft_decimal(value, true) { return true }
+    }
+    let fields = ["stat", "spawn_weight", "generation_weight", "granted_effect", "implicit", "static_", "level", "quality_type"]
+    for i in 0u64..fields.len() {
+        if key.starts_with(fields[i]) { return true }
+    }
+    false
+}
+
+// Validates the capture envelope. Row projection is a later stage that needs
+// the full exporter parser; this never claims records were projected.
+pub fn draft_capture_valid(capture: DraftCapture, raw: str) -> bool {
+    if !(capture.topic == "item" || capture.topic == "gem" || capture.topic == "mod" || capture.topic == "passive") {
+        return false
+    }
+    if capture.build.len() == 0u64 || capture.build.len() > 64u64 { return false }
+    if !mt_sha_ok(capture.sha256) { return false }
+    if capture.records <= 0i64 || capture.records > 1000000i64 { return false }
+    if raw.len() == 0u64 || raw.len().to_i64() > DRAFT_PROJECTION_LIMIT { return false }
+    pypoe_blood.source.sha256_hex_str(raw) == capture.sha256
+}
+
+pub fn project_drafts(raw: str, capture: DraftCapture) -> Option<str> {
+    if !draft_capture_valid(capture, raw) { return Option.None }
+    Option.None
+}

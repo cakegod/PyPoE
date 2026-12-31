@@ -1,0 +1,47 @@
+// Visible skill sections and their source rows.
+namespace pypoe_blood.gems
+
+pub struct SectionGap {
+    pub owner: i64
+    pub level: i64
+}
+
+pub struct SectionSource {
+    pub owner: i64
+    pub text: str
+}
+
+pub struct SkillSection {
+    pub name: str
+    pub text: str
+    pub support: bool
+}
+
+pub struct SkillSections {
+    pub items: Vec<SkillSection> = []
+    pub bytes: str = ""
+}
+
+pub fn SkillSections.add(mut parts: SkillSections, name: str, text: str, support: bool) {
+    if name.len() == 0u64 || text.len() == 0u64 { return }
+    parts.items.push(SkillSection { name: name.clone(), text: text.clone(), support: support })
+    if parts.bytes.len() > 0u64 { parts.bytes.push("\n") }
+    parts.bytes.push(text)
+}
+
+pub struct SkillView {
+    pub data: SkillData
+    pub book: pypoe_blood.game.Descriptions
+    pub links: pypoe_blood.game.Links
+}
+
+pub fn section_text_clean(text: str) -> str {
+    let out = ""
+    for line in text.split("\n") {
+        let trimmed = line.trim()
+        if trimmed.len() == 0u64 { continue }
+        if out.len() > 0u64 { out.push("\n") }
+        out.push(trimmed)
+    }
+    out
+}

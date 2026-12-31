@@ -1,0 +1,191 @@
+// Real tests for the gem helper layer. Goose has no goose/gems/tests suites;
+// these pin the contracts used by the gem command tests and the Python oracle.
+namespace pypoe_blood.gems
+
+test "gem name strips only the bound monster suffix" {
+    assert gem_name("Fireball: {0}") == "Fireball"
+    assert gem_name("Fireball   ") == "Fireball"
+    assert gem_name("Fireball: {0} ") == "Fireball"
+}
+
+test "gem id words split camel case and directory path" {
+    assert gem_id_words("Metadata/Items/Gems/SkillGemFireball") == "Skill Gem Fireball"
+    assert gem_qualified("Fireball", "Metadata/Items/Gems/SkillGemFireball") == "Fireball (Skill Gem)"
+    assert gem_name_matches("fireball", "Fireball", "Metadata/Items/Gems/SkillGemFireball")
+    assert gem_name_matches("fireball (skill gem)", "Fireball", "Metadata/Items/Gems/SkillGemFireball")
+    assert !gem_name_matches("iceball", "Fireball", "Metadata/Items/Gems/SkillGemFireball")
+}
+
+test "gem repr chooses a safe delimiter and escapes controls" {
+    assert gem_repr("plain") == "'plain'"
+    assert gem_repr("a'b") == "\"a'b\""
+    assert gem_repr("a\"b") == "'a\"b'"
+    assert gem_repr("a'b\"c") == "'a\\'b\"c'"
+    assert gem_repr("a\nb\tc") == "'a\\nb\\tc'"
+    assert gem_repr("a\\b") == "'a\\\\b'"
+}
+
+test "gem similarity and suggestion match Goose thresholds" {
+    assert gem_similarity("abc", "abc") == 1.0
+    assert gem_similarity("", "") == 1.0
+    let score = gem_similarity("abc", "xbc")
+    assert score > 0.66 && score < 0.67
+    let names: Vec<str> = ["Fireball", "Freezing Pulse", "Flame Wall"]
+    assert gem_suggestion(names, "Firebal") == " Did you mean Fireball?"
+    assert gem_suggestion(names, "zzzzzzzzzzzzzz") == ""
+}
+
+test "gem field order groups map fields before progression" {
+    assert gem_field_order("name").group == 0i64
+    assert gem_field_order("name").index == 1i64
+    assert gem_field_order("gem_tags").group == 1i64
+    assert gem_field_order("gem_levels").group == 4i64
+    assert gem_field_order("quality_type1_stat_text").group == 3i64
+    assert gem_field_order("quality_type1_stat_text").index == -1i64
+    assert gem_field_order("quality_type1_stat_text").sub == 1i64
+    assert gem_field_order("quality_type1_stat_text").tail == "stat_text"
+    assert gem_order_less(gem_field_order("name"), gem_field_order("gem_levels"))
+    assert !gem_order_less(gem_field_order("gem_levels"), gem_field_order("name"))
+}
+
+test "compact item fields sort and escape pipes" {
+    let fields: Vec<GemField> = [
+        GemField { key: "gem_levels", value: "\nlevel; field; value\n1; level_requirement; 1" },
+        GemField { key: "stat_text", value: "a|b" },
+        GemField { key: "gem_format", value: "1" },
+        GemField { key: "name", value: "Fireball" },
+    ]
+    let out = gem_format_fields(fields)
+    assert out.starts_with("{{Item\n|gem_format = 1\n|name = Fireball\n|stat_text =\na{{!}}b")
+    assert out.ends_with("}}")
+}
+
+test "ids parse only 1 to 3 digits without leading zero" {
+    assert gens_index("1") == 1i64
+    assert gens_index("20") == 20i64
+    assert gens_index("200") == 200i64
+    assert gens_index("0") == -1i64
+    assert gens_index("01") == -1i64
+    assert gens_index("1000") == -1i64
+    assert gens_index("x") == -1i64
+}
+
+test "gem axis tracks first row and consecutive run" {
+    let axis = gem_axis_new()
+    assert gem_axis_put(mut axis, 1i64, 10i64)
+    assert gem_axis_put(mut axis, 2i64, 11i64)
+    assert !gem_axis_put(mut axis, 2i64, 99i64)
+    assert gem_axis_put(mut axis, 4i64, 13i64)
+    assert axis.first == 1i64
+    assert axis.count == 3i64
+    assert gem_axis_get(axis, 2i64) == 11i64
+    assert gem_axis_get(axis, 3i64) == -1i64
+    assert gem_axis_consecutive(axis) == 2i64
+    assert gem_limit(10i64, false) == 10i64
+    assert gem_limit(10i64, true) == 1i64
+    assert gem_limit(25i64, true) == 20i64
+}
+
+test "requirement formula matches the PoE 2 oracle" {
+    assert gem_requirement(2i64, 1i64, 100i64, false) == 0i64
+    assert gem_requirement(2i64, 20i64, 100i64, false) == 38i64
+    assert gem_requirement(2i64, 20i64, 0i64, false) == 0i64
+    assert gem_requirement(3i64, 20i64, 100i64, false) == -1i64
+}
+
+test "progression flat rows decode and validate" {
+    let fields: Vec<GemField> = [
+        GemField { key: "gem_format", value: "1" },
+        GemField { key: "gem_level_count", value: "2" },
+        GemField { key: "gem_levels", value: "level; field; value\n1; level_requirement; 1\n2; level_requirement; 2" },
+    ]
+    let p = GemProgression {}
+    let error = decode_gem(fields, mut p)
+    assert error == ""
+    assert p.count == 2i64
+    assert p.rows.len() == 2u64
+    assert p.rows[0u64].group == 1i64
+    assert p.rows[1u64].group == 2i64
+    assert p.rows[0u64].key == "level_requirement"
+}
+
+test "progression rejects header mismatch and duplicate keys" {
+    let bad: Vec<GemField> = [
+        GemField { key: "gem_format", value: "1" },
+        GemField { key: "gem_level_count", value: "1" },
+        GemField { key: "gem_levels", value: "level; field; value\n1; level_requirement; 1\n1; level_requirement; 2" },
+    ]
+    assert decode_gem(bad, mut GemProgression {}) != ""
+    let header: Vec<GemField> = [
+        GemField { key: "gem_format", value: "1" },
+        GemField { key: "gem_static", value: "wrong; value\nfield; 1" },
+    ]
+    assert decode_gem(header, mut GemProgression {}) == "gem_static"
+}
+
+test "gem mechanic numbers accept integers and decimals but not text" {
+    assert gem_identifier("level_requirement", true)
+    assert gem_identifier("base_stat+%", true)
+    assert !gem_identifier("bad stat", true)
+    assert gem_identifier("cost_types", false)
+    assert !gem_identifier("cost-types", false)
+    assert gem_number("12", false)
+    assert gem_number("-3.5", true)
+    assert !gem_number("3.5", false)
+    assert !gem_number("12x", false)
+    assert !gem_number("34abc", true)
+    assert gem_mechanical("cooldown", "12.5", false)
+    assert gem_mechanical("level_requirement", "12", false)
+    assert !gem_mechanical("level_requirement", "12.5", false)
+    assert gem_mechanical("cost_types", "Mana,Life", true)
+    assert !gem_mechanical("cost_types", "Mana,Life", false)
+    assert gem_mechanical("cost_amounts", "1,2", false)
+}
+
+test "audit labels, placeholder detection and internal effects" {
+    assert finding_label("no_description") == "Missing description"
+    assert finding_label("wrong_fixed_level") == "Wrong fixed level"
+    assert gem_placeholder("Enemy {0} takes damage")
+    assert !gem_placeholder("Enemy takes damage")
+    assert internal_gem("DoLiterallyNothingPlayer", "") == "Placeholder effect"
+    assert internal_gem("UnusablePlayer", "") == "Removed skill"
+    assert internal_gem("FireballPlayer", "[DNT] test") == "Primary description marked internal by the client"
+    assert internal_gem("FireballPlayer", "Deals fire damage") == ""
+}
+
+test "decoded values normalise Item escapes and line breaks" {
+    assert normalized_gem_value("stat_text", "Deals a|b damage".replace("|", "{{!}}")) == "Deals a|b damage"
+    assert normalized_gem_value("stat_text", "line one<br>line two") == "line one<br>line two"
+    assert normalized_gem_value("name", "Fireball") == "Fireball"
+    assert normalized_gem_value("skill_section1_text", "  first  \n second ") == "first\nsecond"
+}
+
+test "wiki item pads keys and escapes argument syntax" {
+    let fields: Vec<GemField> = [
+        GemField { key: "name", value: "Fireball" },
+        GemField { key: "stat_text", value: "a|b=c" },
+    ]
+    let text = wiki_item(fields)
+    assert text.starts_with("{{Item\n|name")
+    assert text.contains("|name                                    = Fireball\n")
+    assert text.contains("|stat_text                               = a{{!}}b{{=}}c\n")
+    assert text.ends_with("}}")
+}
+
+test "skill property templates fill both placeholders" {
+    assert skill_fill("{0} damage", "12", "") == "12 damage"
+    assert skill_fill("{0} uses {1}", "3", "seconds") == "3 uses seconds"
+    assert cost_span(100i64, 100i64, 100i64) == "1"
+    assert cost_span(50i64, 150i64, 100i64) == "(0.5-1.5)"
+    assert skill_span(3i64, 3i64) == "3"
+    assert skill_span(3i64, 5i64) == "(3-5)"
+}
+
+test "stat duplicates are unique and sorted" {
+    let names: Vec<str> = ["b", "a", "b", "c", "a", "a"]
+    let dup = stat_duplicates(names)
+    assert dup.len() == 2u64
+    assert dup[0u64] == "a" && dup[1u64] == "b"
+    let unique: Vec<str> = ["a", "b", "c"]
+    assert stat_duplicates(unique).len() == 0u64
+}

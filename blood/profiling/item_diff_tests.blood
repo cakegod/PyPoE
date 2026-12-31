@@ -1,0 +1,36 @@
+// Goose suite: goose/profiling/tests/item_diff.test.goose
+namespace pypoe_blood.profiling
+
+test "draft indexing, fields and source column names" {
+    let a = "{{Item\n|name = Ring\n|metadata_id = Metadata/Items/A\n}}"
+    let b = "{{Item\n|name = Ring\n|metadata_id = Metadata/Items/B\n}}"
+    let d = ItemDrafts {}
+    assert d.index_items("${a}\n\n${b}\n", "item")
+    assert d.ids.len() == 2u64
+    assert d.ids[1u64] == "Metadata/Items/B"
+    assert d.page(d.ids[0u64]).unwrap_or("") == a
+    let bad = ItemDrafts {}
+    assert !bad.index_items("", "item")
+    assert !bad.index_items("{{Item\n|name = Ring\n}}", "item")
+    assert !bad.index_items("${a}\n\n${a}", "item")
+    assert source_column("mod", "stat1_min") == "Stat1Min"
+    assert source_column("passive", "stat2_value") == "Stat2Value"
+    assert source_column("item", "required_strength") == "ReqStr"
+    assert source_column("gem", "cast_time") == "CastTime"
+    assert source_column("mod", "stat_text").len() == 0u64
+    assert source_column("passive", "connections").len() == 0u64
+    assert tree_field("connections")
+    assert tree_field("tree1_connections")
+    assert tree_field("tree12_id")
+    assert !tree_field("tree_id")
+    assert !tree_field("tree1_icon")
+    assert !tree_field("stat_text")
+    let x = DraftFields {}
+    let y = DraftFields {}
+    assert x.parse_fields("{{Mod\n|stat_text = Old\n|stat1_min = 5\n|stat1_max = 8\n}}")
+    assert y.parse_fields("{{Mod\n|stat_text = New\n|stat1_min = 7\n|stat1_max = 8\n}}")
+    assert stat_text_input(x, y, "stat1_min")
+    assert !stat_text_input(x, y, "stat1_max")
+    assert !stat_text_input(x, y, "name")
+    assert !stat_text_input(x, x, "stat1_min")
+}

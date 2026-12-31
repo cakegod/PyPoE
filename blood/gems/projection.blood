@@ -1,0 +1,81 @@
+// One gem page: field list, compact progression, evidence and diagnostics.
+namespace pypoe_blood.gems
+
+pub struct SkillPage {
+    pub fields: Vec<GemField> = []
+    pub progression: GemProgression = GemProgression {}
+    pub bytes: str = ""
+    pub summary: str = ""
+    pub warnings: Vec<str> = []
+    pub partial: Vec<str> = []
+    pub missing: Vec<str> = []
+    pub gaps: Vec<SectionGap> = []
+    pub error: str = ""
+}
+
+pub fn SkillPage.field(mut page: SkillPage, key: str, value: str) {
+    if value.len() == 0u64 { return }
+    page.fields.push(GemField { key: key.clone(), value: value.clone() })
+}
+
+pub fn SkillPage.field_int(mut page: SkillPage, key: str, value: i64) {
+    page.field(key, "${value}")
+}
+
+pub fn SkillPage.note_stat(mut page: SkillPage, mut target: Vec<str>, id: str) {
+    for item in target.clone() { if item == id { return } }
+    target.push(id.clone())
+}
+
+pub fn SkillPage.section_gap(mut page: SkillPage, owner: i64, level: i64) {
+    page.gaps.push(SectionGap { owner: owner, level: level })
+}
+
+pub fn SkillPage.pack(page: SkillPage) -> bool {
+    page.error.len() == 0u64
+}
+
+pub struct GemResources {
+    pub index: SkillIndex = SkillIndex {}
+    pub book: pypoe_blood.game.Descriptions = pypoe_blood.game.Descriptions {}
+    pub links: pypoe_blood.game.Links = pypoe_blood.game.Links {}
+}
+
+pub struct StatGap {
+    pub field: str
+    pub stats: i64
+    pub amounts: i64
+}
+
+pub struct StatEvidence {
+    pub repeated: Vec<str> = []
+    pub gaps: Vec<StatGap> = []
+}
+
+pub struct SkillSamples {
+    pub rows: Vec<i64> = []
+}
+
+pub fn project_gem(s: SkillData, pick: GemChoice, resources: GemResources,
+    mut page: SkillPage, mut levels: GemLevels, mut audit: GemAudit) -> bool {
+    if pick.gem < 0i64 {
+        let base = gem_table(s.client, "BaseItemTypes")
+        let id = gem_table_text(base, pick.base, "Id")
+        let name = gem_name(gem_table_text(base, pick.base, "Name"))
+        if name.len() == 0u64 { page.error = "Missing uncut gem name"; return false }
+        page.field("name", name)
+        page.field("metadata_id", id)
+        page.field("rarity_id", "normal")
+        return page.pack()
+    }
+    page.field("gem_effect_id", gem_table_text(s.variants, pick.variant, "Id"))
+    page.field("skill_id", gem_table_text(s.effects, pick.effect, "Id"))
+    let name = gem_name(gem_table_text(s.variants, pick.variant, "Name"))
+    if name.len() == 0u64 { page.error = "Missing gem name"; return false }
+    page.field("name", name)
+    if !gem_join_levels(mut levels, s, pick, page.error) { return false }
+    if !gem_mechanics(s, pick, levels, mut page.progression, page.error) { return false }
+    audit.check_fixed(levels, s.xp, page.fields.clone())
+    audit.check_axes(levels, gem_table_int(s.skills, pick.gem, "CraftingLevel"))
+    page.pack()
+}

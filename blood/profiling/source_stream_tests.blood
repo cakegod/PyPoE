@@ -1,0 +1,26 @@
+// Goose suite: goose/profiling/tests/source_stream.test.goose
+namespace pypoe_blood.profiling
+
+fn t_fields(block: str) -> DraftFields {
+    let f = DraftFields {}
+    let ok = f.parse_fields(block)
+    f
+}
+
+test "validated record streams" {
+    let source = "{{Mod\n|id=First\n|name=Strong\n|stat_text=before\nafter\n|granted_skill=Alpha, Beta\n}}\n\n{{Mod\n|id=Second\n|stat1_id=damage\n|stat1_value=3\n}}\n"
+    let ids: Vec<str> = Vec.new<str>()
+    let blocks: Vec<str> = Vec.new<str>()
+    let ok = each_record(source, "mod") { (id: str, page: str, keys: Vec<str>) -> bool => { ids.push(id.clone()); true } }
+    assert ok
+    assert ids.len() == 2u64
+    assert !each_record("", "mod") { (id: str, page: str, keys: Vec<str>) -> bool => true }
+    assert !each_record("{{Mod\n|id=First\n|id=Second\n}}\n\n{{Mod\n|id=First\n}}\n", "mod") { (id: str, page: str, keys: Vec<str>) -> bool => true }
+    let facts = Facts {}
+    let f = DraftFields {}
+    assert f.parse_fields("{{Mod\n|id=Fast\n|stat1_id=speed\n|stat1_min=3\n|stat1_max=7\n|stat_text=More speed\n}}")
+    facts.attributes("Modifier", "Fast", f)
+    let rows_text = std.text.from_utf8_slice(facts.rows.view_of()) ?? ""
+    assert p_find(rows_text, "Modifier:Fast\tstat1\tStat:speed\n") >= 0i64
+    assert p_find(rows_text, "Modifier:Fast\tstat1_max\t=7\n") >= 0i64
+}

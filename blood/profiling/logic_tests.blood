@@ -1,0 +1,25 @@
+// Goose suite: goose/profiling/tests/logic.test.goose
+namespace pypoe_blood.profiling
+
+test "join counts, retraction and recursive reach" {
+    let db = Logic {}
+    assert db.program("moved ?a ?b implicit ?a ?b\n")
+    assert db.ingest("I:a\timplicit\tM:a\nI:a\timplicit\tM:a\nI:a\timplicit\tM:b\n")
+    db.close_rules()
+    let derived = db.lookup("moved", "I:a", "M:a")
+    assert derived >= 0i64 && db.rows[derived.to_u64()].live
+    let first = db.lookup("implicit", "I:a", "M:a")
+    assert first >= 0i64
+    assert db.rows[first.to_u64()].live
+    db.change(first, -1i64)
+    assert db.rows[first.to_u64()].base == 1i64
+    let reach = Logic {}
+    assert reach.program("derived ?a ?b edge ?a ?b\n")
+    assert reach.ingest("N:a\tedge\tN:b\nN:b\tedge\tN:c\n")
+    reach.close_rules()
+    let hit = reach.lookup("derived", "N:a", "N:b")
+    assert hit >= 0i64 && reach.rows[hit.to_u64()].live
+    assert reach.ways(hit) == 1i64
+    reach.change(reach.lookup("edge", "N:a", "N:b"), -1i64)
+    assert !reach.rows[hit.to_u64()].live
+}

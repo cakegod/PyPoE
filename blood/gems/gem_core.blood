@@ -1,0 +1,423 @@
+// Golang Goose gem text, field ordering and selection helpers, ported to Blood.
+// Goose suite: goose/gems/gems.goose (production helpers; tests live with the CLI).
+namespace pypoe_blood.gems
+
+@derive(Copy, Eq)
+pub enum GemUse { Catalogue, Skill, Support, Command, Keywords }
+
+pub enum GemError {
+    Invalid { message: str }
+    MissingTable { name: str }
+    Ambiguous { message: str }
+}
+
+@derive(Eq)
+pub struct GemField {
+    pub key: str
+    pub value: str
+}
+
+@derive(Eq)
+pub struct GemOrder {
+    pub group: i64
+    pub index: i64
+    pub sub: i64
+    pub tail: str
+}
+
+@derive(Eq)
+pub struct GemChoice {
+    pub base: i64
+    pub gem: i64
+    pub variant: i64
+    pub effect: i64
+    pub issue: str = ""
+}
+
+pub fn gem_is_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+
+fn ascii_lower(c: u8) -> u8 {
+    if c >= 65u8 && c <= 90u8 { c + 32u8 } else { c }
+}
+
+/// Case-fold ASCII bytes. Non-ASCII code points pass through unchanged until
+/// the ICU fold adapter is wired in; ASCII is the client data alphabet.
+pub fn gem_fold(s: str, mode: i64) -> str {
+    let out: str = ""
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if mode == 2 && !(gem_is_digit(c) || (c >= 97u8 && c <= 122u8)) { continue }
+        if c < 128u8 { out.push_scalar(ascii_lower(c).to_u32()) }
+        else { out.push_scalar(s.byte(i).to_u32()) }
+    }
+    out
+}
+
+pub fn gem_rstrip(text: str) -> str {
+    let end = text.len()
+    while end > 0u64 && (text.byte(end - 1u64) == 32u8 || text.byte(end - 1u64) == 9u8
+        || text.byte(end - 1u64) == 10u8 || text.byte(end - 1u64) == 13u8
+        || text.byte(end - 1u64) == 11u8 || text.byte(end - 1u64) == 12u8) {
+        end -= 1u64
+    }
+    "${text[0u64..end]}"
+}
+
+/// A bound monster fills the suffix at runtime. An unbound gem has no name.
+pub fn gem_name(raw: str) -> str {
+    let trimmed = gem_rstrip(raw)
+    let suffix = ": {0}"
+    if trimmed.ends_with(suffix) { "${trimmed[0u64..trimmed.len() - suffix.len()]}" } else { trimmed }
+}
+
+pub fn gem_id_words(identifier: str) -> str {
+    let slash: u64 = 0u64
+    for i in 0u64..identifier.len() {
+        if identifier.byte(i) == 47u8 { slash = i + 1u64 }
+    }
+    let stem = "${identifier[slash..]}"
+    let out: str = ""
+    for i in 0u64..stem.len() {
+        let c = stem.byte(i)
+        if i > 0u64 && stem.byte(i - 1u64) >= 97u8 && stem.byte(i - 1u64) <= 122u8
+            && ((c >= 65u8 && c <= 90u8) || gem_is_digit(c)) { out.push(" ") }
+        if c == 95u8 { out.push(" ") } else { out.push_scalar(c.to_u32()) }
+    }
+    out
+}
+
+pub fn gem_qualified(name: str, base_id: str) -> str {
+    let words = gem_id_words(base_id)
+    let folded_words = gem_fold(words, 0)
+    let folded_name = gem_fold(name, 0)
+    let suffix = " ${folded_name}"
+    let rest = if folded_words.ends_with(suffix) && words.len() >= name.len() + 1u64 {
+        "${words[0u64..words.len() - name.len() - 1u64]}"
+    } else { words }
+    let prefix = "Skill Gem "
+    if rest.starts_with(prefix) { "${name} (${rest[prefix.len()..]})" } else { "${name} (${rest})" }
+}
+
+pub fn gem_name_matches(query_folded: str, name: str, base_id: str) -> bool {
+    let folded = gem_fold(name, 0)
+    if query_folded == folded { return true }
+    if query_folded.starts_with("${folded} (") {
+        return query_folded == gem_fold(gem_qualified(name, base_id), 0)
+    }
+    false
+}
+
+pub fn gem_repr(s: str) -> str {
+    let has_single = s.contains("'")
+    let has_double = s.contains("\"")
+    let quote: u8 = if has_single && !has_double { 34u8 } else { 39u8 }
+    let out: str = ""
+    out.push_scalar(quote.to_u32())
+    let hex = "0123456789abcdef"
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c == quote || c == 92u8 { out.push("\\"); out.push_scalar(c.to_u32()) }
+        else if c == 10u8 { out.push("\\n") }
+        else if c == 13u8 { out.push("\\r") }
+        else if c == 9u8 { out.push("\\t") }
+        else if c < 32u8 || c == 127u8 {
+            out.push("\\x")
+            out.push_scalar(hex.byte((c / 16u8).to_u64()).to_u32())
+            out.push_scalar(hex.byte((c % 16u8).to_u64()).to_u32())
+        } else { out.push_scalar(c.to_u32()) }
+    }
+    out.push_scalar(quote.to_u32())
+    out
+}
+
+@derive(Eq)
+pub struct GemSpan { pub a: str, pub b: str }
+
+pub fn gem_similarity(a: str, b: str) -> f64 {
+    if a.len() + b.len() == 0u64 { return 1.0 }
+    let total = (a.len() + b.len()).to_f64()
+    let pending: Vec<GemSpan> = Vec.new<GemSpan>()
+    pending.push(GemSpan { a: a.clone(), b: b.clone() })
+    let matched: i64 = 0i64
+    while pending.len() > 0u64 {
+        let part = pending.pop() ?? GemSpan { a: "", b: "" }
+        let longest: u64 = 0u64
+        let x: u64 = 0u64
+        let y: u64 = 0u64
+        for i in 0u64..part.a.len() {
+            for j in 0u64..part.b.len() {
+                let n: u64 = 0u64
+                while i + n < part.a.len() && j + n < part.b.len() && part.a.byte(i + n) == part.b.byte(j + n) { n += 1u64 }
+                if n > longest { longest = n; x = i; y = j }
+            }
+        }
+        if longest == 0u64 { continue }
+        matched += longest.to_i64()
+        if x > 0u64 && y > 0u64 {
+            pending.push(GemSpan { a: "${part.a[0u64..x]}", b: "${part.b[0u64..y]}" })
+        }
+        if x + longest < part.a.len() && y + longest < part.b.len() {
+            pending.push(GemSpan { a: "${part.a[x + longest..]}", b: "${part.b[y + longest..]}" })
+        }
+    }
+    (2i64 * matched).to_f64() / total
+}
+
+pub fn gem_suggestion(names: Vec<str>, query: str) -> str {
+    let sorted: Vec<str> = names.clone()
+    sorted.sort()
+    let canonical: Map<str, str> = Map.new<str, str>()
+    for n in sorted {
+        let key = gem_fold(n, 0)
+        canonical.insert(key, n.clone())
+    }
+    let qfold = gem_fold(query, 0)
+    let best_score = 0.67
+    let best_i: i64 = -1i64
+    let keys = canonical.keys()
+    let values = canonical.values()
+    for k in 0u64..keys.len() {
+        let key = keys[k].clone()
+        let low = if key.len() < qfold.len() { key.len() } else { qfold.len() }
+        let denom = (key.len() + qfold.len()).to_f64()
+        if denom > 0.0 && (2.0 * low.to_f64()) / denom >= 0.67 {
+            let score = gem_similarity(qfold, key)
+            if score >= 0.67 && (score > best_score || (score == best_score
+                && (best_i < 0i64 || std.text.cmp(key, keys[best_i.to_u64()]) == .Greater))) {
+                best_score = score
+                best_i = k.to_i64()
+            }
+        }
+    }
+    if best_i >= 0i64 { return " Did you mean ${values[best_i.to_u64()]}?" }
+    ""
+}
+
+pub fn gem_comma(out: str, value: str) -> str {
+    if value.len() == 0u64 { return out.clone() }
+    if out.len() > 0u64 { return "${out}, ${value}" }
+    value.clone()
+}
+
+pub fn gem_comma_unique(out: str, value: str) -> str {
+    if value.len() == 0u64 { return out.clone() }
+    for part in out.split(", ") {
+        if part == value { return out.clone() }
+    }
+    gem_comma(out, value)
+}
+
+pub fn gem_keep_join(parts: Vec<str>, separator: str) -> str {
+    let out = ""
+    for i in 0u64..parts.len() {
+        if i > 0u64 { out.push(separator) }
+        out.push(parts[i])
+    }
+    out
+}
+
+pub fn gem_table_field(key: str) -> bool {
+    key == "gem_static" || key == "gem_levels" || key == "gem_stats"
+        || key == "gem_quality_stats" || key == "gem_level_text"
+}
+
+fn list_index(key: str, names: Vec<str>) -> i64 {
+    for i in 0u64..names.len() {
+        if names[i] == key { return i.to_i64() }
+    }
+    -1i64
+}
+
+pub fn gem_field_order(key: str) -> GemOrder {
+    let first: Vec<str> = ["gem_format", "name", "class_id", "rarity_id", "base_item", "metadata_id",
+        "base_item_id", "gem_effect_id", "skill_id", "active_skill_name", "additional_skill_ids",
+        "size_x", "size_y", "tags", "inventory_icon", "skill_icon", "skill_card_cover"]
+    let i = list_index(key, first)
+    if i >= 0i64 { return GemOrder { group: 0, index: i, sub: 0, tail: "" } }
+    let second: Vec<str> = ["gem_tags", "gem_tier", "support_item_level", "gem_min_level", "drop_level",
+        "required_level", "required_strength", "required_dexterity", "required_intelligence",
+        "strength_percent", "dexterity_percent", "intelligence_percent", "item_class_id_restriction",
+        "equipment_requirement"]
+    i = list_index(key, second)
+    if i >= 0i64 { return GemOrder { group: 1, index: i, sub: 0, tail: "" } }
+    let third: Vec<str> = ["quality", "is_support", "support_gem_category", "cast_time", "gem_description",
+        "description", "help_text", "stat_text", "static_stat_text"]
+    i = list_index(key, third)
+    if i >= 0i64 { return GemOrder { group: 2, index: i, sub: 0, tail: "" } }
+    if key == "advanced_thaumaturgy_stat_text" { return GemOrder { group: 3, index: -1, sub: 2, tail: "" } }
+    if key == "gem_quality_stats" { return GemOrder { group: 3, index: 0, sub: 0, tail: "" } }
+    let fourth: Vec<str> = ["gem_static", "gem_level_count", "gem_fixed_level", "gem_levels", "gem_stats", "gem_level_text"]
+    i = list_index(key, fourth)
+    if i >= 0i64 { return GemOrder { group: 4, index: i, sub: 0, tail: "" } }
+    let fifth: Vec<str> = ["flavour_text", "release_version", "removal_version"]
+    i = list_index(key, fifth)
+    if i >= 0i64 { return GemOrder { group: 5, index: i, sub: 0, tail: "" } }
+    if key.starts_with("skill_section") {
+        let pos = 13u64
+        let end = pos
+        while end < key.len() && gem_is_digit(key.byte(end)) { end += 1u64 }
+        if end > pos && end < key.len() && key.byte(end) == 95u8 {
+            let rest = "${key[end + 1u64..]}"
+            let n = gens_index("${key[pos..end]}")
+            if n >= 0i64 {
+                if rest == "name" { return GemOrder { group: 2, index: 100, sub: n, tail: "0" } }
+                if rest == "kind" { return GemOrder { group: 2, index: 100, sub: n, tail: "1" } }
+                if rest == "text" { return GemOrder { group: 2, index: 100, sub: n, tail: "2" } }
+            }
+        }
+    }
+    if key.starts_with("quality_type") || key.starts_with("level") {
+        let quality = key.starts_with("quality_type")
+        let pos: u64 = if quality { 12u64 } else { 5u64 }
+        let end = pos
+        while end < key.len() && gem_is_digit(key.byte(end)) { end += 1u64 }
+        if end > pos && end < key.len() && key.byte(end) == 95u8 && end + 1u64 < key.len() {
+            let n = gens_index("${key[pos..end]}")
+            if n >= 0i64 {
+                return GemOrder { group: if quality { 3 } else { 4 }, index: -1, sub: n, tail: "${key[end + 1u64..]}" }
+            }
+        }
+    }
+    if key.starts_with("implicit") || key.starts_with("explicit") {
+        let implicit = key.starts_with("implicit")
+        let pos: u64 = if implicit { 8u64 } else { 8u64 }
+        let end = pos
+        while end < key.len() && gem_is_digit(key.byte(end)) { end += 1u64 }
+        if end > pos && end < key.len() && key.byte(end) == 95u8 && end + 1u64 < key.len() {
+            let n = gens_index("${key[pos..end]}")
+            if n >= 0i64 {
+                return GemOrder { group: 2, index: if implicit { 60 } else { 70 }, sub: n, tail: "${key[end + 1u64..]}" }
+            }
+        }
+    }
+    GemOrder { group: 2, index: 50, sub: 0, tail: key.clone() }
+}
+
+pub fn gem_order_less(x: GemOrder, y: GemOrder) -> bool {
+    if x.group != y.group { return x.group < y.group }
+    if x.index != y.index { return x.index < y.index }
+    if x.sub != y.sub { return x.sub < y.sub }
+    std.text.cmp(x.tail, y.tail) == .Less
+}
+
+/// Goose's gem_index parses 1..3 decimal digits with no leading zero.
+pub fn gens_index(text: str) -> i64 {
+    if text.len() == 0u64 || text.len() > 3u64 || text.byte(0u64) == 48u8 { return -1i64 }
+    let n: i64 = 0i64
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if !gem_is_digit(c) { return -1i64 }
+        n = n * 10i64 + (c - 48u8).to_i64()
+    }
+    n
+}
+
+pub fn gem_cells(line: str, prose: bool) -> Vec<str> {
+    if prose {
+        let at = line.find(";") catch { std.NotFound { .. } => u64.MAX }
+        if at != u64.MAX {
+            let cells: Vec<str> = Vec.new<str>()
+            cells.push("${line[0u64..at].trim()}")
+            cells.push("${line[at + 1u64..].trim()}")
+            return cells
+        }
+    }
+    let cells: Vec<str> = Vec.new<str>()
+    for cell in line.split(";") { cells.push("${cell.trim()}") }
+    cells
+}
+
+pub fn gem_format_fields(fields: Vec<GemField>) -> str {
+    let sorted: Vec<GemField> = fields.clone()
+    for i in 1u64..sorted.len() {
+        let j = i
+        while j > 0u64 && gem_order_less(gem_field_order(sorted[j].key), gem_field_order(sorted[j - 1u64].key)) {
+            sorted.swap(j, j - 1u64)
+            j -= 1u64
+        }
+    }
+    let out = "{{Item\n"
+    for f in sorted {
+        let order = gem_field_order(f.key)
+        let part = ""
+        if gem_table_field(f.key) { part.push(gem_align(f)) }
+        else if order.index == 100 && f.key.ends_with("_text") {
+            let start: u64 = 0u64
+            while start < f.value.len() && f.value.byte(start) == 10u8 { start += 1u64 }
+            part.push("\n")
+            part.push("${f.value[start..]}")
+        } else if (f.key == "stat_text" || f.key == "static_stat_text"
+            || (order.index == -1 && order.tail == "stat_text")) && !f.value.trim().contains("\n") {
+            part.push("\n")
+            part.push(f.value.trim().replace("<br>", "<br>\n"))
+        }
+        let text = if part.len() > 0u64 { part } else { f.value.clone() }
+        out.push("|${f.key} =")
+        if !text.starts_with("\n") { out.push(" ") }
+        out.push(game_wiki_argument(text))
+        out.push("\n")
+    }
+    out.push("}}")
+    out
+}
+
+fn gem_format_key(o: GemOrder) -> str {
+    "${o.group}:${o.index}:${o.sub}:${o.tail}"
+}
+
+fn gem_align(f: GemField) -> str {
+    let widths: Vec<u64> = Vec.new<u64>()
+    let cells: Vec<str> = Vec.new<str>()
+    let lengths: Vec<u64> = Vec.new<u64>()
+    for line in f.value.split("\n") {
+        if line.trim().len() == 0u64 { continue }
+        let row = gem_cells(line, f.key == "gem_level_text")
+        for j in 0u64..row.len() {
+            let n = utf8_count(row[j])
+            if j == widths.len() { widths.push(n) } else if n > widths[j] { widths[j] = n }
+            cells.push(row[j].clone())
+            lengths.push(n)
+        }
+    }
+    let out = ""
+    if widths.len() == 0u64 { return out }
+    for i in 0u64..cells.len() {
+        let j = i % widths.len()
+        if j == 0u64 { out.push("\n") }
+        else {
+            out.push(" ;")
+            if cells[i].len() > 0u64 || j + 1u64 < widths.len() { out.push(" ") }
+        }
+        out.push(cells[i].clone())
+        if j + 1u64 < widths.len() {
+            for _ in 0u64..(widths[j] - lengths[i]) { out.push(" ") }
+        }
+    }
+    out
+}
+
+fn game_wiki_argument(text: str) -> str {
+    if text.contains("|") || text.contains("=") { "${text.replace("|", "{{!}}").replace("=", "{{=}}")}" } else { text }
+}
+
+/// Port of Goose's command-cell escape for wiki template arguments.
+pub fn gem_wiki_escape(text: str) -> str {
+    text.replace("|", "{{!}}").replace("=", "{{=}}")
+}
+
+pub fn gem_value(fields: Vec<GemField>, key: str) -> str {
+    for f in fields {
+        if f.key == key { return f.value.clone() }
+    }
+    ""
+}
+
+pub fn gem_field_add(mut fields: Vec<GemField>, key: str, value: str) {
+    fields.push(GemField { key: key.clone(), value: value.clone() })
+}
+
+pub fn utf8_count(s: str) -> u64 {
+    let n: u64 = 0u64
+    for _c in s.chars() { n += 1u64 }
+    n
+}

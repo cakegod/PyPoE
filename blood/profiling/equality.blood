@@ -1,0 +1,105 @@
+// Goose source: goose/profiling/equality.goose
+// Rewrite RPN arithmetic to a canonical tree and compare it exactly.
+namespace pypoe_blood.profiling
+
+fn eq_number(text: str) -> (f64, bool) {
+    if text.len() == 0u64 { return (0.0, false) }
+    let out: f64 = 0.0
+    let ok = try {
+        out = std.num.parse_f64(text)?
+        true
+    } catch { _ => false }
+    (out, ok)
+}
+
+fn eq_number_text(value: f64) -> str {
+    if value == 0.0 { return "0" }
+    let rounded = value.to_i64()
+    if rounded.to_f64() == value { return "$rounded" }
+    "$value"
+}
+
+fn eq_sorted(a: str, b: str) -> (str, str) {
+    if a <= b { return (a.clone(), b.clone()) }
+    (b.clone(), a.clone())
+}
+
+pub enum ExprError { Invalid }
+
+pub fn equivalent(left: str, right: str) -> i64 {
+    let x: str = ""
+    let y: str = ""
+    let okx = try {
+        x = parse_exact(left)?
+        true
+    } catch { ExprError.Invalid => false }
+    if !okx { return -1i64 }
+    let oky = try {
+        y = parse_exact(right)?
+        true
+    } catch { ExprError.Invalid => false }
+    if !oky { return -1i64 }
+    if x == y { return 1i64 }
+    0i64
+}
+
+fn parse_exact(expression: str) -> str fails { ExprError } {
+    let stack: Vec<str> = Vec.new<str>()
+    for token in expression.split(" ") {
+        if token.len() == 0u64 { continue }
+        if token == "+" || token == "*" || token == "/" || token == "min" || token == "max" {
+            if stack.len() < 2u64 { fail .Invalid }
+            let b = stack.pop() ?? ""
+            let a = stack.pop() ?? ""
+            if token == "+" {
+                let (n, ok) = eq_number(a)
+                let (m, ok2) = eq_number(b)
+                if ok && ok2 { stack.push(eq_number_text(n + m)) }
+                else if ok && n == 0.0 { stack.push(b) }
+                else if ok2 && m == 0.0 { stack.push(a) }
+                else { let (x, y) = eq_sorted(a, b); stack.push("add($x,$y)") }
+            } else if token == "*" {
+                let (n, ok) = eq_number(a)
+                let (m, ok2) = eq_number(b)
+                if ok && ok2 { stack.push(eq_number_text(n * m)) }
+                else if (ok && n == 0.0) || (ok2 && m == 0.0) { stack.push("0") }
+                else if ok && n == 1.0 { stack.push(b) }
+                else if ok2 && m == 1.0 { stack.push(a) }
+                else { let (x, y) = eq_sorted(a, b); stack.push("mul($x,$y)") }
+            } else if token == "/" {
+                let (n, ok) = eq_number(a)
+                let (m, ok2) = eq_number(b)
+                if !ok2 || m == 0.0 { fail .Invalid }
+                if ok { stack.push(eq_number_text(n / m)) }
+                else if ok && n == 0.0 { stack.push("0") }
+                else { stack.push("div($a,${eq_number_text(m)})") }
+            } else if token == "min" {
+                if a == b { stack.push(a) }
+                else { let (x, y) = eq_sorted(a, b); stack.push("min($x,$y)") }
+            } else {
+                let (n, ok) = eq_number(a)
+                let (m, ok2) = eq_number(b)
+                if ok && ok2 { stack.push(eq_number_text(if n > m { n } else { m })) }
+                else if a == b { stack.push(a) }
+                else { let (x, y) = eq_sorted(a, b); stack.push("max($x,$y)") }
+            }
+        } else if token == "neg" {
+            if stack.len() < 1u64 { fail .Invalid }
+            let a = stack.pop() ?? ""
+            let (n, ok) = eq_number(a)
+            if ok { stack.push(eq_number_text(-n)) }
+            else if a.starts_with("neg(") { stack.push("${a[4u64..a.len() - 1u64]}") }
+            else { stack.push("neg($a)") }
+        } else if token == "ms_to_s" {
+            if stack.len() < 1u64 { fail .Invalid }
+            let a = stack.pop() ?? ""
+            stack.push("div($a,1000)")
+        } else {
+            let (n, ok) = eq_number(token)
+            if ok { stack.push(eq_number_text(n)) }
+            else { stack.push(token.clone()) }
+        }
+    }
+    if stack.len() != 1u64 { fail .Invalid }
+    stack.pop() ?? ""
+}

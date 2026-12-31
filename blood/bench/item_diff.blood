@@ -1,0 +1,260 @@
+// Goose source: goose/bench/item_diff.goose
+// Cross-check the profiler graph against full PoE 2 draft exports.
+namespace pypoe_blood.bench
+
+/// Canonical JSON string quoting for diff output.
+pub fn quoted(text: str) -> str {
+    let out = "\""
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c == 34u8 { out = "${out}\\\"" }
+        else if c == 92u8 { out = "${out}\\\\" }
+        else if c == 10u8 { out = "${out}\\n" }
+        else if c == 13u8 { out = "${out}\\r" }
+        else if c == 9u8 { out = "${out}\\t" }
+        else { out = "${out}${text[i..i + 1u64]}" }
+    }
+    "${out}\""
+}
+
+pub fn item_primary(topic: str) -> str {
+    if topic == "mod" { return "Mods.dat" }
+    if topic == "passive" { return "PassiveSkills.dat" }
+    if topic == "gem" { return "GemEffects.dat" }
+    "BaseItemTypes.dat"
+}
+
+pub fn item_gem_key(page: str, field: str) -> str {
+    let needle = "\n|${field} "
+    let at = page.find(needle) catch { _ => return "" }
+    let rest = page[at + needle.len()..]
+    let end = rest.find("\n") catch { _ => rest.len() }
+    let value = rest[0..end].trim()
+    if value.len() == 0u64 || value.byte(0u64) != 61u8 { return "" }
+    quoted(value[1u64..].trim())
+}
+
+pub struct ItemContext {
+    pub row: str = ""
+    pub source: str = ""
+    pub id: str = ""
+}
+
+pub struct ItemFact {
+    pub table: str = ""
+    pub column: str = ""
+    pub before: str = ""
+    pub after: str = ""
+    pub key: str = ""
+    pub left: str = ""
+    pub right: str = ""
+}
+
+pub struct DiffIndex {
+    pub candidates: Vec<str> = Vec.new<str>()
+    pub skills: Vec<str> = Vec.new<str>()
+    pub bases: Vec<str> = Vec.new<str>()
+    pub contexts: Vec<ItemContext> = Vec.new<ItemContext>()
+    pub facts: Vec<ItemFact> = Vec.new<ItemFact>()
+    pub complete: bool = false
+}
+
+fn diff_contains(xs: Vec<str>, value: str) -> bool {
+    for i in 0u64..xs.len() { if xs[i] == value { return true } }
+    false
+}
+
+/// Parse the profiler's canonical TSV stream into lookup tables. Malformed
+/// rows return false, matching Goose's abort on invalid diff input.
+pub fn index_diff_report(topic: str, report: str) -> (DiffIndex, bool) {
+    let index = DiffIndex {}
+    let primary = item_primary(topic)
+    for line in report.split("\n") {
+        if line.len() == 0u64 { continue }
+        if line.starts_with("diff_summary\t") { index.complete = true; continue }
+        if line.starts_with("review_item\t") || line.starts_with("review_source\t") {
+            let f = line.split("\t")
+            if f.len() != 5u64 { return (index, false) }
+            if f[0u64] == "review_item" {
+                if topic == "item" {
+                    if diff_contains(index.candidates, f[3u64]) { return (index, false) }
+                    index.candidates.push(f[3u64].clone())
+                }
+                if topic == "gem" && !diff_contains(index.bases, f[3u64]) { index.bases.push(f[3u64].clone()) }
+            } else if f[1u64] == primary {
+                if diff_contains(index.candidates, f[4u64]) { return (index, false) }
+                index.candidates.push(f[4u64].clone())
+            } else if topic == "gem" && f[1u64] == "GrantedEffects.dat" {
+                index.skills.push(f[4u64].clone())
+            }
+        } else if topic == "passive" && line.starts_with("tree_source\t") {
+            let f = line.split("\t")
+            if f.len() != 3u64 { return (index, false) }
+            index.contexts.push(ItemContext { row: f[1u64].clone(), source: "PSG", id: f[2u64].clone() })
+        } else if (topic == "mod" || topic == "passive") && line.starts_with("rule_input\t") {
+            let f = line.split("\t")
+            if f.len() != 5u64 { return (index, false) }
+            if f[3u64] == primary {
+                index.contexts.push(ItemContext { row: f[4u64].clone(), source: f[1u64].clone(), id: f[2u64].clone() })
+            }
+        } else if topic == "gem" && line.starts_with("quality_change\t") {
+            let f = line.split("\t")
+            if f.len() != 7u64 { return (index, false) }
+            index.facts.push(ItemFact {
+                table: "GrantedEffectQualityStats.dat", column: f[4u64].clone(),
+                before: f[2u64].clone(), after: f[3u64].clone(), key: f[1u64].clone(),
+                left: f[5u64].clone(), right: f[6u64].clone(),
+            })
+        } else if line.starts_with("change\t") {
+            let f = line.split("\t")
+            if f.len() != 9u64 { return (index, false) }
+            if f[1u64] == primary || (topic == "gem" && f[1u64] == "GrantedEffects.dat") {
+                index.facts.push(ItemFact {
+                    table: f[1u64].clone(), column: f[2u64].clone(), before: f[3u64].clone(),
+                    after: f[4u64].clone(), key: f[6u64].clone(), left: f[7u64].clone(), right: f[8u64].clone(),
+                })
+            }
+        } else if topic == "item" && line.starts_with("component_change\t") {
+            let f = line.split("\t")
+            if f.len() != 8u64 { return (index, false) }
+            index.facts.push(ItemFact {
+                table: f[1u64].clone(), column: f[2u64].clone(), before: f[3u64].clone(),
+                after: f[4u64].clone(), key: f[5u64].clone(), left: f[6u64].clone(), right: f[7u64].clone(),
+            })
+        }
+    }
+    (index, true)
+}
+
+pub struct DiffSummary {
+    pub added: i64 = 0i64
+    pub edited: i64 = 0i64
+    pub removed: i64 = 0i64
+    pub missed: i64 = 0i64
+    pub unchanged: i64 = 0i64
+    pub predicted: i64 = 0i64
+    pub draft_rows: Vec<str> = Vec.new<str>()
+}
+
+fn draft_predicted(topic: str, key: str, page: str, index: DiffIndex) -> bool {
+    if topic == "gem" {
+        let effect = item_gem_key(page, "gem_effect_id")
+        let skill = item_gem_key(page, "skill_id")
+        let metadata = item_gem_key(page, "metadata_id")
+        let hit = diff_contains(index.candidates, effect)
+            || diff_contains(index.skills, skill)
+            || diff_contains(index.bases, metadata)
+        return hit
+    }
+    diff_contains(index.candidates, quoted(key))
+}
+
+/// Compare old and new drafts for one topic. Returns the same draft/removal
+/// rows and summary counters as Goose's `item_diff.goose` main loop.
+pub fn diff_drafts(topic: str, old: pypoe_blood.profiling.ItemDrafts, now: pypoe_blood.profiling.ItemDrafts, index: DiffIndex) -> DiffSummary {
+    let summary = DiffSummary {}
+    for i in 0u64..now.ids.len() {
+        let id = now.ids[i]
+        let current = now.pages[i]
+        let old_at = old.page(id)
+        let key = quoted(id)
+        let predicted = draft_predicted(topic, id, current, index)
+        if predicted { summary.predicted += 1i64 }
+        match old_at {
+            Option.Some(previous) => {
+                if previous == current {
+                    if predicted {
+                        summary.unchanged += 1i64
+                        summary.draft_rows.push("unchanged\t${key}")
+                    }
+                    continue
+                }
+                summary.edited += 1i64
+                if !predicted { summary.missed += 1i64 }
+                summary.draft_rows.push("draft\tedited\t${if predicted { "predicted" } else { "missed" }}\t${key}\t${quoted(previous)}\t${quoted(current)}")
+            },
+            Option.None => {
+                summary.added += 1i64
+                if !predicted { summary.missed += 1i64 }
+                summary.draft_rows.push("draft\tadded\t${if predicted { "predicted" } else { "missed" }}\t${key}\tnull\t${quoted(current)}")
+            },
+        }
+    }
+    for i in 0u64..old.ids.len() {
+        let id = old.ids[i]
+        if now.page(id).is_some() { continue }
+        summary.removed += 1i64
+        summary.draft_rows.push("draft\tremoved\t-\t${quoted(id)}\t${quoted(old.pages[i])}\tnull")
+    }
+    summary
+}
+
+pub fn diff_summary_line(topic: str, old: pypoe_blood.profiling.ItemDrafts, now: pypoe_blood.profiling.ItemDrafts, summary: DiffSummary, candidates: i64) -> str {
+    let not_rendered = if topic == "gem" { -1i64 }
+        else { candidates - summary.unchanged - summary.added - summary.edited + summary.missed }
+    "render_summary\told\t${old.ids.len()}\tnew\t${now.ids.len()}\tadded\t${summary.added}\tedited\t${summary.edited}\tremoved\t${summary.removed}\tmissed\t${summary.missed}\tpredicted_unchanged\t${summary.unchanged}\tnot_rendered\t${not_rendered}"
+}
+
+/// Emit field-level diff lines for one changed draft. This keeps the trace
+/// format of Goose: `field ... unresolved` when no graph fact matches.
+pub fn field_diff_lines(topic: str, key: str, old: str, now: str, facts: Vec<ItemFact>, contexts: Vec<ItemContext>, row: Option<str>, skills: Vec<str>) -> Vec<str> {
+    let lines: Vec<str> = Vec.new<str>()
+    let a = pypoe_blood.profiling.DraftFields {}
+    let b = pypoe_blood.profiling.DraftFields {}
+    if !a.parse_fields(old) || !b.parse_fields(now) { return lines }
+    let effect = item_gem_key(now, "gem_effect_id")
+    let skill = item_gem_key(now, "skill_id")
+    let names: Vec<str> = Vec.new<str>()
+    for n in a.names { names.push(n.clone()) }
+    for n in b.names {
+        if !diff_contains(names, n) { names.push(n.clone()) }
+    }
+    for name in names {
+        let x = a.get(name)
+        let y = b.get(name)
+        let same = match (x, y) {
+            (.Some(left), .Some(right)) => left == right,
+            (.None, .None) => true,
+            _ => false,
+        }
+        if same { continue }
+        let left = match a.get(name) { .Some(v) => quoted(v), .None => "null" }
+        let right = match b.get(name) { .Some(v) => quoted(v), .None => "null" }
+        let column = pypoe_blood.profiling.source_column(topic, name)
+        let traced = false
+        if column.len() > 0u64 {
+            for f in facts {
+                if f.column != column || f.table == "GrantedEffectQualityStats.dat" { continue }
+                if topic == "gem" {
+                    let expected = if f.table == "GemEffects.dat" { effect } else { skill }
+                    if f.key != expected { continue }
+                } else if f.table == item_primary(topic) {
+                    if f.key != key { continue }
+                } else {
+                    match row {
+                        .Some(r) => if r != f.key { continue },
+                        .None => continue,
+                    }
+                }
+                lines.push("field\t${key}\t${name}\t${left}\t${right}\t${f.table}\t${f.column}\t${f.before}\t${f.after}\t${f.left}\t${f.right}")
+                if (topic == "mod" || topic == "passive") && pypoe_blood.profiling.stat_text_input(a, b, name) {
+                    lines.push("field_input\t${key}\tstat_text\t${name}\t${f.table}\t${f.column}\t${f.before}\t${f.after}\t${f.left}\t${f.right}")
+                }
+                traced = true
+                break
+            }
+        }
+        match row {
+            .Some(r) => if name == "stat_text" || pypoe_blood.profiling.tree_field(name) {
+                for c in contexts {
+                    if c.row == r && (c.source == "PSG") == pypoe_blood.profiling.tree_field(name) {
+                        lines.push("field_context\t${key}\t${name}\t${c.source}\t${c.id}")
+                    }
+                }
+            },
+            .None => (),
+        }
+        if !traced { lines.push("field\t${key}\t${name}\t${left}\t${right}\tunresolved") }
+    }
+    lines
+}

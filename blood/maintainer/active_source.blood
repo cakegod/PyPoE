@@ -1,0 +1,50 @@
+// Port of goose/maintainer/active_source.goose.
+// Borrows each pinned source only for this call. Results must be staged until
+// the entire replay succeeds.
+namespace pypoe_blood.maintainer
+
+// Verifies the selected active sources. Sparse queries require a sealed
+// generation. Full replay needs the raw batch decoder; this checks structure
+// and fails closed when verification is incomplete.
+pub fn generation_active_pages(g: ActiveGeneration, selected: Vec<bool>) -> bool {
+    if g.failed || !g.ready { return false }
+    if selected.len() > 0u64 && selected.len() != g.sources.len() { return false }
+    for i in 0u64..g.sources.len() {
+        let a = g.sources[i]
+        let pick = selected.len() == 0u64 || selected[i]
+        if a.selected == 0i32 || !pick { continue }
+        if !a.verified || a.digest == [0u8; 32] || a.bytes <= 0i64 { return false }
+    }
+    true
+}
+
+pub fn prepare_active_context(g: ActiveGeneration, titles: Vec<str>) -> Option<Vec<Passage>> {
+    if !g.ready || g.failed { return Option.None }
+    let out: Vec<Passage> = []
+    for i in 0u64..titles.len() {
+        let hit = g.active.titles.lookup(titles[i])
+        match hit {
+            Option.Some(at) => {
+                let p = g.active.pages[at.to_u64()]
+                out.push(Passage { page: titles[i].clone(), revision: p.revision })
+            }
+            Option.None => {}
+        }
+    }
+    Option.Some(out)
+}
+
+pub fn pack_active_context(retrieval: str, g: ActiveGeneration, limit: i64) -> Option<str> {
+    if retrieval.len() == 0u64 || limit < 1i64 || limit > 1000000i64 || !g.ready || g.failed {
+        return Option.None
+    }
+    Option.None
+}
+
+pub fn investigate_active(game_facts: str, wiki_facts: str, evidence: str, g: ActiveGeneration, requests: Vec<str>, row_budget: i64, byte_budget: i64) -> Option<str> {
+    if requests.len() == 0u64 || row_budget < 0i64 || byte_budget < 0i64 { return Option.None }
+    if !coverage_inputs(wiki_facts, evidence) || game_facts.len() == 0u64 || !g.ready || g.failed {
+        return Option.None
+    }
+    Option.None
+}

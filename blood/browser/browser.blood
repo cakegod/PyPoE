@@ -1,0 +1,87 @@
+namespace pypoe_blood.browser
+
+// JSON quoting alone does not stop the HTML parser ending a script element.
+pub fn browser_string(mut out: str, value: str) {
+    out.push("\"")
+    for cp in value.chars() {
+        if cp < 128u32 {
+            let c = cp.to_u8()
+            if c == 34u8 { out.push("\\\"") }
+            else if c == 92u8 { out.push("\\\\") }
+            else if c == 8u8 { out.push("\\b") }
+            else if c == 12u8 { out.push("\\f") }
+            else if c == 10u8 { out.push("\\n") }
+            else if c == 13u8 { out.push("\\r") }
+            else if c == 9u8 { out.push("\\t") }
+            else if c < 32u8 {
+                out.push("\\u00")
+                let hex = "0123456789abcdef"
+                out.push("${hex.byte((c / 16u8).to_u64()).to_u32()}")
+                out.push("${hex.byte((c % 16u8).to_u64()).to_u32()}")
+            } else if c == 60u8 { out.push("\\u003c") }
+            else { std.text.push_scalar(mut out, cp) }
+        } else { std.text.push_scalar(mut out, cp) }
+    }
+    out.push("\"")
+}
+
+pub fn browser_row(
+    mut out: str,
+    name: str,
+    kind: str,
+    detail: str,
+    note: str,
+    body: str,
+    file: str,
+) {
+    if out.len() > 0u64 && out.byte(out.len() - 1u64) == 125u8 { out.push(",") }
+    out.push("{\"name\":")
+    browser_string(mut out, name)
+    out.push(",\"class_id\":")
+    browser_string(mut out, kind)
+    out.push(",\"base_item\":")
+    browser_string(mut out, detail)
+    out.push(",\"review_note\":")
+    browser_string(mut out, note)
+    out.push(",\"draft\":")
+    browser_string(mut out, "${body}\n")
+    if file.len() > 0u64 {
+        out.push(",\"file\":")
+        browser_string(mut out, file)
+    }
+    out.push("}")
+}
+
+pub fn browser_row_no_file(mut out: str, name: str, kind: str, detail: str, note: str, body: str) {
+    browser_row(mut out, name, kind, detail, note, body, "")
+}
+
+// Catalog rows for `browser_local` are supplied by the gems and equipment
+// layers. This assembles the final page around the catalog marker; the root
+// CLI supplies the live catalog JSON and optional local rows.
+pub fn browser_page_with(template: str, catalog: str, live: bool, local: str) -> str {
+    let marker = "<!--catalog-->"
+    let at = template.find(marker) catch { std.NotFound { .. } => u64.MAX }
+    if at >= template.len() { return template.clone() }
+    let out = "${template[0u64..at]}${catalog}"
+    if live { out.push(",\"workspace\":true") }
+    if local.len() > 0u64 { out.push(local) }
+    out.push("}")
+    out.push("${template[at + marker.len()..]}")
+    out
+}
+
+// Local rows builder: `bases` and `gems` are already-formatted JSON arrays
+// (without brackets). The root command fills them from equipment_rows and
+// GemBatch, then wraps them with the build and language fields.
+pub fn browser_local_rows(mut out: str, build: str, language: str, bases_json: str, gems_json: str) {
+    out.push(",\"build\":")
+    browser_string(mut out, build)
+    out.push(",\"language\":")
+    browser_string(mut out, language)
+    out.push(",\"bases\":[")
+    out.push(bases_json)
+    out.push("],\"gems\":[")
+    out.push(gems_json)
+    out.push("]")
+}

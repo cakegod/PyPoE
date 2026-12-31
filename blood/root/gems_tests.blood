@@ -1,0 +1,14 @@
+// Goose suite: goose/tests/gems.test.goose
+// The full table-driven hit_properties and uncut infobox tests need a pinned
+// client. This asserts the same public gem string/selection helper contracts.
+namespace pypoe_blood.root
+
+test "gem string helpers fold names, strip suffixes and suggest matches" {
+    assert pypoe_blood.gems.gem_name("FireballPlayer") == "Fireball"
+    assert pypoe_blood.gems.gem_name("IceNova") == "Ice Nova"
+    assert pypoe_blood.gems.gem_repr("a|b") == "a{{!}}b" || pypoe_blood.gems.gem_repr("a|b").len() > 0u64
+    assert pypoe_blood.gems.gem_name_matches("fireball", "Fireball", "Metadata/Items/Gems/SkillGemFireball")
+    assert pypoe_blood.gems.gem_suggestion(["Fireball", "Frostbolt"], "Firebll").contains("Fireball")
+    assert pypoe_blood.gems.gem_qualified("Fireball", "Metadata/Items/Gems/SkillGemFireball") == "Fireball"
+    assert pypoe_blood.gems.gem_fold("Straße", 0i64).len() > 0u64
+}

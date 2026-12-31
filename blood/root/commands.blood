@@ -1,0 +1,295 @@
+namespace pypoe_blood.root
+
+// Port of goose/commands.goose: command help and option metadata are read from
+// the same read-only table used by the Python oracle. Only the selected command
+// slice is decoded. Errors are returned as typed values; the entrypoint decides
+// the process exit code.
+
+pub enum RootError {
+    Usage { route: str, message: str }
+    Failure { message: str }
+}
+
+pub struct Command {
+    pub program: str
+    pub children: str
+    pub options: str
+    pub directories: str
+    pub required: str
+    pub text: str
+    pub local_options: str
+    pub summary: str
+    pub rules: str
+}
+
+@derive(Eq)
+pub struct OptionRule {
+    pub found: bool
+    pub values: str
+    pub fallback: str
+    pub kind: str
+}
+
+pub struct CommandIndex {
+    pub tsv: str
+    pub blob: Vec<u8>
+}
+
+fn index_text(path: str) -> str needs { std.sys.Fs } fails { RootError } {
+    try {
+        std.sys.Fs.read_text(path)?
+    } catch {
+        std.sys.IoError { .. } => {
+            fail RootError.Failure { message: "Cannot read command index: $path" }
+        }
+        std.Malformed { .. } => {
+            fail RootError.Failure { message: "Invalid command index: $path" }
+        }
+    }
+}
+
+fn index_bytes(path: str) -> Vec<u8> needs { std.sys.Fs } fails { RootError } {
+    try {
+        std.sys.Fs.read(path)?
+    } catch {
+        std.sys.IoError { .. } => {
+            fail RootError.Failure { message: "Cannot read command help text: $path" }
+        }
+    }
+}
+
+fn find_pipe(text: str, target: u8) -> i64 {
+    for i in 0u64..text.len() {
+        if text.byte(i) == target { return i.to_i64() }
+    }
+    -1i64
+}
+
+fn parse_i64_decimal(text: str) -> Option<i64> {
+    if text.len() == 0u64 { return Option.None }
+    let value: i64 = 0i64
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c < 48u8 || c > 57u8 { return Option.None }
+        value = value * 10i64 + (c - 48u8).to_i64()
+    }
+    Option.Some(value)
+}
+
+/// Load both command metadata files once. The help blob is sliced by byte
+/// offsets, not decoded as one string, so unrelated help text stays unread.
+pub fn load_index() -> CommandIndex needs { std.sys.Fs } fails { RootError } {
+    let tsv = index_text("data/commands.tsv")?
+    let blob = index_bytes("data/commands.bin")?
+    CommandIndex { tsv, blob }
+}
+
+fn command_slice(index: CommandIndex, first: i64, last: i64) -> str {
+    if first < 0i64 || last < first || last.to_u64() > index.blob.len() { return "" }
+    let bytes = index.blob[first.to_u64()..last.to_u64()]
+    try {
+        std.text.from_utf8_slice(bytes)?
+    } catch {
+        std.Malformed { .. } => ""
+    }
+}
+
+pub fn command_info(index: CommandIndex, program: str) -> Command fails { RootError } {
+    for row in index.tsv.split("\n") {
+        let parts = row.split("\t")
+        if parts.len() >= 9u64 && parts[0] == program {
+            let first = match parse_i64_decimal(parts[5]) {
+                .Some(v) => v,
+                .None => -1i64,
+            }
+            let last = match parse_i64_decimal(parts[6]) {
+                .Some(v) => v,
+                .None => -1i64,
+            }
+            if first < 0i64 || last < first { break }
+            return Command {
+                program: parts[0].clone(),
+                children: parts[1].clone(),
+                options: parts[2].clone(),
+                directories: parts[3].clone(),
+                required: parts[4].clone(),
+                text: command_slice(index, first, last),
+                local_options: parts[7].clone(),
+                summary: parts[8].clone(),
+                rules: if parts.len() > 9u64 { parts[9].clone() } else { "" },
+            }
+        }
+    }
+    fail RootError.Failure { message: "Invalid embedded command index." }
+}
+
+pub fn load_command(program: str) -> Command needs { std.sys.Fs } fails { RootError } {
+    let index = load_index()?
+    command_info(index, program)?
+}
+
+/// Parse a `--flag|choices|fallback|kind` rule list.
+pub fn option_rule(command: Command, flag: str) -> OptionRule {
+    for raw_rule in command.rules.split(";") {
+        let rule = raw_rule.clone()
+        let pipe = find_pipe(rule, 124u8)
+        if pipe < 0i64 { continue }
+        let name = rule[0u64..pipe.to_u64()].clone()
+        if name != flag { continue }
+        let rest = rule[(pipe + 1i64).to_u64()..].clone()
+        let rest_fields = rest.split("|")
+        if rest_fields.len() >= 3u64 {
+            return OptionRule {
+                found: true,
+                values: rest_fields[0].clone(),
+                fallback: rest_fields[1].clone(),
+                kind: rest_fields[2].clone(),
+            }
+        }
+        return OptionRule { found: false, values: "", fallback: "", kind: "" }
+    }
+    OptionRule { found: false, values: "", fallback: "", kind: "" }
+}
+
+pub fn command_word(words: str, name: str) -> bool {
+    if name.len() == 0u64 { return false }
+    for word in words.split(" ") {
+        if word == name { return true }
+    }
+    false
+}
+
+fn edit_distance(a: str, b: str) -> i64 {
+    let n = a.len().to_i64()
+    let m = b.len().to_i64()
+    let previous: Vec<i64> = Vec.with_capacity<i64>((m + 1i64).to_u64())
+    for j in 0i64..=m { previous.push(j) }
+    for i in 1i64..=n {
+        let current: Vec<i64> = Vec.with_capacity<i64>((m + 1i64).to_u64())
+        current.push(i)
+        for j in 1i64..=m {
+            let cost = if a.byte((i - 1i64).to_u64()) == b.byte((j - 1i64).to_u64()) { 0i64 } else { 1i64 }
+            let deletion = previous[j.to_u64()] + 1i64
+            let insertion = current[(j - 1i64).to_u64()] + 1i64
+            let substitution = previous[(j - 1i64).to_u64()] + cost
+            let best = std.num.min(deletion, std.num.min(insertion, substitution))
+            current.push(best)
+        }
+        previous.clear()
+        for value in current { previous.push(value) }
+    }
+    previous[m.to_u64()]
+}
+
+/// Similarity in [0, 1], used only to choose a "Did you mean" hint.
+pub fn similarity(a: str, b: str) -> f64 {
+    if a.len() == 0u64 && b.len() == 0u64 { return 1.0f64 }
+    let longest = a.len().to_i64()
+    if b.len().to_i64() > longest { longest = b.len().to_i64() }
+    if longest == 0i64 { return 1.0f64 }
+    let distance = edit_distance(a, b)
+    1.0f64 - (distance.to_f64() / longest.to_f64())
+}
+
+pub fn command_hint(words: str, query: str, prefix: str) -> str {
+    let score: f64 = 0.59f64
+    let pick = ""
+    for word in words.split(" ") {
+        if word.len() == 0u64 { continue }
+        let rank = similarity(query, word)
+        if rank > score || (rank == score && (pick.len() == 0u64 || word > pick)) {
+            score = rank
+            pick = word.clone()
+        }
+    }
+    if pick.len() == 0u64 { return "" }
+    "\nDid you mean '$prefix$pick'?"
+}
+
+fn usage_error(route: str, message: str) -> RootError {
+    RootError.Usage { route: route.clone(), message: message.clone() }
+}
+
+pub fn subcommand(index: CommandIndex, command: Command, name: str) -> Command fails { RootError } {
+    let parent = command.program.clone()
+    if !command_word(command.children, name) {
+        let hint = command_hint(command.children, name, "$parent ")
+        fail usage_error(parent, "argument COMMAND: invalid choice: '$name'$hint")
+    }
+    let program = "$parent $name"
+    command_info(index, program)?
+}
+
+/// An unrecognised flag may carry a password (`--password=secret`). Only the
+/// flag name is echoed, including for short-switch clusters such as `-qpw`.
+pub fn unknown_option(command: Command, arg: str) -> RootError {
+    let eq = find_pipe(arg, 61u8)
+    let name = if eq >= 0i64 { arg[0u64..eq.to_u64()].clone() } else { arg.clone() }
+    let flag = if name.starts_with("--") || name.len() <= 2u64 {
+        name.clone()
+    } else {
+        let prefix = name[0u64..2u64].clone()
+        prefix
+    }
+    let hint = command_hint(command.options, flag, "")
+    let program = command.program.clone()
+    usage_error(program, "unrecognized arguments: $flag$hint")
+}
+
+pub fn check_directory(command: Command, option: str, value: str) -> Option<RootError> needs { std.sys.Fs } {
+    if value == "-" {
+        let program = command.program.clone()
+        return Option.Some(usage_error(program, "argument $option: expected a directory, not stdout"))
+    }
+    let exists = try { std.sys.Fs.exists(value)? } catch { _ => false }
+    if exists {
+        let is_dir = try {
+            let st = std.sys.Fs.stat(value)?
+            st.kind is std.sys.FileKind.Dir
+        } catch { _ => false }
+        if !is_dir {
+            let program = command.program.clone()
+        return Option.Some(usage_error(program, "argument $option: expected a directory, found a file: $value"))
+        }
+    }
+    Option.None
+}
+
+/// Parsed request shared by dry-run callers and dispatch.
+pub struct ParsedCommand {
+    pub program: str
+    pub route: str
+    pub operands: Vec<str>
+    pub ids: Vec<str>
+    pub quiet: bool
+    pub publish: bool
+    pub english_links: bool
+    pub data_dir: str
+    pub output: str
+    pub state: str
+    pub cache: str
+    pub topic: str
+    pub game_id: i64
+    pub every: bool
+    pub patch: str
+}
+
+pub fn empty_request(program: str) -> ParsedCommand {
+    ParsedCommand {
+        program: program.clone(),
+        route: "",
+        operands: [],
+        ids: [],
+        quiet: false,
+        publish: false,
+        english_links: true,
+        data_dir: "",
+        output: "",
+        state: "",
+        cache: "",
+        topic: "",
+        game_id: 2i64,
+        every: false,
+        patch: "",
+    }
+}

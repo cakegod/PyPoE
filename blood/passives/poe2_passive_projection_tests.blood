@@ -1,0 +1,27 @@
+namespace pypoe_blood.passives
+
+// Goose suite: goose/passives/tests/poe2_passive_projection.test.goose
+
+test "genesis graph is reported and only league graphs may be missing" {
+    provide { std.sys.MemFs } {
+        let ok = try {
+            std.sys.Fs.create_dir("/g")?;
+            std.sys.Fs.write("/g/BrequelTree.psg", pl_tiny_graph([]))?;
+            true
+        } catch { std.sys.IoError { .. } => false }
+        assert ok
+        let passives = pl_passives_table([("Root", "Root", 1i64)])?
+        let graphs = pl_strings_table(
+            "Id:ref|string PassiveSkillGraph:ref|string",
+            [["BrequelTree", "BrequelTree"], ["League", "LeagueSkillGraphs/League"]],
+        )?
+        let indexed = passive_graph_index("/g", passives, graphs, true)?
+        assert indexed.0[0u64]
+        assert indexed.4
+        let strict = try {
+            let _ = passive_graph_index("/g", passives, graphs, false)?
+            "ok"
+        } catch { PassiveError.Failure { message } => message }
+        assert strict == "LeagueSkillGraphs/League.psg"
+    }
+}

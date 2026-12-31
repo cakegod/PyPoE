@@ -1,0 +1,14 @@
+// Goose suite: goose/profiling/tests/history.test.goose
+namespace pypoe_blood.profiling
+
+test "movement evidence cutoffs" {
+    let moves = [Move { before: 0, after: 3 }, Move { before: 1, after: 2 }, Move { before: 2, after: 1 }]
+    let rows = [4i64, 4, 4]
+    let ends = [0i64, 4, 8]
+    let mapping = [3i32, 2, 1, 0, 0, 1, 2, 3]
+    let winner = movement(rows, ends, mapping, moves, 0i64, 3i64)
+    assert winner.id == 1i64
+    assert winner.support == 3i64
+    assert winner.accept
+    assert !movement(rows, ends, mapping, [Move { before: 0, after: 3 }, Move { before: 1, after: 2 }], 0i64, 3i64).accept
+}

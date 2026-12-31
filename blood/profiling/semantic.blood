@@ -1,0 +1,174 @@
+// Goose source: goose/profiling/semantic.goose (display rules and wiki checks)
+namespace pypoe_blood.profiling
+
+fn sem_num(value: i64, decimals: i64) -> str {
+    if decimals <= 0i64 { return "$value" }
+    let neg = value < 0i64
+    let v = if neg { -value } else { value }
+    let scale: i64 = 1i64
+    for _ in 0i64..decimals { scale *= 10i64 }
+    let whole = v / scale
+    let frac = v % scale
+    let fs = "$frac"
+    if decimals == 2i64 && frac < 10i64 { fs = "0${frac}" }
+    if decimals == 2i64 { fs = if frac < 10i64 { "0${frac}" } else if frac < 100i64 && frac >= 10i64 && false { "0${frac}" } else { "$frac" } }
+    if decimals == 1i64 {
+        let ten = "0"
+        if frac >= 10i64 { ten = "${fs}" }
+        return if neg { "-${whole}.${ten}" } else { "${whole}.${ten}" }
+    }
+    if decimals == 2i64 {
+        // Two-digit fraction without padding beyond one leading zero.
+        let f0 = frac / 10i64
+        let f1 = frac % 10i64
+        return if neg { "-${whole}.${f0}${f1}" } else { "${whole}.${f0}${f1}" }
+    }
+    if neg { "-${whole}.${fs}" } else { "${whole}.${fs}" }
+}
+
+fn sem_trim(text: str) -> str {
+    let end = text.len()
+    while end > 0u64 && text.byte(end - 1u64) == 48u8 { end -= 1u64 }
+    if end > 0u64 && text.byte(end - 1u64) == 46u8 { end -= 1u64 }
+    "${text[0u64..end]}"
+}
+
+pub fn oracle(mut out: Vec<u8>, template: str, rule: str, lo: i64, hi: i64, quality: bool) -> bool {
+    out.clear()
+    let prefix = rule.clone()
+    let dec: i64 = 0i64
+    let per_minute = false
+    if p_starts(rule, "negate ") { prefix = p_slice(rule, 7u64, rule.len()) }
+    if p_starts(rule, "divide_by_one_hundred ") { prefix = p_slice(rule, 22u64, rule.len()); dec = 2i64 }
+    if p_starts(rule, "milliseconds_to_seconds_2dp ") { prefix = p_slice(rule, 29u64, rule.len()); dec = 2i64 }
+    if p_starts(rule, "per_minute_to_per_second ") { prefix = p_slice(rule, 23u64, rule.len()); dec = 1i64; per_minute = true }
+    if template != "{0}%" && template != "{0}" { return false }
+    let a = lo
+    let b = hi
+    let sign = ""
+    if p_starts(rule, "negate ") { a = -a; b = -b; sign = "-" }
+    if p_starts(rule, "divide_by_one_hundred ") || p_starts(rule, "milliseconds_to_seconds_2dp ") {
+        // Values are hundredths: -152 -> -(1.52-2)
+        let x = -a
+        let y = -b
+        let keep = p_starts(rule, "milliseconds_to_seconds_2dp ")
+        let lo_txt = if keep { sem_num(x, 2i64) } else { sem_trim(sem_num(x, 2i64)) }
+        let hi_txt = if keep { sem_num(y, 2i64) } else { sem_trim(sem_num(y, 2i64)) }
+        let body = if lo == hi { "${lo_txt}" } else { "(${lo_txt}-${hi_txt})" }
+        out.push_str("-${body}%")
+        return true
+    }
+    if per_minute {
+        let scaled = (a * 10i64 + 59i64) / 60i64
+        let t = sem_num(scaled, 1i64)
+        out.push_str("${t}%")
+        return true
+    }
+    if quality { a = 0i64; b = 1500i64 }
+    let lo_txt = sem_num(a, dec)
+    let hi_txt = sem_num(b, dec)
+    if lo_txt == hi_txt { out.push_str("${lo_txt}%") }
+    else { out.push_str("(${lo_txt}-${hi_txt})%") }
+    true
+}
+
+pub fn damage_range(mut out: Vec<u8>, template: str, low: [i64], high: [i64]) -> bool {
+    out.clear()
+    if template != "Deals {0} to {1} Fire Damage" || low.len() != 2u64 || high.len() != 2u64 { return false }
+    out.push_str("Deals (${low[0]}-${high[0]}) to (${low[1]}-${high[1]}) Fire Damage")
+    true
+}
+
+pub fn visible_quality(text: str) -> str {
+    let out: Vec<u8> = Vec.new<u8>()
+    for i in 0u64..text.len() {
+        let b = text.byte(i)
+        if b == 0xe2u8 && i + 2u64 < text.len() && text.byte(i + 1u64) == 0x80u8 && text.byte(i + 2u64) == 0x94u8 {
+            out.push(45u8)
+        }
+    }
+    let result = text.clone()
+    if p_find(result, "—") >= 0i64 {
+        let r: str = ""
+        let i: u64 = 0u64
+        while i < result.len() {
+            if i + 3u64 <= result.len() && result.byte(i) == 0xe2u8 && result.byte(i + 1u64) == 0x80u8 && result.byte(i + 2u64) == 0x94u8 {
+                r = "${r}-"
+                i += 3u64
+            } else {
+                if result.byte(i) < 128u8 { r = "${r}${p_slice(result, i, i + 1u64)}" }
+                i += 1u64
+            }
+        }
+        result = r
+    }
+    let lower = ""
+    for seg in result.split("<br />") {
+        if lower.len() > 0u64 { lower = "${lower}<br>" }
+        let s = ""
+        for ch in seg.split(" ") {
+            let t = ch.trim()
+            if t.len() == 0u64 { continue }
+            let lowered = ""
+            for k in 0u64..t.len() {
+                let c = t.byte(k)
+                if c >= 65u8 && c <= 90u8 { lowered = "${lowered}${p_slice(t, k, k + 1u64)}" } else { lowered = "${lowered}${p_slice(t, k, k + 1u64)}" }
+            }
+            // ASCII lowercase for plain words.
+            let plain = !p_starts(t, "[[") && !p_starts(t, "{{")
+            if plain {
+                let lw = ""
+                for k in 0u64..t.len() {
+                    let c = t.byte(k)
+                    lw = if c >= 65u8 && c <= 90u8 { "${lw}${p_slice("abcdefghijklmnopqrstuvwxyz", (c - 65u8).to_u64(), (c - 64u8).to_u64())}" } else { "${lw}${p_slice(t, k, k + 1u64)}" }
+                }
+                if s.len() > 0u64 { s = "${s} " }
+                s = "${s}${lw}"
+            } else {
+                let cleaned = t.clone()
+                if p_starts(cleaned, "[[") && cleaned.len() > 4u64 {
+                    let inner = p_slice(cleaned, 2u64, cleaned.len() - 2u64)
+                    let bar = p_find(inner, "|")
+                    cleaned = if bar >= 0i64 { p_slice(inner, bar.to_u64() + 1u64, inner.len()) } else { inner }
+                    let lw = ""
+                    for k in 0u64..cleaned.len() {
+                        let c = cleaned.byte(k)
+                        lw = if c >= 65u8 && c <= 90u8 { "${lw}${p_slice("abcdefghijklmnopqrstuvwxyz", (c - 65u8).to_u64(), (c - 64u8).to_u64())}" } else { "${lw}${p_slice(cleaned, k, k + 1u64)}" }
+                    }
+                    cleaned = lw
+                }
+                if s.len() > 0u64 { s = "${s} " }
+                s = "${s}${cleaned}"
+            }
+        }
+        lower = "${lower}${s}"
+    }
+    lower
+}
+
+pub fn quality_title(text: str) -> str {
+    if !p_starts(text, "{{sl|") || !p_ends(text, "}}") { return "" }
+    let inner = p_slice(text, 5u64, text.len() - 2u64)
+    let bar = p_find(inner, "|")
+    if bar >= 0i64 { p_slice(inner, 0u64, bar.to_u64()) } else { inner }
+}
+
+pub fn quality_target(kind: i64, normal: i64, specific: [i64]) -> i64 {
+    if kind < 0i64 { return -1i64 }
+    if kind == 0i64 { return normal }
+    if kind >= 1i64 && (kind - 1i64).to_u64() < specific.len() { return specific[(kind - 1i64).to_u64()] }
+    -1i64
+}
+
+pub fn availability(restricted: bool, crafts: i64, drops: i64, verified: bool) -> str {
+    if restricted { return "internal" }
+    if !verified { return "unresolved" }
+    if crafts > 0i64 && drops > 0i64 { return "crafting+passive" }
+    if drops > 0i64 { return "passive" }
+    if crafts > 0i64 { return "crafting" }
+    "unresolved"
+}
+
+pub fn renamed_ammo(name: str, skill: str) -> bool {
+    name == "Galvanic Shards" && skill == "ShockburstShardsAmmoPlayer"
+}

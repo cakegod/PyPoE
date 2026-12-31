@@ -1,0 +1,232 @@
+namespace pypoe_blood.modifiers
+
+// Typed failures for modifier projection. The wiki-pipeline entry point is
+// shared with the root CLI; the pure row calculations below keep the same
+// contracts and errors as Goose's exporter.
+pub enum ModError {
+    Conflict { id: str, stat: str }
+    InvalidFormat
+    SelectionSize
+    InvalidRow { token: str }
+    OutOfRange { row: i64 }
+}
+
+@derive(Copy)
+pub struct Inactive {
+    pub index: i64
+    pub low: i64
+    pub high: i64
+}
+
+pub struct GrantedSkill {
+    pub mod_row: i64
+    pub skill: i64
+    pub column: str
+}
+
+// Only retained rolls reach the translator. PoE 1 keeps every retained slot
+// even when equal rolls share one description; PoE 2 drops equal duplicates
+// and reports disagreeing amounts as conflicts.
+pub struct RollMerge {
+    pub values: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+    pub conflicts: Vec<str> = Vec.new<str>()
+    pub retained: Vec<i64> = Vec.new<i64>()
+}
+
+pub fn stat_public(stats: pypoe_blood.game.Table, n: i64) -> bool {
+    let col = stats.column("IsPublic")
+    if col.size == 0i64 { return true }
+    let x = stats.cells(n, col)
+    if x.count == 0i64 { return true }
+    x.integer(0i64) != 0i64
+}
+
+pub fn cell_int(t: pypoe_blood.game.Table, row: i64, col: pypoe_blood.game.Column, fallback: i64) -> i64 {
+    if col.size == 0i64 { return fallback }
+    let x = t.cells(row, col)
+    if x.count == 0i64 || x.missing(0i64) || x.kind == pypoe_blood.game.Kind.Float || x.kind == pypoe_blood.game.Kind.Flag || x.kind == pypoe_blood.game.Kind.Invalid {
+        return fallback
+    }
+    x.integer(0i64)
+}
+
+pub fn cell_range(t: pypoe_blood.game.Table, row: i64, col: pypoe_blood.game.Column) -> i64 {
+    if col.size == 0i64 { return 0i64 }
+    let x = t.cells(row, col)
+    if x.count == 0i64 || x.missing(0i64) { return 0i64 }
+    x.integer(0i64)
+}
+
+fn mod_reference(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
+    let col = t.column(field)
+    if col.size == 0i64 { return -1i64 }
+    let x = t.cells(row, col)
+    if x.count == 0i64 || x.missing(0i64) { return -1i64 }
+    x.integer(0i64)
+}
+
+pub fn stat_fields(mut b: ModBox, stat: pypoe_blood.game.Stat, index: i64) {
+    b.put("stat${index}_id", stat.id)
+    b.put("stat${index}_min", "${stat.low}")
+    b.put("stat${index}_max", "${stat.high}")
+}
+
+pub fn inverted(stat: pypoe_blood.game.Stat) -> pypoe_blood.game.Stat {
+    let id = stat.id.clone()
+    if id == "base_mana_cost_+_with_non_channelling_skills" || id == "base_mana_cost_+_with_channelling_skills" {
+        let low = if stat.low < 0i64 { -stat.low } else { stat.low }
+        let high = if stat.high < 0i64 { -stat.high } else { stat.high }
+        return pypoe_blood.game.Stat { id: id, low: low, high: high }
+    }
+    let negative = [
+        "base_maximum_life", "base_maximum_mana", "base_maximum_energy_shield",
+        "base_cold_damage_resistance_%", "base_fire_damage_resistance_%",
+        "base_lightning_damage_resistance_%", "base_minimum_endurance_charges",
+        "base_minimum_frenzy_charges", "base_minimum_power_charges",
+    ]
+    for key in negative {
+        if key == id {
+            let low = if stat.low < 0i64 { -stat.low } else { stat.low }
+            let high = if stat.high < 0i64 { -stat.high } else { stat.high }
+            return pypoe_blood.game.Stat { id: id, low: -low, high: -high }
+        }
+    }
+    pypoe_blood.game.Stat { id: id, low: stat.low, high: stat.high }
+}
+
+pub fn mod_title(name: str) -> str {
+    let out: str = ""
+    let initial = true
+    let i: u64 = 0u64
+    while i < name.len() {
+        let c = name.byte(i)
+        if c == 95u8 {
+            out.push(" ")
+            initial = true
+        } else if initial && c >= 97u8 && c <= 122u8 {
+            std.text.push_scalar(mut out, (c - 32u8).to_u32())
+            initial = false
+        } else {
+            std.text.push_scalar(mut out, c.to_u32())
+            initial = false
+        }
+        i += 1u64
+    }
+    out
+}
+
+fn mod_split_once(s: str, needle: str) -> (str, str, bool) {
+    let at = s.find(needle) catch { std.NotFound { .. } => return ("", "", false) }
+    ("${s[0u64..at]}", "${s[at + needle.len()..]}", true)
+}
+
+pub fn mod_name(links: pypoe_blood.game.Links, name: str) -> str {
+    if name.starts_with("<") {
+        let line = mod_split_once(name, "\n")
+        let title = line.0.trim()
+        let split = mod_split_once(title, ")>{" )
+        if split.2 && split.0.starts_with("<rgb(") && split.1.ends_with("}") && split.1.len() > 1u64 {
+            return links.keywords(split.1[0u64..split.1.len() - 1u64], false, true)
+        }
+    }
+    "${name}"
+}
+
+fn field_value(table: pypoe_blood.game.Table, row: i64, col: pypoe_blood.game.Column) -> str {
+    if col.kind == pypoe_blood.game.Kind.Text {
+        let value = table.text(row, col)
+        if value.1 { return value.0 }
+        return ""
+    }
+    if col.size == 0i64 || row < 0i64 || row >= table.count { return "" }
+    let x = table.cells(row, col)
+    if x.count == 0i64 || x.missing(0i64) { return "" }
+    "${x.integer(0i64)}"
+}
+
+pub fn linked_ids(table: pypoe_blood.game.Table, refs: pypoe_blood.game.Cells) -> str {
+    linked_ids_field(table, refs, "Id")
+}
+
+pub fn linked_ids_field(table: pypoe_blood.game.Table, refs: pypoe_blood.game.Cells, field: str) -> str {
+    let out: str = ""
+    let col = table.column(field)
+    for j in 0i64..refs.count {
+        if refs.missing(j) { continue }
+        let value = field_value(table, refs.integer(j), col)
+        if out.len() > 0u64 { out.push(", ") }
+        out.push("${value}")
+    }
+    out
+}
+
+pub fn merge_rolls(first: bool, id: str, rolls: [pypoe_blood.game.Stat]) -> RollMerge fails { ModError } {
+    let result = RollMerge {}
+    for k in 0u64..rolls.len() {
+        let stat = rolls[k]
+        if first { result.retained.push(k.to_i64()) }
+        let mut_existing: i64 = -1i64
+        for j in 0u64..result.values.len() {
+            if result.values[j].id == stat.id { mut_existing = j.to_i64(); break }
+        }
+        if mut_existing >= 0i64 {
+            let old = result.values[mut_existing.to_u64()]
+            if old.low != stat.low || old.high != stat.high {
+                if first { fail ModError.Conflict { id: id.clone(), stat: stat.id.clone() } }
+                let last = result.values.len() - 1u64
+                for j in mut_existing.to_u64()..last { result.values[j] = result.values[j + 1u64].clone() }
+                result.values.truncate(last)
+                result.conflicts.push(stat.id.clone())
+            }
+            continue
+        }
+        result.values.push(stat.clone())
+    }
+    result
+}
+
+pub fn count_buffs(mods: pypoe_blood.game.Table, row: i64, templates: pypoe_blood.game.Table, first: bool) -> i64 {
+    let mut_count: i64 = 0i64
+    let main = mod_reference(mods, row, if first { "BuffTemplate1" } else { "BuffTemplate" })
+    if main >= 0i64 && main < templates.count { mut_count += 1i64 }
+    let other = mods.list(row, mods.column("BuffTemplate2"))
+    if other.1 {
+        for j in 0i64..other.0.count {
+            let n = other.0.integer(j)
+            if n >= 0i64 && n < templates.count { mut_count += 1i64 }
+        }
+    }
+    mut_count
+}
+
+pub fn weights(mut b: ModBox, tags: pypoe_blood.game.Table, kind: str, refs: pypoe_blood.game.Cells, values: pypoe_blood.game.Cells) {
+    let col = tags.column("Id")
+    let n = std.num.min(refs.count, values.count)
+    for i in 0i64..n {
+        let tag = field_value(tags, refs.integer(i), col)
+        b.put("${kind}_weight${i + 1i64}_tag", tag)
+        b.put("${kind}_weight${i + 1i64}_value", "${values.integer(i)}")
+    }
+}
+
+// Typed infobox rows. The root layout writer turns these into wiki/Lua text.
+// Keeping the box typed lets modifier tests assert fields without file output.
+pub struct ModBox {
+    pub kind: str
+    pub fields: Vec<(str, str)> = Vec.new<(str, str)>()
+}
+
+pub fn ModBox.put(mut b: ModBox, key: str, value: str) {
+    b.fields.push((key.clone(), value.clone()))
+}
+
+pub fn ModBox.get(b: ModBox, key: str) -> (str, bool) {
+    for entry in b.fields {
+        if entry.0 == key { return (entry.clone().1, true) }
+    }
+    ("", false)
+}
+
+pub fn ModBox.field_count(b: ModBox) -> i64 {
+    b.fields.len().to_i64()
+}

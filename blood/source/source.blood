@@ -1,0 +1,655 @@
+namespace pypoe_blood.source
+
+// Port of goose/source/source.goose. Hashes use std.crypto.sha256 and
+// environment/cwd access goes through typed std.sys services. Paths and text
+// are `str` instead of Goose's byte slices; callers that need bytes use
+// std.bytes.of_str(..).view_of().
+
+pub enum SourceError { Failure { message: str } }
+
+pub fn sha256_bytes(text: [u8]) -> [u8; 32] {
+    std.crypto.sha256(text)
+}
+
+pub fn sha256_hex(text: [u8]) -> str {
+    let digest = sha256_bytes(text)
+    std.enc.hex_32(digest)
+}
+
+pub fn sha256_hex_str(text: str) -> str {
+    sha256_hex(std.bytes.of_str(text).view_of())
+}
+
+pub fn file_sha256_hex(path: str) -> Option<str> needs { std.sys.Fs } {
+    let data = try {
+        std.sys.Fs.read(path)?
+    } catch {
+        std.sys.IoError { .. } => return Option.None
+    };
+    Option.Some(sha256_hex(data.view_of()))
+}
+
+pub fn valid_utf8(text: [u8]) -> bool {
+    std.bytes.is_valid_utf8(text)
+}
+
+pub fn valid_patch(value: [u8]) -> bool {
+    if value.len() == 0u64 { return false }
+    let dots = 0i64
+    let digits = 0i64
+    for i in 0..value.len() {
+        let c = value[i]
+        if c == 46u8 {
+            if digits == 0i64 { return false }
+            dots = dots + 1i64
+            digits = 0i64
+        } else if c >= 48u8 && c <= 57u8 {
+            digits = digits + 1i64
+        } else {
+            return false
+        }
+    }
+    dots > 0i64 && digits > 0i64
+}
+
+pub fn valid_sha256(text: [u8]) -> bool {
+    if text.len() != 64u64 { return false }
+    for i in 0..text.len() {
+        let c = text[i]
+        if !((c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 102u8)) { return false }
+    }
+    true
+}
+
+// ------------------------------- JSON helpers -------------------------------
+
+priv fn json_get(root: std.json.Value, key: str) -> Option<std.json.Value> {
+    match root {
+        .Object { .. } => {
+            try { Option.Some(root.get(key)?) } catch { std.NotFound { .. } => Option.None }
+        },
+        _ => Option.None,
+    }
+}
+
+pub fn unique_json(node: std.json.Value) -> bool {
+    match node {
+        .Object { keys, values } => {
+            let seen: Map<str, bool> = Map.new<str, bool>()
+            if keys.len() != values.len() { return false }
+            for i in 0..keys.len() {
+                let key = keys.get(i).clone()
+                if seen.lookup(key).is_some() { return false }
+                seen.insert(key, true)
+                if !unique_json(values.get(i).clone()) { return false }
+            }
+            true
+        },
+        .List { items } => {
+            for i in 0..items.len() {
+                if !unique_json(items.get(i).clone()) { return false }
+            }
+            true
+        },
+        _ => true,
+    }
+}
+
+pub struct FileDigest { pub name: str = "", pub size: i64 = 0, pub sha256: str = "" }
+pub struct TableDigest { pub name: str = "", pub target: str = "" }
+
+pub struct CacheManifest {
+    pub present: bool = false
+    pub patch: str = ""
+    pub files: Vec<FileDigest> = []
+    pub tables: Vec<TableDigest> = []
+    pub partial: bool = false
+}
+
+pub fn clear_manifest(mut out: CacheManifest) {
+    out.present = false
+    out.patch = ""
+    out.files.clear()
+    out.tables.clear()
+    out.partial = false
+}
+
+pub fn load_manifest(path: str, mut out: CacheManifest) -> bool needs { std.sys.Fs } {
+    clear_manifest(mut out)
+    let text = try {
+        std.sys.Fs.read_text(path)?
+    } catch {
+        std.sys.IoError { .. } => return false,
+        std.Malformed { .. } => return false,
+    };
+    let root = try { std.json.Value.parse(text)? } catch { std.json.Bad { .. } => return false }
+    if !root.is_object() || !unique_json(root.clone()) { return false }
+    let patch_value = match json_get(root.clone(), "patch") { Option.Some(v) => v, Option.None => return false }
+    let files_value = match json_get(root.clone(), "files") { Option.Some(v) => v, Option.None => return false }
+    let tables_value = match json_get(root.clone(), "tables") { Option.Some(v) => v, Option.None => return false }
+    let patch = match patch_value.as_str() { Option.Some(v) => v, Option.None => return false }
+    if !valid_patch(std.bytes.of_str(patch).view_of()) { return false }
+    if !files_value.is_object() || !tables_value.is_object() { return false }
+    out.patch = patch
+    match files_value {
+        .Object { keys, values } => {
+            for i in 0..keys.len() {
+                let entry = values.get(i).clone()
+                if !entry.is_object() { continue }
+                let size_value = match json_get(entry.clone(), "size") { Option.Some(v) => v, Option.None => continue }
+                let hash_value = match json_get(entry.clone(), "sha256") { Option.Some(v) => v, Option.None => continue }
+                let size = match size_value.as_i64() { Option.Some(v) => v, Option.None => continue }
+                let hash = match hash_value.as_str() { Option.Some(v) => v, Option.None => continue }
+                if size >= 0i64 && valid_sha256(std.bytes.of_str(hash).view_of()) {
+                    out.files.push(FileDigest { name: keys.get(i).clone(), size: size, sha256: hash })
+                }
+            }
+        },
+        _ => return false,
+    }
+    match tables_value {
+        .Object { keys, values } => {
+            for i in 0..keys.len() {
+                let target = match values.get(i).clone().as_str() { Option.Some(v) => v, Option.None => continue }
+                out.tables.push(TableDigest { name: keys.get(i).clone(), target: target })
+            }
+        },
+        _ => return false,
+    }
+    match json_get(root.clone(), "partial") {
+        Option.Some(v) => {
+            match v.as_bool() { Option.Some(b) => out.partial = b, Option.None => out.partial = false }
+        },
+        Option.None => out.partial = false,
+    }
+    out.present = true
+    true
+}
+
+pub fn file_exists(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+}
+
+priv fn is_dir(path: str) -> bool needs { std.sys.Fs } {
+    let st = try { std.sys.Fs.stat(path)? } catch { std.sys.IoError { .. } => return false }
+    st.kind is std.sys.FileKind.Dir
+}
+
+pub fn checked_manifest(root: str, requested: str, mut out: CacheManifest) -> str needs { std.sys.Fs } {
+    let path = "${root}/manifest.json"
+    if !file_exists(path) {
+        clear_manifest(mut out)
+        return ""
+    }
+    if !load_manifest(path, mut out) {
+        clear_manifest(mut out)
+        return "Invalid patch manifest: ${path}"
+    }
+    if requested.len() > 0u64 && out.patch != requested {
+        return "Requested build ${requested}, cache contains ${out.patch}"
+    }
+    ""
+}
+
+pub fn folder_name(root: str) -> str {
+    let end = root.len()
+    while end > 0u64 && root.byte(end - 1u64) == 47u8 { end = end - 1u64 }
+    if end == 0u64 { return "" }
+    let start = end
+    while start > 0u64 && root.byte(start - 1u64) != 47u8 { start = start - 1u64 }
+    root[start..end].clone()
+}
+
+pub struct BuildChoice { pub found: bool = false, pub failed: bool = false, pub text: str = "" }
+
+pub fn client_build(root: str, requested: str) -> BuildChoice needs { std.sys.Fs } {
+    let manifest = CacheManifest {}
+    let err = checked_manifest(root, requested, mut manifest)
+    if err.len() > 0u64 { return BuildChoice { found: false, failed: true, text: err } }
+    if manifest.present {
+        return BuildChoice { found: true, failed: false, text: manifest.patch }
+    }
+    let folder = folder_name(root)
+    if valid_patch(std.bytes.of_str(folder).view_of()) {
+        if requested.len() > 0u64 && requested != folder {
+            return BuildChoice { found: false, failed: true, text: "Requested build ${requested}, folder identifies ${folder}" }
+        }
+        return BuildChoice { found: true, failed: false, text: folder }
+    }
+    if requested.len() > 0u64 {
+        return BuildChoice { found: true, failed: false, text: requested.clone() }
+    }
+    BuildChoice { found: false, failed: false, text: "" }
+}
+
+pub fn poe2_build(root: str, requested: str) -> BuildChoice needs { std.sys.Fs } {
+    client_build(root, requested)
+}
+
+pub fn gem_source(root: str, requested: str) -> BuildChoice needs { std.sys.Fs } {
+    let choice = client_build(root, requested)
+    if choice.failed { return choice }
+    if !choice.found {
+        return BuildChoice { found: false, failed: true,
+            text: "Unknown PoE 2 build in ${root}. Specify --patch BUILD for these files." }
+    }
+    choice
+}
+
+pub struct PinnedResult { pub failed: bool = false, pub text: str = "" }
+
+pub fn mixed_archive_error(root: str) -> str needs { std.sys.Fs } {
+    if file_exists("${root}/Content.ggpk") && file_exists("${root}/Bundles2/_.index.bin") {
+        return "${root} contains both Content.ggpk and Bundles2/_.index.bin; use a separate cache"
+    }
+    ""
+}
+
+// Select the build and pinned index together, checking the mixed cache first as
+// pinned_index does before manifest validation.
+pub fn resolve_pinned(root: str, requested: str, mut digest: str) -> BuildChoice needs { std.sys.Fs } {
+    let mixed = mixed_archive_error(root)
+    if mixed.len() > 0u64 { return BuildChoice { found: false, failed: true, text: mixed } }
+    let choice = client_build(root, requested)
+    if choice.failed { return choice }
+    if !choice.found {
+        return BuildChoice { found: false, failed: true,
+            text: "Unknown PoE 2 build in ${root}. Specify --patch BUILD for these files." }
+    }
+    let pinned = pinned_index(root, choice.text)
+    if pinned.failed { return BuildChoice { found: false, failed: true, text: pinned.text } }
+    digest = pinned.text
+    choice
+}
+
+pub fn pinned_index(root: str, patch: str) -> PinnedResult needs { std.sys.Fs } {
+    let index = "${root}/Bundles2/_.index.bin"
+    let mixed = mixed_archive_error(root)
+    if mixed.len() > 0u64 { return PinnedResult { failed: true, text: mixed } }
+    let manifest = CacheManifest {}
+    let err = checked_manifest(root, patch, mut manifest)
+    if err.len() > 0u64 { return PinnedResult { failed: true, text: err } }
+    if !manifest.present {
+        let folder = folder_name(root)
+        if valid_patch(std.bytes.of_str(folder).view_of()) && folder != patch {
+            return PinnedResult { failed: true, text: "Requested build ${patch}, folder identifies ${folder}" }
+        }
+    }
+    let digest = match file_sha256_hex(index) {
+        Option.Some(v) => v,
+        Option.None => return PinnedResult { failed: true, text: "Cannot read ${index}" },
+    };
+    if manifest.present {
+        let found = false
+        for entry in manifest.files {
+            if entry.name != "Bundles2/_.index.bin" { continue }
+            found = true
+            if entry.sha256 != digest {
+                return PinnedResult { failed: true, text: "Bundle index does not match the manifest for ${patch}" }
+            }
+        }
+        if !found {
+            return PinnedResult { failed: true, text: "Bundle index does not match the manifest for ${patch}" }
+        }
+    }
+    PinnedResult { failed: false, text: digest }
+}
+
+// -------------------------- local paths and contexts ---------------------------
+
+pub struct PathResult { pub failed: bool = false, pub text: str = "" }
+
+pub fn cwd_path() -> str needs { std.sys.Fs } {
+    try { std.sys.Fs.resolve(".")? } catch { std.sys.IoError { .. } => "" }
+}
+
+pub fn normalize_segments(path: str) -> str {
+    let absolute = path.len() > 0u64 && path.byte(0u64) == 47u8
+    let parts: Vec<str> = []
+    for part in path.split("/") {
+        if part.len() == 0u64 || part == "." { continue }
+        if part == ".." {
+            if parts.len() > 0u64 { let _ = parts.try_pop() }
+            continue
+        }
+        parts.push(part.clone())
+    }
+    if parts.len() == 0u64 {
+        return if absolute { "/" } else { "." }
+    }
+    let joined = std.text.join(parts, "/")
+    if absolute { "/${joined}" } else { joined }
+}
+
+pub fn parent_path(path: str) -> str {
+    let end = path.len()
+    while end > 0u64 && path.byte(end - 1u64) == 47u8 { end = end - 1u64 }
+    let cut = end
+    while cut > 0u64 && path.byte(cut - 1u64) != 47u8 { cut = cut - 1u64 }
+    if cut == 0u64 { return "." }
+    while cut > 1u64 && path.byte(cut - 1u64) == 47u8 { cut = cut - 1u64 }
+    if cut == 1u64 && path.byte(0u64) == 47u8 { return "/" }
+    path[0..cut].clone()
+}
+
+pub fn equal_fold(a: str, b: str) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() {
+        let ca = a.byte(i)
+        let cb = b.byte(i)
+        let x = if ca >= 65u8 && ca <= 90u8 { ca + 32u8 } else { ca }
+        let y = if cb >= 65u8 && cb <= 90u8 { cb + 32u8 } else { cb }
+        if x != y { return false }
+    }
+    true
+}
+
+pub fn local_path_checked(value: str) -> PathResult needs { std.sys.Fs, std.sys.Env } {
+    if value.contains("://") {
+        return PathResult { failed: true,
+            text: "Data must be local, not '${value}'. Fetch a patch or use --data-dir DIR." }
+    }
+    let raw = if value == "~" || value.starts_with("~/") {
+        let home = match std.sys.Env.var("HOME") {
+            Option.Some(v) => v,
+            Option.None => return PathResult { failed: true, text: "Cannot determine home folder." },
+        };
+        if value.len() > 1u64 { "${home}${value[1u64..]}" } else { home }
+    } else {
+        value.clone()
+    }
+    let joined = if raw.len() == 0u64 || raw.byte(0u64) != 47u8 {
+        let cwd = cwd_path()
+        if cwd.len() > 0u64 { "${cwd}/${raw}" } else { raw }
+    } else {
+        raw
+    }
+    let normalized = normalize_segments(joined)
+    if !is_dir(normalized) {
+        return PathResult { failed: true,
+            text: "Data directory does not exist: ${normalized}. Use --data-dir DIR to override it." }
+    }
+    if equal_fold(folder_name(normalized), "bundles2") && file_exists("${normalized}/_.index.bin") {
+        return PathResult { failed: false, text: parent_path(normalized) }
+    }
+    PathResult { failed: false, text: normalized }
+}
+
+// ------------------------------ context stack ------------------------------
+
+priv struct ContextState { next: i64 = 0, ids: Vec<i64> = [], languages: Vec<str> = [] }
+
+pub service ContextStack {
+    fn next_id() -> i64;
+    fn push(id: i64, language: str);
+    fn pop();
+    fn active_id() -> i64;
+    fn active_language() -> Option<str>;
+    fn reset();
+}
+
+pub layer ContextStack.Live: ContextStack {
+    let state: std.sync.Shared<std.sync.Mutex<ContextState>> =
+        std.sync.Shared.new_mutex<ContextState>(ContextState {})
+    fn next_id() -> i64 {
+        std.sync.Shared.with_mutex<ContextState, i64>(state, |mut s: ContextState| -> i64 {
+            s.next = s.next + 1i64
+            s.next
+        })
+    }
+    fn push(id: i64, language: str) {
+        std.sync.Shared.with_mutex<ContextState, ()>(state, |mut s: ContextState| {
+            if s.ids.len() < 16u64 {
+                s.ids.push(id)
+                s.languages.push(language.clone())
+            }
+        })
+    }
+    fn pop() {
+        std.sync.Shared.with_mutex<ContextState, ()>(state, |mut s: ContextState| {
+            if s.ids.len() > 0u64 {
+                let _ = s.ids.try_pop()
+                let _ = s.languages.try_pop()
+            }
+        })
+    }
+    fn active_id() -> i64 {
+        std.sync.Shared.with_mutex<ContextState, i64>(state, |mut s: ContextState| -> i64 {
+            if s.ids.len() == 0u64 { 0i64 } else { s.ids.get(s.ids.len() - 1u64) ?? 0i64 }
+        })
+    }
+    fn active_language() -> Option<str> {
+        std.sync.Shared.with_mutex<ContextState, Option<str>>(state, |mut s: ContextState| -> Option<str> {
+            if s.languages.len() == 0u64 { Option.None } else { Option.Some((s.languages.get(s.languages.len() - 1u64) ?? "").clone()) }
+        })
+    }
+    fn reset() {
+        std.sync.Shared.with_mutex<ContextState, ()>(state, |mut s: ContextState| {
+            s.next = 0i64
+            s.ids.clear()
+            s.languages.clear()
+        })
+    }
+}
+
+pub struct DataContext {
+    pub id: i64 = 0
+    pub game: i64 = 2
+    pub language: str = ""
+    pub patch: str = ""
+    pub base_path: str = ""
+    pub resolved: bool = false
+    pub spec_build: str = ""
+    pub layout_digest: str = ""
+    pub tables: Vec<pypoe_blood.game.TableSpec> = []
+}
+
+pub fn init_context(mut ctx: DataContext, base_path: str, language: str, patch: str, game_id: i64) -> str needs { ContextStack } {
+    if game_id != 1i64 && game_id != 2i64 {
+        return "${game_id} is not a valid game"
+    }
+    if patch.len() > 0u64 && !valid_patch(std.bytes.of_str(patch).view_of()) {
+        return "Invalid patch version '${patch}'; expected dotted numbers"
+    }
+    let lang = if language.len() == 0u64 { "English" } else { language.clone() }
+    ctx.id = ContextStack.next_id()
+    ctx.game = game_id
+    ctx.language = lang
+    ctx.patch = patch.clone()
+    ctx.base_path = base_path.clone()
+    ctx.resolved = false
+    ctx.spec_build = ""
+    ctx.layout_digest = ""
+    ctx.tables.clear()
+    ""
+}
+
+priv fn source_parse_i(s: str) -> (i64, bool) {
+    if s.len() == 0u64 { return (0i64, false) }
+    let negative = s.byte(0u64) == 45u8
+    let start: u64 = if negative { 1u64 } else { 0u64 }
+    if start >= s.len() { return (0i64, false) }
+    let value = 0i64
+    for i in start..s.len() {
+        let c = s.byte(i)
+        if c < 48u8 || c > 57u8 { return (0i64, false) }
+        if value > 922337203685477580i64 { return (0i64, false) }
+        value = value * 10i64 + (c - 48u8).to_i64()
+    }
+    (if negative { -value } else { value }, true)
+}
+
+priv fn source_at_least(patch: str, version: str) -> bool {
+    if version.len() == 0u64 { return true }
+    let actual = patch.split(".")
+    let parts = version.split(".")
+    for i in 0..parts.len() {
+        if i >= actual.len() { return false }
+        let a = source_parse_i(actual[i])
+        let b = source_parse_i(parts[i])
+        if !a.1 || !b.1 || a.0 < b.0 { return false }
+        if a.0 > b.0 { return true }
+    }
+    true
+}
+
+priv fn layout_digest_for(game_id: i64, patch: str) -> str needs { std.sys.Fs } {
+    let source = try { pypoe_blood.game.read_data("layout-digests.tsv")? } catch {
+        std.sys.IoError { .. } => return "",
+        std.Malformed { .. } => return "",
+    };
+    let prefix = "${game_id}\t"
+    let selected_version = "-"
+    let selected_digest = ""
+    for line in source.split("\n") {
+        if line.len() < 3u64 || !line.starts_with(prefix) { continue }
+        let rest = line[prefix.len()..]
+        let first = rest.find("\t") catch { std.NotFound { .. } => continue }
+        let version = rest[0..first].clone()
+        let digest = rest[first + 1u64..].clone()
+        if !source_at_least(patch, version) { continue }
+        if selected_version != version {
+            selected_version = version
+            selected_digest = ""
+        }
+        selected_digest = digest
+    }
+    selected_digest
+}
+
+pub fn resolve_specification(mut ctx: DataContext) -> str needs { std.sys.Fs } {
+    if ctx.resolved { return "" }
+    let build = ""
+    if ctx.game == 2i64 {
+        let choice = client_build(ctx.base_path, ctx.patch)
+        if choice.failed { return choice.text }
+        if choice.found { build = choice.text }
+    }
+    ctx.spec_build = build.clone()
+    ctx.layout_digest = layout_digest_for(ctx.game, build)
+    let catalog = try { pypoe_blood.game.catalog(ctx.game, build)? } catch {
+        std.sys.IoError { .. } => return "Cannot read game data",
+        std.Malformed { .. } => return "Invalid game data",
+        pypoe_blood.game.GameError.Failure { message } => return message,
+    };
+    ctx.tables.clear()
+    for table in catalog { ctx.tables.push(table.clone()) }
+    ctx.resolved = true
+    ""
+}
+
+pub fn specification(mut ctx: DataContext) -> Vec<pypoe_blood.game.TableSpec> needs { std.sys.Fs } fails { SourceError } {
+    let err = resolve_specification(mut ctx)
+    if err.len() > 0u64 { fail SourceError.Failure { message: err } }
+    let out: Vec<pypoe_blood.game.TableSpec> = []
+    for table in ctx.tables { out.push(table.clone()) }
+    out
+}
+
+pub fn push_data_context(ctx: DataContext) needs { ContextStack } {
+    ContextStack.push(ctx.id, ctx.language)
+}
+
+pub fn pop_data_context() needs { ContextStack } {
+    ContextStack.pop()
+}
+
+pub fn active_context_id() -> i64 needs { ContextStack } {
+    ContextStack.active_id()
+}
+
+pub fn active_data_id() -> i64 needs { ContextStack } {
+    active_context_id()
+}
+
+pub fn get_language(configured: str) -> str needs { ContextStack } {
+    match ContextStack.active_language() {
+        Option.Some(v) => v.clone(),
+        Option.None => if configured.len() > 0u64 { configured.clone() } else { "English" },
+    }
+}
+
+pub fn schema_fields(game_id: i64, patch: str, table: str, field: str) -> bool needs { std.sys.Fs } {
+    let columns = try { pypoe_blood.game.schema(game_id, patch, table, 8i64)? } catch {
+        std.sys.IoError { .. } => return false,
+        std.Malformed { .. } => return false,
+        pypoe_blood.game.GameError.Failure { .. } => return false,
+    };
+    for column in columns {
+        if column.name == field { return true }
+    }
+    false
+}
+
+pub fn copy_text(text: str) -> str {
+    text.clone()
+}
+
+// ------------------------------ installed clients ------------------------------
+
+pub fn valid_install(folder: str) -> bool needs { std.sys.Fs } {
+    file_exists("${folder}/Bundles2/_.index.bin") || file_exists("${folder}/Content.ggpk")
+}
+
+pub fn steam_libraries(root: str, mut out: Vec<str>) needs { std.sys.Fs } {
+    out.push(root.clone())
+    let file = "${root}/steamapps/libraryfolders.vdf"
+    let text = try { std.sys.Fs.read_text(file)? } catch {
+        std.sys.IoError { .. } => return,
+        std.Malformed { .. } => return,
+    };
+    if !valid_utf8(std.bytes.of_str(text).view_of()) { return }
+    for line in text.split("\n") {
+        let trimmed = line.trim_start()
+        if !trimmed.starts_with("\"path\"") { continue }
+        let at = 6u64
+        while at < trimmed.len() && (trimmed.byte(at) == 32u8 || trimmed.byte(at) == 9u8) { at = at + 1u64 }
+        if at >= trimmed.len() || trimmed.byte(at) != 34u8 { continue }
+        at = at + 1u64
+        let value_start = at
+        while at < trimmed.len() && trimmed.byte(at) != 34u8 { at = at + 1u64 }
+        if at >= trimmed.len() || at == value_start { continue }
+        let raw = trimmed[value_start..at].clone()
+        let cleaned = std.text.replace(raw, "\\\\", "\\")
+        if cleaned.len() > 0u64 { out.push(cleaned) }
+    }
+}
+
+pub fn matching_steam_client(root: str, game_id: i64, digest: str, steam_root: str) -> str needs { std.sys.Fs, std.sys.Env } {
+    let index = "${root}/Bundles2/_.index.bin"
+    let root_bytes = match file_sha256_hex(index) {
+        Option.Some(_) => try { std.sys.Fs.read(index)? } catch { std.sys.IoError { .. } => return "" },
+        Option.None => return "",
+    };
+    let client = if game_id == 1i64 { "Path of Exile" } else if game_id == 2i64 { "Path of Exile 2" } else { return "" }
+    let picked_root = local_path_checked(root)
+    let libraries: Vec<str> = []
+    if steam_root.len() > 0u64 { steam_libraries(steam_root, mut libraries) }
+    for library in libraries {
+        let folder = "${library}/steamapps/common/${client}"
+        let picked_folder = local_path_checked(folder)
+        if !picked_root.failed && !picked_folder.failed && picked_root.text == picked_folder.text { continue }
+        let candidate = try { std.sys.Fs.read("${folder}/Bundles2/_.index.bin")? } catch { std.sys.IoError { .. } => continue }
+        if candidate.len() != root_bytes.len() { continue }
+        if sha256_hex(candidate.view_of()) == digest { return folder }
+    }
+    ""
+}
+
+pub fn poe1_installation(registry_ggg: str, registry_garena: str, steam_root: str, distributor: i64) -> str needs { std.sys.Fs } {
+    if (distributor & 1i64) != 0i64 && registry_ggg.len() > 0u64 && valid_install(registry_ggg) {
+        return registry_ggg.clone()
+    }
+    if (distributor & 2i64) != 0i64 && steam_root.len() > 0u64 {
+        let libraries: Vec<str> = []
+        steam_libraries(steam_root, mut libraries)
+        for library in libraries {
+            let folder = "${library}/steamapps/common/Path of Exile"
+            if valid_install(folder) { return folder }
+        }
+    }
+    if (distributor & 4i64) != 0i64 && registry_garena.len() > 0u64 && valid_install(registry_garena) {
+        return registry_garena.clone()
+    }
+    ""
+}

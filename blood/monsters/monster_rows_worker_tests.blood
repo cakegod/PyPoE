@@ -1,0 +1,25 @@
+namespace pypoe_blood.monsters
+
+// Goose suite: goose/monsters/tests/monster_rows_worker.test.goose
+// Goose's worker test runs the full CLI against pinned clients. The Blood
+// contract test covers the pure request validation and row selection here.
+test "worker validation accepts both games and rejects malformed requests" {
+    let first = try { monster_parse_rows("1", "template", ["1", "2"])? } catch { _ => { assert false; MonsterRowsRequest {} } }
+    assert first.game_id == 1i64 && !first.lua && first.rows.len() == 2u64
+    let second = try { monster_parse_rows("2", "lua", ["0"])? } catch { _ => { assert false; MonsterRowsRequest {} } }
+    assert second.game_id == 2i64 && second.lua && second.rows[0] == 0i64
+    let rejected = 0i64
+    for suffix in ["1|template|-1", "2|template|oops", "1|template", "2|xml|0", "0|template|0"] {
+        let parts = suffix.split("|")
+        let game = parts[0]
+        let kind = parts[1]
+        let rows: Vec<str> = []
+        if parts.len() > 2u64 { rows.push(parts[2].clone()) }
+        try {
+            let _ = monster_parse_rows(game, kind, rows.view_of())?
+        } catch {
+            _ => rejected = rejected + 1i64
+        }
+    }
+    assert rejected == 5i64
+}

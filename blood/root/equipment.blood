@@ -1,0 +1,345 @@
+namespace pypoe_blood.root
+
+// Port of goose/equipment.goose item-definition loading, filtering and path
+// helpers. The full row projector depends on the other exporters
+// (item_components, item_currency1, gems, ...); this file keeps the reusable
+// contract pieces typed and testable, and reports the missing projector as a
+// RootError instead of silently emitting incomplete rows.
+
+pub struct Parts {
+    pub req: i64 = -1i64
+    pub weapon: i64 = -1i64
+    pub shield: i64 = -1i64
+    pub armour: i64 = -1i64
+    pub flask: i64 = -1i64
+}
+
+pub fn item_path(id: i64, lang: str, table: str) -> str {
+    let locale = if lang == "English" || lang.len() == 0u64 { "" } else { "$lang/" }
+    let prefix = if id == 1i64 { "Data/" } else { "Data/Balance/" }
+    "$prefix$locale$table.datc64"
+}
+
+pub fn comma(mut out: str, value: str) {
+    if value.len() == 0u64 { return }
+    if out.len() > 0u64 { out.push(", ") }
+    out.push(value)
+}
+
+fn trim_ascii(text: str) -> str {
+    let start: u64 = 0u64
+    let stop = text.len()
+    while start < stop && is_space(text.byte(start)) { start += 1u64 }
+    while stop > start && is_space(text.byte(stop - 1u64)) { stop -= 1u64 }
+    text[start..stop]
+}
+
+fn is_space(c: u8) -> bool {
+    c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8
+}
+
+pub fn merge_definition_labels(mut labels: str, values: str) {
+    for chunk in values.split(",") {
+        let term = trim_ascii(chunk)
+        if term.len() == 0u64 { continue }
+        let found = has_label(labels, term)
+        if !found { comma(mut labels, term) }
+    }
+}
+
+fn has_label(labels: str, term: str) -> bool {
+    for previous in labels.split(",") {
+        if trim_ascii(previous) == term { return true }
+    }
+    false
+}
+
+pub struct Definition {
+    pub parent: str
+    pub tags: str
+    pub rarities: str
+    pub help: str
+    pub function_text: str
+    pub quest: bool
+}
+
+pub struct Definitions {
+    pub entries: Vec<(str, Definition)>
+}
+
+fn definition_get(defs: Definitions, key: str) -> Option<Definition> {
+    for entry in defs.entries {
+        if entry.0 == key { return Option.Some(entry.1.clone()) }
+    }
+    Option.None
+}
+
+fn definition_put(mut defs: Definitions, key: str, value: Definition) {
+    for i in 0u64..defs.entries.len() {
+        if defs.entries[i].0 == key {
+            defs.entries[i].1 = value.clone()
+            return
+        }
+    }
+    defs.entries.push((key.clone(), value.clone()))
+}
+
+fn decode_utf16le(data: [u8]) -> Option<str> {
+    if data.len() % 2u64 != 0u64 { return Option.None }
+    let start: u64 = if data.len() >= 2u64 && data[0] == 255u8 && data[1] == 254u8 { 2u64 } else { 0u64 }
+    let out = ""
+    let i = start
+    while i + 1u64 < data.len() {
+        let unit = data[i].to_u32() | (data[i + 1u64].to_u32() << 8)
+        if unit == 0u32 { break }
+        if unit >= 0xd800u32 && unit <= 0xdbffu32 {
+            if i + 3u64 >= data.len() { return Option.None }
+            let low = data[i + 2u64].to_u32() | (data[i + 3u64].to_u32() << 8)
+            if low < 0xdc00u32 || low > 0xdfffu32 { return Option.None }
+            let cp = 0x10000u32 + ((unit - 0xd800u32) << 10) + (low - 0xdc00u32)
+            std.text.push_scalar(mut out, cp)
+            i += 4u64
+            continue
+        }
+        if unit >= 0xdc00u32 && unit <= 0xdfffu32 { return Option.None }
+        std.text.push_scalar(mut out, unit)
+        i += 2u64
+    }
+    Option.Some(out)
+}
+
+fn parse_definition(text: str) -> Definition {
+    let parent = ""
+    let tags = ""
+    let rarities = ""
+    let help = ""
+    let function_text = ""
+    let is_quest = false
+    for line in text.split("\n") {
+        let trimmed = trim_ascii(line)
+        if trimmed == "client" { break }
+        if trimmed == "Quest" { is_quest = true }
+        let parts = line.split("\"")
+        if parts.len() < 3u64 { continue }
+        let key = trim_ascii(parts[0])
+        if key == "extends" { parent = parts[1].clone() }
+        if key == "description_text =" { help = parts[1].clone() }
+        if key == "function_text =" { function_text = parts[1].clone() }
+        if key == "tag =" { comma(mut tags, parts[1]) }
+        if key == "enable_rarity =" { comma(mut rarities, parts[1]) }
+    }
+    Definition { parent, tags, rarities, help, function_text, quest: is_quest }
+}
+
+fn read_definition(path: str) -> Option<Definition> needs { std.sys.Fs } {
+    let exists = try { std.sys.Fs.exists(path)? } catch { _ => false }
+    if !exists { return Option.None }
+    let raw = try { std.sys.Fs.read(path)? } catch { _ => return Option.None }
+    if raw.len() < 2u64 || raw.len() % 2u64 != 0u64 { return Option.None }
+    let text = match decode_utf16le(raw) {
+        .Some(value) => value,
+        .None => return Option.None,
+    }
+    Option.Some(parse_definition(text))
+}
+
+/// Follow `.it` `extends` parents for 32 levels. Missing base definitions are
+/// allowed only for the first depth (the caller's own definition), matching
+/// the Goose exporter.
+pub fn inherit_item(
+    root: str,
+    base: str,
+    mut defs: Definitions,
+    tags_in: str,
+    rarities_in: str,
+    help_in: str,
+    function_text_in: str,
+) -> (str, str, str, str, bool) needs { std.sys.Fs } fails { RootError } {
+    let tags = tags_in.clone()
+    let rarities = rarities_in.clone()
+    let help = help_in.clone()
+    let function_text = function_text_in.clone()
+    let current = base.clone()
+    let quest = false
+    let visited: Vec<str> = Vec.new<str>()
+    for depth in 0i64..32i64 {
+        if current == "nothing" || current.len() == 0u64 {
+            return (tags, rarities, help, function_text, quest)
+        }
+        for seen in visited {
+            if seen == current {
+                fail RootError.Failure { message: "Item definition inheritance cycle or too many parents." }
+            }
+        }
+        visited.push(current.clone())
+        let cached = definition_get(defs, current)
+        let definition = match cached {
+            .Some(value) => value,
+            .None => {
+                let path = "$root/$current.it"
+                let loaded = read_definition(path)
+                match loaded {
+                    .Some(value) => {
+                        definition_put(mut defs, current.clone(), value.clone())
+                        value
+                    }
+                    .None => {
+                        if depth == 0i64 { return (tags, rarities, help, function_text, quest) }
+                        fail RootError.Failure { message: "Missing item definition: $current" }
+                    }
+                }
+            }
+        }
+        merge_definition_labels(mut tags, definition.tags)
+        merge_definition_labels(mut rarities, definition.rarities)
+        if definition.quest { quest = true }
+        if function_text.len() == 0u64 { function_text.push(definition.function_text) }
+        if help.len() == 0u64 { help.push(definition.help) }
+        current = definition.parent
+    }
+    fail RootError.Failure { message: "Item definition inheritance cycle or too many parents." }
+}
+
+/// Name/ID filter. Plain patterns are substring matches; `*` and `?` are
+/// supported, and `^`/`$` anchor the match as in the Goose regular expression
+/// options. Invalid patterns fail loudly so a spelling mistake is not silent.
+pub struct ItemFilter {
+    pub pattern: str
+    pub active: bool
+    pub anchored: bool
+    pub suffix: bool
+}
+
+pub fn item_filter(text: str, option: str) -> ItemFilter fails { RootError } {
+    let anchored = text.starts_with("^")
+    let suffix = text.ends_with("$") && !text.ends_with("\\$")
+    let start: u64 = if anchored { 1u64 } else { 0u64 }
+    let end = if suffix { text.len() - 1u64 } else { text.len() }
+    if suffix && end < start {
+        fail RootError.Usage { route: "item export", message: "argument $option: invalid regular expression: empty anchor pattern" }
+    }
+    let pattern = text[start..end].clone()
+    validate_glob(pattern, option)?
+    ItemFilter { pattern, active: text.len() > 0u64, anchored, suffix }
+}
+
+fn validate_glob(pattern: str, option: str) -> () fails { RootError } {
+    let i = 0u64
+    while i < pattern.len() {
+        let c = pattern.byte(i)
+        if c == 91u8 {
+            // Character classes are copied literally by this portable matcher.
+            let close = i + 1u64
+            while close < pattern.len() && pattern.byte(close) != 93u8 { close += 1u64 }
+            if close == pattern.len() {
+                fail RootError.Usage { route: "item export", message: "argument $option: invalid regular expression: unclosed character class" }
+            }
+            i = close + 1u64
+            continue
+        }
+        if c == 92u8 {
+            if i + 1u64 >= pattern.len() {
+                fail RootError.Usage { route: "item export", message: "argument $option: invalid regular expression: trailing backslash" }
+            }
+            i += 2u64
+            continue
+        }
+        if c == 40u8 || c == 41u8 {
+            fail RootError.Usage { route: "item export", message: "argument $option: invalid regular expression: groups are not supported by the Blood matcher" }
+        }
+        i += 1u64
+    }
+}
+
+fn glob_at(pattern: str, pi: u64, text: str, ti: u64) -> bool {
+    if pi == pattern.len() { return ti == text.len() }
+    let c = pattern.byte(pi)
+    if c == 42u8 {
+        let k = ti
+        while k <= text.len() {
+            if glob_at(pattern, pi + 1u64, text, k) { return true }
+            k += 1u64
+        }
+        return false
+    }
+    if ti == text.len() { return false }
+    if c == 92u8 && pi + 1u64 < pattern.len() {
+        return pattern.byte(pi + 1u64) == text.byte(ti) && glob_at(pattern, pi + 2u64, text, ti + 1u64)
+    }
+    if c == 63u8 { return glob_at(pattern, pi + 1u64, text, ti + 1u64) }
+    if c == 91u8 {
+        let close = pi + 1u64
+        while close < pattern.len() && pattern.byte(close) != 93u8 { close += 1u64 }
+        if close == pattern.len() { return false }
+        let negate = pi + 1u64 < close && pattern.byte(pi + 1u64) == 94u8
+        let from = if negate { pi + 2u64 } else { pi + 1u64 }
+        let matched = false
+        for k in from..close {
+            if pattern.byte(k) == text.byte(ti)
+                || (k + 2u64 < close && pattern.byte(k + 1u64) == 45u8
+                    && text.byte(ti) >= pattern.byte(k) && text.byte(ti) <= pattern.byte(k + 2u64)) {
+                matched = true
+                break
+            }
+        }
+        if matched == negate { return false }
+        return glob_at(pattern, close + 1u64, text, ti + 1u64)
+    }
+    c == text.byte(ti) && glob_at(pattern, pi + 1u64, text, ti + 1u64)
+}
+
+pub fn accepts(filter: ItemFilter, text: str) -> bool {
+    if !filter.active { return true }
+    if filter.anchored && filter.suffix {
+        return glob_at(filter.pattern, 0u64, text, 0u64)
+    }
+    if filter.anchored {
+        return glob_prefix(filter.pattern, text)
+    }
+    if filter.suffix {
+        for start in 0u64..=text.len() {
+            if glob_at(filter.pattern, 0u64, text[start..], 0u64) { return true }
+        }
+        return false
+    }
+    for start in 0u64..=text.len() {
+        if glob_prefix(filter.pattern, text[start..]) { return true }
+    }
+    false
+}
+
+fn glob_prefix(pattern: str, text: str) -> bool {
+    // A prefix pattern succeeds when the matcher consumes the whole pattern.
+    glob_at_inner(pattern, 0u64, text, 0u64)
+}
+
+fn glob_at_inner(pattern: str, pi: u64, text: str, ti: u64) -> bool {
+    if pi == pattern.len() { return true }
+    let c = pattern.byte(pi)
+    if c == 42u8 {
+        let k = ti
+        while k <= text.len() {
+            if glob_at_inner(pattern, pi + 1u64, text, k) { return true }
+            k += 1u64
+        }
+        return false
+    }
+    if ti == text.len() { return false }
+    if c == 63u8 { return glob_at_inner(pattern, pi + 1u64, text, ti + 1u64) }
+    c == text.byte(ti) && glob_at_inner(pattern, pi + 1u64, text, ti + 1u64)
+}
+
+/// Row projection entry point. Full equipment rows require every dependent
+/// exporter; callers get a typed failure instead of a partial draft.
+pub fn equipment(
+    root: str,
+    build: str,
+    lang: str,
+    lua: bool,
+    names: Vec<str>,
+    ids: Vec<str>,
+) -> Vec<ModulePage> fails { RootError } {
+    fail RootError.Failure {
+        message: "equipment projection requires item_components, item_currency1, titles and gems exporters: root=$root build=$build lang=$lang lua=$lua names=${names.len()} ids=${ids.len()}",
+    }
+}

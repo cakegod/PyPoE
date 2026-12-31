@@ -1,0 +1,10 @@
+// Goose suite: goose/profiling/tests/evidence.test.goose
+namespace pypoe_blood.profiling
+
+test "evidence headers and mechanic roles" {
+    assert evidence_header() == "article\trevision\tdraft\thold\tline\tkind\tvalue\tdetail\tquote\n"
+    assert set_role("primary")
+    assert set_role("secondary stat set")
+    assert !set_role("grants")
+    assert revision_of("A\t42\tdraft") == "42"
+}

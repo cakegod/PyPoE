@@ -1,0 +1,128 @@
+// Goose source: goose/item_titles.goose
+// Editorial exceptions keyed by stable client ID, never English display names.
+namespace pypoe_blood.root
+
+@derive(Eq)
+pub struct ItemArticleRule {
+    pub suffix: str = "-"
+    pub display: str = "-"
+    pub page: str = "-"
+    pub icon: str = "-"
+}
+
+@derive(Copy, Eq)
+pub struct ItemSiblings {
+    pub count: i64 = 0i64
+    pub a: i64 = 0i64
+    pub b: i64 = -1i64
+}
+
+pub struct ItemTitles {
+    pub drafted: bool = false
+    pub duplicates: Map<str, ItemSiblings> = Map.new<str, ItemSiblings>()
+    pub rules: Map<str, ItemArticleRule> = Map.new<str, ItemArticleRule>()
+    pub drafts: Map<i64, str> = Map.new<i64, str>()
+}
+
+fn titles_rule_path(first: bool) -> str {
+    if first { "blood/data/item-article-rules1.tsv" } else { "blood/data/item-article-rules.tsv" }
+}
+
+/// Load the checked-in article exception tables. Rules keep exact field order:
+/// suffix, display, page, icon.
+pub fn article_rules(mut t: ItemTitles, first: bool) -> () needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, RootError } {
+    let text = std.sys.Fs.read_text(titles_rule_path(first))?
+    for line in text.split("\n") {
+        if line.len() == 0u64 || line.byte(0u64) == 35u8 { continue }
+        let fields = line.split("\t")
+        if fields.len() != 5u64 { fail RootError.Failure { message: "Invalid item article rule." } }
+        t.rules.insert("${fields[0]}", ItemArticleRule {
+            suffix: "${fields[1]}",
+            display: "${fields[2]}",
+            page: "${fields[3]}",
+            icon: "${fields[4]}",
+        })
+    }
+}
+
+pub fn sibling(mut t: ItemTitles, name: str, row: i64) {
+    match t.duplicates.lookup_str("${name}") {
+        .Some(found) => {
+            let next = ItemSiblings { count: found.count + 1i64, a: found.a, b: row }
+            t.duplicates.insert("${name}", next)
+        },
+        .None => {
+            t.duplicates.insert("${name}", ItemSiblings { count: 1i64, a: row, b: -1i64 })
+        }
+    }
+}
+
+pub fn article_identity(t: ItemTitles, id: str, name: str, english: bool,
+    mut display: str, mut page: str, mut icon: str, first: bool) -> bool {
+    display.push(name)
+    let known = t.rules.lookup_str("${id}")
+    let rule = match known {
+        .Some(value) => value,
+        .None => {
+            page.push(name)
+            return false
+        }
+    }
+    if english && rule.display != "-" {
+        display.clear()
+        display.push("${rule.display}")
+    }
+    page.push(if english && rule.page != "-" { "${rule.page}" } else { "${display}" })
+    if english && rule.page != "-" { icon.push("${rule.page}") }
+    let fixed = english && rule.suffix != "-"
+    if fixed {
+        if rule.suffix != "=" { page.push("${rule.suffix}") }
+        if first || rule.suffix != "=" {
+            icon.clear()
+            icon.push("${page}")
+        }
+    }
+    if rule.icon != "-" {
+        icon.clear()
+        icon.push("${rule.icon}")
+    }
+    fixed
+}
+
+fn titles_reference(t: pypoe_blood.game.Table, row: i64, col_name: str) -> i64 {
+    let col = t.column(col_name)
+    if col.encoding != "ref" && col.kind != pypoe_blood.game.Kind.Ref { return -1i64 }
+    let xs = t.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
+    xs.integer(0i64)
+}
+
+fn titles_text(t: pypoe_blood.game.Table, row: i64, col_name: str) -> str {
+    let col = t.column(col_name)
+    let (value, ok) = t.text(row, col)
+    if ok { value } else { "" }
+}
+
+/// A quest item and its stacked-currency twin share one visual identity.
+pub fn item_quest_pair(extra: ItemComponents, base: pypoe_blood.game.Table,
+    classes: pypoe_blood.game.Table, a: i64, b: i64) -> bool {
+    let ka = titles_reference(classes, titles_reference(base, a, "ItemClass"), "Id")
+    let kb = titles_reference(classes, titles_reference(base, b, "ItemClass"), "Id")
+    let qa = titles_text(classes, ka, "Id") == "QuestItem"
+    let qb = titles_text(classes, kb, "Id") == "QuestItem"
+    if qa == qb { return false }
+    let quest = if qa { a } else { b }
+    let other = titles_text(classes, if qa { kb } else { ka }, "Id")
+    if other != "StackableCurrency" && other != "MapFragment"
+        && other != "Breachstone" && other != "PinnacleKeyStackable" { return false }
+    let va = titles_reference(base, a, "ItemVisualIdentity")
+    if va < 0i64 || va != titles_reference(base, b, "ItemVisualIdentity") { return false }
+    let found = extra.quest.lookup(quest)
+    match found {
+        .Some(q) => {
+            let table = extra.tables[1].clone()
+            titles_reference(table, q, "TriggeredQuestFlag") >= 0i64
+        },
+        .None => false
+    }
+}

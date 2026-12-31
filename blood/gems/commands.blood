@@ -1,0 +1,65 @@
+// Minion command recognition and action selection.
+namespace pypoe_blood.gems
+
+pub struct SkillIndex {
+    pub attack: i64 = -1i64
+    pub spell: i64 = -1i64
+    pub warcry: i64 = -1i64
+    pub cleric: Vec<i64> = []
+    pub commands: Map<i64, i64> = Map.new<i64, i64>()
+    pub projectiles: Map<str, i64> = Map.new<str, i64>()
+    pub stats: Vec<str> = []
+    pub private_stats: Map<str, bool> = Map.new<str, bool>()
+}
+
+pub fn is_command(s: SkillData, effect: i64) -> bool {
+    let owner = gem_table_ref(s.effects, effect, "ActiveSkill")
+    if owner < 0i64 { return false }
+    let id = gem_table_text(s.active, owner, "Id")
+    id == "command_minion" || id == "command_minion_channelled"
+}
+
+pub fn command_target(s: SkillData, effect: i64) -> i64 {
+    let row = s.index.commands.lookup(effect)
+    if row.is_some() { return row.unwrap_or(-1i64) }
+    -1i64
+}
+
+pub fn command_action(actions: Vec<i64>, offset: i64, enabled: Vec<i64>) -> i64 {
+    if offset < 0i64 { return -1i64 }
+    let n: i64 = 0i64
+    for id in actions {
+        if id < 0i64 { continue }
+        let live = false
+        for e in enabled { if e == id { live = true } }
+        if !live { continue }
+        if n == offset { return id }
+        n += 1i64
+    }
+    -1i64
+}
+
+pub fn action_levels(page_owner: i64, axis: GemAxis, first: i64, mut gaps: Vec<SectionGap>) -> Vec<i64> {
+    let keys: Vec<i64> = []
+    let start: i64 = if gem_axis_get(axis, first) >= 0i64 && first <= 20i64 { first } else { 1i64 }
+    for n in start..21i64 {
+        if gem_axis_get(axis, n) >= 0i64 { keys.push(n) }
+    }
+    if keys.len() > 0u64 {
+        let last = keys[keys.len() - 1u64]
+        for n in keys[0u64]..last {
+            if gem_axis_get(axis, n) < 0i64 { gaps.push(SectionGap { owner: page_owner, level: n }) }
+        }
+    }
+    keys
+}
+
+pub fn resolve_command_ids(mut s: SkillData, commands: Vec<i64>, cleric: bool) -> bool {
+    for command in commands.clone() {
+        let offset = gem_table_int(s.summons, command, "command_minion_skill_index_offset")
+        if offset < 0i64 { continue }
+        s.index.commands.insert(command.clone(), command)
+    }
+    if cleric { s.index.cleric = commands.clone() }
+    true
+}

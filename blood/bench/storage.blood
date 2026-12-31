@@ -1,0 +1,36 @@
+// Goose source: goose/bench/storage.goose
+// Storage benchmark: validate a game root plus table paths and report the
+// bundle-index shape. Actual bundle loading lives in pypoe_blood.storage; the
+// bench helper computes the deterministic summary used by the timer wrapper.
+namespace pypoe_blood.bench
+
+pub struct StorageArgs {
+    pub valid: bool = false
+    pub root: str = ""
+    pub paths: Vec<str> = Vec.new<str>()
+}
+
+pub fn parse_storage_args(args: [str]) -> StorageArgs {
+    let result = StorageArgs {}
+    if args.len() < 2u64 { return result }
+    result.root = args[0u64].clone()
+    for i in 1u64..args.len() { result.paths.push(args[i].clone()) }
+    result.valid = result.root.len() > 0u64 && result.paths.len() > 0u64
+    result
+}
+
+pub struct StorageSummary {
+    pub indexes: i64 = 0i64
+    pub bytes: i64 = 0i64
+    pub micros: i64 = 0i64
+}
+
+/// Summarize timed bundle accesses. `micros` is converted to whole
+/// microseconds per table so output format matches Goose.
+pub fn storage_summary(indexes: i64, bytes: i64, micros: i64) -> StorageSummary {
+    StorageSummary { indexes, bytes, micros }
+}
+
+pub fn storage_report(summary: StorageSummary, path: str, bytes: i64, micros: i64) -> str {
+    "index: ${summary.indexes} bundles in ${summary.micros} us\n${path}: ${bytes} bytes in ${micros} us\n"
+}

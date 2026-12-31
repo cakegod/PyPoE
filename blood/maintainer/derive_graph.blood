@@ -1,0 +1,210 @@
+// Port of goose/maintainer/derive_graph.goose.
+// Stable-order CSR graph over an explicit vertex universe. A witness is a
+// source-record ordinal. Absence from this rooted graph is never global absence.
+namespace pypoe_blood.maintainer
+
+@derive(Copy, Eq)
+pub enum DeriveMode { Directed, Undirected }
+
+@derive(Copy, Eq)
+pub enum DeriveStatus { Complete, Disconnected, Limited, Invalid }
+
+pub struct DeriveArc { pub src: i32, pub dst: i32, pub witness: i32 }
+
+pub struct DeriveBudget { pub nodes: i64 = 1000000i64, pub arcs: i64 = 4000000i64 }
+
+pub struct DeriveGraph {
+    pub arcs: Vec<DeriveArc> = []
+    pub mode: DeriveMode = DeriveMode.Directed
+    pub forward: Vec<i32> = []
+    pub backward: Vec<i32> = []
+    pub outgoing: Vec<i32> = []
+    pub incoming: Vec<i32> = []
+}
+
+fn dg_add(mut g: DeriveGraph, src: i32, dst: i32, step: i32) {
+    let fi = g.forward[src.to_u64()].to_i64() - 1i64
+    let bi = g.backward[dst.to_u64()].to_i64() - 1i64
+    g.forward[src.to_u64()] = fi.to_i32()
+    g.backward[dst.to_u64()] = bi.to_i32()
+    g.outgoing[fi.to_u64()] = step
+    g.incoming[bi.to_u64()] = step
+}
+
+// Builds CSR offsets by counting, then filling from the end. Returns None for
+// invalid vertices, negative witnesses, or a budget overflow.
+pub fn with_derive_graph(nodes: i64, move arcs: Vec<DeriveArc>, mode: DeriveMode, budget: DeriveBudget) -> Option<DeriveGraph> {
+    if nodes < 0i64 || nodes > 1000000i64 || nodes > budget.nodes { return Option.None }
+    if arcs.len().to_i64() > 4000000i64 || arcs.len().to_i64() > budget.arcs { return Option.None }
+    let node_count = nodes.to_u64()
+    let g = DeriveGraph { arcs: arcs.clone(), mode: mode, forward: [], backward: [], outgoing: [], incoming: [] }
+    g.forward = Vec.filled(node_count + 1u64, 0i32)
+    g.backward = Vec.filled(node_count + 1u64, 0i32)
+    for i in 0u64..arcs.len() {
+        let a = arcs[i]
+        if a.src < 0i32 || a.src.to_i64() >= nodes || a.dst < 0i32 || a.dst.to_i64() >= nodes || a.witness < 0i32 {
+            return Option.None
+        }
+        g.forward[a.src.to_u64() + 1u64] = g.forward[a.src.to_u64() + 1u64] + 1i32
+        g.backward[a.dst.to_u64() + 1u64] = g.backward[a.dst.to_u64() + 1u64] + 1i32
+        if mode == DeriveMode.Undirected && a.src != a.dst {
+            g.forward[a.dst.to_u64() + 1u64] = g.forward[a.dst.to_u64() + 1u64] + 1i32
+            g.backward[a.src.to_u64() + 1u64] = g.backward[a.src.to_u64() + 1u64] + 1i32
+        }
+    }
+    for i in 1u64..node_count + 1u64 {
+        g.forward[i] = g.forward[i] + g.forward[i - 1u64]
+        g.backward[i] = g.backward[i] + g.backward[i - 1u64]
+    }
+    let count = g.forward[node_count]
+    g.outgoing = Vec.filled(count.to_u64(), 0i32)
+    g.incoming = Vec.filled(count.to_u64(), 0i32)
+    for rev in 0u64..arcs.len() {
+        let j = arcs.len() - 1u64 - rev
+        let a = arcs[j]
+        let step = (j + 1u64).to_i32()
+        if mode == DeriveMode.Undirected && a.src != a.dst { dg_add(mut g, a.dst, a.src, -step) }
+        dg_add(mut g, a.src, a.dst, step)
+    }
+    for i in 0u64..node_count {
+        g.forward[i] = g.forward[i + 1u64]
+        g.backward[i] = g.backward[i + 1u64]
+    }
+    g.forward[node_count] = count
+    g.backward[node_count] = count
+    Option.Some(g)
+}
+
+pub fn derive_node_count(g: DeriveGraph) -> i64 {
+    g.forward.len().to_i64() - 1i64
+}
+
+pub fn derive_arc(g: DeriveGraph, step: i32) -> DeriveArc {
+    let jump = if step < 0i32 { -step } else { step }
+    let index = (jump.to_i64() - 1i64).to_u64()
+    let a = g.arcs[index]
+    if step > 0i32 { a } else { DeriveArc { src: a.dst, dst: a.src, witness: a.witness } }
+}
+
+pub fn derive_steps(g: DeriveGraph, node: i32, reverse: bool) -> Vec<i32> {
+    let at = node.to_u64()
+    let next = at + 1u64
+    let offsets = if reverse { g.backward } else { g.forward }
+    let values = if reverse { g.incoming } else { g.outgoing }
+    let from = offsets[at].to_u64()
+    let to = offsets[next].to_u64()
+    let out: Vec<i32> = []
+    let i = from
+    while i < to && i < values.len() { out.push(values[i]); i += 1u64 }
+    out
+}
+
+pub struct DerivedState { pub distance: i32 = -1i32, pub step: i32 = 0i32, pub paths: u8 = 0u8 }
+
+pub struct DerivedPaths {
+    pub states: Vec<DerivedState> = []
+    pub order: Vec<i32> = []
+}
+
+// Complete breadth-first search. Two parallel observations of the same vertex
+// do not create another vertex path; paths saturates at 2.
+pub fn derive_rooted(g: DeriveGraph, roots: Vec<i32>) -> Option<DerivedPaths> {
+    let n = derive_node_count(g)
+    if roots.len() == 0u64 || roots.len().to_i64() > n { return Option.None }
+    for i in 0u64..roots.len() {
+        if roots[i] < 0i32 || roots[i].to_i64() >= n { return Option.None }
+    }
+    let out = DerivedPaths { states: Vec.filled(n.to_u64(), DerivedState {}), order: [] }
+    for i in 0u64..roots.len() {
+        let root = roots[i]
+        if out.states[root.to_u64()].distance < 0i32 {
+            out.states[root.to_u64()] = DerivedState { distance: 0i32, step: 0i32, paths: 1u8 }
+            out.order.push(root)
+        }
+    }
+    let head: u64 = 0u64
+    while head < out.order.len() {
+        let v = out.order[head]
+        let current = out.states[v.to_u64()]
+        let distance = current.distance + 1i32
+        let steps = derive_steps(g, v, false)
+        for j in 0u64..steps.len() {
+            let step = steps[j]
+            let a = derive_arc(g, step)
+            let state = out.states[a.dst.to_u64()]
+            if state.distance < 0i32 {
+                out.states[a.dst.to_u64()] = DerivedState { distance: distance, step: step, paths: current.paths }
+                out.order.push(a.dst)
+            } else if state.distance == distance && state.paths == 1u8 && derive_arc(g, state.step).src != v {
+                out.states[a.dst.to_u64()].paths = 2u8
+            }
+        }
+        head += 1u64
+    }
+    Option.Some(out)
+}
+
+pub fn derive_predecessors(g: DeriveGraph, paths: DerivedPaths, target: i32) -> Vec<i32> {
+    if target < 0i32 || target.to_i64() >= derive_node_count(g) || paths.states.len().to_i64() != derive_node_count(g) {
+        return []
+    }
+    let d = paths.states[target.to_u64()].distance
+    let steps_out: Vec<i32> = []
+    if d <= 0i32 { return steps_out }
+    let incoming = derive_steps(g, target, true)
+    for i in 0u64..incoming.len() {
+        let step = incoming[i]
+        let src = derive_arc(g, step).src
+        if paths.states[src.to_u64()].distance == d - 1i32 { steps_out.push(step) }
+    }
+    steps_out
+}
+
+pub struct DerivedMark { pub candidate: i32 = -1i32, pub count: u8 = 0u8, pub unmarked: bool = false }
+
+// Nearest marked strict ancestor on each shortest rooted path. Count saturates
+// at two distinct candidates; unmarked means a shortest path reaches a root
+// without any mark.
+pub fn derive_marked(g: DeriveGraph, paths: DerivedPaths, marks: Vec<bool>) -> Option<Vec<DerivedMark>> {
+    let n = derive_node_count(g)
+    if paths.states.len().to_i64() != n || marks.len().to_i64() != n { return Option.None }
+    let out = Vec.filled(n.to_u64(), DerivedMark {})
+    for oi in 0u64..paths.order.len() {
+        let node = paths.order[oi]
+        let d = paths.states[node.to_u64()].distance
+        if d == 0i32 {
+            out[node.to_u64()].unmarked = true
+            continue
+        }
+        let value = DerivedMark {}
+        let incoming = derive_steps(g, node, true)
+        for si in 0u64..incoming.len() {
+            let prev = derive_arc(g, incoming[si]).src
+            if paths.states[prev.to_u64()].distance != d - 1i32 { continue }
+            let other = if marks[prev.to_u64()] { DerivedMark { candidate: prev, count: 1u8, unmarked: false } } else { out[prev.to_u64()] }
+            if other.unmarked { value.unmarked = true }
+            if other.count == 0u8 { continue }
+            if value.count == 0u8 {
+                value.count = other.count
+                value.candidate = other.candidate
+            } else if value.count != 1u8 || other.count != 1u8 || value.candidate != other.candidate {
+                value.count = 2u8
+                value.candidate = -1i32
+            }
+        }
+        out[node.to_u64()] = value
+    }
+    Option.Some(out)
+}
+
+// Reusable predicate contract for lineage graphs.
+pub struct LineagePredicate { pub relation: str = "", pub value: str = "" }
+
+pub fn derive_predicate_valid(p: LineagePredicate, optional: bool) -> bool {
+    if p.relation.len() == 0u64 { return optional && p.value.len() == 0u64 }
+    true
+}
+
+pub fn derive_matches(p: LineagePredicate, relation: str, value: str) -> bool {
+    p.relation.len() > 0u64 && relation == p.relation && value == p.value
+}

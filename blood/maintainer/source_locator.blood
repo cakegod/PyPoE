@@ -1,0 +1,90 @@
+// Goose source: goose/maintainer/source_locator.goose
+// Local locator shards speed up previously checked JSONL sources. They are not
+// a certificate of current whole-shard membership or completeness.
+namespace pypoe_blood.maintainer
+
+pub const locator_magic: str = "PMLOCV1\n"
+pub const locator_max: i64 = 256i64 * 1024i64 * 1024i64
+pub const locator_source_max: i64 = 8i64 * 1024i64 * 1024i64 * 1024i64
+
+@derive(Copy, Eq)
+pub enum LocatorError { InvalidMagic, Truncated, InvalidOffset, TooLarge, ChecksumMismatch }
+
+pub struct LocatorEntry { pub offset: i64 = 0i64, pub length: i64 = 0i64, pub line: i64 = 0i64 }
+
+pub struct LocatorShard {
+    pub source_sha256: str = ""
+    pub source_size: i64 = 0i64
+    pub entries: Vec<LocatorEntry> = Vec.new<LocatorEntry>()
+}
+
+fn locator_u64le(data: [u8], at: u64) -> (u64, bool) {
+    if at + 8u64 > data.len() { return (0u64, false) }
+    let v = data[at].to_u64() | (data[at + 1u64].to_u64() << 8u64) |
+        (data[at + 2u64].to_u64() << 16u64) | (data[at + 3u64].to_u64() << 24u64) |
+        (data[at + 4u64].to_u64() << 32u64) | (data[at + 5u64].to_u64() << 40u64) |
+        (data[at + 6u64].to_u64() << 48u64) | (data[at + 7u64].to_u64() << 56u64)
+    (v, true)
+}
+
+fn locator_put_u64le(mut out: Vec<u8>, v: u64) {
+    for i in 0u64..8u64 { out.push(((v >> (i * 8u64)) & 255u64).to_u8()) }
+}
+
+/// Encode a locator shard: magic, 32-byte source SHA-256 hex? The wire form is
+/// magic, source size, source digest length, digest, count, then fixed entries.
+pub fn locator_encode(source_sha256: str, source_size: i64, entries: [LocatorEntry]) -> Vec<u8> {
+    let out: Vec<u8> = Vec.new<u8>()
+    for i in 0u64..locator_magic.len() { out.push(locator_magic.byte(i)) }
+    locator_put_u64le(mut out, source_size.to_u64())
+    locator_put_u64le(mut out, source_sha256.len())
+    for i in 0u64..source_sha256.len() { out.push(source_sha256.byte(i)) }
+    locator_put_u64le(mut out, entries.len())
+    for entry in entries {
+        locator_put_u64le(mut out, entry.offset.to_u64())
+        locator_put_u64le(mut out, entry.length.to_u64())
+        locator_put_u64le(mut out, entry.line.to_u64())
+    }
+    out
+}
+
+pub fn locator_decode(data: [u8]) -> (LocatorShard, bool) {
+    let shard = LocatorShard {}
+    if data.len() > locator_max.to_u64() { return (shard, false) }
+    if data.len() < locator_magic.len() + 24u64 { return (shard, false) }
+    for i in 0u64..locator_magic.len() {
+        if data[i] != locator_magic.byte(i) { return (shard, false) }
+    }
+    let at = locator_magic.len()
+    let (size, ok_size) = locator_u64le(data, at)
+    let (digest_len, ok_len) = locator_u64le(data, at + 8u64)
+    if !ok_size || !ok_len || digest_len > 128u64 { return (shard, false) }
+    let digest_at = at + 16u64
+    if digest_at + digest_len > data.len() { return (shard, false) }
+    let digest = ""
+    for i in digest_at..digest_at + digest_len { digest.push(std.text.from_utf8_lossy([data[i]])) }
+    let count_at = digest_at + digest_len
+    let (count, ok_count) = locator_u64le(data, count_at)
+    if !ok_count || count > 100000000u64 { return (shard, false) }
+    let entries_at = count_at + 8u64
+    if count * 24u64 > data.len() - entries_at { return (shard, false) }
+    let entries: Vec<LocatorEntry> = Vec.new<LocatorEntry>()
+    for i in 0u64..count {
+        let p = entries_at + i * 24u64
+        let (off, ok1) = locator_u64le(data, p)
+        let (len, ok2) = locator_u64le(data, p + 8u64)
+        let (line, ok3) = locator_u64le(data, p + 16u64)
+        if !ok1 || !ok2 || !ok3 { return (shard, false) }
+        if off + len > size || len > locator_source_max.to_u64() { return (shard, false) }
+        entries.push(LocatorEntry { offset: off.to_i64(), length: len.to_i64(), line: line.to_i64() })
+    }
+    (LocatorShard { source_sha256: digest, source_size: size.to_i64(), entries }, true)
+}
+
+pub fn locator_verify(shard: LocatorShard, source_bytes: [u8], expected_sha256: str) -> bool {
+    if source_bytes.len().to_i64() != shard.source_size { return false }
+    if shard.source_sha256 != expected_sha256 { return false }
+    let digest = pypoe_blood.source.sha256_hex(source_bytes)
+    // Stored value may be a raw 32-byte digest or its hex form.
+    digest == expected_sha256 || shard.source_sha256 == digest
+}

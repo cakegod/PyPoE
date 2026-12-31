@@ -1,0 +1,41 @@
+namespace pypoe_blood.passives
+
+// Infobox slots retain duplicates, but the translator receives one amount per
+// stat ID. Disagreeing amounts invalidate this passive, not its entire family.
+pub fn passive1_stat(mut stats: Vec<pypoe_blood.game.Stat>, value: pypoe_blood.game.Stat) -> bool {
+    if value.id.len() == 0u64 { return false }
+    for old in stats {
+        if old.id == value.id { return old.low == value.low && old.high == value.high }
+    }
+    stats.push(value.clone())
+    true
+}
+
+// Replace [[Nearby...]] links with a Radius template in tenths of a metre.
+pub fn passive1_radius(text: str, r: i64) -> str {
+    let result: str = ""
+    let mut_at: u64 = 0u64
+    while mut_at < text.len() {
+        let tail = text[mut_at..]
+        let start = tail.find("[[Nearby") catch { std.NotFound { .. } => u64.MAX }
+        if start == u64.MAX {
+            result.push(tail)
+            break
+        }
+        result.push(tail[0u64..start])
+        let from = mut_at + start
+        let rest = text[from..]
+        let close = rest.find("]]") catch { std.NotFound { .. } => u64.MAX }
+        if close == u64.MAX {
+            result.push(rest)
+            break
+        }
+        let label = rest[8u64..close].clone()
+        let display = if label.starts_with("|") { label[1u64..].clone() } else { label }
+        let whole = r / 10i64
+        let frac = if r < 0i64 { -r % 10i64 } else { r % 10i64 }
+        result.push("{{Radius|${display}|${whole}.${frac}m}}")
+        mut_at = from + close + 2u64
+    }
+    result
+}

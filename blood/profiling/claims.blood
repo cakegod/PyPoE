@@ -1,0 +1,10 @@
+// Goose source: goose/profiling/claims.goose
+// Ported core declarations; the full Goose editor pipeline is tracked in the report.
+namespace pypoe_blood.profiling
+@derive(Copy)
+pub struct NoteCheck {
+    pub level: i64 = 20i64,
+    pub previous: i64 = 0i64,
+    pub current: i64 = 0i64,
+    pub amount: i64 = 0i64,
+}

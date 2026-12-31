@@ -1,0 +1,25 @@
+// Captured source archive records and link checks.
+namespace pypoe_blood.gems
+
+@derive(Eq)
+pub enum ArchiveDiagnostic { Missing, Invalid, Cycle }
+
+pub struct ArchiveRecord {
+    pub table: str
+    pub row: i64
+    pub key: str
+}
+
+pub struct GemArchive {
+    pub records: Vec<ArchiveRecord> = []
+    pub diagnostics: Vec<ArchiveDiagnostic> = []
+}
+
+pub fn archive_record(mut archive: GemArchive, table: str, row: i64, key: str) -> ArchiveRecord {
+    archive.records.push(ArchiveRecord { table: table.clone(), row: row, key: key.clone() })
+    ArchiveRecord { table: table.clone(), row: row, key: key.clone() }
+}
+
+pub fn archive_valid(record: ArchiveRecord) -> bool {
+    record.table.len() > 0u64 && record.row >= 0i64
+}

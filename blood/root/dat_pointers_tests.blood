@@ -1,0 +1,40 @@
+// Goose suite: goose/tests/dat_pointers.test.goose
+namespace pypoe_blood.root
+
+test "dat pointer numeric values invert pointer order for both word sizes" {
+    for word in [4i64, 8i64] {
+        let checked = pypoe_blood.game.checked_layout("Count:int Target:ref|int", word, "")
+        assert checked.1 == ""
+        let fields = checked.0
+        let raw: Vec<u8> = Vec.new<u8>()
+        ra_put_u32(mut raw, 2u32)
+        // Rows hold pointers in ascending order; values sit in reverse order.
+        for i in 0i64..2i64 {
+            ra_put_i32(mut raw, 10i64 * i)
+            ra_pointer(mut raw, word, 8i64 + (1i64 - i) * 4i64)
+        }
+        for _ in 0i64..8i64 { raw.push(0xbbu8) }
+        ra_put_i32(mut raw, 200i64)
+        ra_put_i32(mut raw, 100i64)
+        let table = pypoe_blood.game.open_dat(raw.view_of(), fields, word)
+        assert table.width == word + 4i64
+        assert table.count == 2i64
+        assert table.cells(0i64, fields[1u64]).integer(0i64) == 100i64
+        assert table.cells(1i64, fields[1u64]).integer(0i64) == 200i64
+    }
+}
+
+test "dat pointer string rejects missing terminators and wrong offsets" {
+    let checked = pypoe_blood.game.checked_layout("Description:ref|string", 8i64, "")
+    assert checked.1 == ""
+    let fields = checked.0
+    let raw: Vec<u8> = Vec.new<u8>()
+    ra_put_u32(mut raw, 1u32)
+    ra_pointer(mut raw, 8i64, 8i64)
+    for _ in 0i64..8i64 { raw.push(0xbbu8) }
+    // UTF-16 "a" followed by one zero unit only: not a doubled terminator.
+    for unit in [97i64, 0i64] { ra_put_u16(mut raw, unit) }
+    let table = pypoe_blood.game.open_dat(raw.view_of(), fields, 8i64)
+    assert table.count == 1i64
+    assert !table.valid(0i64, fields[0u64])
+}

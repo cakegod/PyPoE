@@ -1,0 +1,59 @@
+// Goose suite: goose/tests/quality.test.goose
+// Contracts: quality stat pairs, breakpoint ordering and alternate quality lines.
+namespace pypoe_blood.gems
+
+test "quality pairs append only nonzero values and reject mismatched lengths" {
+    let ids = pypoe_blood.game.Cells { data: [0u8, 1u8], kind: pypoe_blood.game.Kind.Ref, count: 2i64, size: 1i64, word: 1i64 }
+    let values = pypoe_blood.game.Cells { data: [10u8, 0u8], kind: pypoe_blood.game.Kind.Signed, count: 2i64, size: 1i64, word: 1i64 }
+    let names: Vec<str> = ["bonus", "other"]
+    let one: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+    assert quality_pairs(ids, values, names.clone(), mut one) == ""
+    assert one.len() == 1u64
+    assert one[0u64].id == "bonus" && one[0u64].high == 10i64
+    let two: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+    assert quality_pairs(ids, values, names.clone(), mut two) == ""
+    let short = pypoe_blood.game.Cells { data: [10u8], kind: pypoe_blood.game.Kind.Signed, count: 1i64, size: 1i64, word: 1i64 }
+    let three: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+    assert quality_pairs(ids, short, names, mut three) == "IDs and values have different lengths: 2, 1"
+    assert three.len() == 0u64
+}
+
+test "quality pairs reject duplicate IDs, missing IDs and non-integer amounts" {
+    let names: Vec<str> = ["bonus", "other"]
+    let dup = pypoe_blood.game.Cells { data: [1u8, 1u8], kind: pypoe_blood.game.Kind.Ref, count: 2i64, size: 1i64, word: 1i64 }
+    let values = pypoe_blood.game.Cells { data: [5u8, 5u8], kind: pypoe_blood.game.Kind.Signed, count: 2i64, size: 1i64, word: 1i64 }
+    let out: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+    assert quality_pairs(dup, values, names.clone(), mut out) == "missing or duplicate stat ID at slot 1: 'other'"
+    let missing = pypoe_blood.game.Cells { data: [254u8], kind: pypoe_blood.game.Kind.Ref, count: 1i64, size: 1i64, word: 1i64 }
+    let one = pypoe_blood.game.Cells { data: [5u8], kind: pypoe_blood.game.Kind.Signed, count: 1i64, size: 1i64, word: 1i64 }
+    assert quality_pairs(missing, one, names, mut out) == "missing or duplicate stat ID at slot 0: None"
+}
+
+test "quality breakpoints are sorted and deduplicated" {
+    let p = GemProgression {}
+    let values: Vec<pypoe_blood.game.Stat> = [
+        pypoe_blood.game.Stat { id: "a", low: 0i64, high: 100i64 },
+        pypoe_blood.game.Stat { id: "b", low: 0i64, high: 300i64 },
+        pypoe_blood.game.Stat { id: "c", low: 0i64, high: 100i64 },
+    ]
+    let text = append_quality(mut p, values)
+    assert text == "3.3333333333333335,10.0"
+    assert p.rows.len() == 3u64
+    assert p.rows[0u64].key == "a" && p.rows[0u64].value == "100"
+}
+
+test "quality fallback only fires for known English effects with one stat" {
+    let husks: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: "base_number_of_husks_allowed", low: 0i64, high: 100i64 }]
+    assert quality_fallback("RaiseHuskPlayer", husks, "English") == "+(0.1-2) to maximum number of Husks"
+    assert quality_fallback("RaiseHuskPlayer", husks, "French") == ""
+    assert quality_fallback("Other", husks, "English") == ""
+}
+
+test "skill line collections join unique nonempty lines with br" {
+    let lines = SkillLines {}
+    SkillLines.unique_line(mut lines, "one")
+    SkillLines.unique_line(mut lines, "")
+    SkillLines.unique_line(mut lines, "one")
+    SkillLines.unique_line(mut lines, "two")
+    assert SkillLines.joined(lines) == "one<br>two"
+}

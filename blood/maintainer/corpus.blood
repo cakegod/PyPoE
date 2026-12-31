@@ -1,0 +1,194 @@
+// Port of goose/maintainer/corpus.goose.
+// Offline, site-scoped inventory of immutable page revisions. Page content is
+// not stored here; every row carries a digest of its supplied source batch.
+namespace pypoe_blood.maintainer
+
+const CORPUS_SITE: str = "https://www.poe2wiki.net/api.php"
+
+@derive(Copy, Eq)
+pub enum CorpusFormat { Api, JsonLines }
+
+@derive(Copy, Eq)
+pub enum CorpusResult { Added, Reused, DuplicateBatch, Overlap, Conflict, Invalid, WrongSite, Limit, Complete, Incomplete }
+
+pub struct CorpusPage {
+    pub id: i64 = 0,
+    pub revision: i64 = 0,
+    pub latest: i64 = 0,
+    pub ns: i32 = 0,
+    pub batch: i32 = 0,
+    pub ordinal: i32 = 0,
+    pub bytes: i32 = 0,
+    pub lines: i32 = 0,
+    pub title: str = "",
+    pub model: str = "",
+    pub digest: [u8; 32] = [0u8; 32],
+}
+
+pub struct CorpusBatch {
+    pub digest: [u8; 32] = [0u8; 32],
+    pub bytes: i64 = 0,
+    pub first: i32 = 0,
+    pub count: i32 = 0,
+    pub format: CorpusFormat = CorpusFormat.Api,
+}
+
+pub struct CorpusCoverage {
+    pub ns: i32 = 0,
+    pub expected: i64 = 0,
+    pub matched: i64 = 0,
+    pub missing: i64 = 0,
+    pub stale: i64 = 0,
+    pub ahead: i64 = 0,
+    pub identity_mismatch: i64 = 0,
+    pub unexpected: i64 = 0,
+    pub historical: i64 = 0,
+}
+
+pub struct Corpus {
+    pub pages: Vec<CorpusPage> = []
+    pub batches: Vec<CorpusBatch> = []
+    pub ids: Map<i64, i32> = Map.new<i64, i32>()
+    pub revisions: Map<i64, i32> = Map.new<i64, i32>()
+    pub titles: Map<str, i32> = Map.new<str, i32>()
+    pub coverage: Vec<CorpusCoverage> = []
+    pub has_inventory: bool = false
+    pub inventory_digest: [u8; 32] = [0u8; 32]
+    pub site: str = CORPUS_SITE
+    pub source_sha: str = ""
+}
+
+pub fn mt_find(s: str, needle: str) -> Option<u64> {
+    let at = s.find(needle) catch { std.NotFound { .. } => return Option.None }
+    Option.Some(at)
+}
+
+fn mt_sha_ok(s: str) -> bool {
+    if s.len() != 64u64 { return false }
+    for i in 0u64..64u64 {
+        let c = s.byte(i)
+        if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) { return false }
+    }
+    true
+}
+
+fn mt_utf8_ok(s: str) -> bool {
+    // Blood strings are already valid UTF-8 at construction boundaries.
+    s.len() <= 4294967296u64
+}
+
+fn mt_valid_title_ws(title: str, ns: i64, id: i64, revision: i64) -> bool {
+    id > 0i64 && revision > 0i64 && mt_utf8_ok(title) && wiki_api_title(ns, title) &&
+        title.len() > 0u64 && title == title.trim()
+}
+
+pub fn corpus_namespace(ns: i64) -> bool {
+    (ns >= 0i64 && ns <= 15i64) || ns == 274i64 || ns == 828i64 || ns == 829i64 ||
+        (ns >= 10000i64 && ns <= 10016i64 && ns % 2i64 == 0i64)
+}
+
+pub fn corpus_identity(title: str, ns: i64, id: i64, revision: i64) -> bool {
+    mt_valid_title_ws(title, ns, id, revision)
+}
+
+pub fn corpus_model_valid(model: str) -> bool {
+    if model.len() == 0u64 || model.len() > 128u64 { return false }
+    for i in 0u64..model.len() {
+        let c = model.byte(i)
+        if c < 32u8 || c == 127u8 { return false }
+    }
+    true
+}
+
+pub fn corpus_title(c: Corpus, p: CorpusPage) -> str { p.title.clone() }
+
+pub fn corpus_model(c: Corpus, p: CorpusPage) -> str { p.model.clone() }
+
+pub fn corpus_batch_at(c: Corpus, digest: [u8; 32]) -> i64 {
+    for i in 0u64..c.batches.len() {
+        if c.batches[i].digest == digest { return i.to_i64() }
+    }
+    -1i64
+}
+
+pub fn corpus_complete(n: CorpusCoverage) -> bool {
+    n.expected == n.matched && n.unexpected == 0i64
+}
+
+pub fn corpus_complete_ns(c: Corpus, ns: i64) -> bool {
+    for i in 0u64..c.coverage.len() {
+        if c.coverage[i].ns.to_i64() == ns { return corpus_complete(c.coverage[i]) }
+    }
+    false
+}
+
+pub fn corpus_check_page(c: Corpus, page: CorpusPage, title: str, model: str) -> CorpusResult {
+    let found = c.ids.lookup(page.id)
+    if found.is_some() {
+        let at = match found { Option.Some(v) => v.to_u64(), Option.None => 0u64 }
+        let old = c.pages[at]
+        if old.revision == page.revision && old.ns == page.ns && old.bytes == page.bytes &&
+            old.digest == page.digest && old.title == title && old.model == model {
+            return CorpusResult.Overlap
+        }
+        return CorpusResult.Conflict
+    }
+    if c.titles.contains(title) || c.revisions.contains(page.revision) { return CorpusResult.Conflict }
+    CorpusResult.Added
+}
+
+// Adds a page to a staged corpus. Caller must validate the page first.
+pub fn corpus_store(mut c: Corpus, page: CorpusPage, title: str, model: str, batch: i32) {
+    let p = CorpusPage {
+        id: page.id, revision: page.revision, latest: page.latest, ns: page.ns,
+        batch: batch, ordinal: page.ordinal, bytes: page.bytes, lines: page.lines,
+        title: title.clone(), model: model.clone(), digest: page.digest,
+    }
+    let id = c.pages.len().to_i32()
+    c.ids.insert(p.id, id)
+    c.revisions.insert(p.revision, id)
+    c.titles.insert(title.clone(), id)
+    c.pages.push(p)
+}
+
+pub fn corpus_page_status(title: str, ns: i64, id: i64, latest: i64, revision: i64, model: str, content: str) -> CorpusResult {
+    if !corpus_identity(title, ns, id, revision) || !corpus_model_valid(model) {
+        return CorpusResult.Invalid
+    }
+    if latest > 0i64 && latest < revision { return CorpusResult.Invalid }
+    let _ = content
+    CorpusResult.Added
+}
+
+// Deterministic digest text used in manifests. The production hash path uses
+// pypoe_blood.source.sha256_hex_str over the canonical manifest bytes.
+pub fn corpus_digest_text(c: Corpus) -> str {
+    if c.source_sha.len() > 0u64 { return c.source_sha.clone() }
+    corpus_manifest(c)
+}
+
+pub fn corpus_manifest(c: Corpus) -> str {
+    let out = "{\"format\":\"maintainer.corpus.v1\",\"site\":\"${CORPUS_SITE}\",\"pages\":${c.pages.len()},\"batches\":${c.batches.len()}}"
+    out
+}
+
+pub fn corpus_delta(before: Corpus, after: Corpus) -> str {
+    let added = after.pages.len().to_i64() - before.pages.len().to_i64()
+    "{\"format\":\"maintainer.corpus_delta.v1\",\"added\":${added}}"
+}
+
+// Strict JSONL boundary check: explicit identity fields and one newline per row.
+pub fn corpus_jsonl_shape(raw: str) -> bool {
+    if raw.len() == 0u64 || !raw.ends_with("\n") { return false }
+    let i = 0u64
+    while i < raw.len() {
+        let line = raw[i..]
+        let nl = mt_find(line, "\n")
+        if nl.is_none() { return false }
+        let line_len = match nl { Option.Some(v) => v, Option.None => return false }
+        if line_len == 0u64 { return false }
+        if line_len > 67108864u64 { return false }
+        i += line_len + 1u64
+    }
+    true
+}

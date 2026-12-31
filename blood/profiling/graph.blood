@@ -1,0 +1,116 @@
+// Goose source: goose/profiling/graph.goose (graph analytics helpers)
+namespace pypoe_blood.profiling
+
+fn g_owner(g: Graph, node: i64) -> i64 {
+    let lo: i64 = 0i64
+    let hi = g.bases.len().to_i64()
+    while lo < hi {
+        let mid = (lo + hi) / 2i64
+        if g.bases[mid.to_u64()].to_i64() <= node { lo = mid + 1i64 } else { hi = mid }
+    }
+    lo - 1i64
+}
+
+pub fn Graph.owner(g: Graph, node: i64) -> i64 { g_owner(g, node) }
+
+pub struct Dependency { pub first: i64 = -1i64, pub occurrences: i64 = 0i64, pub sources: i64 = 0i64 }
+
+pub fn Graph.dependencies(g: Graph) -> Vec<Dependency> {
+    let result: Vec<Dependency> = Vec.new<Dependency>()
+    for _ in 0u64..g.relations.len() { result.push(Dependency {}) }
+    let start: u64 = 0u64
+    while start < g.edges.len() {
+        let rel = g.edges[start].rel
+        let end = start
+        let previous: i32 = -1i32
+        let sources: i64 = 0i64
+        while end < g.edges.len() && g.edges[end].rel == rel {
+            let src = g.edges[end].src
+            if src != previous { sources += 1i64; previous = src }
+            end += 1u64
+        }
+        result[rel.to_u64()] = Dependency { first: start.to_i64(), occurrences: (end - start).to_i64(), sources }
+        start = end
+    }
+    result
+}
+
+pub fn Graph.impact(g: Graph, start: i64, hops: i64) -> Vec<(i64, i64)> {
+    let result: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
+    let seen: Vec<bool> = Vec.new<bool>()
+    for _ in 0u64..g.heads.len() { seen.push(false) }
+    let frontier: Vec<i32> = Vec.new<i32>()
+    frontier.push(start.to_i32())
+    seen[start.to_u64()] = true
+    let depth: i64 = 0i64
+    while depth < hops && frontier.len() > 0u64 {
+        let next: Vec<i32> = Vec.new<i32>()
+        for node in frontier {
+            for e in g.each_in(node.to_i64()) {
+                if !seen[e.src.to_u64()] {
+                    seen[e.src.to_u64()] = true
+                    next.push(e.src)
+                    result.push((e.src.to_i64(), depth + 1i64))
+                }
+            }
+        }
+        frontier = next
+        depth += 1i64
+    }
+    result
+}
+
+pub fn Graph.neighborhood(g: Graph, roots: [i32]) -> Vec<Edge> {
+    let result: Vec<Edge> = Vec.new<Edge>()
+    let selected: Vec<bool> = Vec.new<bool>()
+    for _ in 0u64..g.heads.len() { selected.push(false) }
+    for node in roots { if node >= 0i32 && node.to_u64() < selected.len() { selected[node.to_u64()] = true } }
+    for node in roots {
+        for e in g.each_out(node.to_i64()) { result.push(e) }
+        for e in g.each_in(node.to_i64()) {
+            if e.src >= 0i32 && e.src.to_u64() < selected.len() && !selected[e.src.to_u64()] { result.push(e) }
+        }
+    }
+    result
+}
+
+pub struct Diffusion { pub rounds: i64 = 0i64, pub residual: f64 = 0.0 }
+
+pub fn Graph.diffuse(g: Graph, seed: i32, mut scores: Vec<f64>) -> Diffusion {
+    let result = Diffusion {}
+    let n = g.heads.len()
+    scores.clear()
+    for _ in 0u64..n { scores.push(0.0) }
+    if seed < 0i32 || seed.to_u64() >= n { return result }
+    scores[seed.to_u64()] = 1.0
+    let degree: Vec<u32> = Vec.new<u32>()
+    for _ in 0u64..n { degree.push(0u32) }
+    for e in g.edges {
+        if e.src.to_u64() < n { degree[e.src.to_u64()] += 1u32 }
+        if e.dst.to_u64() < n { degree[e.dst.to_u64()] += 1u32 }
+    }
+    if degree[seed.to_u64()] == 0u32 { return result }
+    let next: Vec<f64> = Vec.new<f64>()
+    let share: Vec<f64> = Vec.new<f64>()
+    for _ in 0u64..n { next.push(0.0); share.push(0.0) }
+    for _ in 0u64..40u64 {
+        next[seed.to_u64()] = 0.25
+        for i in 0u64..n {
+            if degree[i] > 0u32 { share[i] = 0.75 * scores[i] / degree[i].to_f64() }
+        }
+        for e in g.edges {
+            next[e.src.to_u64()] += share[e.dst.to_u64()]
+            next[e.dst.to_u64()] += share[e.src.to_u64()]
+        }
+        result.residual = 0.0
+        result.rounds += 1i64
+        for i in 0u64..n {
+            let d = next[i] - scores[i]
+            result.residual += if d < 0.0 { -d } else { d }
+            scores[i] = next[i]
+            next[i] = 0.0
+        }
+        if result.residual < 0.0001 { break }
+    }
+    result
+}

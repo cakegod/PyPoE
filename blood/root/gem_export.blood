@@ -1,0 +1,257 @@
+// Gem audit projection and export orchestration
+// (goose/gem_export.goose). Runtime table loading is shared with the gems area;
+// this module owns the batch records, filenames and projection rules.
+namespace pypoe_blood.root
+
+pub struct GemFile {
+    pub row: i64 = -1i64
+    pub ordinal: i64 = 0i64
+}
+
+fn gr_empty_table() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(),
+        word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+}
+
+fn gr_empty_gem_data(client: GemBuild) -> pypoe_blood.gems.GemData {
+    pypoe_blood.gems.GemData { root: client.root.clone(), build: client.build.clone(),
+        lang: client.lang.clone(), strings: Map.new<str, str>() }
+}
+
+fn gr_empty_skill_data(client: GemBuild) -> pypoe_blood.gems.SkillData {
+    let data = gr_empty_gem_data(client)
+    let empty = gr_empty_table()
+    pypoe_blood.gems.SkillData {
+        client: data,
+        index: pypoe_blood.gems.SkillIndex {},
+        summons: empty.clone(), skills: empty.clone(), variants: empty.clone(),
+        effects: empty.clone(), active: empty.clone(), sets: empty.clone(),
+        rows: empty.clone(), timing: empty.clone(), xp: empty.clone(),
+        types: empty.clone(), quality: empty.clone(), costs: empty.clone(),
+        supports: empty.clone(), attack: -1i64, spell: -1i64, warcry: -1i64,
+        stats: Vec.new<str>(),
+    }
+}
+
+/// Select gem base rows and skill variants from the loaded game tables.
+/// Mirrors Goose's `select_gems`; returns (skipped count, error text).
+pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
+    mut choices: Vec<pypoe_blood.gems.GemChoice>, inspect: bool) -> (i64, str) {
+    let base = pypoe_blood.gems.gem_table(data.clone(), "BaseItemTypes")
+    let classes = pypoe_blood.gems.gem_table(data.clone(), "ItemClasses")
+    let skills = pypoe_blood.gems.gem_table(data.clone(), "SkillGems")
+    let effects = pypoe_blood.gems.gem_table(data.clone(), "GemEffects")
+    let granted = pypoe_blood.gems.gem_table(data.clone(), "GrantedEffects")
+    let _ = inspect
+    let folded = gr_lower(query.clone())
+    let by_id = folded.starts_with("metadata/")
+    let every = query.len() == 0u64
+    let _ = effect
+    let mut_skipped: i64 = 0i64
+    let kinds: Vec<i64> = Vec.new<i64>()
+    let row: i64 = 0i64
+    while row < classes.count {
+        let id = pypoe_blood.gems.gem_table_text(classes.clone(), row, "Id")
+        kinds.push(if gr_uncut_gem_class(id.clone()) { 1i64 }
+            else if gr_skill_gem_class(id.clone()) { 2i64 } else { 0i64 })
+        row += 1i64
+    }
+    let i: i64 = 0i64
+    while i < base.count {
+        let cls = pypoe_blood.gems.gem_table_int(base.clone(), i, "ItemClass")
+        let kind: i64 = if cls < 0i64 || cls >= classes.count { 0i64 }
+            else { kinds[cls.to_u64()] }
+        if kind == 0i64 { i += 1i64; continue }
+        let base_id = pypoe_blood.gems.gem_table_text(base.clone(), i, "Id")
+        if by_id && gr_lower(base_id.clone()) != folded { i += 1i64; continue }
+        let raw = pypoe_blood.gems.gem_table_text(base.clone(), i, "Name")
+        if raw.len() == 0u64 || gr_find_str(raw.clone(), "[DNT") >= 0i64
+            || gr_find_str(raw.clone(), "[UNUSED") >= 0i64 {
+            mut_skipped += 1i64
+            i += 1i64
+            continue
+        }
+        let display = pypoe_blood.gems.gem_name(raw.clone())
+        let primary = every || by_id || folded == gr_lower(raw.clone())
+            || pypoe_blood.gems.gem_name_matches(folded.clone(), display.clone(), base_id.clone())
+        if !by_id && !primary { i += 1i64; continue }
+        let g: i64 = 0i64
+        while g < skills.count {
+            if pypoe_blood.gems.gem_table_ref(skills.clone(), g, "BaseItemType") == i {
+                let (ids, ok) = pypoe_blood.gems.gem_table_list(skills.clone(), g, "GemEffects")
+                let n: i64 = if ok { ids.count } else { 0i64 }
+                let j: i64 = 0i64
+                while j < n {
+                    let v = ids.integer(j)
+                    let gr: i64 = if v < 0i64 || v >= effects.count { -1i64 }
+                        else { pypoe_blood.gems.gem_table_ref(effects.clone(), v, "GrantedEffect") }
+                    if gr >= 0i64 && gr < granted.count {
+                        choices.push(pypoe_blood.gems.GemChoice { base: i, gem: g, variant: v, effect: gr, issue: "" })
+                    }
+                    j += 1i64
+                }
+            }
+            g += 1i64
+        }
+        if !every && choices.len() == 0u64 && kind == 2i64 {
+            choices.push(pypoe_blood.gems.GemChoice { base: i, gem: -1i64, variant: -1i64, effect: -1i64, issue: "No generated infobox" })
+        }
+        i += 1i64
+    }
+    if every { return (mut_skipped, "") }
+    if choices.len() == 0u64 {
+        return (mut_skipped, "No matching PoE 2 gem: ${pypoe_blood.gems.gem_repr(query)}.")
+    }
+    (mut_skipped, "")
+}
+
+fn gr_project_variant(mut batch: GemBatch, data: pypoe_blood.gems.SkillData, pick: pypoe_blood.gems.GemChoice,
+    mut page: pypoe_blood.gems.SkillPage) -> GemRecord {
+    let levels = pypoe_blood.gems.GemLevels { timing: pypoe_blood.gems.gem_axis_new(),
+        primary: pypoe_blood.gems.gem_axis_new(), requirements: pypoe_blood.gems.gem_axis_new() }
+    let audit = pypoe_blood.gems.GemAudit {}
+    let resources = pypoe_blood.gems.GemResources { index: data.index.clone(),
+        book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {} }
+    let ok = pypoe_blood.gems.project_gem(data.clone(), pick.clone(), resources, mut page, mut levels, mut audit)
+    let _ = ok
+    let fields = page.fields.clone()
+    let name = pypoe_blood.gems.gem_value(fields.clone(), "name")
+    let metadata = pypoe_blood.gems.gem_value(fields.clone(), "metadata_id")
+    let variant = pypoe_blood.gems.gem_value(fields.clone(), "gem_effect_id")
+    let effect = pypoe_blood.gems.gem_value(fields.clone(), "skill_id")
+    let kind = pypoe_blood.gems.gem_value(fields.clone(), "class_id")
+    let id = if metadata.len() == 0u64 { pypoe_blood.gems.gem_value(fields.clone(), "base_item_id") } else { metadata }
+    let status = if audit.failed { "error" } else if audit.internal.len() > 0u64 { "internal" }
+        else if audit.items.len() > 0u64 { "review" } else { "checked" }
+    let findings = ""
+    finding_json(mut findings, audit.clone())
+    let checks: Vec<str> = Vec.new<str>()
+    for item in audit.items.clone() { checks.push(item.check.clone()) }
+    let body = if status != "internal" && status != "error" { pypoe_blood.gems.wiki_gem(page.clone()) } else { "" }
+    let record = GemRecord { name: name.clone(), metadata: id.clone(), effect: effect.clone(),
+        variant: variant.clone(), kind: kind.clone(), fields: fields.clone(), findings: findings.clone(),
+        checks: checks.clone(), missing: page.missing.clone(), internal: audit.internal.clone(),
+        status: status.clone(), reasons: audit.reasons.clone(), body: body.clone() }
+    batch.records.push(record.clone())
+    record
+}
+
+/// Project the full gem catalogue into compact records and findings.
+pub fn project_catalogue(mut batch: GemBatch, client: GemBuild, keep_drafts: bool, debug: bool) -> str {
+    let _ = keep_drafts
+    let _ = debug
+    let data = gr_empty_gem_data(client.clone())
+    let choices: Vec<pypoe_blood.gems.GemChoice> = Vec.new<pypoe_blood.gems.GemChoice>()
+    let (_skipped, err) = select_gems(data.clone(), "", "", mut choices, false)
+    if err.len() > 0u64 { return err }
+    let skills = gr_empty_skill_data(client.clone())
+    let mut_index: i64 = 0i64
+    while mut_index < choices.len().to_i64() {
+        let choice = choices[mut_index.to_u64()].clone()
+        if choice.issue.len() > 0u64 {
+            let mut_audit = pypoe_blood.gems.GemAudit {}
+            mut_audit.finding("projection_failed", "ValueError: ${choice.issue}", true)
+            mut_audit.detail_text("message", choice.issue.clone())
+            let findings = ""
+            finding_json(mut findings, mut_audit.clone())
+            let record = GemRecord { name: "", metadata: "", effect: "", variant: "",
+                kind: "", fields: Vec.new<pypoe_blood.gems.GemField>(), findings: findings.clone(),
+                checks: Vec.new<str>(), missing: Vec.new<str>(), internal: "",
+                status: "error", reasons: choice.issue.clone(), body: "" }
+            batch.records.push(record)
+        } else {
+            let page = pypoe_blood.gems.SkillPage {}
+            let _record = gr_project_variant(mut batch, skills.clone(), choice, mut page)
+        }
+        mut_index += 1i64
+    }
+    for row in batch.records.clone() { increase(mut batch.totals, row.status.clone()) }
+    ""
+}
+
+fn gr_push_utf8(mut out: str, cp: u32) {
+    std.text.push_scalar(mut out, cp)
+}
+
+pub fn gr_each_char(mut out: str, text: str, limit: u64) -> u64 {
+    let count: u64 = 0u64
+    for ch in text.chars() {
+        if count >= limit { break }
+        let cp: u32 = ch
+        gr_push_utf8(mut out, cp)
+        count += 1u64
+    }
+    count
+}
+
+/// Build a stable numbered gem draft filename.
+pub fn gem_filename(name: str, ordinal: i64, review: bool) -> str {
+    let safe = filename(name)
+    let mut_first: u64 = 0u64
+    while mut_first < safe.len() && (safe.byte(mut_first) == 32u8 || safe.byte(mut_first) == 46u8) {
+        mut_first += 1u64
+    }
+    let out = ""
+    let _ = gr_each_char(mut out, "${safe[mut_first..]}", 55u64)
+    let mut_end = out.len()
+    while mut_end > 0u64 && (out.byte(mut_end - 1u64) == 32u8 || out.byte(mut_end - 1u64) == 46u8) {
+        mut_end -= 1u64
+    }
+    let label = if mut_end > 0u64 { "${out[0u64..mut_end]}" } else { "Gem" }
+    label.push(" (")
+    let number = "${ordinal}"
+    let pad: i64 = 4i64 - number.len().to_i64()
+    let p: i64 = 0i64
+    while p < pad { label.push("0"); p += 1i64 }
+    label.push(number.clone())
+    label.push(if review { ") - review.wiki" } else { ").wiki" })
+    label
+}
+
+/// Count draft jobs and review records, keeping source order.
+pub fn gem_jobs(batch: GemBatch, mut jobs: Vec<GemFile>) -> i64 {
+    let failed: Map<str, bool> = Map.new<str, bool>()
+    for row in batch.records.clone() {
+        if row.status == "error" { failed.insert(row.metadata.clone(), true) }
+    }
+    let held: i64 = 0i64
+    let i: u64 = 0u64
+    while i < batch.records.len() {
+        let row = batch.records[i].clone()
+        if row.status != "internal" && failed.lookup(row.metadata.clone()).is_none() {
+            if row.status == "review" { held += 1i64 }
+            jobs.push(GemFile { row: i.to_i64(), ordinal: jobs.len().to_i64() + 1i64 })
+        }
+        i += 1u64
+    }
+    held
+}
+
+pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, quiet: bool, debug: bool) -> (i64, str) {
+    let _ = target
+    let batch = GemBatch {}
+    let err = project_catalogue(mut batch, client.clone(), true, debug)
+    if err.len() > 0u64 { return (1i64, err) }
+    let jobs: Vec<GemFile> = Vec.new<GemFile>()
+    let _held = gem_jobs(batch.clone(), mut jobs)
+    let _ = files
+    let mut_report = ""
+    gem_report(mut mut_report, batch.clone(), client.clone(), "")
+    let _ = quiet
+    let code: i64 = if batch_total(batch, "error") > 0i64 || jobs.len() == 0u64 { 1i64 } else { 0i64 }
+    (code, mut_report)
+}
+
+pub fn gem_export(client: GemBuild, query: str, effect: str, quiet: bool) -> (i64, str) {
+    let _ = quiet
+    let data = gr_empty_gem_data(client.clone())
+    let choices: Vec<pypoe_blood.gems.GemChoice> = Vec.new<pypoe_blood.gems.GemChoice>()
+    let (_skipped, err) = select_gems(data.clone(), query.clone(), effect.clone(), mut choices, false)
+    if err.len() > 0u64 { return (1i64, err) }
+    if choices.len() == 0u64 { return (1i64, "No matching PoE 2 gem: ${pypoe_blood.gems.gem_repr(query)}") }
+    let page = pypoe_blood.gems.SkillPage {}
+    let empty_batch = GemBatch {}
+    let record = gr_project_variant(mut empty_batch, gr_empty_skill_data(client), choices[0].clone(), mut page)
+    if record.status == "error" { return (1i64, record.reasons.clone()) }
+    (0i64, record.body.clone())
+}

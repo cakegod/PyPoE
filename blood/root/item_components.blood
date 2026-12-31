@@ -1,0 +1,81 @@
+// Goose source: goose/item_components.goose
+// Item component relation cache and derived field descriptions.
+namespace pypoe_blood.root
+
+pub struct ItemComponents {
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    pub currency: Map<i64, i64> = Map.new<i64, i64>()
+    pub quest: Map<i64, i64> = Map.new<i64, i64>()
+    pub spirit: Map<i64, i64> = Map.new<i64, i64>()
+}
+
+pub fn set_item_field(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: str) {
+    for i in 0u64..fields.len() {
+        if fields[i].key == key {
+            fields[i].value = "${value}"
+            return
+        }
+    }
+    fields.push(pypoe_blood.gems.GemField { key: "${key}", value: "${value}" })
+}
+
+pub fn item_currency_kind(cls: str) -> bool {
+    for kind in ["Currency", "Omen", "IncubatorStackable", "BrequelFruit", "DivinationCard",
+        "MapFragment", "AtlasCurrency", "Expedition2Logbooks", "PinnacleKeyStackable",
+        "Breachstone", "InstanceLocalItem", "StackableCurrency", "SoulCore"] {
+        if kind == cls { return true }
+    }
+    false
+}
+
+pub fn item_component_text(links: pypoe_blood.game.Links, raw: str, currency: bool) -> str {
+    if !currency {
+        return pypoe_blood.game.Links.keywords(links, raw, false, false)
+    }
+    let tags = raw.replace("{0}", "#")
+    pypoe_blood.game.Links.keywords(links, tags, false, false)
+}
+
+pub struct ItemWaystones {
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    pub rows: Map<i64, i64> = Map.new<i64, i64>()
+    pub levels: Map<i64, i64> = Map.new<i64, i64>()
+}
+
+fn components_reference(t: pypoe_blood.game.Table, row: i64, col_name: str) -> i64 {
+    let col = t.column(col_name)
+    if col.encoding != "ref" && col.kind != pypoe_blood.game.Kind.Ref { return -1i64 }
+    let xs = t.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
+    xs.integer(0i64)
+}
+
+pub fn item_waystone_fields(m: ItemWaystones, item: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> str {
+    if m.tables.len() == 0u64 {
+        return "No matching Maps.dat64 record"
+    }
+    let row = match m.rows.lookup(item) {
+        .Some(value) => value,
+        .None => return "No matching Maps.dat64 record"
+    }
+    let tier = components_reference(m.tables[0], row, "Tier")
+    fields.push(pypoe_blood.gems.GemField { key: "map_tier", value: "${tier}" })
+    let level = match m.levels.lookup(tier) {
+        .Some(value) => value,
+        .None => return "Missing or ambiguous map area level"
+    }
+    if level < 0i64 { return "Missing or ambiguous map area level" }
+    fields.push(pypoe_blood.gems.GemField { key: "map_area_level", value: "${level}" })
+    ""
+}
+
+pub struct ItemGrants {
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    pub max_levels: Map<i64, i64> = Map.new<i64, i64>()
+}

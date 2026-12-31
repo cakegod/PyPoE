@@ -1,0 +1,15 @@
+// Goose suite: goose/profiling/tests/support_gates.test.goose
+namespace pypoe_blood.profiling
+
+test "support facts and matrix gates" {
+    let rows = "Gem:J\tprimary\tSkill:J\nSkill:J\tActiveSkillTypes 1\tMechanic:Hit\nSkill:J\tIsSupport\t=true\nSkill:J\tWieldableClasses\tWeaponClass:Bow\n"
+    let graph = Graph {}
+    let s = Snapshot { graph }
+    assert s.load_facts(rows)
+    assert has_type(s, "Skill:J", "ActiveSkillTypes", "Mechanic:Hit")
+    let m = SupportMatrix {}
+    m.build_matrix(s)
+    assert m.supports.len() == 1u64
+    assert m.active.len() == 1u64
+    assert m.cells.len() == 1u64
+}

@@ -1,0 +1,9 @@
+// Goose suite: goose/profiling/tests/export_audit.test.goose
+namespace pypoe_blood.profiling
+
+test "numeric export values" {
+    assert matches_number("1.25", 1250i64, 1000i64)
+    assert matches_number("-40", -40000i64, 1000i64)
+    assert matches_cell("42", 42i64)
+    assert !matches_number("abc", 0i64, 1i64)
+}

@@ -1,0 +1,25 @@
+// Goose suite: goose/tests/uncut_source.test.goose
+// Contracts: uncut gem source records and their archive validation.
+namespace pypoe_blood.root
+
+test "uncut gem source archive records preserve order and validate fields" {
+    let archive = pypoe_blood.gems.GemArchive {}
+    let first = pypoe_blood.gems.archive_record(mut archive, "GemEffects", 0i64, "Metadata/Items/Gems/SkillGemUncut1")
+    let second = pypoe_blood.gems.archive_record(mut archive, "GemEffects", 1i64, "Metadata/Items/Gems/SkillGemUncut2")
+    assert archive.records.len() == 2u64
+    assert archive.records[0u64].table == first.table && archive.records[0u64].row == first.row && archive.records[0u64].key == first.key
+    assert archive.records[1u64].table == second.table && archive.records[1u64].row == second.row && archive.records[1u64].key == second.key
+    assert pypoe_blood.gems.archive_valid(first)
+    assert pypoe_blood.gems.archive_valid(second)
+    let bad = pypoe_blood.gems.ArchiveRecord { table: "", row: 0i64, key: "x" }
+    assert !pypoe_blood.gems.archive_valid(bad)
+    let negative = pypoe_blood.gems.ArchiveRecord { table: "GemEffects", row: -1i64, key: "x" }
+    assert !pypoe_blood.gems.archive_valid(negative)
+}
+
+test "uncut gem identifiers are safe archive keys and reject paths" {
+    assert pypoe_blood.gems.gem_identifier("SkillGemUncut1", false)
+    assert pypoe_blood.gems.gem_identifier("SupportGemAbidingHex", false)
+    assert !pypoe_blood.gems.gem_identifier("Metadata/Items/Gems/SkillGemUncut1", false)
+    assert !pypoe_blood.gems.gem_identifier("", false)
+}

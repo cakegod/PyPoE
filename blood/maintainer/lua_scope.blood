@@ -1,0 +1,160 @@
+// Port of goose/maintainer/lua_scope.goose.
+namespace pypoe_blood.maintainer
+
+@derive(Copy, Eq)
+pub enum LuaScopeKind { Root, Function, Branch, Loop, Block, Repeat }
+
+pub struct LuaScope {
+    pub parent: i64 = -1i64
+    pub fn_scope: i64 = 0i64
+    pub kind: LuaScopeKind = LuaScopeKind.Root
+    pub pending: bool = false
+    pub ended: i64 = -1i64
+}
+
+pub struct LuaBinding {
+    pub prev: i64 = -1i64
+    pub scope: i64 = 0i64
+    pub visible: i64 = 0i64
+    pub name_token: i64 = 0i64
+    pub init: CodeRange = CodeRange { first: -1i64, end: -1i64 }
+}
+
+pub struct LuaLocals {
+    pub scopes: Vec<LuaScope> = Vec.new<LuaScope>()
+    pub owner: Vec<i64> = Vec.new<i64>()
+    pub names: Map<str, i64> = Map.new<str, i64>()
+    pub bindings: Vec<LuaBinding> = Vec.new<LuaBinding>()
+    pub reads: Vec<bool> = Vec.new<bool>()
+    pub declarations: Vec<bool> = Vec.new<bool>()
+    pub uncertain: Vec<bool> = Vec.new<bool>()
+    pub inserts: Vec<i64> = Vec.new<i64>()
+    pub valid: bool = true
+}
+
+fn lua_bind(mut a: LuaLocals, text: str, ts: Vec<CodeToken>, i: i64, scope: i64, visible: i64,
+    init: CodeRange) {
+    if i < 0i64 || i >= ts.len().to_i64() { return }
+    a.declarations[i.to_u64()] = true
+    let name = code_raw(text.clone(), ts[i.to_u64()].clone())
+    let prev = a.names.lookup(name.clone()).unwrap_or(-1i64)
+    let id = a.bindings.len().to_i64()
+    a.bindings.push(LuaBinding { prev: prev, scope: scope, visible: visible, name_token: i, init: init.clone() })
+    a.names.insert(name, id)
+}
+
+pub fn index_lua_locals(mut a: LuaLocals, text: str, ts: Vec<CodeToken>) {
+    let scopes: Vec<LuaScope> = Vec.new<LuaScope>()
+    scopes.push(LuaScope { parent: -1i64, fn_scope: 0i64, kind: LuaScopeKind.Root })
+    a.scopes = scopes
+    let scope: i64 = 0i64
+    let n = ts.len()
+    for _ in 0..n {
+        a.declarations.push(false)
+        a.uncertain.push(false)
+        a.reads.push(false)
+        a.inserts.push(-1i64)
+    }
+    for i in 0u64..n {
+        a.owner.push(scope)
+        let t = ts[i].clone()
+        if t.kind != CodeTokenKind.Word { continue }
+        let name = code_raw(text.clone(), t.clone())
+        if name == "function" {
+            let id = a.scopes.len().to_i64()
+            a.scopes.push(LuaScope {
+                parent: scope, fn_scope: id, kind: LuaScopeKind.Function
+            })
+            scope = id
+            let p = i.to_i64() + 1i64
+            while p < n.to_i64() && ts[p.to_u64()].kind == CodeTokenKind.Word { p = p + 1i64 }
+            if p < n.to_i64() && token_is(text.clone(), ts.clone(), p, "(") && ts[p.to_u64()].mate > p {
+                let close = ts[p.to_u64()].mate
+                let j = p + 1i64
+                while j < close {
+                    if token_is(text.clone(), ts.clone(), j, ",") { j = j + 1i64; continue }
+                    let nt = ts[j.to_u64()].clone()
+                    if nt.kind == CodeTokenKind.Word
+                        && (j + 1i64 >= close || token_is(text.clone(), ts.clone(), j + 1i64, ",")) {
+                        lua_bind(mut a, text.clone(), ts.clone(), j, scope, close + 1i64, CodeRange { first: -1i64, end: -1i64 })
+                    }
+                    j = j + 1i64
+                }
+            } else { a.valid = false }
+        } else if name == "if" {
+            let id = a.scopes.len().to_i64()
+            a.scopes.push(LuaScope { parent: scope, fn_scope: a.scopes[scope.to_u64()].fn_scope, kind: LuaScopeKind.Branch })
+            scope = id
+        } else if name == "elseif" || name == "else" {
+            if a.scopes[scope.to_u64()].kind != LuaScopeKind.Branch { a.valid = false; continue }
+            a.scopes[scope.to_u64()].ended = i.to_i64()
+            let parent = a.scopes[scope.to_u64()].parent
+            let id = a.scopes.len().to_i64()
+            a.scopes.push(LuaScope { parent: parent, fn_scope: a.scopes[parent.to_u64()].fn_scope, kind: LuaScopeKind.Branch })
+            scope = id
+        } else if name == "while" || name == "for" {
+            let id = a.scopes.len().to_i64()
+            a.scopes.push(LuaScope { parent: scope, fn_scope: a.scopes[scope.to_u64()].fn_scope, kind: LuaScopeKind.Loop, pending: true })
+            scope = id
+        } else if name == "repeat" {
+            let id = a.scopes.len().to_i64()
+            a.scopes.push(LuaScope { parent: scope, fn_scope: a.scopes[scope.to_u64()].fn_scope, kind: LuaScopeKind.Repeat })
+            scope = id
+        } else if name == "do" {
+            if a.scopes[scope.to_u64()].kind == LuaScopeKind.Loop && a.scopes[scope.to_u64()].pending {
+                a.scopes[scope.to_u64()].pending = false
+            } else {
+                let id = a.scopes.len().to_i64()
+                a.scopes.push(LuaScope { parent: scope, fn_scope: a.scopes[scope.to_u64()].fn_scope, kind: LuaScopeKind.Block })
+                scope = id
+            }
+        } else if name == "end" || name == "until" {
+            if scope == 0i64 || (name == "until") != (a.scopes[scope.to_u64()].kind == LuaScopeKind.Repeat) {
+                a.valid = false
+                continue
+            }
+            a.scopes[scope.to_u64()].ended = i.to_i64()
+            let cur = a.scopes[scope.to_u64()].clone()
+            scope = cur.parent
+        } else if name == "local" {
+            if i + 1u64 < n && ts[i + 1u64].kind == CodeTokenKind.Word {
+                lua_bind(mut a, text.clone(), ts.clone(), (i + 1u64).to_i64(), scope, (i + 2u64).to_i64(),
+                    CodeRange { first: -1i64, end: -1i64 })
+            }
+        }
+    }
+    a.valid = a.valid && scope == 0i64
+}
+
+pub fn scope_contains(a: LuaLocals, outer: i64, inner: i64) -> bool {
+    let p = inner
+    while p >= 0i64 {
+        if p == outer { return true }
+        p = a.scopes[p.to_u64()].parent
+    }
+    false
+}
+
+pub fn binding_at(a: LuaLocals, text: str, ts: Vec<CodeToken>, i: i64) -> i64 {
+    if !a.valid || i < 0i64 || i >= ts.len().to_i64() || ts[i.to_u64()].kind != CodeTokenKind.Word { return -1i64 }
+    let name = code_raw(text, ts[i.to_u64()].clone())
+    let hit = a.names.lookup(name)
+    if hit.is_none() { return -1i64 }
+    let id = hit.unwrap_or(-1i64)
+    while id >= 0i64 {
+        let b = a.bindings[id.to_u64()].clone()
+        if b.visible <= i && scope_contains(a.clone(), b.scope, a.owner[i.to_u64()].clone()) { return id }
+        id = b.prev
+    }
+    -1i64
+}
+
+pub fn local_id(a: LuaLocals, text: str, ts: Vec<CodeToken>, r: CodeRange) -> i64 {
+    if r.first < 0i64 || r.end != r.first + 1i64 || r.first >= a.uncertain.len().to_i64()
+        || a.uncertain[r.first.to_u64()] { return -1i64 }
+    let id = binding_at(a.clone(), text.clone(), ts.clone(), r.first)
+    if id < 0i64 { return -1i64 }
+    let b = a.bindings[id.to_u64()].clone()
+    if a.scopes[b.scope.to_u64()].fn_scope != a.scopes[a.owner[r.first.to_u64()].to_u64()].fn_scope { return -1i64 }
+    id
+}

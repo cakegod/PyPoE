@@ -1,0 +1,68 @@
+// Port of goose/quantifiers.goose: stat lookup table and choice families.
+namespace pypoe_blood.root
+
+@derive(Eq)
+pub struct StatLookup {
+    pub name: str
+    pub table: str
+    pub value: str
+    pub index: str
+    pub offset: i64
+    pub fallback: str
+}
+
+@derive(Copy, Eq)
+pub struct ChoiceSpan {
+    pub start: i64 = 0i64
+    pub count: i64 = 0i64
+}
+
+pub struct Quantifiers {
+    pub rules: Map<str, StatLookup> = Map.new<str, StatLookup>()
+    pub fields: Vec<str> = Vec.new<str>()
+    pub bytes: str = ""
+    pub drops: Map<i64, str> = Map.new<i64, str>()
+    pub choices: Vec<ChoiceSpan> = Vec.new<ChoiceSpan>()
+    pub choice_text: Vec<str> = Vec.new<str>()
+    pub built_drops: bool = false
+}
+
+/// Parse one TSV row from game/data/stat_lookups.tsv. A missing fallback is
+/// empty, and only the literal "1" sets the 16-bit hash offset.
+pub fn stat_lookup_from_fields(fields: Vec<str>) -> (StatLookup, bool) {
+    if fields.len() < 5u64 { return (StatLookup { name: "", table: "", value: "", index: "", offset: 0i64, fallback: "" }, false) }
+    let fallback = if fields.len() > 5u64 { fields[5] } else { "" }
+    let offset = if fields[4] == "1" { 1i64 } else { 0i64 }
+    (StatLookup {
+        name: "${fields[0].trim()}",
+        table: "${fields[1].trim()}",
+        value: "${fields[2].trim()}",
+        index: "${fields[3].trim()}",
+        offset: offset,
+        fallback: "${fallback.trim()}",
+    }, true)
+}
+
+/// Family index for the four indexed choice lookups, or -1 for a plain lookup.
+pub fn choice_family(name: str) -> i64 {
+    let keys = ["lesser_affinity", "medium_affinity", "greater_affinity", "headhunter_indexable_monster_mod_name"]
+    for i in 0u64..keys.len() {
+        if keys[i] == name { return i.to_i64() }
+    }
+    -1i64
+}
+
+pub fn choice_tier(family: i64) -> str {
+    let tiers = ["Lesser", "Medium", "Greater", ""]
+    if family >= 0i64 && family < 4i64 { "${tiers[family.to_u64()]}" } else { "" }
+}
+
+/// A lookup that allows a whole row index uses the literal index name "row".
+pub fn stat_lookup_uses_row(lookup: StatLookup) -> bool {
+    lookup.index == "row"
+}
+
+pub fn stat_hash_key(name: str, raw: i64, offset: i64) -> i64 {
+    let key = raw - offset
+    if key < 0i64 && (name == "passive_hash" || name == "ultimatum_wager_type_hash") { key + 65536i64 } else { key }
+}

@@ -1,0 +1,13 @@
+// Goose source: goose/profiling/mechanic_checks.goose
+// Ported core declarations; the full Goose editor pipeline is tracked in the report.
+namespace pypoe_blood.profiling
+pub fn set_role(field: str) -> bool {
+    field == "primary" || p_starts(field, "secondary ")
+}
+pub fn uses_stat(s: Snapshot, skill: i32, stat: i32) -> bool {
+    if skill < 0i32 || stat < 0i32 { return false }
+    for e in s.graph.each_out(skill.to_i64()) {
+        if e.dst == stat { return true }
+    }
+    false
+}

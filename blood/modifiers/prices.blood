@@ -1,0 +1,145 @@
+namespace pypoe_blood.modifiers
+
+// PoE 1 modifier sell prices. The price table is client data embedded in the
+// Goose build; here it is kept as a constant so the resolver stays pure.
+pub struct ModPrice {
+    pub name: str
+    pub amount: str
+}
+
+@derive(Copy, Eq)
+pub struct PriceSpan {
+    pub start: i64 = -1i64
+    pub stop: i64 = -1i64
+}
+
+pub struct ModPrices {
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub items: Vec<ModPrice> = Vec.new<ModPrice>()
+    pub spans: Vec<PriceSpan> = Vec.new<PriceSpan>()
+}
+
+// Currency rows indexed by Id. Only selected rows build the index.
+pub struct CurrencyIndex {
+    pub names: Map<str, i64> = Map.new<str, i64>()
+    pub built: bool = false
+}
+
+const MOD_PRICES: str = """
+Low\tMetadata/Items/Currency/CurrencyRerollMagicShard 1
+Medium\tMetadata/Items/Currency/CurrencyRerollMagicShard 3
+High\tMetadata/Items/Currency/CurrencyRerollMagicShard 5
+VeryHigh\tMetadata/Items/Currency/CurrencyRerollMagicShard 7
+Special\tMetadata/Items/Currency/CurrencyUpgradeToRareShard 1
+UniqueLow\tMetadata/Items/Currency/CurrencyUpgradeToRareShard 2
+UniqueMedium\tMetadata/Items/Currency/CurrencyUpgradeToRareShard 4
+UniqueHigh\tMetadata/Items/Currency/CurrencyUpgradeToRareShard 6
+UniqueVeryHigh\tMetadata/Items/Currency/CurrencyUpgradeToRareShard 8
+Kingmaker\tMetadata/Items/Currency/CurrencyUpgradeMagicToRare 1
+BreachFire\tMetadata/Items/Currency/CurrencyBreachFireShard 3
+BreachCold\tMetadata/Items/Currency/CurrencyBreachColdShard 3
+BreachLightning\tMetadata/Items/Currency/CurrencyBreachLightningShard 3
+BreachPhysical\tMetadata/Items/Currency/CurrencyBreachPhysicalShard 3
+BreachChaos\tMetadata/Items/Currency/CurrencyBreachChaosShard 3
+BreachFireUnleashed\tMetadata/Items/Currency/CurrencyBreachFireShard 10
+BreachColdUnleashed\tMetadata/Items/Currency/CurrencyBreachColdShard 10
+BreachLightningUnleashed\tMetadata/Items/Currency/CurrencyBreachLightningShard 10
+BreachPhysicalUnleashed\tMetadata/Items/Currency/CurrencyBreachPhysicalShard 10
+BreashChaosUnleashed\tMetadata/Items/Currency/CurrencyBreachChaosShard 10
+DelveFossilSellPrice1\tMetadata/Items/Currency/CurrencyRerollRare 3
+DelveFossilSellPrice2\tMetadata/Items/Currency/CurrencyAddModToRare 1
+DelveFossilSellPrice3\tMetadata/Items/Currency/CurrencyUpgradeToRare 5
+DelveFossilSellPrice4\tMetadata/Items/DivinationCards/DivinationCardDeck 3
+DelveFossilSellPrice5\tMetadata/Items/Currency/CurrencyIdentification 5\tMetadata/Items/Currency/CurrencyUpgradeToRare 5\tMetadata/Items/Currency/CurrencyUpgradeRandomly 5\tMetadata/Items/Currency/CurrencyUpgradeToMagic 5\tMetadata/Items/Currency/CurrencyRerollMagic 5
+DelveFossilSellPrice6\tMetadata/Items/Currency/CurrencyRhoaFeather 5
+DelveFossilSellPrice7\tMetadata/Items/Currency/CurrencyWeaponQuality 1\tMetadata/Items/Currency/CurrencyIdentification 1\tMetadata/Items/Currency/CurrencyRerollRare 1\tMetadata/Items/Currency/CurrencyArmourQuality 1\tMetadata/Items/Currency/CurrencyUpgradeToRare 1\tMetadata/Items/Currency/CurrencyUpgradeRandomly 1\tMetadata/Items/Currency/CurrencyPassiveRefund 1\tMetadata/Items/Currency/CurrencyUpgradeToMagic 1\tMetadata/Items/Currency/CurrencyRerollMagic 1\tMetadata/Items/Currency/CurrencyConvertToNormal 1\tMetadata/Items/Currency/CurrencyAddModToMagic 1\tMetadata/Items/Currency/CurrencyPortal 1\tMetadata/Items/Currency/CurrencyFlaskQuality 1\tMetadata/Items/Currency/CurrencyGemQuality 1\tMetadata/Items/Currency/CurrencyRerollSocketColours 1\tMetadata/Items/Currency/CurrencyRerollSocketLinks 1\tMetadata/Items/Currency/CurrencyRerollSocketNumbers 1\tMetadata/Items/Currency/CurrencyMapQuality 1\tMetadata/Items/Currency/CurrencyCorrupt 1
+DelveFossilSellPrice8\tMetadata/Items/Currency/CurrencyDuplicateShard 2
+DelveFossilSellPrice9\tMetadata/Items/Currency/CurrencyCorruptMonolith 5
+"""
+
+pub fn CurrencyIndex.count(index: CurrencyIndex) -> i64 {
+    index.names.len().to_i64()
+}
+
+pub fn CurrencyIndex.build(mut index: CurrencyIndex, table: pypoe_blood.game.Table, id_col: pypoe_blood.game.Column) -> bool {
+    index.names.clear()
+    index.built = false
+    if id_col.kind == pypoe_blood.game.Kind.Invalid || id_col.kind == pypoe_blood.game.Kind.Float { return false }
+    for row in 0i64..table.count {
+        let id = table.text(row, id_col)
+        if !id.1 { return false }
+        if index.names.contains(id.0) { return false }
+        index.names.insert(id.0, row)
+    }
+    index.built = true
+    true
+}
+
+pub fn CurrencyIndex.lookup(index: CurrencyIndex, key: str) -> i64 {
+    let hit = index.names.lookup(key)
+    if hit.is_some() { hit.unwrap_or(-1i64) } else { -1i64 }
+}
+
+fn prices_split_once(line: str, needle: str) -> (str, str, bool) {
+    let at = line.find(needle) catch { std.NotFound { .. } => return ("", "", false) }
+    ("${line[0u64..at]}", "${line[at + needle.len()..]}", true)
+}
+
+fn prices_split_tabs(line: str) -> Vec<str> {
+    let parts: Vec<str> = Vec.new<str>()
+    for part in line.split("\t") { parts.push(part.clone()) }
+    parts
+}
+
+// Resolve one sell-price type row into the shared price item list. A row with
+// no configured price succeeds without touching the currency index.
+pub fn ModPrices.resolve(
+    mut p: ModPrices,
+    prices: pypoe_blood.game.Table,
+    base: pypoe_blood.game.Table,
+    mut currency: CurrencyIndex,
+    row: i64,
+) -> (PriceSpan, str) {
+    if row < 0i64 || row >= prices.count { return (PriceSpan { start: 0i64, stop: 0i64 }, "") }
+    while p.spans.len().to_i64() <= row { p.spans.push(PriceSpan {}) }
+    if p.spans[row.to_u64()].start >= 0i64 { return (p.spans[row.to_u64()], "") }
+    let start = p.items.len().to_i64()
+    let id_col = prices.column("Id")
+    let id_result = prices.text(row, id_col)
+    if id_result.1 {
+        let id = id_result.0
+        for line in MOD_PRICES.split("\n") {
+            if line.len() == 0u64 { continue }
+            let fields = prices_split_tabs(line)
+            if fields.len() < 2u64 || fields[0u64] != id { continue }
+            if currency.count() == 0 && !currency.build(base, base.column("Id")) {
+                return (PriceSpan {}, "Invalid currency index.")
+            }
+            let entries: Vec<str> = Vec.new<str>()
+            for i in 1u64..fields.len() { entries.push(fields[i].clone()) }
+            let resolved: Vec<i64> = Vec.new<i64>()
+            for rule in entries {
+                let split = prices_split_once(rule, " ")
+                if !split.2 { return (PriceSpan {}, "Invalid currency price rule.") }
+                let n = currency.lookup(split.0)
+                if n < 0i64 { return (PriceSpan {}, "Missing currency item '${split.0}'") }
+                resolved.push(n)
+            }
+            let name_col = base.column("Name")
+            for i in 0u64..entries.len() {
+                let rule = entries[i]
+                let split = prices_split_once(rule, " ")
+                let name_result = base.text(resolved[i], name_col)
+                if !name_result.1 { return (PriceSpan {}, "Invalid currency item name.") }
+                let at = p.bytes.len()
+                p.bytes.push_bytes(std.bytes.of_str(name_result.0).view_of())
+                let name = std.text.from_utf8_lossy(p.bytes.view_of()[at..])
+                p.items.push(ModPrice { name: name, amount: split.1.clone() })
+            }
+            break
+        }
+    }
+    let span = PriceSpan { start: start, stop: p.items.len().to_i64() }
+    p.spans[row.to_u64()] = span
+    (span, "")
+}

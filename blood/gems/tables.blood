@@ -1,0 +1,83 @@
+// Gem catalogue paths, table plan and shared parent definitions.
+namespace pypoe_blood.gems
+
+@derive(Eq)
+pub struct GemTable {
+    pub use: GemUse
+    pub name: str
+    pub required: bool = false
+}
+
+pub struct GemTableRequest {
+    pub paths: Vec<str> = []
+    pub layout: str = ""
+}
+
+pub struct GemTablePlan {
+    pub root: str = ""
+    pub paths: Vec<str> = []
+    pub requests: Vec<GemTableRequest> = []
+}
+
+pub const GEM_TABLES: Vec<GemTable> = []
+
+pub fn gem_candidate(lang: str, name: str, root_index: i64, suffix: str) -> str {
+    if lang == "English" {
+        return if root_index == 0i64 { "Data/Balance/${name}${suffix}" } else { "Data/${name}${suffix}" }
+    }
+    if root_index == 0i64 { return "Data/Balance/${lang}/${name}${suffix}" }
+    if root_index == 1i64 { return "Data/${lang}/${name}${suffix}" }
+    if root_index == 2i64 { return "Data/Balance/${name}${suffix}" }
+    "Data/${name}${suffix}"
+}
+
+pub fn gem_root_count(lang: str) -> i64 {
+    if lang == "English" { 2i64 } else { 4i64 }
+}
+
+pub fn gem_table_empty() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 }
+}
+
+pub fn gem_table(d: GemData, name: str) -> pypoe_blood.game.Table {
+    gem_table_empty()
+}
+
+pub fn gem_paths(mut paths: Vec<str>, base: pypoe_blood.game.Table, row: i64) {
+    let keys: Vec<str> = ["Id", "InheritsFrom"]
+    for key in keys {
+        let path = gem_table_text(base, row, key)
+        if path.len() > 0u64 { paths.push("${path}.it") }
+    }
+}
+
+pub fn gem_parents(mut paths: Vec<str>) {
+    paths.push("Metadata/Items/Item.it")
+    paths.push("Metadata/Items/Gems/AbstractSkillGem.it")
+    paths.push("Metadata/Items/QuestItems/AbstractQuestItem.it")
+}
+
+pub fn gem_tags_merge(mut tags: str, value: str) -> str {
+    gem_comma_unique(tags, value)
+}
+
+pub fn gem_item_tags(base: pypoe_blood.game.Table, tags_table: pypoe_blood.game.Table, row: i64) -> str {
+    let tags = ""
+    let item_tags = gem_table_list(base, row, "Tags")
+    if item_tags.1 {
+        for j in 0i64..item_tags.0.count {
+            if item_tags.0.missing(j) { continue }
+            let tr = item_tags.0.integer(j)
+            if tr >= 0i64 && tr < tags_table.count {
+                tags = gem_comma(tags, gem_table_text(tags_table, tr, "Id"))
+            }
+        }
+    }
+    tags
+}
+
+pub fn gem_client_string(d: GemData, key: str) -> str {
+    let cached = d.strings.lookup(key)
+    if cached.is_some() { return cached.unwrap_or("") }
+    ""
+}

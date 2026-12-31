@@ -1,0 +1,139 @@
+// Goose source: goose/maintainer/variant_binding.goose
+// Review-only unique metadata+skill+class binding across two pinned drafts.
+// Display names never promote a binding into the ordinary identity graph.
+namespace pypoe_blood.maintainer
+
+pub struct VariantEntry { pub key: str = "", pub count: i64 = 0i64, pub eligible: bool = false }
+
+pub struct VariantIndex {
+    pub by_identity: Map<str, VariantEntry> = Map.new<str, VariantEntry>()
+    pub build: str = ""
+    pub sha256: str = ""
+    pub ready: bool = false
+}
+
+pub struct VariantBinding {
+    pub page: str = ""
+    pub pageid: i64 = 0i64
+    pub revision: i64 = 0i64
+    pub metadata: str = ""
+    pub skill: str = ""
+    pub game_class: str = ""
+    pub old_key: str = ""
+    pub new_key: str = ""
+    pub explicit_variant: str = ""
+    pub status: str = ""
+    pub old_count: i64 = 0i64
+    pub new_count: i64 = 0i64
+    pub content_sha256: str = ""
+    pub metadata_line: i64 = -1i64
+    pub skill_line: i64 = -1i64
+    pub class_line: i64 = -1i64
+    pub variant_line: i64 = -1i64
+}
+
+pub struct VariantAudit {
+    pub arena: str = ""
+    pub bindings: Vec<VariantBinding> = Vec.new<VariantBinding>()
+    pub claims: Map<str, i64> = Map.new<str, i64>()
+    pub claimed_keys: Map<str, bool> = Map.new<str, bool>()
+    pub titles: Map<str, bool> = Map.new<str, bool>()
+    pub ids: Map<i64, bool> = Map.new<i64, bool>()
+    pub revisions: Map<i64, bool> = Map.new<i64, bool>()
+    pub failed: bool = false
+}
+
+pub fn variant_group(metadata: str, skill: str, cls: str) -> str {
+    "${metadata}\t${skill}\t${cls}"
+}
+
+pub fn variant_effective_status(audit: VariantAudit, b: VariantBinding) -> str {
+    if b.status != "review_unique_same_variant" { return b.status.clone() }
+    let group = variant_group(b.metadata, b.skill, b.game_class)
+    match audit.claims.lookup(group) {
+        .Some(n) if n == 1i64 && audit.claimed_keys.lookup(b.new_key.clone()).is_none() => "review_unique_same_variant",
+        _ => "held_competing_supplied_wiki_articles",
+    }
+}
+
+fn variant_draft_field(fields: [str], name: str) -> str {
+    for field in fields {
+        let (key, value, eq) = m_split_once(field, 61u8)
+        if eq && m_trim(key) == name { return value }
+    }
+    ""
+}
+
+/// Index draft record lines of the form
+/// `id\tclass_id=...\tskill_id=...\tgem_effect_id=...` using the exact
+/// metadata+skill+class grouping and uniqueness rules. Returns false on any
+/// malformed or duplicate id.
+pub fn variant_index(mut index: VariantIndex, raw: str, build: str, sha256: str,
+    records: i64, hash_matches: bool) -> bool {
+    if index.ready || records <= 0i64 || records > 1000000i64 { return false }
+    if raw.len() == 0u64 || raw.len() > 67108864u64 || !hash_matches { return false }
+    if !pypoe_blood.source.valid_patch(std.bytes.of_str(build).view_of()) { return false }
+    if !pypoe_blood.source.valid_sha256(std.bytes.of_str(sha256).view_of()) { return false }
+    if !pypoe_blood.source.valid_utf8(std.bytes.of_str(raw).view_of()) { return false }
+    let seen: Map<str, bool> = Map.new<str, bool>()
+    let rows = raw.split("\n")
+    let count: i64 = 0i64
+    for row in rows {
+        if row.len() == 0u64 { continue }
+        let parts = row.split("\t")
+        if parts.len() < 2u64 { return false }
+        let id = parts[0]
+        let fields: Vec<str> = Vec.new<str>()
+        for i in 1u64..parts.len() { fields.push(parts[i].clone()) }
+        let cls = variant_draft_field(fields[..], "class_id")
+        let skill = variant_draft_field(fields[..], "skill_id")
+        let effect = variant_draft_field(fields[..], "gem_effect_id")
+        let desc = variant_draft_field(fields[..], "gem_description")
+        let removal = variant_draft_field(fields[..], "removal_version")
+        if id.len() > 4096u64 || skill.len() > 256u64 || effect.len() > 256u64 { return false }
+        if !(cls == "Active Skill Gem" || cls == "Meta Skill Gem" || cls == "Support Skill Gem") { return false }
+        let key = "${id}#${effect}"
+        if seen.lookup(key.clone()).is_some() { return false }
+        seen.insert(key.clone(), true)
+        let group = variant_group(id, skill, cls)
+        let eligible = !id.starts_with("Metadata/") && !skill.starts_with("Metadata/") &&
+            removal.len() == 0u64 && !m_contains(desc, "hidden")
+        match index.by_identity.lookup(group.clone()) {
+            .Some(hit) => {
+                index.by_identity.insert(group, VariantEntry { key: hit.key, count: hit.count + 1i64, eligible: false })
+            },
+            .None => {
+                index.by_identity.insert(group, VariantEntry { key, count: 1i64, eligible })
+            },
+        }
+        count += 1i64
+        if count > records { return false }
+    }
+    if count != records { return false }
+    index.build = build.clone()
+    index.sha256 = sha256.clone()
+    index.ready = true
+    true
+}
+
+pub fn variant_page(mut audit: VariantAudit, title: str, ns: i64, pageid: i64, latest: i64,
+    revision: i64, model: str, content: str) -> bool {
+    if audit.failed || latest < 0i64 || (latest > 0i64 && latest < revision) { return false }
+    if content.len() > 1048576u64 || title.len() == 0u64 { return false }
+    if audit.ids.lookup(pageid).is_some() || audit.revisions.lookup(revision).is_some() ||
+        audit.titles.lookup(title.clone()).is_some() {
+        audit.failed = true
+        return false
+    }
+    audit.titles.insert(title.clone(), true)
+    audit.ids.insert(pageid, true)
+    audit.revisions.insert(revision, true)
+    if ns != 0i64 || model != "wikitext" { return true }
+    if !pypoe_blood.source.valid_utf8(std.bytes.of_str(content).view_of()) {
+        audit.failed = true
+        return false
+    }
+    // The conservative game mapper and claim conflict checks are downstream.
+    audit.arena.push("${title}\t${pageid}\t${revision}\n")
+    true
+}

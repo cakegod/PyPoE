@@ -1,0 +1,24 @@
+// Goose suite: goose/profiling/tests/semantic.test.goose
+namespace pypoe_blood.profiling
+
+test "display rule oracle, ranges and availability" {
+    let out: Vec<u8> = Vec.new<u8>()
+    assert oracle(mut out, "{0}%", "negate 1", -10i64, -5i64, false)
+    let a = std.text.from_utf8_slice(out.view_of()) ?? ""
+    assert a == "(10-5)%"
+    out.clear()
+    assert oracle(mut out, "{0}%", "divide_by_one_hundred 1", -152i64, -200i64, false)
+    let b = std.text.from_utf8_slice(out.view_of()) ?? ""
+    assert b == "-(1.52-2)%"
+    out.clear()
+    assert damage_range(mut out, "Deals {0} to {1} Fire Damage", [16i64, 24i64], [266i64, 399i64])
+    let c = std.text.from_utf8_slice(out.view_of()) ?? ""
+    assert c == "Deals (16-266) to (24-399) Fire Damage"
+    assert quality_title("{{sl|Load Ice Shards|name=Ice Shards}}") == "Load Ice Shards"
+    assert quality_title("{{sl|Arc}}") == "Arc"
+    assert quality_target(0i64, 7i64, [9i64, 12i64]) == 7i64
+    assert quality_target(2i64, 7i64, [9i64, 12i64]) == 12i64
+    assert quality_target(3i64, 7i64, [9i64, 12i64]) == -1i64
+    assert availability(false, 5i64, 2i64, true) == "crafting+passive"
+    assert availability(true, 5i64, 2i64, true) == "internal"
+}

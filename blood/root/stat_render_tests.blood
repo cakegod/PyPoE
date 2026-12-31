@@ -1,0 +1,46 @@
+// Goose suite: goose/tests/stat_render.test.goose
+// Contracts: stat markup rendering, ranges and mod CSD selection.
+// Kept in the game namespace to call the same renderer as the Goose suite.
+namespace pypoe_blood.game
+
+fn sr_render(template: str, modifiers: str, values: Vec<i64>, upper: Vec<i64>, standalone: bool) -> (str, bool) {
+    let labels: Vec<StatLabel> = Vec.new<StatLabel>()
+    render_stat(template, modifiers, values, upper.view_of(), standalone, 0u64, false, labels.view_of(), 0u64, false)
+}
+
+test "stat render keeps enchant, gold and nemesis markup and formats ranges" {
+    let template = "description\n1 x\n1\n# \"<enchanted>{{{0}% increased Pack size}}\"\ndescription\n1 y\n1\n# \"<goldname>{{Bonus {0:+d}}}\"\ndescription\n1 z\n1\n# \"<nemesismod>{{No change}}\""
+    let values: Vec<i64> = [5i64, 3i64, 1i64]
+    let upper: Vec<i64> = [10i64, 3i64, 1i64]
+    let rendered = sr_render(template, "", values, upper, false)
+    assert rendered.1
+    assert rendered.0 == "<enchanted>{{(5-10)% increased Pack size}}<br><goldname>{{Bonus +3}}<br><nemesismod>{{No change}}"
+}
+
+test "stat render deduplicates identical stats and appends hidden originals" {
+    let original = "description\n1 x\n1\n# \"Original {0}\"\n"
+    let different = "description\n1 x\n1\n# \"Different {0}\"\n"
+    let values: Vec<i64> = [1i64]
+    let upper: Vec<i64> = [1i64]
+    let same = sr_render("${original}${original}", "", values.clone(), upper.clone(), false)
+    assert same.1 && same.0 == "Original 1"
+    let changed = sr_render(different, "", values, upper, false)
+    assert changed.1 && changed.0 == "Different 1"
+}
+
+test "stat render applies quantifiers and sign flags" {
+    let rendered = sr_render("{0}% reduced", "negate 1", [-15i64], [-10i64], false)
+    assert rendered.1 && rendered.0 == "(10-15)% reduced"
+    let signed = sr_render("{0:+d}, again {0}; {1:+d}", "", [4i64, 0i64], [8i64, 0i64], false)
+    assert signed.1 && signed.0 == "+(4-8), again (4-8); 0"
+    let marked = sr_render("X {0}", "negate_and_double 1 canonical_line canonical_stat 1", [-3i64], Vec.new<i64>(), false)
+    assert marked.1 && marked.0 == "X 6"
+}
+
+test "stat render mod CSD names match the domain tables" {
+    assert mod_csd(true, "expedition_relic", 1i64) == "expedition_relic_stat_descriptions.csd"
+    assert mod_csd(true, "atlas", 1i64) == "atlas_stat_descriptions.csd"
+    assert mod_csd(true, "harvest", 1i64) == "harvest_stat_descriptions.csd"
+    assert mod_csd(true, "legion", 1i64) == "legion_stat_descriptions.csd"
+    assert mod_csd(false, "expedition_relic", 1i64) == "expedition_relic_special_stat_descriptions.csd"
+}

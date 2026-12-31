@@ -1,0 +1,27 @@
+// Goose suite: goose/tests/unique.test.goose
+// Contracts: unique snapshot metadata, required identity fields and batch filenames.
+namespace pypoe_blood.root
+
+test "unique snapshot rows require name, base item and class and report 1-based rows" {
+    let prefix = snapshot_row_prefix("snapshot.json", 1i64)
+    let fields: Vec<str> = ["name", "base_item", "class_id"]
+    assert validate_snapshot_required(fields, prefix).1
+    let missing: Vec<str> = ["name", "base_item"]
+    let error = validate_snapshot_required(missing, prefix)
+    assert !error.1
+    assert error.0 == "snapshot.json: unique item 1: Object missing required field `class_id`"
+}
+
+test "unique batch aliases reject blank keys and values" {
+    let aliases = Vec.new<(str, str)>()
+    aliases.push(("Other", "A_B-C"))
+    assert validate_snapshot_metadata(SnapshotMeta { source: Option.None, fetched_at: Option.None, aliases }.clone(), "").1
+    let bad = Vec.new<(str, str)>()
+    bad.push((" ", "A_B-C"))
+    assert !validate_snapshot_metadata(SnapshotMeta { source: Option.None, fetched_at: Option.None, aliases: bad }, "").1
+}
+
+test "unique batch filenames keep the safe title and row number" {
+    assert batch_filename(3i64, "A_B-C") == "00003_A_B-C.wiki"
+    assert batch_filename(4i64, "Next") == "00004_Next.wiki"
+}

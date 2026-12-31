@@ -1,0 +1,18 @@
+// Goose suite: goose/profiling/tests/discovery.test.goose
+namespace pypoe_blood.profiling
+
+test "information association" {
+    let x = [0i32, 0, 1, 1, -1]
+    let y = [0i32, 1, 1, 0, 0]
+    let costs = information_costs(5i64)
+    let together = association(x, x, costs)
+    assert together.rows == 4i64
+    assert together.pairs == 2i64
+    assert together.forward.first == -1i64
+    assert together.bits > 0.999 && together.bits < 1.001
+    let separate = association(x, y, costs)
+    assert separate.pairs == 4i64
+    assert separate.forward.first == 0i64 && separate.forward.second == 1i64
+    assert separate.reverse.first == 1i64 && separate.reverse.second == 2i64
+    assert separate.gain < 0.0
+}

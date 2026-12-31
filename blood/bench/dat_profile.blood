@@ -1,0 +1,8 @@
+// Goose source: goose/bench/dat_profile.goose
+namespace pypoe_blood.bench
+
+/// Profile one client DAT table. The knowledge command owns argument parsing
+/// and rendering; this wrapper keeps the bench entry point.
+pub fn run_dat_profile(args: Vec<str>) needs { std.sys.Stdio } {
+    pypoe_blood.knowledge.profile_command(args)
+}

@@ -1,0 +1,505 @@
+// Port of goose/maintainer/observed.goose.
+namespace pypoe_blood.maintainer
+
+pub struct ParseCapture {
+    pub title: str = ""
+    pub ns: i64 = 0i64
+    pub pageid: i64 = 0i64
+    pub revid: i64 = 0i64
+    pub captured_at: str = ""
+    pub sha256: str = ""
+    pub site: str = ""
+}
+
+pub const observed_header: str = "site\tpage\tnamespace\tpageid\tpage_revision\tcaptured_at\tresponse_sha256\tproperty\ttarget\texistence\toccurrences\n"
+pub const observed_coverage_header: str = "site\tpage\tnamespace\tpageid\tpage_revision\tcaptured_at\tresponse_sha256\tproperty\tcoverage\tlisted\tunique\tresponse_status\tscope\n"
+pub const observed_comparison_header: str = "site\tpage\tnamespace\tpageid\tpage_revision\tcaptured_at\tresponse_sha256\tgroup\ttarget\tstatus\tstatic_direct\tstatic_candidate\tobserved_occurrences\tobserved_properties\tobserved_coverage\tstatic_scope\tscope\n"
+pub const observation_properties: [str; 6] = ["templates", "links", "categories", "modules", "modulescripts", "modulestyles"]
+pub const observation_scope: str = "captured_parse_page_revision_only_transcluded_versions_unknown"
+pub const observation_max: i64 = 64i64 * 1024i64 * 1024i64
+pub const observation_tsv_max: i64 = 256i64 * 1024i64 * 1024i64
+
+fn obs_decimal(raw: str) -> i64 {
+    if raw.len() == 0u64 { return -1i64 }
+    for i in 0u64..raw.len() {
+        let c = raw.byte(i)
+        if c < 48u8 || c > 57u8 { return -1i64 }
+    }
+    let n = std.num.parse_i64(raw.clone()) catch { _ => return -1i64 }
+    if n >= 0i64 { n } else { -1i64 }
+}
+
+pub fn obs_ts_valid(raw: str) -> bool {
+    if raw.len() != 20u64 || raw.byte(4u64) != 45u8 || raw.byte(7u64) != 45u8
+        || raw.byte(10u64) != 84u8 || raw.byte(13u64) != 58u8
+        || raw.byte(16u64) != 58u8 || raw.byte(19u64) != 90u8 { return false }
+    let year = obs_decimal(raw[0u64..4u64])
+    let month = obs_decimal(raw[5u64..7u64])
+    let day = obs_decimal(raw[8u64..10u64])
+    let hour = obs_decimal(raw[11u64..13u64])
+    let minute = obs_decimal(raw[14u64..16u64])
+    let second = obs_decimal(raw[17u64..19u64])
+    if year < 1i64 || month < 1i64 || month > 12i64 || day < 1i64
+        || hour < 0i64 || hour > 23i64 || minute < 0i64 || minute > 59i64
+        || second < 0i64 || second > 59i64 { return false }
+    let days: [i64; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    let leap = year % 4i64 == 0i64 && (year % 100i64 != 0i64 || year % 400i64 == 0i64)
+    let limit = days[(month - 1i64).to_u64()] + if month == 2i64 && leap { 1i64 } else { 0i64 }
+    day <= limit
+}
+
+pub fn observed_digest(raw: str) -> bool {
+    if raw.len() != 64u64 { return false }
+    for i in 0u64..raw.len() {
+        let c = raw.byte(i)
+        if !((c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 102u8)) { return false }
+    }
+    true
+}
+
+pub fn observed_capture(c: ParseCapture) -> bool {
+    c.site == "https://www.poe2wiki.net" && c.pageid > 0i64 && c.revid > 0i64 && c.ns >= 0i64
+        && std.bytes.is_valid_utf8(std.bytes.of_str(c.title).view_of())
+        && wiki_api_title(c.ns, c.title)
+        && obs_ts_valid(c.captured_at) && observed_digest(c.sha256)
+}
+
+fn obs_prefix(c: ParseCapture) -> str {
+    "${c.site}\t${c.title}\t${c.ns}\t${c.pageid}\t${c.revid}\t${c.captured_at}\t${c.sha256}\t"
+}
+
+fn obs_namespace(ns: i64, title: str) -> bool {
+    if ns == -1i64 || ns == -2i64 {
+        let prefix = if ns == -1i64 { "Special:" } else { "Media:" }
+        return wiki_api_title_chars(title) && title.starts_with(prefix) && title.len() > prefix.len()
+    }
+    wiki_api_title(ns, title)
+}
+
+pub fn observed_rl(name: str) -> bool {
+    if name.len() == 0u64 || name.len() > 255u64 { return false }
+    for i in 0u64..name.len() {
+        let c = name.byte(i)
+        let ok = (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || (c >= 48u8 && c <= 57u8)
+            || c == 95u8 || c == 45u8 || c == 46u8
+        if !ok { return false }
+    }
+    name != "." && name != ".."
+}
+
+@derive(Copy, Eq)
+pub enum ObservedExistence { Unknown, Exists, Missing, NotApplicable }
+
+pub fn observed_existence(state: ObservedExistence) -> str {
+    match state {
+        .Unknown => "unknown",
+        .Exists => "exists",
+        .Missing => "missing",
+        .NotApplicable => "not_applicable"
+    }
+}
+
+pub struct Observation {
+    pub property: i64 = 0i64
+    pub target: str = ""
+    pub state: ObservedExistence = ObservedExistence.Unknown
+    pub count: i64 = 1i64
+}
+
+@derive(Copy)
+pub struct ObservedCoverage {
+    pub provided: bool = false
+    pub listed: i64 = 0i64
+    pub unique: i64 = 0i64
+}
+
+pub struct ObservedSet {
+    pub rows: Vec<Observation> = Vec.new<Observation>()
+    pub coverage: [ObservedCoverage; 6] = [ObservedCoverage {}; 6]
+    pub warned: bool = false
+    pub continued: bool = false
+}
+
+fn obs_collect(mut o: ObservedSet, mut ix: Map<str, i64>, property: i64, target: str, state: ObservedExistence) -> bool {
+    o.coverage[property.to_u64()].listed = o.coverage[property.to_u64()].listed + 1i64
+    if ix.lookup(target.clone()).is_some() {
+        let hit = ix.lookup(target.clone()).unwrap_or(-1i64)
+        if o.rows[hit.to_u64()].state != state { return false }
+        o.rows[hit.to_u64()].count = o.rows[hit.to_u64()].count + 1i64
+        return true
+    }
+    if o.rows.len().to_i64() >= 1048576i64 { return false }
+    let at = o.rows.len().to_i64()
+    o.rows.push(Observation { property: property, target: target.clone(), state: state })
+    ix.insert(target.clone(), at)
+    o.coverage[property.to_u64()].unique = o.coverage[property.to_u64()].unique + 1i64
+    true
+}
+
+fn obs_jmember(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    match v {
+        .Object { keys, values } => {
+            let i: u64 = 0u64
+            while i < keys.len() && i < values.len() {
+                if keys.get(i) == key { return Option.Some(values.get(i).clone()) }
+                i += 1u64
+            }
+            Option.None
+        },
+        _ => Option.None
+    }
+}
+
+fn obs_jstr(v: Option<std.json.Value>) -> (str, bool) {
+    match v {
+        .Some(.Str { value }) => (value.clone(), true),
+        _ => ("", false)
+    }
+}
+
+fn obs_ji64(v: Option<std.json.Value>) -> (i64, bool) {
+    match v {
+        .Some(.Number { value }) => {
+            let n = std.num.parse_i64(value.text.clone()) catch { _ => return (0i64, false) }
+            (n, true)
+        },
+        _ => (0i64, false)
+    }
+}
+
+fn obs_jbool(v: Option<std.json.Value>) -> (bool, bool) {
+    match v {
+        .Some(.Bool { value }) => (value, true),
+        _ => (false, false)
+    }
+}
+
+fn obs_jarray(v: Option<std.json.Value>) -> (bool, Vec<std.json.Value>) {
+    match v {
+        .Some(.List { items }) => {
+            let out: Vec<std.json.Value> = Vec.new<std.json.Value>()
+            for i in 0u64..items.len() { out.push(items.get(i).clone()) }
+            (true, out)
+        },
+        _ => (false, Vec.new<std.json.Value>())
+    }
+}
+
+fn obs_jobject(v: std.json.Value) -> bool {
+    match v { .Object { .. } => true, _ => false }
+}
+
+pub fn observed_parse(raw: str, c: ParseCapture, mut o: ObservedSet) -> bool {
+    if raw.len() == 0u64 || raw.len().to_i64() > observation_max
+        || !std.bytes.is_valid_utf8(std.bytes.of_str(raw).view_of())
+        || !observed_capture(c) { return false }
+    let root = std.json.decode_value_bytes(std.bytes.of_str(raw).view_of(), 128u64) catch {
+        _ => return false
+    }
+    if !obs_jobject(root) || obs_jmember(root, "error").is_some() || obs_jmember(root, "errors").is_some()
+        || obs_jmember(root, "warnings").is_some() { return false }
+    let parse_opt = obs_jmember(root, "parse")
+    if parse_opt.is_none() { return false }
+    let parse = parse_opt.clone().unwrap_or(.Null)
+    let (title, title_ok) = obs_jstr(obs_jmember(parse.clone(), "title"))
+    let (pageid, page_ok) = obs_ji64(obs_jmember(parse.clone(), "pageid"))
+    let (revision, revision_ok) = obs_ji64(obs_jmember(parse.clone(), "revid"))
+    if !title_ok || !page_ok || !revision_ok || title != c.title || pageid != c.pageid || revision != c.revid {
+        return false
+    }
+    if obs_jmember(parse.clone(), "ns").is_some() {
+        let (ns, ok) = obs_ji64(obs_jmember(parse.clone(), "ns"))
+        if !ok || ns != c.ns { return false }
+    }
+    for name in ["parsewarnings", "parsewarningshtml"] {
+        let nested = obs_jmember(parse.clone(), name)
+        if nested.is_none() { continue }
+        let list = obs_jarray(nested.clone())
+        if list.0 {
+            if list.1.len() > 0u64 { o.warned = true }
+        } else {
+            let (warning, ok) = obs_jstr(nested)
+            if !ok { return false }
+            if warning.len() > 0u64 { o.warned = true }
+        }
+    }
+    let continuation = obs_jmember(root.clone(), "continue")
+    if continuation.is_some() {
+        if !obs_jobject(parse_opt.unwrap_or(.Null)) { return false }
+        o.continued = true
+    }
+    for property in 0u64..6u64 {
+        let name = observation_properties[property]
+        let list_opt = obs_jmember(parse.clone(), name)
+        if list_opt.is_none() { continue }
+        let list = obs_jarray(list_opt)
+        if !list.0 { return false }
+        o.coverage[property].provided = true
+        let index: Map<str, i64> = Map.new<str, i64>()
+        for entry in list.1 {
+            if property >= 3u64 {
+                let (module, ok) = obs_jstr(Option.Some(entry.clone()))
+                if !ok || !observed_rl(module) { return false }
+                if !obs_collect(mut o, mut index, property.to_i64(), "ResourceLoader:${module}", ObservedExistence.NotApplicable) {
+                    return false
+                }
+            } else if property == 2u64 {
+                let (category, found) = obs_jstr(obs_jmember(entry.clone(), "category"))
+                if !found || !wiki_api_title_chars(category) { return false }
+                let canonical = "Category:${category}"
+                if !obs_namespace(14i64, canonical.clone()) { return false }
+                if !obs_collect(mut o, mut index, property.to_i64(), "Page:${canonical}", ObservedExistence.Unknown) {
+                    return false
+                }
+            } else {
+                    let (raw_title, found) = obs_jstr(obs_jmember(entry.clone(), "title"))
+                let has_ns = obs_jmember(entry.clone(), "ns").is_some()
+                let (ns, present) = obs_ji64(obs_jmember(entry.clone(), "ns"))
+                if !found || !has_ns || !present || !wiki_api_title_chars(raw_title) { return false }
+                if !obs_namespace(ns, raw_title.clone()) { return false }
+                let state: ObservedExistence = ObservedExistence.Unknown
+                if obs_jmember(entry.clone(), "exists").is_some() {
+                    let (exists, ok) = obs_jbool(obs_jmember(entry.clone(), "exists"))
+                    if !ok { return false }
+                    state = if exists { ObservedExistence.Exists } else { ObservedExistence.Missing }
+                }
+                if !obs_collect(mut o, mut index, property.to_i64(), "Page:${raw_title}", state) {
+                    return false
+                }
+            }
+        }
+    }
+    true
+}
+
+pub fn response_status(o: ObservedSet) -> str {
+    if o.warned && o.continued { "warned_continued" } else if o.warned { "warned" }
+    else if o.continued { "continued" } else { "no_reported_warning" }
+}
+
+pub fn observed_rows(c: ParseCapture, o: ObservedSet, mut observations: str, mut coverage: str) {
+    observations.push(observed_header)
+    coverage.push(observed_coverage_header)
+    for row in o.rows {
+        observations.push(obs_prefix(c.clone()))
+        observations.push("${observation_properties[row.property.to_u64()]}\t${row.target}\t${observed_existence(row.state)}\t${row.count}\n")
+    }
+    for i in 0u64..6u64 {
+        let property = o.coverage[i]
+        let status = if !property.provided { "missing" } else if o.warned || o.continued { "provided_positive_only" } else { "provided" }
+        coverage.push(obs_prefix(c.clone()))
+        coverage.push("${observation_properties[i]}\t${status}\t${property.listed}\t${property.unique}\t${response_status(o)}\t${observation_scope}\n")
+    }
+}
+
+@derive(Copy, Eq)
+pub enum ObservationGroup { Transclusion, Link, ResourceLoader, Unsupported }
+
+pub fn observed_group(property: i64) -> ObservationGroup {
+    if property == 0i64 { ObservationGroup.Transclusion } else if property < 3i64 { ObservationGroup.Link }
+    else { ObservationGroup.ResourceLoader }
+}
+
+pub fn observed_group_name(group: ObservationGroup) -> str {
+    match group {
+        .Transclusion => "transclusion",
+        .Link => "link_or_category",
+        .ResourceLoader => "resource_loader",
+        .Unsupported => "unsupported"
+    }
+}
+
+pub fn static_group(relation: str, target: str) -> ObservationGroup {
+    if (relation == "transcludes" || relation == "invokes") && target.starts_with("Page:") { ObservationGroup.Transclusion }
+    else if (relation == "links" || relation == "redirects") && target.starts_with("Page:") { ObservationGroup.Link }
+    else if relation == "loads_module" && target.starts_with("ResourceLoader:") { ObservationGroup.ResourceLoader }
+    else { ObservationGroup.Unsupported }
+}
+
+pub struct CompareObservation {
+    pub group: ObservationGroup = ObservationGroup.Unsupported
+    pub target: str = ""
+    pub direct: i64 = 0i64
+    pub candidate: i64 = 0i64
+    pub seen: i64 = 0i64
+    pub properties: u8 = 0u8
+}
+
+pub struct ObservedComparison {
+    pub rows: Vec<CompareObservation> = Vec.new<CompareObservation>()
+    pub ids: Map<str, i64> = Map.new<str, i64>()
+    pub static_available: bool = false
+    pub static_partial: bool = false
+}
+
+fn obs_compare_group(mut g: ObservedComparison, group: ObservationGroup, target: str) -> i64 {
+    let key = "${observed_group_name(group)}\t${target}"
+    match g.ids.lookup(key.clone()) {
+        .Some(v) => v,
+        .None => {
+            let id = g.rows.len().to_i64()
+            g.ids.insert(key, id)
+            g.rows.push(CompareObservation { group: group, target: target.clone() })
+            id
+        }
+    }
+}
+
+pub fn compare_runtime(mut g: ObservedComparison, o: ObservedSet) {
+    for row in o.rows {
+        let id = obs_compare_group(mut g, observed_group(row.property), row.target.clone())
+        g.rows[id.to_u64()].seen = g.rows[id.to_u64()].seen + row.count
+        g.rows[id.to_u64()].properties = g.rows[id.to_u64()].properties | (1u8 << row.property.to_u8())
+    }
+}
+
+fn obs_split3(row: str) -> (str, str, str, bool) {
+    let a = row.find("\t") catch { std.NotFound { .. } => u64.MAX }
+    if a == u64.MAX { return ("", "", "", false) }
+    let rest = row[a + 1u64..].clone()
+    let b = rest.find("\t") catch { std.NotFound { .. } => u64.MAX }
+    if b == u64.MAX { return ("", "", "", false) }
+    let from = row[0u64..a].clone()
+    let relation = rest[0u64..b].clone()
+    let to = rest[b + 1u64..].clone()
+    let fcolon = from.find(":") catch { std.NotFound { .. } => u64.MAX }
+    let tcolon = to.find(":") catch { std.NotFound { .. } => u64.MAX }
+    let ok = fcolon > 0u64 && fcolon < from.len() - 1u64 && relation.len() > 0u64 && to.len() > 1u64
+        && (to.byte(0u64) == 61u8 || (tcolon > 0u64 && tcolon < to.len() - 1u64))
+        && !to.contains("\t")
+    (from, relation, to, ok)
+}
+
+pub fn compare_triple(row: str) -> (str, str, str, bool) { obs_split3(row.clone()) }
+
+pub fn comparable_target(group: ObservationGroup, target: str) -> bool {
+    if group == ObservationGroup.ResourceLoader {
+        return target.len() > 15u64 && observed_rl(target[15u64..].clone())
+    }
+    if !target.starts_with("Page:") { return false }
+    wiki_api_title_chars(target[5u64..].clone())
+}
+
+fn obs_compare_static(mut g: ObservedComparison, c: ParseCapture, facts: str, evidence: str) -> bool {
+    if facts.len() == 0u64 && evidence.len() == 0u64 { return true }
+    if facts.len() == 0u64 || evidence.len() == 0u64
+        || facts.len().to_i64() > observation_tsv_max || evidence.len().to_i64() > observation_tsv_max
+        || !facts.ends_with("\n") || !evidence.ends_with("\n") { return false }
+    let page = "Page:${c.title}"
+    let witness = "${page}\trevision\t=\t${c.revid}"
+    let required: Map<str, i64> = Map.new<str, i64>()
+    let after_facts: Map<str, i64> = Map.new<str, i64>()
+    let fact_count: i64 = 0i64
+    for line in facts.split("\n") {
+        if line.len() == 0u64 { continue }
+        let (from, relation, target, valid) = obs_split3(line.clone())
+        if !valid { return false }
+        if from != page { continue }
+        if relation == "revision" {
+            if line != witness { return false }
+        } else {
+            let group = static_group(relation.clone(), target.clone())
+            if group == ObservationGroup.Unsupported { continue }
+            if !comparable_target(group, target) { return false }
+        }
+        required.insert(line.clone(), 1i64)
+        fact_count = fact_count + 1i64
+    }
+    if required.lookup(witness.clone()).is_none() { return false }
+    let matched: Map<str, i64> = Map.new<str, i64>()
+    let evidence_count: i64 = 0i64
+    for line in evidence.split("\n") {
+        if line.len() == 0u64 { continue }
+        let fields = line.split("\t")
+        if fields.len() != 7u64 { return false }
+        let rev = obs_decimal(fields[4].clone())
+        let nline = obs_decimal(fields[5].clone())
+        let certainty = fields[6].clone()
+        if rev <= 0i64 || nline < 0i64 || (certainty != "direct" && certainty != "candidate" && certainty != "unresolved") {
+            return false
+        }
+        if fields[3] != c.title { continue }
+        if rev != c.revid { return false }
+        let flen = fields[0].len() + fields[1].len() + fields[2].len() + 2u64
+        let triple = line[0u64..flen].clone()
+        let (from, relation, target, valid) = obs_split3(triple.clone())
+        if !valid { return false }
+        if from == page && certainty == "unresolved" { g.static_partial = true }
+        let group = static_group(relation.clone(), target.clone())
+        if nline == 0i64 && (triple != witness || certainty != "direct") { return false }
+        if from != page || (group == ObservationGroup.Unsupported && triple != witness) { continue }
+        if required.lookup(triple.clone()).is_none() || certainty == "unresolved"
+            || (triple == witness && nline != 0i64) { return false }
+        let count = matched.lookup(triple.clone()).unwrap_or(0i64)
+        matched.insert(triple.clone(), count + 1i64)
+        evidence_count = evidence_count + 1i64
+        if triple != witness {
+            if nline <= 0i64 { return false }
+            let id = obs_compare_group(mut g, group, target)
+            if certainty == "direct" { g.rows[id.to_u64()].direct = g.rows[id.to_u64()].direct + 1i64 }
+            else { g.rows[id.to_u64()].candidate = g.rows[id.to_u64()].candidate + 1i64 }
+        }
+    }
+    for line in facts.split("\n") {
+        if line.len() == 0u64 || line == witness { continue }
+        let want = required.lookup(line.clone()).unwrap_or(0i64)
+        let got = matched.lookup(line.clone()).unwrap_or(0i64)
+        if line.starts_with("${page}\t") && want > 0i64 && got < want { g.static_available = false; return false }
+    }
+    g.static_available = true
+    true
+}
+
+pub fn compare_coverage(o: ObservedSet, row: CompareObservation) -> str {
+    if o.warned || o.continued { return "positive_only" }
+    if row.group == ObservationGroup.Transclusion {
+        return if o.coverage[0].provided { "provided" } else { "missing" }
+    }
+    if row.group == ObservationGroup.Link {
+        let category = row.target.starts_with("Page:Category:")
+        if o.coverage[1].provided && (!category || o.coverage[2].provided) { return "provided" }
+        if o.coverage[1].provided || (category && o.coverage[2].provided) { return "partial" }
+        return "missing"
+    }
+    if o.coverage[3].provided && o.coverage[4].provided && o.coverage[5].provided { return "provided" }
+    if o.coverage[3].provided || o.coverage[4].provided || o.coverage[5].provided { return "partial" }
+    "missing"
+}
+
+pub fn comparison_rows(c: ParseCapture, o: ObservedSet, g: ObservedComparison, mut out: str) {
+    out.push(observed_comparison_header)
+    for row in g.rows {
+        let present = row.direct + row.candidate > 0i64
+        let coverage = compare_coverage(o.clone(), row.clone())
+        let status = if !g.static_available { "static_unavailable" }
+            else if present && row.seen > 0i64 { "both" }
+            else if row.seen > 0i64 { "observed_only" }
+            else if coverage == "provided" { "static_only" }
+            else { "static_unconfirmed" }
+        out.push(obs_prefix(c.clone()))
+        out.push("${observed_group_name(row.group)}\t${row.target}\t${status}\t${row.direct}\t${row.candidate}\t${row.seen}\t")
+        let first = true
+        for i in 0u64..6u64 {
+            if (row.properties & (1u8 << i.to_u8())) == 0u8 { continue }
+            if !first { out.push(",") }
+            out.push(observation_properties[i])
+            first = false
+        }
+        let static_scope = if !g.static_available { "unavailable" } else if g.static_partial { "lexical_with_unresolved" } else { "lexical_only" }
+        out.push("\t${coverage}\t${static_scope}\t${observation_scope}\n")
+    }
+}
+
+pub fn compare_observed(raw: str, capture: ParseCapture, static_facts: str, static_evidence: str,
+    mut observations: str, mut coverage: str, mut comparison: str) -> bool {
+    if raw.len() == 0u64 || raw.len().to_i64() > observation_max || !observed_capture(capture.clone())
+        || pypoe_blood.source.sha256_hex_str(raw.clone()) != capture.sha256 { return false }
+    let observed = ObservedSet {}
+    if !observed_parse(raw.clone(), capture.clone(), mut observed) { return false }
+    let graph = ObservedComparison {}
+    if !obs_compare_static(mut graph, capture.clone(), static_facts, static_evidence) { return false }
+    compare_runtime(mut graph, observed.clone())
+    observed_rows(capture.clone(), observed.clone(), mut observations, mut coverage)
+    comparison_rows(capture.clone(), observed, graph, mut comparison)
+    true
+}

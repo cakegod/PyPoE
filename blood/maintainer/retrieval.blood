@@ -1,0 +1,210 @@
+// Goose source: goose/maintainer/retrieval.goose
+// Bounded deterministic evidence retrieval, not generated explanations. The
+// TSV input is untrusted data, never executable advice.
+namespace pypoe_blood.maintainer
+
+pub const max_fact_bytes: i64 = 134217728i64
+pub const max_fact_rows: i64 = 2000000i64
+pub const max_row_bytes: i64 = 65536i64
+pub const max_seeds: i64 = 8i64
+pub const max_visits: i64 = 64i64
+pub const max_links: i64 = 16i64
+pub const max_literals: i64 = 8i64
+pub const max_hops: i64 = 6i64
+pub const max_queries: i64 = 100i64
+pub const max_batch_rows: i64 = 10000i64
+pub const retrieval_header: str = "rank\tdistance\tmatched_entity\tmatch_kind\tmatch_count\tsource\tpredicate\ttarget\torigin\tpage\trevision\tline\tclaim_confidence\tconfidence\trevision_status\tcoverage\n"
+pub const evidence_header: str = "source\trelation\ttarget\tpage\trevision\tline\tconfidence"
+
+@derive(Copy, Eq)
+pub enum RetrievalIntent { Default, Schema, Code, Game, Acquisition, Style, Usage, Links }
+
+@derive(Copy, Eq)
+pub enum EdgeRole { Generic, Other, GameData, GameBridge, Identity, Code, Schema, SchemaAnchor, Style, StyleAnchor }
+
+pub fn retrieval_intent(word: str) -> RetrievalIntent {
+    let w = std.text.ascii_lower_str(word)
+    for x in ["cargo", "schema", "field", "fields", "table", "tables", "query", "queries"] {
+        if w == x { return .Schema }
+    }
+    for x in ["code", "template", "module", "lua", "parameter", "parameters", "function", "functions", "transclusion", "invoke", "invokes"] {
+        if w == x { return .Code }
+    }
+    for x in ["game", "skill", "gem", "stat", "modifier", "mechanic"] { if w == x { return .Game } }
+    for x in ["acquisition", "identity", "recipe", "drop", "obtain", "grants"] { if w == x { return .Acquisition } }
+    for x in ["style", "css", "skin", "selector", "styles"] { if w == x { return .Style } }
+    for x in ["usage", "caller", "callers", "dependents", "references", "calls", "use", "uses", "used"] {
+        if w == x { return .Usage }
+    }
+    for x in ["links", "link", "navigation"] { if w == x { return .Links } }
+    .Default
+}
+
+pub fn intent_specificity(intent: RetrievalIntent) -> i32 {
+    match intent {
+        .Default => 0i32,
+        .Usage | .Links => 1i32,
+        .Game | .Code => 2i32,
+        _ => 3i32,
+    }
+}
+
+pub fn intent_band(intent: RetrievalIntent, role: EdgeRole) -> i32 {
+    match intent {
+        .Schema => {
+            if role == .SchemaAnchor { 2i32 }
+            else if role == .Schema || role == .Code || role == .Identity { 1i32 }
+            else { 0i32 }
+        },
+        .Code => {
+            if role == .Code || role == .Identity { 2i32 }
+            else if role == .Schema || role == .SchemaAnchor || role == .GameBridge { 1i32 }
+            else { 0i32 }
+        },
+        .Usage => {
+            if role == .Code || role == .Identity { 2i32 } else { 0i32 }
+        },
+        .Game | .Acquisition => {
+            if role == .GameData || role == .GameBridge { 2i32 }
+            else if role == .Identity { 1i32 }
+            else { 0i32 }
+        },
+        .Style => {
+            if role == .StyleAnchor { 2i32 } else if role == .Style { 1i32 } else { 0i32 }
+        },
+        _ => 0i32,
+    }
+}
+
+pub fn edge_role(origin: u8, entity: str, predicate: str) -> EdgeRole {
+    if entity.starts_with("Page:") {
+        for p in ["uses template", "transcludes", "invokes", "links", "redirects", "calls"] {
+            if predicate == p { return .Code }
+        }
+        for p in ["uses parameter", "declares parameter", "uses template data"] {
+            if predicate == p { return .Schema }
+        }
+        for p in ["has section", "category", "categorizes"] { if predicate == p { return .Style } }
+        return .Generic
+    }
+    if origin == 1u8 { return .GameData }
+    if origin == 2u8 { return .Identity }
+    .Other
+}
+
+pub fn warning_literal(role: str) -> bool {
+    role == "unresolved" || role == "game identity unresolved" || role.ends_with("_unresolved")
+}
+
+pub fn warning_relevant(role: str, intent: RetrievalIntent) -> bool {
+    if intent == .Default || role == "unresolved" { return true }
+    if role.starts_with("cargo_") { return intent == .Schema }
+    if role == "game identity unresolved" { return intent == .Game || intent == .Acquisition }
+    if role.starts_with("css_") || role.starts_with("selector_") { return intent == .Style }
+    intent == .Code
+}
+
+pub fn experimental_page(name: str) -> bool {
+    name.starts_with("Page:") && (name.ends_with("/sandbox") || name.ends_with("/testcases"))
+}
+
+pub struct Alias { pub node: i32 = 0i32, pub text: str = "" }
+
+@derive(Copy)
+pub struct Citations {
+    pub direct: i32 = -1i32
+    pub second: i32 = -1i32
+    pub candidate: i32 = -1i32
+    pub unresolved: i32 = -1i32
+    pub omitted: bool = false
+    pub confidence: u8 = 0u8
+    pub revision_status: u8 = 0u8
+}
+
+
+pub struct Retrieval {
+    pub input_rows: i64 = 0i64
+    pub origins: Vec<u8> = Vec.new<u8>()
+    pub edge_roles: Vec<EdgeRole> = Vec.new<EdgeRole>()
+    pub degree: Vec<i32> = Vec.new<i32>()
+    pub aliases: Vec<Alias> = Vec.new<Alias>()
+    pub citation_of: Vec<i32> = Vec.new<i32>()
+    pub citations: Vec<Citations> = Vec.new<Citations>()
+    pub evidence: Vec<str> = Vec.new<str>()
+    pub literals: Vec<str> = Vec.new<str>()
+}
+
+pub fn clean_field(text: str) -> bool {
+    if text.len() == 0u64 { return false }
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c < 32u8 || c == 127u8 { return false }
+    }
+    true
+}
+
+pub fn entity_id(text: str) -> bool {
+    let (kind, id, valid) = m_split_once(text, 58u8)
+    if !valid || kind.len() == 0u64 || kind.len() > 64u64 || id.len() == 0u64 { return false }
+    if m_trim(text) != text || !clean_field(id) { return false }
+    for i in 0u64..kind.len() {
+        let c = kind.byte(i)
+        if !m_is_alnum(c) && c != 95u8 { return false }
+    }
+    true
+}
+
+pub fn canonical_natural(text: str) -> i64 {
+    if text.len() == 0u64 || (text.len() > 1u64 && text.byte(0u64) == 48u8) { return -1i64 }
+    for i in 0u64..text.len() { if !m_is_digit(text.byte(i)) { return -1i64 } }
+    let (n, ok) = m_parse_int(text)
+    if ok { n } else { -1i64 }
+}
+
+pub fn retrieved_revision(verified: bool, metadata: bool, witnessed: bool, conflict: bool) -> u8 {
+    if conflict { return 3u8 }
+    if !metadata { return 1u8 }
+    if witnessed { 0u8 } else { 2u8 }
+}
+
+/// Parse one fact row into (entity, predicate, target, literal). The row must
+/// use tab-separated fields and pass entity/field validation.
+pub fn parse_fact_row(raw: str) -> (str, str, str, bool, bool) {
+    let (entity, suffix, ok) = m_split_once(raw, 9u8)
+    if !ok { return ("", "", "", false, false) }
+    let (predicate, target, valid) = m_split_once(suffix, 9u8)
+    if !valid { return ("", "", "", false, false) }
+    if raw.len() > max_row_bytes.to_u64() || !entity_id(entity) || !clean_field(predicate) ||
+        m_trim(predicate) != predicate { return ("", "", "", false, false) }
+    let literal = target.starts_with("=")
+    if !clean_field(target) || target.len() < 2u64 ||
+        (!literal && !entity_id(target)) { return ("", "", "", false, false) }
+    (entity, predicate, target, literal, true)
+}
+
+/// Scan fact TSV rows into a retrieval index. Returns false on any malformed
+/// row or when a bound is exceeded. Citations are linked separately.
+pub fn scan_facts(mut ix: Retrieval, input: str, origin: u8, byte_limit: i64 = max_fact_bytes) -> bool {
+    if input.len().to_i64() > byte_limit || byte_limit < 1i64 { return false }
+    let rows = input.split("\n")
+    for raw in rows {
+        if raw.len() == 0u64 { continue }
+        ix.input_rows += 1i64
+        if ix.input_rows > max_fact_rows || raw.len() > max_row_bytes.to_u64() { return false }
+        let fact = parse_fact_row(raw)
+        if !fact.4 { return false }
+        let entity = fact.0
+        let predicate = fact.1
+        let target = fact.2
+        let literal = fact.3
+        ix.origins.push(origin)
+        let expanded = if literal { target } else { "${entity}\t${predicate}\t${target}" }
+        if literal { ix.literals.push(expanded) }
+        else {
+            let role = edge_role(origin, entity, predicate)
+            ix.edge_roles.push(role)
+            ix.evidence.push("${entity}\t${predicate}\t${target}")
+        }
+    }
+    true
+}

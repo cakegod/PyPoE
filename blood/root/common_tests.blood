@@ -1,0 +1,38 @@
+// Goose suite: goose/tests/common.test.goose
+// Kept in the storage namespace to exercise the same private extract_tree
+// implementation used by the storage area.
+namespace pypoe_blood.storage
+
+test "extract_tree rejects unsafe node names before writing" {
+    provide { std.sys.MemFs } {
+        let names = ["../escape", "dir/file", "dir\\file", ".", "..", ""]
+        for name in names {
+            let entry = ExtractEntry { path: "safe.txt", data: std.bytes.of_str("payload"), is_file: true }
+            let entries: Vec<ExtractEntry> = [entry]
+            let error = extract_tree("/out", name, entries)
+            assert error.contains("Unsafe file system node name")
+            assert !std.sys.Fs.exists("/out")?
+            assert !std.sys.Fs.exists("/escape")?
+        }
+        let entry = ExtractEntry { path: "safe.txt", data: std.bytes.of_str("payload"), is_file: true }
+        let entries: Vec<ExtractEntry> = [entry]
+        let error = extract_tree("/safe", "root", entries)
+        assert error == ""
+        assert std.sys.Fs.exists("/safe/root/safe.txt")?
+    }
+}
+
+test "extract_tree rejects an absolute root and writes a safe tree" {
+    provide { std.sys.MemFs } {
+        let entry = ExtractEntry { path: "file.txt", data: std.bytes.of_str("payload"), is_file: true }
+        let entries: Vec<ExtractEntry> = [entry]
+        let error = extract_tree("/out", "/escape", entries)
+        assert error.contains("Unsafe file system node name")
+        assert !std.sys.Fs.exists("/out")?
+        let entry2 = ExtractEntry { path: "file.txt", data: std.bytes.of_str("payload"), is_file: true }
+        let entries2: Vec<ExtractEntry> = [entry2]
+        assert extract_tree("/out2", "root", entries2) == ""
+        let raw = std.sys.Fs.read("/out2/root/file.txt")?
+        assert std.text.from_utf8_lossy(raw.view_of()) == "payload"
+    }
+}

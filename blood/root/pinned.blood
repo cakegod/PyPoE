@@ -1,0 +1,29 @@
+// Goose source: goose/pinned.goose
+// Pinned build and digest handling.
+namespace pypoe_blood.root
+
+pub fn hex_digest(digest: [u8]) -> str {
+    let hex = "0123456789abcdef"
+    let result: str = ""
+    for c in digest {
+        result.push_scalar(hex.byte((c / 16u8).to_u64()).to_u32())
+        result.push_scalar(hex.byte((c % 16u8).to_u64()).to_u32())
+    }
+    result
+}
+
+pub fn content_digest(text: str) -> str {
+    hex_digest(pypoe_blood.source.sha256_bytes(std.bytes.of_str(text).view_of()))
+}
+
+/// Keep the build and digest together. Never identify an archive with a hash
+/// of the loose index next to it, or use a manifest digest without reading it.
+pub fn pinned_build(root: str, requested: str) -> (str, str) needs { std.sys.Fs } {
+    let digest = ""
+    let choice = pypoe_blood.source.resolve_pinned(root, requested, mut digest)
+    if choice.failed { return ("", choice.text) }
+    if pypoe_blood.source.file_exists("${root}/Content.ggpk") {
+        return ("", "Pinned archive requires Bundles2/_.index.bin")
+    }
+    (pypoe_blood.source.copy_text(choice.text), "")
+}

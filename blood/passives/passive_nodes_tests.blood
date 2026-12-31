@@ -1,0 +1,50 @@
+namespace pypoe_blood.passives
+
+// Goose suite: goose/passives/tests/passive_nodes.test.goose
+
+fn pnodes_push_u32(mut out: Vec<u8>, value: u32) {
+    out.push_u32_le(value)
+}
+
+fn pnodes_node(mut raw: Vec<u8>, id: u32, targets: Vec<u32>) {
+    pnodes_push_u32(mut raw, id)
+    pnodes_push_u32(mut raw, 0u32)
+    pnodes_push_u32(mut raw, 0u32)
+    pnodes_push_u32(mut raw, targets.len().to_u32())
+    for target in targets {
+        pnodes_push_u32(mut raw, target)
+        pnodes_push_u32(mut raw, 0u32)
+    }
+}
+
+test "duplicate nodes merge and unknown edges are dropped" {
+    let raw: Vec<u8> = [7u8, 8u8, 0u8]
+    pnodes_push_u32(mut raw, 0u32)
+    pnodes_push_u32(mut raw, 1u32)
+    for _i in 0u64..17u64 { raw.push(0u8) }
+    pnodes_push_u32(mut raw, 5u32)
+    pnodes_node(mut raw, 2u32, [3u32, 3u32])
+    pnodes_node(mut raw, 3u32, [])
+    pnodes_node(mut raw, 5u32, [])
+    pnodes_node(mut raw, 4u32, [])
+    pnodes_node(mut raw, 2u32, [5u32, 3u32, 99u32, 5u32])
+    let tree = pypoe_blood.game.PassiveTree {}
+    let requested: Vec<u32> = Vec.new<u32>()
+    assert index_passive_nodes(raw.view_of(), mut tree, mut requested)
+    assert requested.len() == 5u64
+    assert tree.rows.len() == 4u64
+    let ids = [2u32, 3u32, 5u32, 4u32]
+    for i in 0u64..tree.rows.len() { assert tree.rows[i].id == ids[i] }
+    let merged = tree_connections(tree, 2u32)
+    assert merged.len() == 3u64
+    assert merged[0u64] == 3u32
+    assert merged[1u64] == 3u32
+    assert merged[2u64] == 5u32
+    for id in [3u32, 5u32] {
+        let reverse = tree_connections(tree, id)
+        assert reverse.len() == 1u64
+        assert reverse[0u64] == 2u32
+    }
+    assert tree_connections(tree, 4u32).len() == 0u64
+    assert !tree.ids.contains(99i64)
+}

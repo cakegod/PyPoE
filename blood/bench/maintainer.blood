@@ -1,0 +1,124 @@
+// Goose source: goose/bench/maintainer.goose
+// Offline maintainer benchmark/CLI helpers. The maintainer engine owns the
+// corpus, generation and task algorithms; this file keeps the bounded input,
+// validation, staging and command-contract helpers used by the bench suite.
+namespace pypoe_blood.bench
+
+pub fn read_bounded_text(path: str, max: i64) -> str needs { std.sys.Fs } fails { std.sys.IoError, BenchError } {
+    let data = std.sys.Fs.read(path)?
+    if data.len().to_i64() > max { fail BenchError.InvalidOutput { message: "input exceeds bounded limit: ${path}" } }
+    let text = try { std.text.from_utf8_slice(data.view_of())? } catch { std.Malformed { .. } => fail BenchError.InvalidOutput { message: "invalid UTF-8: ${path}" } }
+    text
+}
+
+pub fn valid_digest(value: str) -> bool {
+    pypoe_blood.source.valid_sha256(std.bytes.of_str(value).view_of())
+}
+
+/// Check the object keys of a JSON document and the minimum key count,
+/// matching Goose's bounded schema checks for maintainer task inputs.
+pub fn json_fields_ok(node: Option<std.json.Value>, allowed: [str], minimum: i64) -> bool {
+    match node {
+        .None => false,
+        .Some(value) => match value {
+            .Object { keys, .. } => {
+                if keys.len().to_i64() < minimum { return false }
+                for i in 0u64..keys.len() {
+                    let key = keys.get(i)
+                    let found = false
+                    for name in allowed { if key == name { found = true } }
+                    if !found { return false }
+                }
+                true
+            },
+            _ => false,
+        },
+    }
+}
+
+pub fn json_string_field(node: std.json.Value, key: str) -> str {
+    match node.get_view(key) {
+        .Some(value) => value.clone().as_str().unwrap_or(""),
+        .None => "",
+    }
+}
+
+pub fn json_int_field(node: std.json.Value, key: str) -> i64 {
+    match node.get_view(key) {
+        .Some(value) => value.clone().as_i64().unwrap_or(0i64),
+        .None => 0i64,
+    }
+}
+
+/// A generation requires exact ordered source pins and absolute source paths.
+pub fn source_batch_valid(path: str, kind: str, digest: str) -> bool {
+    path.len() > 0u64 && path.byte(0u64) == 47u8 && (kind == "api" || kind == "jsonl") && valid_digest(digest)
+}
+
+/// Validate all batch suffixes exist under a prefix before publishing.
+pub fn completed_suffixes(prefix: str, suffixes: [str]) -> bool needs { std.sys.Fs } {
+    if prefix.len() == 0u64 { return false }
+    for suffix in suffixes {
+        let present = std.sys.Fs.exists("${prefix}${suffix}") ?? true
+        if !present { return false }
+    }
+    true
+}
+
+/// Return the completion marker path for an output generation prefix.
+pub fn completion_path(prefix: str) -> str {
+    "${prefix}.complete.json"
+}
+
+/// Publish plan: caller stages each part, then renames the completion marker
+/// last. This helper validates paths and builds the marker only; it never
+/// overwrites an existing generation.
+pub fn publish_plan(prefix: str, parts: [OutputPart]) -> (str, str, bool) {
+    if prefix.len() == 0u64 || parts.len() == 0u64 { return ("", "", false) }
+    let marker = completion_marker(parts) catch { _ => return ("", "", false) }
+    (completion_path(prefix), marker, true)
+}
+
+/// CLI contract for `bench maintainer`. The full engine entry points are in
+/// pypoe_blood.maintainer; each mode maps to one of its public operations.
+pub const MAINTENANCE_MODES: str = "index observe corpus active located investigate field-edits coverage recent-changes generation-base generation-apply raw-lineage invalidation passive-topology cargo-observed patch-triage project-drafts bind-variants field-lineage task-retrieve cargo-plan dependency-plan identity-join table-review maintenance"
+
+pub fn maintenance_mode_known(mode: str) -> bool {
+    for word in MAINTENANCE_MODES.split(" ") { if word == mode { return true } }
+    false
+}
+
+pub fn maintenance_usage() -> str {
+    "pypoe maintainer-bench MODE [ARGS...]"
+}
+
+pub fn bounded_limit(raw: str, low: i64, high: i64) -> i64 fails { BenchError } {
+    bounded_number(raw, low, high)?
+}
+
+pub fn parse_capture_paths(args: [str]) -> (str, str, str, bool) {
+    if args.len() < 3u64 { return ("", "", "", false) }
+    (args[0u64].clone(), args[1u64].clone(), args[2u64].clone(), true)
+}
+
+pub fn fact_tsv_line(kind: str, id: str, relation: str, target: str) -> str {
+    "${kind}:${id}\t${relation}\t${target}"
+}
+
+pub fn citation_tsv_line(kind: str, id: str, relation: str, title: str, revision: i64, line: i64, state: str) -> str {
+    "${kind}:${id}\t${relation}\t${title}\t${revision}\t${line}\t${state}"
+}
+
+/// Verify ordered generation batches against expected pins, producing the
+/// ordered source list or an empty list on mismatch.
+pub fn ordered_batches(expected_digests: [str], expected_kinds: [str], paths: [str], kinds: [str], digests: [str]) -> Vec<(str, str, str)> {
+    let out: Vec<(str, str, str)> = Vec.new<(str, str, str)>()
+    if expected_digests.len() != paths.len() || expected_digests.len() != expected_kinds.len()
+        || expected_digests.len() != kinds.len() || expected_digests.len() != digests.len() { return out }
+    for i in 0u64..expected_digests.len() {
+        if digests[i] != expected_digests[i] || kinds[i] != expected_kinds[i] || digests[i].len() != 64u64 { return Vec.new<(str, str, str)>() }
+        if paths[i].len() == 0u64 || paths[i].byte(0u64) != 47u8 { return Vec.new<(str, str, str)>() }
+        out.push((paths[i].clone(), kinds[i].clone(), digests[i].clone()))
+    }
+    out
+}

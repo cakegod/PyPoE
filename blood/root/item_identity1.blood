@@ -1,0 +1,127 @@
+// Goose source: goose/item_identity1.goose
+// PoE 1 quest, tincture and pantheon soul identities.
+namespace pypoe_blood.root
+
+pub struct ItemIdentity1 {
+    pub ready: bool = false
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub quest: Map<str, str> = Map.new<str, str>()
+    pub souls: Map<i64, str> = Map.new<i64, str>()
+    pub tinctures: Map<i64, bool> = Map.new<i64, bool>()
+}
+
+fn identity_rfind(id: str, sep: str) -> i64 {
+    if sep.len() == 0u64 || sep.len() > id.len() { return -1i64 }
+    let mut_at: i64 = id.len().to_i64() - sep.len().to_i64()
+    while mut_at >= 0i64 {
+        let u = mut_at.to_u64()
+        if id.matches_at(u, sep) { return mut_at }
+        if mut_at == 0i64 { break }
+        mut_at -= 1i64
+    }
+    -1i64
+}
+
+pub fn item1_series_number(id: str, sep: str, count: i64) -> i64 {
+    let at = identity_rfind(id, sep)
+    if at < 0i64 { return -1i64 }
+    let tail = "${id[at.to_u64() + sep.len()..]}"
+    let n = std.text.parse_i64("${tail.trim()}") ?? -1i64
+    if n <= 0i64 || n > count { return -1i64 }
+    n
+}
+
+fn identity_qualified(name: str, label: str) -> str { "$name ($label)" }
+
+/// A missing answer is skipped rather than overwriting an ambiguous article.
+pub fn item1_quest_title(s: ItemIdentity1, id: str, name: str, mut page: str, mut icon: str) -> bool {
+    let prefix = "Metadata/Items/QuestItems/"
+    if !id.starts_with(prefix) { return false }
+    let path = "${id[prefix.len()..]}"
+    let parts = path.split("/")
+    if parts.len() != 2u64 { return false }
+    let family = "${parts[0]}"
+    let leaf = "${parts[1]}"
+    if (family == "SkillBooks" || family.starts_with("Act")) && leaf.starts_with("Book-") {
+        let key = "${leaf[5u64..]}"
+        let mut_key = key
+        if key.len() >= 2u64 && key.byte(key.len() - 2u64) == 118u8
+            && key.byte(key.len() - 1u64) >= 48u8 && key.byte(key.len() - 1u64) <= 57u8 {
+            if key.byte(key.len() - 1u64) != 48u8 { return false }
+            mut_key = "${key[0u64..key.len() - 2u64]}"
+        }
+        match s.quest.lookup_str("${mut_key}") {
+            .Some(q) => {
+                page.clear()
+                page.push(identity_qualified(name, q))
+                return true
+            },
+            .None => {}
+        }
+    }
+    if family == "SkillBooks" && leaf.starts_with("Descent2_") {
+        page.clear()
+        page.push(identity_qualified(name, "Descent ${leaf[9u64..]}"))
+        return true
+    }
+    if family == "SkillBooks" && leaf.starts_with("BanditRespec") {
+        page.clear()
+        page.push(identity_qualified(name, "${leaf[12u64..]}"))
+        return true
+    }
+    if family == "Act7" && leaf.len() == 8u64 && leaf.starts_with("Firefly")
+        && leaf.byte(7u64) >= 49u8 && leaf.byte(7u64) <= 55u8 {
+        let n = "${leaf[7u64..]}"
+        page.clear()
+        page.push(identity_qualified(name, "$n of 7"))
+        icon.clear()
+        icon.push("${page}")
+        return true
+    }
+    false
+}
+
+pub fn item1_article(t: ItemTitles, s: ItemIdentity1, base: pypoe_blood.game.Table,
+    i: i64, id: str, name: str, kind: str, lang: str,
+    mut display: str, mut page: str, mut icon: str) -> bool {
+    let english = lang.len() == 0u64 || lang == "English"
+    let fixed = article_identity(t, id, name, english, mut display, mut page, mut icon, true)
+    if fixed { return true }
+    let count = match t.duplicates.lookup_str("${page}") {
+        .Some(group) => group.count,
+        .None => 0i64
+    }
+    if kind == "PantheonSoul" && english {
+        match s.souls.lookup(i) {
+            .Some(soul) => {
+                page.clear()
+                page.push("${soul}")
+                icon.clear()
+                icon.push("${soul}")
+                return true
+            },
+            .None => return false
+        }
+    }
+    if count <= 1i64 { return true }
+    if kind == "UniqueFragment" && english {
+        let n = item1_series_number(id, "_", count)
+        if n < 0i64 { return false }
+        page.push(" ($n of $count)")
+        icon.clear()
+        icon.push("${page}")
+        return true
+    }
+    for accepted in ["MapFragment", "DivinationCard", "LabyrinthMapItem", "MiscMapItem",
+        "DelveStackableSocketableCurrency", "AtlasRegionUpgradeItem", "IncubatorStackable", "Breachstone"] {
+        if accepted == kind { return true }
+    }
+    if kind == "Tincture" {
+        return s.tinctures.contains(i)
+    }
+    if kind == "QuestItem" {
+        return item1_quest_title(s, id, name, mut page, mut icon)
+    }
+    let _ = base
+    false
+}

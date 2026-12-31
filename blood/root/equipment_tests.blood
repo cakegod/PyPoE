@@ -1,0 +1,149 @@
+namespace pypoe_blood.root
+
+// Goose suites: goose/tests/item_export.test.goose and
+// goose/tests/item_filters.test.goose (paths, label merge and item filters).
+
+test "item definition paths follow game and language" {
+    assert item_path(1i64, "English", "BaseItemTypes") == "Data/BaseItemTypes.datc64"
+    assert item_path(1i64, "French", "BaseItemTypes") == "Data/French/BaseItemTypes.datc64"
+    assert item_path(2i64, "English", "Mods") == "Data/Balance/Mods.datc64"
+    assert item_path(2i64, "German", "Mods") == "Data/Balance/German/Mods.datc64"
+    assert item_path(7i64, "", "X") == "Data/Balance/X.datc64"
+}
+
+test "label merge trims, ignores blanks and deduplicates" {
+    let labels = ""
+    merge_definition_labels(mut labels, "one, two")
+    merge_definition_labels(mut labels, " two , three,one ")
+    merge_definition_labels(mut labels, " , ")
+    assert labels == "one, two, three"
+    let extra = ""
+    comma(mut extra, "")
+    comma(mut extra, "a")
+    comma(mut extra, "b")
+    assert extra == "a, b"
+}
+
+test "item filters support anchors, wildcards and literal text" {
+    let plain = item_filter("sword", "test")?
+    assert plain.active
+    assert !plain.anchored && !plain.suffix
+    assert accepts(plain, "Iron sword")
+    assert !accepts(plain, "Iron Axe")
+    let prefix = item_filter("^Iron", "test")?
+    assert prefix.anchored
+    assert accepts(prefix, "Iron Sword")
+    assert !accepts(prefix, "Rusty Iron Sword")
+    let suffix = item_filter("Sword$", "test")?
+    assert suffix.suffix
+    assert accepts(suffix, "Iron Sword")
+    assert !accepts(suffix, "Sword of Fire")
+    let wildcard = item_filter("^I* Sword$", "test")?
+    assert accepts(wildcard, "Iron Sword")
+    assert !accepts(wildcard, "Iron Swords")
+    let glob = item_filter("^a[bc]d$", "test")?
+    assert accepts(glob, "abd")
+    assert accepts(glob, "acd")
+    assert !accepts(glob, "aed")
+    let negated = item_filter("^a[^b]d$", "test")?
+    assert !accepts(negated, "abd")
+    assert accepts(negated, "acd")
+    let empty = item_filter("", "test")?
+    assert !empty.active
+    assert accepts(empty, "anything")
+}
+
+test "invalid item filters return a typed usage error" {
+    let unclosed = try {
+        let _ = item_filter("^a[bc", "--filter")?
+        ""
+    } catch {
+        RootError.Usage { message, .. } => message,
+        RootError.Failure { message } => message,
+    }
+    assert unclosed == "argument --filter: invalid regular expression: unclosed character class"
+    let trailing = try {
+        let _ = item_filter("abc\\", "--filter-id")?
+        ""
+    } catch {
+        RootError.Usage { message, .. } => message,
+        RootError.Failure { message } => message,
+    }
+    assert trailing == "argument --filter-id: invalid regular expression: trailing backslash"
+    let group = try {
+        let _ = item_filter("(a)", "--filter")?
+        ""
+    } catch {
+        RootError.Usage { message, .. } => message,
+        RootError.Failure { message } => message,
+    }
+    assert group.contains("groups are not supported")
+}
+
+test "definition inheritance handles missing bases and cycles" {
+    provide { std.sys.Host } {
+        let root = "/nonexistent-pypoe-root"
+        let defs = Definitions { entries: [] }
+        let tags1 = ""
+        let rarities1 = ""
+        let help1 = ""
+        let function1 = ""
+        let inherited = inherit_item(root, "nothing", mut defs, tags1, rarities1, help1, function1)?
+        assert inherited.0 == ""
+        assert inherited.4 == false
+        let tags2 = ""
+        let rarities2 = ""
+        let help2 = ""
+        let function2 = ""
+        let missing = inherit_item(root, "MissingBase", mut defs, tags2, rarities2, help2, function2)?
+        assert missing.0 == ""
+
+        let cycle_defs = Definitions { entries: [] }
+        definition_put(mut cycle_defs, "A", Definition {
+            parent: "B", tags: "", rarities: "", help: "", function_text: "", quest: false,
+        })
+        definition_put(mut cycle_defs, "B", Definition {
+            parent: "A", tags: "", rarities: "", help: "", function_text: "", quest: false,
+        })
+        let cyclic = try {
+            let tags3 = ""
+            let rarities3 = ""
+            let help3 = ""
+            let function3 = ""
+            let _ = inherit_item(root, "A", mut cycle_defs, tags3, rarities3, help3, function3)?
+            false
+        } catch {
+            RootError.Failure { message } => message == "Item definition inheritance cycle or too many parents.",
+            RootError.Usage { .. } => false,
+        }
+        assert cyclic
+    }
+}
+
+test "equipment projection reports its missing dependencies" {
+    let err = try {
+        let _ = equipment("", "", "English", false, ["X"], [])?
+        ""
+    } catch {
+        RootError.Failure { message } => message,
+        RootError.Usage { message, .. } => message,
+    }
+    assert err.starts_with("equipment projection requires")
+    assert err.contains("gems exporters")
+}
+
+// Property: wildcard matching is reflexive for every simple identifier.
+test "item filter accepts the exact item name property" {
+    verify.property(seed: 77, trials: 100) { mut t =>
+        let n = t.uint_span(1u64, 12u64)
+        let name = ""
+        for _ in 0u64..n {
+            std.text.push_scalar(mut name, (97u8 + t.draw<u8>() % 26u8).to_u32())
+        }
+        let filter = item_filter("^$name$", "--name")?
+        assert accepts(filter, name)
+        let other = "$name!"
+        assert !accepts(filter, other)
+        true
+    }
+}

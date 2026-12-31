@@ -1,0 +1,60 @@
+namespace pypoe_blood.knowledge
+
+// Goose suite: goose/knowledge/tests/derive.test.goose
+
+fn derive_has_text(text: str, piece: str) -> bool {
+    k_split_once(text, piece).2
+}
+
+fn derive_view() -> View {
+    let g = Graph {}
+    g.table(1i64)
+    g.table(1i64)
+    g.table(1i64)
+    g.relation(0i64, 1i64, 0i64)
+    g.add(0i64, 0i64, 1i64)
+    g.add(0i64, 0i64, 2i64)
+    g.relation(1i64, 2i64, 0i64)
+    g.add(0i64, 0i64, 0i64)
+    let ids = Identities {}
+    ids.record("a")
+    ids.record("")
+    ids.record("s")
+    let specs: Vec<pypoe_blood.game.TableSpec> = [
+        pypoe_blood.game.TableSpec { name: "A", header: 0i64, description: "uses:ref|out" },
+        pypoe_blood.game.TableSpec { name: "B", header: 0i64, description: "has:ref|out" },
+        pypoe_blood.game.TableSpec { name: "C", header: 0i64, description: "Id:ref|string" },
+    ]
+    let inputs: Vec<pypoe_blood.knowledge.Input> = [
+        Input { path: "A", rows: 1i64, status: "ok" },
+        Input { path: "B", rows: 1i64, status: "ok" },
+        Input { path: "C", rows: 1i64, status: "ok" },
+    ]
+    View { g: g, ids: ids, specs: specs, inputs: inputs, root: "", files: [], rules: [] }
+}
+
+fn accepts_rule(v: View, rule: str) -> bool {
+    let db = Logic {}
+    let bindings: Vec<i64> = []
+    compile_rules(v, mut db, rule, mut bindings)
+}
+
+test "typed research rules accept only well-typed derived predicates" {
+    let v = derive_view()
+    let program = "A/@grants/C ?a ?s A/uses/B ?a ?m B/has/C ?m ?s"
+    assert accepts_rule(v, program)
+    assert !accepts_rule(v, "A/@grants/C ?a ?s A/uses/B ?a ?s")
+    assert !accepts_rule(v, "A/@grants/C ?a ?s A/uses/B ?a ?m B/missing/C ?m ?s")
+    assert !accepts_rule(v, "A/uses/B ?a ?m A/uses/B ?a ?m")
+    assert !accepts_rule(v, "A/@grants/C ?a ?s A/@fake/C ?a ?s")
+}
+
+test "proofs expose edges, derived tuples and withdrawal" {
+    let v = derive_view()
+    let program = "A/@grants/C ?a ?s A/uses/B ?a ?m B/has/C ?m ?s"
+    let result = proofs(v, program, 0i64)
+    assert derive_has_text(result, "\tA/@grants/C\tC:#0\t0\ttrue\ttrue\t1\n")
+    assert derive_has_text(result, "edge\t0\t0\tA\t0\t0\t1\tB\t0\n")
+    let withdrawn = proofs(v, program, 2i64)
+    assert derive_has_text(withdrawn, "\tA/@grants/C\tC:#0\t0\ttrue\tfalse\t0\n")
+}

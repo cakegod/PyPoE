@@ -1,0 +1,16 @@
+// Goose suite: goose/profiling/tests/identity.test.goose
+namespace pypoe_blood.profiling
+
+test "blind identity scoring and anchor reliability" {
+    let known = [2i32, 3, 0, -1, 1]
+    let guess = [2i32, 0, -1, 3, 1]
+    let result = agreement(known, guess)
+    assert result.retained == 4i64
+    assert result.predicted == 4i64
+    assert result.correct == 2i64
+    assert result.moved == 4i64
+    assert result.recovered == 2i64
+    assert !usable(3i64, 5i64)
+    assert usable(4i64, 5i64)
+    assert !usable(1i64, 1i64)
+}

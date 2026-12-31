@@ -1,0 +1,151 @@
+// Focused contract tests for the maintainer modules ported in this group:
+// wikitext, quest lineage keys, source locator, prose, table review, task
+// bindings/retrieval, recent changes, variant binding and world review.
+// Goose suites: goose/maintainer/tests/*.test.goose (see report mapping).
+namespace pypoe_blood.maintainer
+
+test "wiki title and redirect normalize known namespaces" {
+    assert wiki_title("template:item") == "Template:Item"
+    assert wiki_title("item") == "Item"
+    assert wiki_title("image:foo bar.png") == "File:Foo bar.png"
+    assert wiki_redirect("#REDIRECT [[Item]]") == 11i64
+    assert wiki_redirect("  <!-- x --> #redirect: [[Item]]") > 0i64
+    assert wiki_redirect("plain") == -1i64
+}
+
+test "wiki spans find nested templates and links" {
+    let text = "A {{Outer |x={{Inner}} |y=[[Page|Label]]}} end"
+    let spans = wiki_spans(text, false)
+    let templates: i64 = 0i64
+    let links: i64 = 0i64
+    for s in spans {
+        if s.kind == .Template { templates += 1i64 }
+        if s.kind == .Link { links += 1i64 }
+    }
+    assert templates == 2i64
+    assert links == 1i64
+    let args = each_argument("{{T | a=1 | b }}", WikiSpan {
+        kind: .Template, start: 0i64, end: 16i64, head_start: 2i64,
+        head_end: 4i64, line: 1i64,
+    })
+    assert args.len() == 2u64
+    assert args[0].named && args[1].named
+    assert m_trim(wiki_remove_comments("a<!-- hidden -->b")) == "ab"
+    assert wiki_title_chars("Template:Item")
+    assert !wiki_title_chars("bad|title")
+}
+
+test "quest authored key parses numbered reward fields" {
+    assert quest_authored_key("quest_reward1_type") == (1i64, "type")
+    assert quest_authored_key("quest_reward256_notes") == (256i64, "notes")
+    assert quest_authored_key("quest_reward0_type") == (-1i64, "")
+    assert quest_authored_key("quest_reward01_type") == (-1i64, "")
+    assert quest_authored_key("quest_reward1_unknown") == (-1i64, "")
+    assert quest_authored_key("other_reward1_type") == (0i64, "")
+}
+
+test "source locator round trips exact offsets and rejects truncation" {
+    let entries: Vec<LocatorEntry> = Vec.new<LocatorEntry>()
+    entries.push(LocatorEntry { offset: 0i64, length: 3i64, line: 1i64 })
+    entries.push(LocatorEntry { offset: 4i64, length: 5i64, line: 2i64 })
+    let bytes = locator_encode("abc", 9i64, entries[..])
+    let (shard, ok) = locator_decode(bytes.view_of())
+    assert ok
+    assert shard.source_size == 9i64
+    assert shard.entries.len() == 2u64
+    assert shard.entries[1u64].offset == 4i64
+    assert shard.entries[1u64].length == 5i64
+    let short = bytes.slice(0u64, bytes.len() - 1u64)
+    let (_, bad) = locator_decode(short.view_of())
+    assert !bad
+    assert locator_verify(shard, [97u8, 98u8, 99u8, 100u8, 101u8, 102u8, 103u8, 104u8, 105u8], "abc") == false
+}
+
+test "prose terms and score favor matching query words" {
+    let words: Vec<str> = ["fire", "damage"]
+    let terms = prose_terms("Fire damage and fire resistance", words[..])
+    assert terms.hits == 3i32
+    assert terms.tokens == 5i32
+    let weights: Vec<f64> = [1.0, 1.0]
+    let hit = prose_score(terms, weights[..], 1.0, 1i32, 0i32)
+    let miss = prose_score(prose_terms("cold resistance", words[..]), weights[..], 1.0, 0i32, 0i32)
+    assert hit > miss
+    assert prose_namespace(0i64)
+    assert !prose_namespace(10i64)
+}
+
+test "table review parses rows, inline cells and rejects spans" {
+    let text = "{| class=\"wikitable\"\n|+ Caption\n! Name !! Value\n|-\n| Alpha || 1\n|-\n| Beta || 2\n|}"
+    let table = ReviewTable {}
+    assert parse_review_table(text, 0i64, "Item", "Name", mut table)
+    assert table.caption == "Caption"
+    assert table.header.len() == 2u64
+    assert table.header[0u64].text == "Name"
+    assert table.rows.len() == 2u64
+    assert table.cells.len() == 4u64
+    assert table.cells[1u64].text == "1"
+    let bad = ReviewTable {}
+    assert !parse_review_table("{|\n|-\n| rowspan=2 | x\n|}", 0i64, "Item", "Name", mut bad)
+    let (label, ok) = review_label("Item name")
+    assert ok && label == "Item name"
+    assert !review_label("").1
+    assert review_compare(ReviewCell { text: "a" }, ReviewCell { text: "b" }) == "different"
+    assert resolved_compare(ReviewCell { text: "A" }, "a", false, "declared_lookup") == .LabelEqual
+}
+
+test "variant grouping and status hold competing articles" {
+    assert variant_group("Metadata/Items/Gems/A", "Metadata/Skill", "Active Skill Gem") == "Metadata/Items/Gems/A\tMetadata/Skill\tActive Skill Gem"
+    let audit = VariantAudit {}
+    audit.claims.insert("m\ts\tc", 1i64)
+    let b = VariantBinding { metadata: "m", skill: "s", game_class: "c", new_key: "k", status: "review_unique_same_variant" }
+    assert variant_effective_status(audit, b) == "review_unique_same_variant"
+    audit.claimed_keys.insert("k", true)
+    assert variant_effective_status(audit, b) == "held_competing_supplied_wiki_articles"
+    let index = VariantIndex {}
+    assert variant_index(mut index, "Metadata/Items/Gems/A\tclass_id=Active Skill Gem\tskill_id=Metadata/Skill\tgem_effect_id=Effect",
+        "1.0.0", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", 1i64, true)
+    assert index.ready && index.by_identity.len() == 1u64
+    assert !variant_index(mut VariantIndex {}, "dup\tclass_id=Active Skill Gem\tskill_id=s\tgem_effect_id=e\ndup\tclass_id=Active Skill Gem\tskill_id=s\tgem_effect_id=f",
+        "1.0.0", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", 2i64, true)
+}
+
+test "retrieval intent, entity ids and fact rows" {
+    assert retrieval_intent("schema") == .Schema
+    assert retrieval_intent("callers") == .Usage
+    assert retrieval_intent("unrelated") == .Default
+    assert intent_specificity(.Schema) == 3i32
+    assert entity_id("Item:Metadata/Items/A")
+    assert !entity_id("Item:")
+    assert canonical_natural("12") == 12i64
+    assert canonical_natural("012") == -1i64
+    let f1 = parse_fact_row("Page:A\ttranscludes\tTemplate:B")
+    assert f1.4 && !f1.3 && f1.0 == "Page:A" && f1.1 == "transcludes" && f1.2 == "Template:B"
+    let f2 = parse_fact_row("Item:A\tname\t=Alpha")
+    assert f2.4 && f2.3
+    assert !parse_fact_row("bad row").4
+}
+
+test "world area review statuses and task requirement checks" {
+    assert area_review("", "Town", 1i64, false, false) == .MissingIdentity
+    assert area_review("Town", "Town", 2i64, false, false) == .DuplicateIdentity
+    assert area_review("Town", "[DNT] Town", 1i64, false, false) == .InvisibleName
+    assert area_review("G2_Map", "Map", 1i64, true, false) == .NeverSet
+    assert area_review("G2_Map", "Map", 1i64, false, false) == .Eligible
+    let steps: Vec<TaskStep> = Vec.new<TaskStep>()
+    steps.push(TaskStep { relation: "uses template", origin: .Wiki, verified_direct: true })
+    let req = TaskRequirement { name: "req", anchor: "Page:A", steps: steps.clone(), limit: 5i64 }
+    assert task_valid(req)
+    let bad = TaskRequirement { name: "req", anchor: "Page:A", steps: steps.clone(), limit: 500i64 }
+    assert !task_valid(bad)
+    let ix = Retrieval {}
+    ix.origins.push(2u8)
+    ix.citation_of.push(0i32)
+    let slots: Vec<Citations> = Vec.new<Citations>()
+    slots.push(Citations { direct: 0i32 })
+    ix.citations = slots
+    let (allowed, wiki) = task_edge_allowed(ix, 0i32, steps[0u64])
+    assert allowed && wiki
+    assert recent_changes_stamp("2026-01-01T00:00:00Z") == "2026-01-01T00:00:00Z"
+}
+
+fn recent_changes_stamp(raw: str) -> str { change_stamp(raw) }

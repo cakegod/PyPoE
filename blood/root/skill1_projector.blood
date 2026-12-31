@@ -1,0 +1,31 @@
+// Port of goose/skill1_projector.goose: gem origin/cap selection.
+namespace pypoe_blood.root
+
+pub struct Skill1Origins {
+    pub variant: Vec<i32> = Vec.new<i32>()
+    pub gem: Vec<i32> = Vec.new<i32>()
+    pub xp: Vec<i32> = Vec.new<i32>()
+}
+
+fn skill1_origin_at(values: Vec<i32>, index: i64) -> i64 {
+    if index < 0i64 || index.to_u64() >= values.len() { return -1i64 }
+    values[index.to_u64()].to_i64()
+}
+
+/// Cap is the smaller of the requested cap and the gem's experience level count
+/// when the effect has a variant linked to a gem; otherwise the cap is unchanged.
+pub fn skill1_cap(o: Skill1Origins, effect: i64, count: i64) -> i64 {
+    if effect < 0i64 || effect.to_u64() >= o.variant.len() { return count }
+    let v = o.variant[effect.to_u64()].to_i64()
+    if v < 0i64 { return count }
+    let gem = skill1_origin_at(o.gem, v)
+    if gem < 0i64 { return count }
+    let xp = skill1_origin_at(o.xp, gem)
+    if xp < 0i64 { return count }
+    if count < xp { count } else { xp }
+}
+
+pub fn skill1_header_attr(attr: i64) -> str {
+    let names = ["strength", "dexterity", "intelligence"]
+    if attr >= 1i64 && attr <= 3i64 { "${names[(attr - 1i64).to_u64()]}" } else { "" }
+}

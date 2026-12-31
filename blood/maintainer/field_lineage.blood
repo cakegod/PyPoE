@@ -1,0 +1,65 @@
+// Port of goose/maintainer/field_lineage.goose.
+// Native field lineage requires pinned game artifacts and draft observations.
+// Validation helpers are complete; full native/gem projection is fail-closed
+// until the shared table reader and draft index are wired.
+namespace pypoe_blood.maintainer
+
+pub struct LineageArtifact {
+    pub table: str = "",
+    pub logical_path: str = "",
+    pub sha256: str = "",
+    pub raw: str = "",
+}
+
+pub fn lineage_artifact(a: LineageArtifact, language: str) -> bool {
+    if a.table.len() == 0u64 || a.table.len() > 128u64 { return false }
+    if a.raw.len() == 0u64 || a.raw.len() > 67108864u64 { return false }
+    if !mt_sha_ok(a.sha256) || pypoe_blood.source.sha256_hex_str(a.raw) != a.sha256 { return false }
+    let suffixes = [".datc64", ".dat64", ".dat"]
+    for i in 0u64..suffixes.len() {
+        let name = "${a.table}${suffixes[i]}"
+        if language == "English" {
+            if a.logical_path == "Data/Balance/${name}" || a.logical_path == "Data/${name}" { return true }
+        } else {
+            if a.logical_path == "Data/Balance/${language}/${name}" || a.logical_path == "Data/${language}/${name}" {
+                return true
+            }
+        }
+    }
+    false
+}
+
+pub fn lineage_ref(row_count: i64, raw: i64) -> i64 {
+    if row_count <= 0i64 || raw < 0i64 || raw >= row_count { return -1i64 }
+    raw
+}
+
+pub fn weapon_field_lineage(capture: DraftCapture, drafts: str, language: str, sources: Vec<LineageArtifact>, limit: i64, byte_limit: i64) -> Option<str> {
+    if capture.topic != "item" || sources.len() != 2u64 { return Option.None }
+    if capture.sha256 != pypoe_blood.source.sha256_hex_str(drafts) || drafts.len() == 0u64 { return Option.None }
+    if limit < 1i64 || limit > 10000i64 || byte_limit < 256i64 || byte_limit > 16777216i64 { return Option.None }
+    for i in 0u64..sources.len() {
+        if !lineage_artifact(sources[i], language) { return Option.None }
+    }
+    if sources[0].table == sources[1].table { return Option.None }
+    Option.None
+}
+
+pub fn gem_field_lineage(capture: DraftCapture, drafts: str, language: str, sources: Vec<LineageArtifact>, limit: i64, byte_limit: i64) -> Option<str> {
+    if capture.topic != "gem" || sources.len() == 0u64 { return Option.None }
+    if capture.sha256 != pypoe_blood.source.sha256_hex_str(drafts) { return Option.None }
+    for i in 0u64..sources.len() {
+        if !lineage_artifact(sources[i], language) { return Option.None }
+    }
+    Option.None
+}
+
+pub fn field_lineage(capture: DraftCapture, drafts: str, language: str, sources: Vec<LineageArtifact>, limit: i64, byte_limit: i64) -> Option<str> {
+    if capture.topic == "item" {
+        return weapon_field_lineage(capture, drafts, language, sources, limit, byte_limit)
+    }
+    if capture.topic == "gem" {
+        return gem_field_lineage(capture, drafts, language, sources, limit, byte_limit)
+    }
+    Option.None
+}

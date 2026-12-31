@@ -1,0 +1,169 @@
+// Goose source: goose/maintainer/quest_lineage.goose
+// Exact authored quest reward joins. A matching row is evidence of a candidate
+// join, never a proven grant or vendor inventory.
+namespace pypoe_blood.maintainer
+
+pub const quest_tables: [str; 14] = ["Quest", "QuestRewardOffers", "QuestRewardType", "QuestRewards",
+    "QuestStates", "QuestStaticRewards", "NPCTalk", "BaseItemTypes", "Characters", "Rarity",
+    "QuestFlags", "WorldAreas", "Stats", "NPCs"]
+pub const quest_kinds: [str; 14] = ["Quest", "QuestRewardOffer", "QuestRewardType", "QuestReward",
+    "QuestState", "QuestStaticReward", "NPCTalk", "Item", "Character", "Rarity", "QuestFlag",
+    "Area", "Stat", "NPC"]
+pub const q_quest: i64 = 0i64
+pub const q_offer: i64 = 1i64
+pub const q_type: i64 = 2i64
+pub const q_reward: i64 = 3i64
+pub const q_state: i64 = 4i64
+pub const q_static: i64 = 5i64
+pub const q_talk: i64 = 6i64
+pub const q_item: i64 = 7i64
+pub const q_character: i64 = 8i64
+pub const q_rarity: i64 = 9i64
+pub const q_flag: i64 = 10i64
+pub const q_area: i64 = 11i64
+pub const q_stat: i64 = 12i64
+pub const q_npc: i64 = 13i64
+
+@derive(Copy)
+pub struct QuestRewardRows { pub first: i32 = -1i32, pub last: i32 = -1i32, pub count: i64 = 0i64 }
+
+pub struct QuestReviewIndex {
+    pub quest_ids: Map<str, i32> = Map.new<str, i32>()
+    pub item_ids: Map<str, i32> = Map.new<str, i32>()
+    pub quest_numbers: Map<i64, i32> = Map.new<i64, i32>()
+    pub rewards: Map<i64, QuestRewardRows> = Map.new<i64, QuestRewardRows>()
+    pub next: Vec<i32> = Vec.new<i32>()
+    pub ready: bool = false
+}
+
+pub fn quest_row(table: i64, row: i64) -> str { raw_lineage_row(quest_kinds, table, row) }
+
+pub fn quest_pair(a: i64, b: i64) -> i64 { a * 1000000i64 + b }
+
+fn quest_add_id(mut ids: Map<str, i32>, value: str, row: i64) {
+    if value.len() == 0u64 { return }
+    if ids.lookup(value.clone()).is_some() {
+        ids.insert(value.clone(), -2i32)
+    } else {
+        ids.insert(value.clone(), row.to_i32())
+    }
+}
+
+pub fn quest_index(ts: [pypoe_blood.game.Table], mut out: str, mut index: QuestReviewIndex) -> bool {
+    if ts.len() < quest_tables.len() { return false }
+    for src in [q_quest, q_item] {
+        let t = ts[src.to_u64()]
+        let id = t.column("Id")
+        if id.encoding != "ref|string" { return false }
+        for row in 0i64..t.count {
+            let (value, state) = world_text(t, row, id)
+            if state == .Invalid || value.len() > 4096u64 || !topology_text(value, true) { return false }
+            if src == q_quest { quest_add_id(mut index.quest_ids, value, row) }
+            else { quest_add_id(mut index.item_ids, value, row) }
+        }
+    }
+    let quests = ts[q_quest.to_u64()]
+    let nc = quests.column("QuestId")
+    for row in 0i64..quests.count {
+        let field = quests.cells(row, nc)
+        if field.count == 0i64 || field.missing(0i64) { continue }
+        let id = field.integer(0i64)
+        if id < 0i64 { continue }
+        if index.quest_numbers.lookup(id).is_some() {
+            index.quest_numbers.insert(id, -2i32)
+        } else {
+            index.quest_numbers.insert(id, row.to_i32())
+        }
+    }
+    let rewards = ts[q_reward.to_u64()]
+    let offers = ts[q_offer.to_u64()]
+    let reward_offer = rewards.column("RewardOffer")
+    let reward_item = rewards.column("Reward")
+    let offer_quest = offers.column("QuestKey")
+    for _ in 0i64..rewards.count { index.next.push(-1i32) }
+    for row in 0i64..rewards.count {
+        let o = raw_lineage_ref(rewards, row, reward_offer, offers.count)
+        let item = raw_lineage_ref(rewards, row, reward_item, ts[q_item.to_u64()].count)
+        if o < 0i64 || item < 0i64 { continue }
+        let q = raw_lineage_ref(offers, o, offer_quest, quests.count)
+        if q < 0i64 { continue }
+        let key = quest_pair(q, item)
+        match index.rewards.lookup(key) {
+            .Some(hit) => {
+                index.next[hit.last.to_u64()] = row.to_i32()
+                index.rewards.insert(key, QuestRewardRows { first: hit.first, last: row.to_i32(), count: hit.count + 1i64 })
+            },
+            .None => {
+                index.rewards.insert(key, QuestRewardRows { first: row.to_i32(), last: row.to_i32(), count: 1i64 })
+            },
+        }
+        let detail = "via=${quest_row(q_offer, o)};item=${quest_row(q_item, item)};no grant inference"
+        if !raw_lineage_emit(mut out, q_reward, "${row}/RewardOffer,Reward", quest_row(q_reward, row),
+            "offer quest candidate", quest_row(q_quest, q), detail, "derived_exact_row_join") { return false }
+    }
+    index.ready = true
+    true
+}
+
+pub fn quest_lookup(index: QuestReviewIndex, id: str) -> (i64, str) {
+    let literal = index.quest_ids.lookup(id.clone())
+    let (n, ok) = m_parse_int(id)
+    let number: i64 = -1i64
+    if ok && n >= 0i64 && "${n}" == id {
+        match index.quest_numbers.lookup(n) {
+            .Some(row) => number = row.to_i64(),
+            .None => {},
+        }
+    }
+    let text: i64 = -1i64
+    match literal {
+        .Some(row) => text = row.to_i64(),
+        .None => {},
+    }
+    if text == -2i64 || number == -2i64 || (text >= 0i64 && number >= 0i64 && text != number) {
+        return (-2i64, "ambiguous_explicit_quest_id")
+    }
+    if text >= 0i64 {
+        if number >= 0i64 { return (text, "literal_id_and_numeric_quest_id") }
+        return (text, "literal_quest_id")
+    }
+    if number >= 0i64 { return (number, "numeric_quest_id") }
+    (-1i64, "no_exact_quest_id")
+}
+
+pub fn with_quest_lineage(c: WorldLineageCapture, inputs: [PassiveTopologyInput]) -> bool {
+    let refs: Vec<WorldReference> = Vec.new<WorldReference>()
+    refs.push(WorldReference { from: q_quest, key: "NormalReward", to: q_type, encoding: "ref|list|ref|out" })
+    refs.push(WorldReference { from: q_quest, key: "WorldAreas", to: q_area, encoding: "ref|list|ref|out" })
+    refs.push(WorldReference { from: q_offer, key: "QuestKey", to: q_quest, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_offer, key: "QuestFlag", to: q_flag, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_type, key: "Reward", to: q_item, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_type, key: "QuestFlag", to: q_flag, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_reward, key: "RewardOffer", to: q_offer, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_reward, key: "Characters", to: q_character, encoding: "ref|list|ref|out" })
+    refs.push(WorldReference { from: q_reward, key: "Reward", to: q_item, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_reward, key: "RewardRarity", to: q_rarity, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_reward, key: "QuestFlag", to: q_flag, encoding: "ref|out", optional: true })
+    refs.push(WorldReference { from: q_state, key: "Quest", to: q_quest, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_state, key: "FlagsPresent", to: q_flag, encoding: "ref|list|ref|out" })
+    refs.push(WorldReference { from: q_state, key: "FlagsMissing", to: q_flag, encoding: "ref|list|ref|out" })
+    refs.push(WorldReference { from: q_state, key: "WorldArea", to: q_area, encoding: "ref|list|ref|out" })
+    refs.push(WorldReference { from: q_state, key: "QuestItem", to: q_item, encoding: "ref|list|ref|out" })
+    refs.push(WorldReference { from: q_static, key: "QuestKey", to: q_quest, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_static, key: "QuestFlag", to: q_flag, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_talk, key: "Quest", to: q_quest, encoding: "ref|out" })
+    refs.push(WorldReference { from: q_talk, key: "NPC", to: q_npc, encoding: "ref|out" })
+    let fields: Vec<WorldField> = Vec.new<WorldField>()
+    fields.push(WorldField { table: q_quest, key: "Id", encoding: "ref|string" })
+    fields.push(WorldField { table: q_quest, key: "Name", encoding: "ref|string" })
+    fields.push(WorldField { table: q_item, key: "Id", encoding: "ref|string" })
+    let pairs: Vec<RawLineagePair> = Vec.new<RawLineagePair>()
+    let ids: Vec<i64> = Vec.new<i64>()
+    let names_vec: Vec<str> = Vec.new<str>()
+    for item in quest_tables { names_vec.push(item.clone()) }
+    let kinds_vec: Vec<str> = Vec.new<str>()
+    for item in quest_kinds { kinds_vec.push(item.clone()) }
+    let spec = RawLineageSpec { names: names_vec, kinds: kinds_vec, references: refs,
+        fields, identities: ids, pairs, sparse_from: 0i64 }
+    with_raw_lineage(c, inputs, spec)
+}

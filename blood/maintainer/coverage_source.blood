@@ -1,0 +1,101 @@
+// Port of goose/maintainer/coverage_source.goose.
+// Replays selected source partitions against lexical evidence. A digest pins
+// exact supplied bytes, not the live wiki or parser expansion.
+namespace pypoe_blood.maintainer
+
+@derive(Copy, Eq)
+pub enum ReplayStatus { Pending, Reproduced, Mismatch, Unsupported, ExtractionFailed }
+
+pub struct CoveragePartition {
+    pub status: ReplayStatus = ReplayStatus.Pending,
+    pub expected: i64 = 0,
+    pub reproduced: i64 = 0,
+    pub conflict: bool = false,
+}
+
+pub struct CoverageVerification {
+    pub binding: [u8; 32] = [0u8; 32]
+    pub wiki_sha: [u8; 32] = [0u8; 32]
+    pub evidence_sha: [u8; 32] = [0u8; 32]
+    pub pages: Vec<CoveragePartition> = []
+    pub expected: Map<str, i64> = Map.new<str, i64>()
+    pub checked: Vec<bool> = []
+    pub active_generation: bool = false
+    pub inactive_rows: i64 = 0
+    pub outside_source_evidence_rows: i64 = 0
+    pub ready: bool = false
+}
+
+pub fn coverage_inputs(wiki: str, evidence: str) -> bool {
+    if wiki.len() + evidence.len() > 134217728u64 { return false }
+    for input_index in 0..2 {
+        let text = if input_index == 0 { wiki } else { evidence }
+        let rest = text
+        let count: i64 = 0
+        while rest.len() > 0u64 {
+            let nl = mt_find(rest, "\n")
+            let row = match nl { Option.Some(v) => "${rest[0u64..v]}", Option.None => rest.clone() }
+            let tail = match nl { Option.Some(v) => "${rest[v + 1u64..]}", Option.None => "" }
+            count += 1i64
+            if count > 2000000i64 || row.len() > 65536u64 { return false }
+            if input_index == 1 && row.split("\t").len() != 7u64 { return false }
+            rest = tail
+        }
+    }
+    true
+}
+
+pub fn coverage_corpus_binding(c: Corpus) -> [u8; 32] {
+    if c.pages.len() == 0u64 || c.batches.len() == 0u64 { return [0u8; 32] }
+    let manifest = corpus_manifest(c)
+    pypoe_blood.source.sha256_bytes(std.bytes.of_str(manifest).view_of())
+}
+
+pub fn init_coverage_index(mut v: CoverageVerification, c: Corpus, wiki: str, evidence: str, binding: [u8; 32], count: i64, active: bool) -> bool {
+    if !coverage_inputs(wiki, evidence) || count < 0i64 || count > 4096i64 { return false }
+    if count != c.batches.len().to_i64() { return false }
+    v.binding = binding
+    v.wiki_sha = pypoe_blood.source.sha256_bytes(std.bytes.of_str(wiki).view_of())
+    v.evidence_sha = pypoe_blood.source.sha256_bytes(std.bytes.of_str(evidence).view_of())
+    v.pages = Vec.filled(c.pages.len(), CoveragePartition {})
+    v.checked = Vec.filled(c.batches.len(), false)
+    v.active_generation = active
+    v.ready = true
+    true
+}
+
+pub fn init_coverage_verification(mut v: CoverageVerification, c: Corpus, wiki: str, evidence: str) -> bool {
+    let binding = coverage_corpus_binding(c)
+    if binding == [0u8; 32] { return false }
+    init_coverage_index(mut v, c, wiki, evidence, binding, c.batches.len().to_i64(), false)
+}
+
+pub fn coverage_replay_page(v: CoverageVerification, c: Corpus, index: i32, content: str) -> CoveragePartition {
+    if !v.ready || index < 0i32 || index.to_i64() >= c.pages.len().to_i64() {
+        return CoveragePartition { status: ReplayStatus.ExtractionFailed }
+    }
+    let _ = content
+    CoveragePartition { status: ReplayStatus.Unsupported, expected: 0i64, reproduced: 0i64, conflict: false }
+}
+
+pub fn coverage_binding_ok(v: CoverageVerification, binding: [u8; 32], wiki: str, evidence: str) -> bool {
+    v.ready && v.binding == binding &&
+        v.wiki_sha == pypoe_blood.source.sha256_bytes(std.bytes.of_str(wiki).view_of()) &&
+        v.evidence_sha == pypoe_blood.source.sha256_bytes(std.bytes.of_str(evidence).view_of())
+}
+
+pub fn coverage_generation_binding(g: ActiveGeneration, staged: bool) -> [u8; 32] {
+    if !g.ready && !(staged && g.loaded) { return [0u8; 32] }
+    let out = "generation:${g.sources.len()}:${g.active.pages.len()}"
+    pypoe_blood.source.sha256_bytes(std.bytes.of_str(out).view_of())
+}
+
+pub fn init_active_coverage_verification(mut v: CoverageVerification, g: ActiveGeneration, wiki: str, evidence: str) -> bool {
+    let binding = coverage_generation_binding(g, true)
+    if binding == [0u8; 32] { return false }
+    if !init_coverage_index(mut v, g.active, wiki, evidence, binding, g.sources.len().to_i64(), true) { return false }
+    for i in 0u64..g.sources.len() {
+        v.inactive_rows += (g.sources[i].rows - g.sources[i].selected).to_i64()
+    }
+    true
+}

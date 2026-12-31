@@ -1,0 +1,50 @@
+// Goose suite: goose/tests/validation.test.goose
+// Contracts: preference parsing, option normalization and schema validation text.
+namespace pypoe_blood.root
+
+test "validation accepts preference values case-insensitively and rejects unknown choices" {
+    provide { std.sys.Host } {
+        let prefs = preferences()
+        let language = prefs[0u64]
+        assert normalized(language, "french") == ("French", true)
+        assert normalized(language, " French ") == ("French", true)
+        let bad = normalized(language, "Klingon")
+        assert !bad.1 && bad.0 == "Invalid language 'Klingon'. Choose from English, French, German, Portuguese, Russian, Spanish, Thai, Simplified Chinese, Traditional Chinese, Korean, Japanese."
+        let distributor = prefs[3u64]
+        assert normalized(distributor, "7") == ("ALL", true)
+        assert normalized(distributor, "distributor.steam") == ("STEAM", true)
+        assert normalized(distributor, "default") == ("ALL", true)
+    }
+}
+
+test "validation parses config documents and reports line errors" {
+    let (profile, err) = profile_values("[Config]\nlanguage = \"French\" # keep\npoe2_data_dir = \n", "test.conf")
+    assert err == ""
+    assert setting(profile, "language") == "French"
+    assert setting(profile, "poe2_data_dir") == ""
+    assert setting(profile, "theme") == ""
+    let (_, bad) = profile_values("[Config]\nlanguage = \"French\n", "bad.conf")
+    assert bad.contains("bad.conf")
+    let (_, noeq) = profile_values("[Config]\nno_equals\n", "bad.conf")
+    assert noeq.contains("bad.conf")
+}
+
+test "validation writes preferred keys with comments and preserves other keys" {
+    let out = ""
+    let (written, ok) = write_setting(mut out, "language", "German", " # keep")
+    assert ok && written.contains("language = \"German\"") && written.contains("# keep")
+    let (second, ok2) = write_setting(mut written, "theme", "contrast", "")
+    assert ok2 && second.contains("language = \"German\"") && second.contains("theme = \"contrast\"")
+}
+
+test "validation command metadata exposes table options and schema route" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        let root = command_info(index, "pypoe")?
+        assert command_word(root.children, "schema")
+        assert command_word(root.children, "config")
+        let table = subcommand(index, root, "table")?
+        let rule = option_rule(table, "--table")
+        assert rule.found
+    }
+}

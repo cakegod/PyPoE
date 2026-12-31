@@ -1,0 +1,66 @@
+namespace pypoe_blood.patch_report
+
+// Goose suite: goose/patch_report/tests/patch_report.test.goose
+
+test "editor report" {
+    let text = "prefix:"
+    escape(mut text, "&<>café/火 ' \" > &amp;")
+    escape(mut text, "")
+    assert text == "prefix:&amp;&lt;&gt;café/火 ' \" &gt; &amp;amp;"
+    let rows = "field_input\t\"A\"\tstat_text\tstat1_min\tMods.dat\tStat1Min\t5\t6\t10\t20\nfield\t\"A\"\tstat_text\tnull\t\"<script>&\\nnext\"\tunresolved\ndraft\tedited\tmissed\t\"A\"\t\"old\"\t\"new\"\nunchanged\t\"B\"\n"
+    let summary = "render_summary\told\t2\tnew\t2\tadded\t0\tedited\t1\tremoved\t0\tmissed\t1\tpredicted_unchanged\t1\tnot_rendered\t0\n"
+    let html = ""
+    assert section(mut html, "Modifiers", "${rows}${summary}")
+    assert html.contains("&lt;script&gt;&amp;\nnext")
+    assert html.contains("Mods.dat.Stat1Min")
+    assert html.contains("Supporting")
+    assert html.contains("Absent")
+    assert !section(mut html, "Modifiers", rows)
+    assert !section(mut html, "Modifiers", summary)
+    assert !section(mut html, "Modifiers", "field\tbroken\n${rows}${summary}")
+}
+
+test "membership" {
+    let rows = "draft\tadded\tpredicted\t\"A\"\tnull\t\"{{Item\\n|name = A & B\\n}}\"\ndraft\tremoved\t-\t\"C\"\t\"Old\"\tnull\n"
+    let summary = "render_summary\told\t1\tnew\t1\tadded\t1\tedited\t0\tremoved\t1\tmissed\t0\tpredicted_unchanged\t0\tnot_rendered\t0\n"
+    let html = ""
+    assert section(mut html, "Items", "${rows}${summary}")
+    assert html.contains("A &amp; B")
+    assert !section(mut html, "Items", "${rows}${summary}${rows}")
+    assert !section(mut html, "Items", "field\t\"A\"\tname\tnull\t\"New\"\tunresolved\n${rows}${summary}")
+}
+
+test "patch explorer renderer" {
+    let html = ""
+    let link = "review_link\tA.dat\t0\t<ref>\t1\tB.dat\t2\n"
+    assert explorer(mut html, "${link}diff_summary\tadded\t1\n")
+    assert html.contains("&lt;ref&gt;")
+    assert !explorer(mut html, link)
+    assert !explorer(mut html, "review_link\tbroken\ndiff_summary\tadded\t1\n")
+}
+
+test "patch correctness renderer" {
+    let html = ""
+    let rows = "audit_build\t1.2\npartial_rule\t<chest>\t2\trarity\t3\t3\tchest.csd\tunmatched_conditions\tcount=0:1..3\tGuarded by <Dario>\ngem_stat_gap\tgem\t-1\tdamage\t5\tmissing\n"
+    let end = "audit_summary\tgem\tdrafts\t1\tcovered\t1\tmatched\t6\tdisagreed\t0\tno_source\t0\n"
+    assert correctness(mut html, "1.2", "${rows}${end}")
+    assert html.contains("&lt;chest&gt;")
+    assert html.contains("count=0:1..3")
+    assert html.contains("Guarded by &lt;Dario&gt;")
+    assert html.contains("Quality")
+    assert !correctness(mut html, "1.3", "${rows}${end}")
+    assert !correctness(mut html, "1.2", rows)
+    assert !correctness(mut html, "1.2", "${rows}partial_rule\tbad\n${end}")
+}
+
+test "gem semantics" {
+    let html = ""
+    let rows = "semantic_build\t1.2\ngem_alt_line\tA\tExtra <line>\ngem_alt_line\tA\tOther\ngem_line_gap\tB\tlevel18\t1\t2\tdamage\tinteger\t45.1\n"
+    let end = "semantic_summary\tdrafts\t2\tprimary\t0\tsecondary\t0\tquality\t0\tinteger\t1\tmissing\t1\talt_drafts\t1\tskipped\t0\tlevels\t1\n"
+    assert semantics(mut html, "1.2", "${rows}${end}")
+    assert html.contains("Extra &lt;line&gt;")
+    assert html.contains("45.1")
+    assert !semantics(mut html, "1.2", rows)
+    assert !semantics(mut html, "1.3", "${rows}${end}")
+    assert !semantics(mut html, "1.2", "${rows}gem_alt_line\tC\tMore\n${end}")
+}

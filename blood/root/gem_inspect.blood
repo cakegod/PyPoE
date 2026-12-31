@@ -1,0 +1,57 @@
+// Gem source inspection report writer (goose/gem_inspect.goose).
+namespace pypoe_blood.root
+
+fn gr_inspect_escape_ascii(mut out: str) -> str {
+    let result = ""
+    for i in 0u64..out.len() {
+        let c = out.byte(i)
+        if c < 128u8 {
+            result.push_scalar(c.to_u32())
+        } else {
+            let hex = "0123456789abcdef"
+            result.push("\\u")
+            result.push_scalar(hex.byte((c >> 4u8).to_u64()).to_u32())
+            result.push_scalar(hex.byte((c & 15u8).to_u64()).to_u32())
+        }
+    }
+    result
+}
+
+/// Build the canonical `gem inspect` JSON document. `article_review` is the
+/// optional JSON object produced by `compare_item`; `source` is `source_json`.
+pub fn gem_inspect_document(client: GemBuild, source: str, digest: str, manifest_sha: str,
+    report_version: i64, article_review: str, legacy: bool) -> str {
+    let j = ReportJson {}
+    rj_object(mut j, "")
+    if article_review.len() > 0u64 { nested_json(mut j, "article", article_review) }
+    rj_prop_str(mut j, "bundle_index_sha256", client.digest.clone())
+    if manifest_sha.len() > 0u64 { rj_prop_str(mut j, "fetch_manifest_sha256", manifest_sha) }
+    rj_prop_str(mut j, "language", client.lang.clone())
+    rj_prop_str(mut j, "patch", client.build.clone())
+    rj_prop_str(mut j, "pypoe_version", PYPOE_VERSION)
+    rj_prop_int(mut j, "report_version", report_version)
+    nested_json(mut j, "source", source.clone())
+    rj_prop_str(mut j, "source_sha256", digest)
+    rj_end_object(mut j)
+    if legacy { gr_inspect_escape_ascii(mut j.out) } else { j.out }
+}
+
+/// Validate the `--base-revision` / `--article` combination.
+pub fn validate_inspect_arguments(article: str, revision: str) -> str {
+    if revision.len() == 0u64 { return "" }
+    let n = try { std.num.parse_i64(revision.clone())? } catch { _ => 0i64 }
+    let valid = try { let _ = std.num.parse_i64(revision.clone())?; true } catch { _ => false }
+    if !valid { return "argument --base-revision: invalid int value: ${pypoe_blood.gems.gem_repr(revision)}" }
+    if article.len() == 0u64 { return "--base-revision requires --article" }
+    if n <= 0i64 { return "--base-revision must be positive" }
+    ""
+}
+
+/// Build a source inspection document from a captured archive.
+pub fn gem_inspect(client: GemBuild, archive: pypoe_blood.gems.GemArchive, article_review: str,
+    manifest_sha: str, legacy: bool) -> (str, str) {
+    let raw = source_json(archive)
+    if raw.len() == 0u64 { return ("", "Empty source archive") }
+    let digest = content_digest(raw.clone())
+    (gem_inspect_document(client, raw, digest, manifest_sha, 1i64, article_review, legacy), "")
+}

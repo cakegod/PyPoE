@@ -1,0 +1,35 @@
+// Port of goose/skill1_data.goose: PoE 1 skill source table vocabulary.
+namespace pypoe_blood.root
+
+pub fn skill1_tables() -> Vec<str> {
+    let tables: Vec<str> = Vec.new<str>()
+    tables.push("GrantedEffects")
+    tables.push("ActiveSkills")
+    tables.push("GrantedEffectStatSets")
+    tables.push("GrantedEffectsPerLevel")
+    tables.push("GrantedEffectStatSetsPerLevel")
+    tables.push("GrantedEffectQualityStats")
+    tables.push("ItemClasses")
+    tables.push("Stats")
+    tables.push("CostTypes")
+    tables.push("SkillGems")
+    tables.push("GemEffects")
+    tables.push("ItemExperiencePerLevel")
+    tables
+}
+
+pub fn skill1_csd_names() -> Vec<str> {
+    let names: Vec<str> = Vec.new<str>()
+    names.push("skill_stat_descriptions.csd")
+    names.push("gem_stat_descriptions.csd")
+    names.push("stat_descriptions.csd")
+    names
+}
+
+/// Decode a client stat description name from a skill effect context.
+pub fn skill1_csd(c: str, active: i64, base: i64, path: str) -> str {
+    let name: str = if active >= 0i64 && path.len() > 0u64 { "${path}" } else { "" }
+    if name.len() == 0u64 { "Metadata/StatDescriptions/gem_stat_descriptions.csd" }
+    else if name.starts_with("Metadata/") { "${name}" }
+    else { "Metadata/StatDescriptions/${name}" }
+}

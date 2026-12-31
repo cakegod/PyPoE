@@ -1,0 +1,103 @@
+namespace pypoe_blood.maps
+
+pub enum MapError {
+    Usage { route: str, message: str }
+    UnknownSeries { series: str }
+    AmbiguousSeries { series: str, matches: str }
+    NoLegacyAtlas { name: str }
+    MissingMap { name: str, series: str }
+    MissingTier { tier: i64 }
+    NoAtlasNode { name: str, series: str }
+}
+
+pub struct MapOptions {
+    pub kind: str = "item"
+    pub series: str = ""
+    pub by_id: bool = false
+    pub images: str = ""
+    pub image_format: str = ""
+}
+
+pub struct MapItem {
+    pub base: i64 = 0i64
+    pub tier: i64 = 0i64
+    pub level: i64 = 0i64
+    pub area: str = ""
+    pub unique: str = ""
+    pub series: str = ""
+}
+
+pub struct AtlasArea {
+    pub order: i64 = 0i64
+    pub id: str = ""
+    pub tier: i64 = 0i64
+}
+
+pub struct MapSeriesSelection {
+    pub selected: i64 = -1i64
+    pub boundary: i64 = 0i64
+    pub matches: str = ""
+}
+
+// Select one map series from the loaded MapSeries table. This is the pure
+// part of map_export; loading the remaining DAT tables and writing wiki pages
+// is done by the root export adapters.
+pub fn select_map_series(
+    series: pypoe_blood.game.Table,
+    series_arg: str,
+    by_id: bool,
+) -> MapSeriesSelection {
+    let result = MapSeriesSelection { boundary: series.count }
+    for i in 0i64..series.count {
+        let id_pair = series.text(i, series.column("Id"))
+        let id = if id_pair.1 { id_pair.0 } else { "" }
+        let name_pair = series.text(i, series.column("Name"))
+        let name = if name_pair.1 { name_pair.0 } else { "" }
+        if map_column(id) == "MirageTier" {
+            result.boundary = if result.boundary < i { result.boundary } else { i }
+        }
+        if series_arg.len() == 0u64 {
+            result.selected = i
+        } else {
+            let key = if by_id { id } else { name }
+            if series_arg == key {
+                if result.matches.len() > 0u64 { result.matches.push(",") }
+                result.matches.push(id)
+                result.selected = i
+            }
+        }
+    }
+    result
+}
+
+pub fn map_generation(id: str) -> i64 {
+    if id == "Map" { 1i64 }
+    else if id == "Map2" { 2i64 }
+    else if id == "MapAtlas" { 3i64 }
+    else { 4i64 }
+}
+
+pub fn map_series_catalogue(series: pypoe_blood.game.Table, mut out: str) {
+    for i in 0i64..series.count {
+        let id_pair = series.text(i, series.column("Id"))
+        let id = if id_pair.1 { id_pair.0 } else { "" }
+        let name_pair = series.text(i, series.column("Name"))
+        let name = if name_pair.1 { name_pair.0 } else { "" }
+        out.push("${i + 1i64}\t${id}\t${name}\n")
+    }
+}
+
+pub fn atlas_node_rows(mut nodes: Vec<AtlasArea>, series_id: str, mut out: str) {
+    nodes.sort_by { a, b =>
+        if a.id == b.id {
+            if a.order < b.order { .Less } else if a.order > b.order { .Greater } else { .Equal }
+        } else { std.text.cmp(a.id, b.id) }
+    }
+    for node in nodes {
+        out.push("${series_id}\t${node.id}\t${node.tier}\n")
+    }
+}
+
+pub fn map_item_level(tier: i64) -> i64 {
+    67i64 + tier
+}

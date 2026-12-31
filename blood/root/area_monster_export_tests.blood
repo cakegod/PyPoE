@@ -1,0 +1,17 @@
+// Goose suite: goose/tests/area_monster_export.test.goose
+// The full area/monster batch needs an installed game client. This checks the
+// ordered frame and family contract used by the legacy batch stream.
+namespace pypoe_blood.root
+
+test "area and monster batch families and frame hash are stable" {
+    assert batch_families(1i64).len() == 25u64
+    assert batch_families(2i64).len() == 14u64
+    let stream = ""
+    batch_frame(mut stream, "A")
+    batch_frame(mut stream, "BC")
+    assert stream.len() == 11u64
+    assert stream.byte(0u64) == 1u8 && stream.byte(4u64) == 65u8
+    assert stream.byte(5u64) == 2u8 && stream.byte(10u64) == 67u8
+    assert pypoe_blood.source.sha256_hex(std.bytes.of_str(stream).view_of())
+        == "6e6523cdde1cd7fc51ff16acdd8fb81793ee6d1c89f7007f861d011c7e35e956"
+}

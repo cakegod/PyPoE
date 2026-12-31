@@ -1,0 +1,23 @@
+// Header helpers shared with captured-source review.
+namespace pypoe_blood.gems
+
+pub fn gem_header_tier(t: pypoe_blood.game.Table, row: i64) -> i64 {
+    gem_table_int(t, row, "CraftingLevel")
+}
+
+pub fn gem_header_cast_time(t: pypoe_blood.game.Table, row: i64) -> str {
+    scaled_gem_number(gem_table_int(t, row, "CastTime"), 1000)
+}
+
+pub fn support_item_level(d: GemData, tier: i64) -> i64 {
+    if tier <= 1i64 { return 0i64 }
+    let ladder = gem_table(d, "UncutGemTiers")
+    let base = gem_table(d, "BaseItemTypes")
+    for i in 0i64..ladder.count {
+        if gem_table_int(ladder, i, "Tier") != tier { continue }
+        let base_row = gem_table_ref(ladder, i, "BaseItemTypes")
+        let level = gem_table_int(base, base_row, "DropLevel")
+        if level > 0i64 { return level }
+    }
+    0i64
+}

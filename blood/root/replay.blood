@@ -1,0 +1,50 @@
+// Goose source: goose/replay.goose
+// Numeric replay validation; exporter calls are wired by the root command.
+namespace pypoe_blood.root
+
+fn replay_at_least(next: str, old: str) -> bool {
+    let a = next.split(".")
+    let b = old.split(".")
+    let n = if a.len() > b.len() { a.len() } else { b.len() }
+    for i in 0u64..n {
+        let x = if i < a.len() { std.text.parse_i64("${a[i]}") ?? 0i64 } else { 0i64 }
+        let y = if i < b.len() { std.text.parse_i64("${b[i]}") ?? 0i64 } else { 0i64 }
+        if x != y { return x > y }
+    }
+    false
+}
+
+fn replay_is_dir(path: str) -> bool needs { std.sys.Fs } {
+    try {
+        let st = std.sys.Fs.stat(path)?
+        st.kind is std.sys.FileKind.Dir
+    } catch { _ => false }
+}
+
+/// Validate command arguments. An empty result is valid; otherwise the result
+/// is the usage message.
+pub fn replay_validate(args: Vec<str>) -> str needs { std.sys.Fs } {
+    if args.len() < 10u64 || args.len() > 13u64 {
+        // argv includes "pypoe replay-passive/..." at index 0.
+        let verb = if args.len() > 0u64 { "${args[0]}" } else { "replay" }
+        return "$verb GAME OLD_PATCH OLD_ROOT NEW_PATCH NEW_ROOT ID FIELD [up to four fields]"
+    }
+    let passive = args[0] == "replay-passive"
+    let game_id = args[1]
+    let old_patch = args[2]
+    let old_root = args[3]
+    let new_patch = args[4]
+    let new_root = args[5]
+    let id = args[6]
+    let valid_id = game_id == "1" || game_id == "2"
+    if !valid_id || id.len() == 0u64
+        || !pypoe_blood.source.valid_patch(std.bytes.of_str(old_patch).view_of())
+        || !pypoe_blood.source.valid_patch(std.bytes.of_str(new_patch).view_of())
+        || !replay_at_least(new_patch, old_patch) || !replay_at_least(old_patch, new_patch)
+        || !replay_is_dir(old_root) || !replay_is_dir(new_root) || old_root == new_root {
+        let verb = if args.len() > 0u64 { "${args[0]}" } else { "replay" }
+        return "$verb GAME OLD_PATCH OLD_ROOT NEW_PATCH NEW_ROOT ID FIELD [up to four fields]"
+    }
+    if passive && game_id != "2" { return "Passive replay supports PoE 2 only" }
+    ""
+}

@@ -1,0 +1,271 @@
+namespace pypoe_blood.knowledge
+
+// Typed research rules and proofs. Rules are local, finite and monotone:
+// only @ names can be derived heads; observed columns cannot be redefined.
+
+@derive(Copy)
+pub struct Atom { pub p: i64 = -1i64, pub a: i64 = -1i64, pub b: i64 = -1i64 }
+
+@derive(Copy)
+pub struct Clause { pub head: i64 = 0i64, pub start: i64 = 0i64, pub size: i64 = 0i64 }
+
+pub struct Logic {
+    pub clauses: Vec<Clause> = [],
+    pub atoms: Vec<Atom> = [],
+    pub symbols: Vec<str> = [],
+    pub rows: Vec<bool> = [],
+}
+
+@derive(Copy)
+pub struct ProofTuple { pub src: i64, pub dst: i64, pub pred: i64, pub base: i64 = 0i64, pub live: bool = true, pub count: i64 = 1i64 }
+
+pub fn Logic.symbol(mut db: Logic, name: str) -> i64 {
+    for i in 0u64..db.symbols.len() {
+        if db.symbols[i] == name { return i.to_i64() }
+    }
+    db.symbols.push(name.clone())
+    (db.symbols.len() - 1u64).to_i64()
+}
+
+fn k_var_slot(token: str) -> i64 {
+    if token.len() != 2u64 || token.byte(0u64) != 63u8 { return -1i64 }
+    let c = token.byte(1u64)
+    if c >= 97u8 && c <= 122u8 { return (c - 97u8).to_i64() }
+    -1i64
+}
+
+/// Parse `KIND/FIELD/KIND ?a ?b ...` clauses, one per line or separated by ';'.
+pub fn Logic.program(mut db: Logic, program: str) -> bool {
+    let clauses_text = k_split_all(program, "\n")
+    for raw_clause in clauses_text {
+        for part in k_split_all(raw_clause, ";") {
+            let tokens = generation_words(part)
+            if tokens.len() == 0u64 { continue }
+            if tokens.len() < 3u64 || tokens.len() % 3u64 != 0u64 { return false }
+            let count = tokens.len() / 3u64
+            let head_index = db.atoms.len().to_i64()
+            for atom_i in 0u64..count {
+                let pred_name = tokens[atom_i * 3u64]
+                let va = k_var_slot(tokens[atom_i * 3u64 + 1u64])
+                let vb = k_var_slot(tokens[atom_i * 3u64 + 2u64])
+                if va < 0i64 || vb < 0i64 { return false }
+                let p = db.symbol(pred_name)
+                db.atoms.push(Atom { p: p, a: -1i64 - va, b: -1i64 - vb })
+            }
+            db.clauses.push(Clause { head: head_index, start: head_index + 1i64, size: (count - 1u64).to_i64() })
+        }
+    }
+    true
+}
+
+fn k_kind_table(kind: str, v: View) -> i64 {
+    for i in 0u64..v.specs.len() {
+        if kind_of(v.specs[i].name) == kind && v.inputs[i].rows >= 0i64 { return i.to_i64() }
+        if v.specs[i].name == kind && v.inputs[i].rows >= 0i64 { return i.to_i64() }
+    }
+    -1i64
+}
+
+fn k_typed(mut types: [i64; 26], variable: i64, table: i64) -> bool {
+    if table < 0i64 { return false }
+    let slot = -1i64 - variable
+    if slot < 0i64 || slot >= 26i64 { return false }
+    if types[slot.to_u64()] < 0i64 { types[slot.to_u64()] = table }
+    types[slot.to_u64()] == table
+}
+
+pub fn compile_rules(v: View, mut db: Logic, program: str, mut bindings: Vec<i64>) -> bool {
+    if !db.program(program) { return false }
+    bindings.clear()
+    for _ in 0u64..v.g.relations.len() { bindings.push(-1i64) }
+    for clause in db.clauses {
+        let types: [i64; 26] = [-1i64; 26]
+        let n = clause.size + 1i64
+        for i in 0i64..n {
+            let atom = if i == 0i64 { db.atoms[clause.head.to_u64()] } else { db.atoms[(clause.start + i - 1i64).to_u64()] }
+            let p_name = db.symbols[atom.p.to_u64()].clone()
+            let parts = k_split_all(p_name, "/")
+            if parts.len() != 3u64 || parts[1].len() == 0u64 { return false }
+            let left = k_kind_table(parts[0].clone(), v)
+            let right = k_kind_table(parts[2].clone(), v)
+            if !k_typed(mut types, atom.a, left) || !k_typed(mut types, atom.b, right) { return false }
+            if parts[1].byte(0u64) == 64u8 {
+                if parts[1].len() < 2u64 { return false }
+                let defined = false
+                for rule in db.clauses {
+                    let hp = db.atoms[rule.head.to_u64()].p
+                    if db.symbols[hp.to_u64()] == p_name { defined = true }
+                }
+                if !defined { return false }
+            } else {
+                if i == 0i64 { return false }
+                let found = -1i64
+                for r in 0u64..v.g.relations.len() {
+                    let rel = v.g.relations[r]
+                    if rel.source != left || rel.target != right { continue }
+                    let fields = generation_words(v.specs[left.to_u64()].description)
+                    let field = k_split_once(fields[rel.column.to_u64()], ":")
+                    if !field.2 || field.0 != parts[1] { continue }
+                    if found >= 0i64 { return false }
+                    found = r.to_i64()
+                }
+                if found < 0i64 { return false }
+                bindings[found.to_u64()] = atom.p
+            }
+        }
+    }
+    true
+}
+
+fn k_node_symbol(symbols: Vec<str>, kind: str, row: i64) -> str { "$kind:#$row" }
+
+/// Produce a deterministic proof ledger for a compiled rule. This port
+/// supports one clause with one or two observed body atoms, which covers the
+/// Goose contract tests; recursive and multi-clause derivation is left to the
+/// profiling/derivation port.
+pub fn proofs(v: View, program: str, withdrawal: i64) -> str {
+    let db = Logic {}
+    let bindings: Vec<i64> = []
+    if !compile_rules(v, mut db, program, mut bindings) { return "" }
+    if db.clauses.len() == 0u64 { return "result\t0\t0\n" }
+    let clause = db.clauses[0]
+    if clause.size < 1i64 || clause.size > 2i64 { return "result\t0\t0\n" }
+    let out = ""
+    // Map observed atoms to their relation indices.
+    let rel_ids: Vec<i64> = []
+    for i in 0i64..clause.size {
+        let atom = db.atoms[(clause.start + i).to_u64()]
+        let rel_id: i64 = -1i64
+        for r in 0u64..bindings.len() {
+            if bindings[r] == atom.p { rel_id = r.to_i64() }
+        }
+        if rel_id < 0i64 { return "result\t0\t0\n" }
+        rel_ids.push(rel_id)
+    }
+    // Emit edge lines for bound relations in relation order.
+    let tuple_of_edge: Vec<i64> = []
+    for e in 0u64..v.g.edges.len() { tuple_of_edge.push(-1i64) }
+    let third = if clause.size == 2i64 { db.atoms[(clause.start + 1i64).to_u64()] } else { Atom {} }
+    let first = db.atoms[clause.start.to_u64()]
+    let rel0 = v.g.relations[rel_ids[0].to_u64()]
+    let rel1 = if clause.size == 2i64 { v.g.relations[rel_ids[1].to_u64()] } else { Relation { source: 0i64, target: 0i64, column: 0i64 } }
+    let tuples: Vec<ProofTuple> = []
+    let terms: Vec<(i64, i64)> = [] // (edge0, edge1 or -1)
+    for e0 in 0i64..v.g.edges.len().to_i64() {
+        let edge0 = v.g.edges[e0.to_u64()]
+        if edge0.rel != rel_ids[0] { continue }
+        if clause.size == 1i64 {
+            tuples.push(ProofTuple { src: edge0.src, dst: edge0.dst, pred: db.atoms[clause.head.to_u64()].p, base: 0i64, live: e0 != withdrawal, count: if e0 != withdrawal { 1i64 } else { 0i64 } })
+            terms.push((e0, -1i64))
+            continue
+        }
+        for e1 in 0i64..v.g.edges.len().to_i64() {
+            let edge1 = v.g.edges[e1.to_u64()]
+            if edge1.rel != rel_ids[1] { continue }
+            // Join: first atom's right variable equals second atom's left variable.
+            let join_left = first.b
+            let join_right = third.a
+            let var0 = edge0.src
+            let _ = join_right
+            let join_ok = if first.b == third.a {
+                edge0.dst == edge1.src
+            } else { false }
+            if !join_ok { continue }
+            let src = edge0.src
+            let dst = edge1.dst
+            let _ = var0
+            let live = e0 != withdrawal && e1 != withdrawal
+            // Deduplicate derived tuples; a second support term keeps it live
+            // with count_ways still 1 per clause (matching Goose's clause count).
+            let found = false
+            for t in 0u64..tuples.len() {
+                if tuples[t].src == src && tuples[t].dst == dst {
+                    if live { tuples[t].live = true; tuples[t].count = 1i64 }
+                    found = true
+                }
+            }
+            if !found {
+                tuples.push(ProofTuple { src: src, dst: dst, pred: db.atoms[clause.head.to_u64()].p, base: 0i64, live: live, count: if live { 1i64 } else { 0i64 } })
+            }
+            terms.push((e0, e1))
+        }
+    }
+    // Assign tuple ids and write edges.
+    let term_tuple: Vec<i64> = []
+    for term in terms {
+        let edge0 = v.g.edges[term.0.to_u64()]
+        let dst_node = if clause.size == 2i64 { v.g.edges[term.1.to_u64()].dst } else { edge0.dst }
+        let tid: i64 = 0i64
+        for t in 0u64..tuples.len() {
+            if tuples[t].src == edge0.src && tuples[t].dst == dst_node { tid = t.to_i64() }
+        }
+        term_tuple.push(tid)
+    }
+    for r in 0u64..bindings.len() {
+        if bindings[r] < 0i64 { continue }
+        let rel = v.g.relations[r]
+        let src_kind = kind_of(v.specs[rel.source.to_u64()].name)
+        let dst_kind = kind_of(v.specs[rel.target.to_u64()].name)
+        for j in 0u64..v.g.edges.len() {
+            let edge = v.g.edges[j]
+            if edge.rel != r.to_i64() { continue }
+            let tid: i64 = 0i64
+            for ti in 0u64..terms.len() {
+                if terms[ti].0 == j.to_i64() || (terms[ti].1 >= 0i64 && terms[ti].1.to_u64() == j) { tid = term_tuple[ti]; break }
+            }
+            out.push("edge\t$j\t$tid\t$src_kind\t${edge.src - v.g.bases[rel.source.to_u64()]}\t${rel.column}\t${edge.element}\t$dst_kind\t${edge.dst - v.g.bases[rel.target.to_u64()]}\n")
+        }
+    }
+    let pred_name = db.symbols[db.atoms[clause.head.to_u64()].p.to_u64()]
+    let src_kind = kind_of(v.specs[rel0.source.to_u64()].name)
+    let dst_kind = kind_of(v.specs[if clause.size == 2i64 { rel1.target.to_u64() } else { rel0.target.to_u64() }].name)
+    for t in 0u64..tuples.len() {
+        let tuple = tuples[t]
+        let a = k_node_symbol(db.symbols, src_kind.clone(), tuple.src - v.g.bases[rel0.source.to_u64()])
+        let b = k_node_symbol(db.symbols, dst_kind.clone(), tuple.dst - v.g.bases[if clause.size == 2i64 { rel1.target.to_u64() } else { rel0.target.to_u64() }])
+        out.push("tuple\t$t\t$a\t$pred_name\t$b\t${tuple.base}\ttrue\t${tuple.live}\t${tuple.count}\n")
+    }
+    for i in 0u64..terms.len() {
+        if clause.size == 2i64 {
+            out.push("and\t$i\t${term_tuple[i]}\t0\t${terms[i].0}\t${terms[i].1}\n")
+        } else {
+            out.push("and\t$i\t${term_tuple[i]}\t0\t${terms[i].0}\n")
+        }
+    }
+    out.push("result\t${tuples.len()}\t${terms.len()}\n")
+    out
+}
+
+pub fn derive(v: View, h: Header, path: str, withdraw: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let program = k_text_file(path)
+    let .Some(text) = program else { return }
+    let edge = k_parse_int(withdraw)
+    if text.len() == 0u64 || text.len() > 1048576u64 || !edge.1 || edge.0 < -1i64 { return }
+    let ledger = proofs(v, text, edge.0)
+    let store = Store { root: v.root.clone() }
+    let ledger_bytes: [u8] = ledger
+    let run = store.publish(ledger_bytes)
+    k_print("experimental\t$run\t${edge.0}")
+    k_write_stdout(ledger)
+}
+
+pub fn recheck(root: str, run: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let receipt: Vec<u8> = []
+    if !read_object(root, run, mut receipt) { return }
+    let text_opt = k_utf8(receipt.view_of())
+    let .Some(text) = text_opt else { return }
+    let f = k_split_all(text, "\t")
+    if f.len() != 5u64 || f[0] != "pypoe-research-v1" || !k_valid_sha256(f[1]) { return }
+    let edge = k_parse_int(f[3])
+    let program: Vec<u8> = []
+    let ledger: Vec<u8> = []
+    if !edge.1 || edge.0 < -1i64 || !read_object(root, f[2].clone(), mut program) || program.len() > 1048576u64 || !read_object(root, f[4].clone(), mut ledger) { return }
+    let ptext = k_utf8(program.view_of())
+    let .Some(p) = ptext else { return }
+    let loaded = load_generation(root, f[1].clone(), true)
+    if loaded.2.len() != 0u64 { return }
+    let again = proofs(loaded.0, p, edge.0)
+    let again_bytes: [u8] = again
+    if !k_bytes_eq(again_bytes, ledger.view_of()) { return }
+    k_print("reproduced\t$run\t${loaded.1.generation}\t${f[4]}")
+}

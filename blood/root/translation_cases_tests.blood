@@ -1,0 +1,37 @@
+// Goose suite: goose/tests/translation_cases.test.goose
+// Contracts: description translation markers, ranges and localized variants.
+// Kept in the game namespace to call the same translator as the Goose suite.
+namespace pypoe_blood.game
+
+fn tc_translate(text: str, ids: str, values: Vec<i64>, language: str) -> (str, bool) {
+    let upper: Vec<i64> = Vec.new<i64>()
+    translate(text, ids, values, language, upper.view_of())
+}
+
+test "translation formats templates, signs, repeated slots and qualifiers" {
+    let text = "description\n2 damage save\n1\n# # \"{0} {1} {0}\"\ndescription\n1 plus\n1\n# \"Plus: {0:+d}\"\ndescription\n1 quantifier\n1\n# \"Quantifier {0}\" divide_by_one_hundred 1\ndescription\n1 test\n1\n# \"test\""
+    let a = tc_translate(text, "damage save", [10i64, 20i64], "English")
+    assert a.1 && a.0 == "10 20 10"
+    let b = tc_translate(text, "plus", [10i64], "English")
+    assert b.1 && b.0 == "Plus: +10"
+    let c = tc_translate(text, "quantifier", [150i64], "English")
+    assert c.1 && c.0 == "Quantifier 1.5"
+}
+
+test "translation respects bounds, localization and matched templates" {
+    let text = "description\n1 life\n1\n# \"{0} Life\"\nlang \"French\"\n1\n# \"{0} Vie\""
+    let english = tc_translate(text, "life", [15i64], "English")
+    assert english.1 && english.0 == "15 Life"
+    let french = tc_translate(text, "life", [15i64], "French")
+    assert french.1 && french.0 == "15 Vie"
+    let none = tc_translate(text, "missing", [1i64], "English")
+    assert !none.1
+}
+
+test "translation rejects out-of-range bands and unnamed stat IDs" {
+    let text = "description\n2 damage save\n1\n# # \"{0} {1}\""
+    let missing = tc_translate(text, "damage", [1i64], "English")
+    assert !missing.1
+    let wrong = tc_translate(text, "other", [1i64, 2i64], "English")
+    assert !wrong.1
+}

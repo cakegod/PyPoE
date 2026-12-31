@@ -1,0 +1,313 @@
+namespace pypoe_blood.monsters
+
+pub enum MonsterError {
+    InvalidFormat
+    InvalidGame
+    SelectionSize
+    InvalidRow { token: str }
+    RowOutOfRange { row: i64 }
+    MissingId { row: i64 }
+    MissingField { field: str, row: i64 }
+    InvalidRelation { field: str, row: i64 }
+    InvalidMultiplier
+}
+
+pub struct MonsterRowsRequest {
+    pub lua: bool = false
+    pub game_id: i64 = 1i64
+    pub rows: Vec<i64> = Vec.new<i64>()
+}
+
+pub struct MonsterDraft {
+    pub label: str = ""
+    pub body: str = ""
+    pub hold: str = ""
+    pub lua: bool = false
+}
+
+pub struct MonsterDrafts {
+    pub pages: Vec<MonsterDraft> = Vec.new<MonsterDraft>()
+}
+
+pub struct MonsterBatch {
+    pub stream: str = ""
+    pub pages: i64 = 0i64
+    pub held: i64 = 0i64
+    pub local: i64 = 0i64
+}
+
+// The temporary Python selection adapter supplies client row IDs, not names.
+pub fn monster_parse_rows(
+    game_id: str,
+    kind: str,
+    input: [str],
+) -> MonsterRowsRequest fails { MonsterError } {
+    if kind != "lua" && kind != "template" { fail MonsterError.InvalidFormat }
+    if game_id != "1" && game_id != "2" { fail MonsterError.InvalidGame }
+    if input.len() == 0u64 || input.len() > 250u64 { fail MonsterError.SelectionSize }
+    let request = MonsterRowsRequest { lua: kind == "lua", game_id: if game_id == "1" { 1i64 } else { 2i64 } }
+    for token in input {
+        if token.len() == 0u64 { fail MonsterError.InvalidRow { token: token.clone() } }
+        let negative = token.byte(0u64) == 45u8
+        let start: u64 = if negative { 1u64 } else { 0u64 }
+        if start >= token.len() { fail MonsterError.InvalidRow { token: token.clone() } }
+        let row = 0i64
+        for i in start..token.len() {
+            let c = token.byte(i)
+            if c < 48u8 || c > 57u8 { fail MonsterError.InvalidRow { token: token.clone() } }
+            row = row * 10i64 + (c - 48u8).to_i64()
+        }
+        if negative || row < 0i64 { fail MonsterError.InvalidRow { token: token.clone() } }
+        request.rows.push(row)
+    }
+    request
+}
+
+fn mn_push_repeat(mut out: str, c: u8, n: i64) {
+    let i = 0i64
+    while i < n {
+        std.text.push_scalar(mut out, c.to_u32())
+        i = i + 1i64
+    }
+}
+
+fn mn_push_byte(mut out: str, c: u8) {
+    std.text.push_scalar(mut out, c.to_u32())
+}
+
+fn mn_lua_quote(mut out: str, value: str) {
+    out.push("\"")
+    for cp in value.chars() {
+        if cp < 128u32 {
+            let c = cp.to_u8()
+            if c < 32u8 || c == 127u8 || c == 34u8 || c == 92u8 {
+                out.push("\\")
+                out.push("${(c / 100u8)}")
+                out.push("${((c / 10u8) % 10u8)}")
+                out.push("${(c % 10u8)}")
+            } else { std.text.push_scalar(mut out, cp) }
+        } else { std.text.push_scalar(mut out, cp) }
+    }
+    out.push("\"")
+}
+
+fn mn_emit(mut body: str, lua: bool, key: str, value: str) {
+    if lua {
+        body.push("    [")
+        mn_lua_quote(mut body, key)
+        body.push("] = ")
+        mn_lua_quote(mut body, value)
+        body.push(",\n")
+        return
+    }
+    body.push("|")
+    body.push(key)
+    mn_push_repeat(mut body, 32u8, 33i64 - key.len().to_i64())
+    body.push("=")
+    if !value.starts_with("\n") { body.push(" ") }
+    if !value.contains("{{") && !value.contains("[[") {
+        for cp in value.chars() {
+            if cp == 124u32 { body.push("{{!}}") } else { std.text.push_scalar(mut body, cp) }
+        }
+    } else {
+        body.push(value)
+    }
+    body.push("\n")
+}
+
+fn mn_decimal(mut out: str, v: i64, scale: i64) -> bool {
+    if scale <= 0i64 { return false }
+    let negative = v < 0i64
+    let n = if negative { -v } else { v }
+    if negative { out.push("-") }
+    out.push("${n / scale}")
+    let rem = n % scale
+    if rem != 0i64 {
+        out.push(".")
+        let place = scale / 10i64
+        while place > 0i64 {
+            out.push("${((rem / place) % 10i64)}")
+            place = place / 10i64
+        }
+    }
+    true
+}
+
+// The client uses integers. Dividing by 100 or 1,000 produces a Python float,
+// including a trailing .0 for whole numbers in both template and Lua output.
+pub fn monster_number(
+    mut body: str,
+    lua: bool,
+    key: str,
+    v: i64,
+    scale: i64,
+    omit_zero: bool,
+) fails { MonsterError } {
+    if v == 0i64 && omit_zero { return }
+    if scale == 1i64 {
+        mn_emit(mut body, lua, key, "${v}")
+        return
+    }
+    let text = ""
+    if !mn_decimal(mut text, v, scale) { fail MonsterError.InvalidMultiplier }
+    if !text.contains(".") && !text.contains("e") { text.push(".0") }
+    mn_emit(mut body, lua, key, text)
+}
+
+fn mn_text_opt(t: pypoe_blood.game.Table, row: i64, field: str) -> (str, bool) {
+    if row < 0i64 || row >= t.count { return ("", false) }
+    let col = t.column(field)
+    if col.size == 0i64 { return ("", false) }
+    let xs = t.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { return ("", false) }
+    t.text(row, col)
+}
+
+fn mn_int_opt(t: pypoe_blood.game.Table, row: i64, field: str) -> (i64, bool) {
+    if row < 0i64 || row >= t.count { return (0i64, false) }
+    let col = t.column(field)
+    if col.size == 0i64 { return (0i64, false) }
+    let xs = t.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { return (0i64, false) }
+    (xs.integer(0i64), true)
+}
+
+fn mn_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
+    let col = t.column(field)
+    if col.size == 0i64 { return -1i64 }
+    let xs = t.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { -1i64 } else { xs.integer(0i64) }
+}
+
+pub fn monster_filename(value: str) -> str {
+    let out = ""
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        if (c >= 48u8 && c <= 57u8) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 45u8 || c == 46u8 {
+            mn_push_byte(mut out, c)
+        } else { out.push("_") }
+    }
+    out
+}
+
+pub fn monster_page_body(
+    tables: Vec<pypoe_blood.game.Table>,
+    row: i64,
+    first: bool,
+    lua: bool,
+) -> (str, str, str) fails { MonsterError } {
+    let source = tables[0u64].clone()
+    let id_opt = mn_text_opt(source, row, "Id")
+    if !id_opt.1 { fail MonsterError.MissingId { row: row } }
+    let id = id_opt.0
+    let body = if lua { "return {\n" } else { "{{Monster\n" }
+    if !first || id.len() > 0u64 { mn_emit(mut body, lua, "metadata_id", id) }
+    // MonsterTypes reference.
+    let from = if first { "MonsterTypesKey" } else { "MonsterType" }
+    let c = source.column(from)
+    if c.size != 0i64 {
+        let raw = source.cells(row, c)
+        if !(raw.count == 0i64) {
+            let idx = raw.integer(0i64)
+            let value = mn_text_opt(tables[1u64].clone(), idx, "Id")
+            if !value.1 { fail MonsterError.InvalidRelation { field: from, row: row } }
+            if !first || value.0.len() > 0u64 { mn_emit(mut body, lua, "monster_type_id", value.0) }
+        }
+    }
+
+    let list_fields: [(str, str, i64)] = if first {
+        [
+            ("ModsKeys", "mod_ids", 4i64),
+            ("Part1_ModsKeys", "part1_mod_ids", 4i64),
+            ("Part2_ModsKeys", "part2_mod_ids", 4i64),
+            ("Endgame_ModsKeys", "endgame_mod_ids", 4i64),
+            ("TagsKeys", "tags", 2i64),
+            ("GrantedEffectsKeys", "skill_ids", 3i64),
+        ]
+    } else {
+        [
+            ("Tags", "tags", 2i64),
+            ("GrantedEffects", "skill_ids", 3i64),
+        ]
+    }
+    let li: u64 = 0u64
+    while li < list_fields.len() {
+        let from_name = list_fields[li].0.clone()
+        let to_name = list_fields[li].1.clone()
+        let table_idx = list_fields[li].2
+        let lc = source.column(from_name)
+        if lc.size != 0i64 {
+            let refs = source.list(row, lc)
+            if !refs.1 { fail MonsterError.InvalidRelation { field: from_name, row: row } }
+            if refs.0.count > 0i64 {
+                let values = ""
+                let k = 0i64
+                while k < refs.0.count {
+                    let value = mn_text_opt(tables[table_idx.to_u64()].clone(), refs.0.integer(k), "Id")
+                    if !value.1 || refs.0.missing(k) { fail MonsterError.InvalidRelation { field: from_name, row: row } }
+                    if k > 0i64 { values.push(", ") }
+                    values.push(value.0)
+                    k = k + 1i64
+                }
+                if !first || values.len() > 0u64 { mn_emit(mut body, lua, to_name, values) }
+            }
+        }
+        li = li + 1u64
+    }
+
+    if !first {
+        let cat = source.column("MonsterCategory")
+        if cat.size != 0i64 {
+            let raw = source.cells(row, cat)
+            if raw.count > 0i64 && !raw.missing(0i64) {
+                let value = mn_text_opt(tables[4u64].clone(), raw.integer(0i64), "Name")
+                if value.1 && value.0.len() > 0u64 { mn_emit(mut body, lua, "category", value.0) }
+            }
+        }
+    }
+
+    let name_col = source.column("Name")
+    if name_col.size > 0i64 {
+        let value = mn_text_opt(source, row, "Name")
+        if value.1 && value.0.len() > 0u64 { mn_emit(mut body, lua, "name", value.0) }
+    } else if first {
+        // First-game records may omit Name entirely.
+    }
+
+    let numbers: [(str, str, i64, bool)] = [
+        ("ObjectSize", "size", 1i64, !first),
+        ("MinimumAttackDistance", "minimum_attack_distance", 1i64, false),
+        ("MaximumAttackDistance", "maximum_attack_distance", 1i64, false),
+        ("ModelSizeMultiplier", "model_size_multiplier", 100i64, false),
+        ("ExperienceMultiplier", "experience_multiplier", 100i64, false),
+        ("DamageMultiplier", "damage_multiplier", 100i64, false),
+        ("LifeMultiplier", "health_multiplier", 100i64, false),
+        ("AttackSpeed", "attack_speed", 1000i64, !first),
+    ]
+    let ni: u64 = 0u64
+    while ni < numbers.len() {
+        let from_name = numbers[ni].0.clone()
+        let to_name = numbers[ni].1.clone()
+        let scale = numbers[ni].2
+        let positive = numbers[ni].3
+        let c = source.column(from_name)
+        if c.size != 0i64 {
+            let value = mn_int_opt(source, row, from_name)
+            if !value.1 {
+                let absent_ok = (scale == 1i64 && !positive) || (first && from_name == "AttackSpeed")
+                if absent_ok {
+                    ni = ni + 1u64
+                    continue
+                }
+                fail MonsterError.MissingField { field: from_name, row: row }
+            }
+            if !positive || value.0 > 0i64 {
+                monster_number(mut body, lua, to_name, value.0, scale, first)?
+            }
+        }
+        ni = ni + 1u64
+    }
+    body.push(if lua { "}" } else { "}}" })
+    let label = if lua { "monster_${monster_filename(id)}.lua" } else { "monster_${monster_filename(id)}.txt" }
+    (id, label, body)
+}

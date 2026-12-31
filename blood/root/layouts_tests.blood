@@ -1,0 +1,31 @@
+// Goose suite: goose/tests/layouts.test.goose
+namespace pypoe_blood.root
+
+test "catalog layouts are non-empty and parse for both word sizes" {
+    provide { std.sys.Host } {
+        let poe1 = pypoe_blood.game.catalog(1i64, "")?
+        assert poe1.len() > 0u64
+        let checked = false
+        for spec in poe1.clone() {
+            if spec.name == "ItemClasses.dat" {
+                checked = true
+                for word in [4i64, 8i64] {
+                    let parsed = pypoe_blood.game.checked_layout(spec.description.clone(), word, spec.name.clone())
+                    assert parsed.1 == ""
+                    assert parsed.0.len() > 0u64
+                }
+            }
+        }
+        assert checked
+        for patch in ["", "1.0.0.1", "1.0.0.4.3", "1.0.0.5.2", "1.0.1.1"] {
+            let specs = pypoe_blood.game.catalog(2i64, patch.clone())?
+            assert specs.len() > 0u64
+            for spec in specs.clone() {
+                if spec.description.len() > 0u64 {
+                    let parsed = pypoe_blood.game.checked_layout(spec.description.clone(), 8i64, spec.name.clone())
+                    assert parsed.0.len() > 0u64 || parsed.1.len() > 0u64
+                }
+            }
+        }
+    }
+}

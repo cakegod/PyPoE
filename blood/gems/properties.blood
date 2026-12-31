@@ -1,0 +1,124 @@
+// Skill property lines (costs, cast time, attack time, projectile speed).
+namespace pypoe_blood.gems
+
+pub fn skill_fill(pattern: str, first: str, second: str) -> str {
+    let a = "${pattern.replace("{0}", first)}"
+    if second.len() == 0u64 { return a }
+    "${a.replace("{1}", second)}"
+}
+
+pub fn cost_span(first: i64, last: i64, scale: i64) -> str {
+    let low = scaled_gem_number(first, scale)
+    let high = scaled_gem_number(last, scale)
+    if low == high { return low }
+    "(${low}-${high})"
+}
+
+pub fn skill_span(first: i64, last: i64) -> str {
+    if first == last { return "${first}" }
+    "(${first}-${last})"
+}
+
+pub fn skill_span_scaled(first: i64, last: i64, divisor: i64) -> str {
+    let a = scaled_gem_number(first, divisor)
+    let b = scaled_gem_number(last, divisor)
+    if a == b { return a }
+    "(${a}-${b})"
+}
+
+pub struct SkillKinds {
+    pub attack: bool = false
+    pub spell: bool = false
+    pub warcry: bool = false
+}
+
+pub fn skill_kinds(s: SkillData, active: i64) -> SkillKinds {
+    let kinds = SkillKinds {}
+    if active < 0i64 { return kinds }
+    let refs = gem_table_list(s.active, active, "ActiveSkillTypes")
+    if refs.1 {
+        for i in 0i64..refs.0.count {
+            if refs.0.missing(i) { continue }
+            let n = refs.0.integer(i)
+            if n == s.index.attack { kinds.attack = true }
+            if n == s.index.spell { kinds.spell = true }
+            if n == s.index.warcry { kinds.warcry = true }
+        }
+    }
+    kinds
+}
+
+pub fn skill_property_label(s: SkillData, key: str) -> str {
+    let value = gem_client_string(s.client, "ItemDisplaySkillGem${key}")
+    if value.len() > 0u64 { "${value}: " } else { "" }
+}
+
+/// Emit a colon-separated property line when the client string exists.
+pub fn skill_property(s: SkillData, key: str, value: str, mut out: str) {
+    if value.len() == 0u64 { return }
+    let label = skill_property_label(s, key)
+    if label.len() == 0u64 { return }
+    if out.len() > 0u64 { out.push("\n") }
+    out.push("${label}${value}")
+}
+
+pub fn effect_costs(s: SkillData, effect: i64, low: i64, high: i64, command: bool, mut out: str) {
+    if low < 0i64 || high < 0i64 { return }
+    let costs = gem_table_list(s.effects, effect, "CostTypes")
+    let a = gem_table_list(s.timing, low, "CostAmounts")
+    let b = gem_table_list(s.timing, high, "CostAmounts")
+    if costs.1 && a.1 && b.1 {
+        let limit = if costs.0.count < a.0.count { costs.0.count } else { a.0.count }
+        if b.0.count < limit { return }
+        for i in 0i64..limit {
+            if costs.0.missing(i) || a.0.missing(i) || b.0.missing(i) { continue }
+            let cost = costs.0.integer(i)
+            let scale = gem_table_int(s.costs, cost, "Divisor")
+            if scale == 0i64 { continue }
+            let value = cost_span(a.0.integer(i), b.0.integer(i), scale)
+            let pattern = gem_table_text(s.costs, cost, "FormatText")
+            skill_property(s, "ManaCost", skill_fill(pattern, value, ""), mut out)
+        }
+    }
+    if command { return }
+    let mult = s.timing.column("CostMultiplier")
+    let x = s.timing.cells(low, mult)
+    let y = s.timing.cells(high, mult)
+    let first = if x.count == 0i64 || x.missing(0i64) { 100i64 } else { x.integer(0i64) }
+    let last = if y.count == 0i64 || y.missing(0i64) { 100i64 } else { y.integer(0i64) }
+    if first != 100i64 || last != 100i64 {
+        skill_property(s, "CostMultiplier", "${skill_span(first, last)}%", mut out)
+    }
+    let start = gem_table_int(s.timing, low, "Cooldown")
+    let end = gem_table_int(s.timing, high, "Cooldown")
+    if start == 0i64 && end == 0i64 { return }
+    let seconds = skill_span_scaled(start, end, 1000)
+    let uses = gem_table_int(s.timing, low, "StoredUses")
+    let max_uses = gem_table_int(s.timing, high, "StoredUses")
+    let key = if uses > 1i64 || max_uses > 1i64 { "CooldownValueCount" } else { "CooldownValue" }
+    skill_property(s, "CooldownTime",
+        skill_fill(gem_client_string(s.client, "ItemDisplaySkillGem${key}"), seconds, skill_span(uses, max_uses)), mut out)
+}
+
+pub fn skill_property_time(s: SkillData, cast: i64, kinds: SkillKinds, mut out: str) {
+    if cast < 0i64 || !(kinds.spell || kinds.warcry) { return }
+    let key = if kinds.spell { "CastTime" } else { "UseTime" }
+    if cast == 0i64 {
+        skill_property(s, key, gem_client_string(s.client, "SkillIsInstant"), mut out)
+    } else {
+        skill_property(s, key, skill_fill(gem_client_string(s.client, "ItemDisplaySkillGemCastTimeValue"),
+            scaled_gem_number(cast, 1000), ""), mut out)
+    }
+}
+
+/// English projectile speed line from the indexed Projectiles lookup.
+pub fn projectile_speed_line(s: SkillData, effect: i64) -> str {
+    if s.client.lang != "English" { return "" }
+    let id = gem_table_text(s.effects, effect, "Id")
+    let speed = s.index.projectiles.lookup(id)
+    if speed.is_some() {
+        let value = speed.unwrap_or(0i64)
+        if value != 0i64 { return "Projectile Speed: ${scaled_gem_number(value, 100)} metres per second" }
+    }
+    ""
+}

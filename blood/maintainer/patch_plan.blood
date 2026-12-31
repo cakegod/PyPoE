@@ -1,0 +1,194 @@
+// Port of goose/maintainer/patch_plan.goose (validation and graph planning).
+namespace pypoe_blood.maintainer
+
+pub const plan_max_hops: i64 = 12i64
+pub const plan_chain_fanout: i64 = 64i64
+
+pub fn plan_text(text: str, required: bool) -> bool {
+    if text.len() == 0u64 { return !required }
+    if text.byte(text.len() - 1u64) != 10u8
+        || !std.bytes.is_valid_utf8(std.bytes.of_str(text).view_of()) { return false }
+    for i in 0u64..text.len() {
+        let ch = text.byte(i)
+        if ch < 32u8 && ch != 9u8 && ch != 10u8 { return false }
+    }
+    true
+}
+
+pub fn plan_node(text: str) -> bool {
+    let colon = text.find(":") catch { std.NotFound { .. } => return false }
+    colon > 0u64 && colon < text.len() - 1u64 && text.byte(0u64) != 61u8 && text.trim() == text
+}
+
+pub fn plan_wiki_entity(text: str) -> bool {
+    text.starts_with("Page:") || text.starts_with("CargoTable:") || text.starts_with("CargoField:")
+}
+
+pub fn wiki_only_node(text: str) -> bool {
+    plan_wiki_entity(text.clone()) || text.starts_with("CSSClass:") || text.starts_with("CSSId:")
+        || text.starts_with("ResourceLoader:") || text.starts_with("Article:")
+        || text.starts_with("TemplateParam:") || text.starts_with("LuaFunction:")
+}
+
+pub fn plan_triple(row: str) -> (str, str, str, bool) {
+    let a = row.find("\t") catch { std.NotFound { .. } => u64.MAX }
+    if a == u64.MAX { return ("", "", "", false) }
+    let rest = row[a + 1u64..].clone()
+    let b = rest.find("\t") catch { std.NotFound { .. } => u64.MAX }
+    if b == u64.MAX { return ("", "", "", false) }
+    let entity = row[0u64..a].clone()
+    let relation = rest[0u64..b].clone()
+    let target = rest[b + 1u64..].clone()
+    let valid = plan_node(entity.clone()) && relation.len() > 0u64 && relation.trim() == relation
+        && target.len() >= 2u64 && !target.contains("\t")
+        && (target.byte(0u64) == 61u8 || plan_node(target.clone()))
+    (entity, relation, target, valid)
+}
+
+pub fn plan_game(text: str) -> bool {
+    if !plan_text(text.clone(), true) { return false }
+    for row in text.split("\n") {
+        if row.len() == 0u64 { continue }
+        let (entity, _, target, valid) = plan_triple(row.clone())
+        if !valid || wiki_only_node(entity) || wiki_only_node(target) { return false }
+    }
+    true
+}
+
+pub fn plan_natural(text: str) -> i64 {
+    if text.len() == 0u64 { return -1i64 }
+    for i in 0u64..text.len() {
+        let ch = text.byte(i)
+        if ch < 48u8 || ch > 57u8 { return -1i64 }
+    }
+    let value = std.num.parse_i64(text.clone()) catch { _ => return -1i64 }
+    if value >= 0i64 { value } else { -1i64 }
+}
+
+pub struct PageRevision {
+    pub metadata: i64 = 0i64
+    pub observed: i64 = 0i64
+    pub pending: i64 = 0i64
+    pub witnessed: bool = false
+    pub conflict: bool = false
+}
+
+pub fn revision_held(c: PageRevision) -> bool { c.conflict || c.pending > 0i64 }
+pub fn revision_verified(c: PageRevision) -> bool { c.witnessed && !revision_held(c) }
+
+@derive(Copy, Eq)
+pub enum PlanEvidenceKind { Direct, Candidate, Unresolved }
+
+pub struct PlanEvidence {
+    pub page: str = ""
+    pub revision: i64 = 0i64
+    pub line: i64 = 0i64
+    pub kind: PlanEvidenceKind = PlanEvidenceKind.Unresolved
+    pub next: i64 = -1i64
+}
+
+pub struct PlanWikiFact {
+    pub row: str = ""
+    pub count: i64 = 1i64
+    pub evidence: i64 = -1i64
+    pub next_identity: i64 = -1i64
+}
+
+pub struct PlanWiki {
+    pub index: Map<str, i64> = Map.new<str, i64>()
+    pub facts: Vec<PlanWikiFact> = Vec.new<PlanWikiFact>()
+    pub evidence: Vec<PlanEvidence> = Vec.new<PlanEvidence>()
+    pub identity_heads: Map<str, i64> = Map.new<str, i64>()
+    pub identities: Map<str, i64> = Map.new<str, i64>()
+    pub held: Map<str, bool> = Map.new<str, bool>()
+    pub revisions: Map<str, PageRevision> = Map.new<str, PageRevision>()
+}
+
+pub fn revision_at(w: PlanWiki, page: str) -> PageRevision {
+    match w.revisions.lookup(page) {
+        .Some(v) => v,
+        .None => PageRevision {}
+    }
+}
+
+pub fn plan_load_wiki(mut w: PlanWiki, wiki: str, evidence: str) -> bool {
+    if !plan_text(wiki.clone(), false) || !plan_text(evidence.clone(), false) { return false }
+    for row in wiki.split("\n") {
+        if row.len() == 0u64 { continue }
+        let (src, role, dst, valid) = plan_triple(row.clone())
+        if !valid { return false }
+        if w.index.lookup(row.clone()).is_some() {
+            let old = w.index.lookup(row.clone()).unwrap_or(0i64)
+            w.facts[old.to_u64()].count = w.facts[old.to_u64()].count + 1i64
+            continue
+        }
+        if w.facts.len().to_i64() >= 2147483647i64 { return false }
+        if src.starts_with("Page:") && role == "revision" {
+            if dst.byte(0u64) != 61u8 { return false }
+            let rev = plan_natural(dst[1u64..].clone())
+            if rev <= 0i64 || dst != "=${rev}" { return false }
+            let page = src[5u64..].clone()
+            let claim = revision_at(w.clone(), page.clone())
+            let c = claim.clone()
+            if (c.metadata > 0i64 && c.metadata != rev) || (c.observed > 0i64 && c.observed != rev) {
+                c.conflict = true
+            }
+            if c.metadata == 0i64 { c.metadata = rev }
+            c.pending = c.pending + 1i64
+            w.revisions.insert(page, c)
+        }
+        let at = w.facts.len().to_i64()
+        w.index.insert(row.clone(), at)
+        w.facts.push(PlanWikiFact { row: row.clone() })
+        if src.starts_with("Page:") {
+            if role == "game identity" || role == "game identity unresolved" || role == "revision" {
+                let head = w.identity_heads.lookup(src.clone()).unwrap_or(-1i64)
+                w.facts[at.to_u64()].next_identity = head
+                w.identity_heads.insert(src.clone(), at)
+            }
+            if role == "game identity" && dst.byte(0u64) != 61u8 {
+                let count = w.identities.lookup(src.clone()).unwrap_or(0i64)
+                w.identities.insert(src.clone(), count + 1i64)
+            }
+            if role == "game identity unresolved" { w.held.insert(src, true) }
+        }
+    }
+    for row in evidence.split("\n") {
+        if row.len() == 0u64 { continue }
+        let fields = row.split("\t")
+        if fields.len() != 7u64 { return false }
+        let triple = "${fields[0]}\t${fields[1]}\t${fields[2]}"
+        let f = w.index.lookup(triple.clone())
+        if f.is_none() { return false }
+        let rev = plan_natural(fields[4].clone())
+        let line = plan_natural(fields[5].clone())
+        if rev <= 0i64 || line < 0i64 { return false }
+        let kind = if fields[6] == "direct" { PlanEvidenceKind.Direct }
+            else if fields[6] == "candidate" { PlanEvidenceKind.Candidate }
+            else if fields[6] == "unresolved" { PlanEvidenceKind.Unresolved }
+            else { return false }
+        if fields[3].len() == 0u64 { return false }
+        let page = fields[3].clone()
+        let fi = f.unwrap_or(-1i64)
+        let eid = w.evidence.len().to_i64()
+        w.evidence.push(PlanEvidence { page: page.clone(), revision: rev, line: line, kind: kind })
+        w.facts[fi.to_u64()].evidence = eid
+        if page == fields[0].clone()[5u64..].clone() {
+            let claim = revision_at(w.clone(), page.clone())
+            let c = claim.clone()
+            if c.metadata > 0i64 && c.metadata != rev { c.conflict = true }
+            if c.observed > 0i64 && c.observed != rev { c.conflict = true }
+            if c.observed == 0i64 { c.observed = rev }
+            c.witnessed = true
+            if c.pending > 0i64 { c.pending = c.pending - 1i64 }
+            w.revisions.insert(page, c)
+        }
+    }
+    true
+}
+
+pub fn plan_candidate_entity(text: str, wiki_change: bool) -> bool {
+    if wiki_change { plan_wiki_entity(text) } else { !wiki_only_node(text) }
+}
+
+pub fn topic_placeholder() -> bool { true }

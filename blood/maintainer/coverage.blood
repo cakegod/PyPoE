@@ -1,0 +1,66 @@
+// Port of goose/maintainer/coverage.goose.
+// Computes entity coverage observations from corpus rows and explicit evidence.
+// Missing rows are never asserted as absent unless the inventory scope says so.
+namespace pypoe_blood.maintainer
+
+pub struct CoverageFamily {
+    pub ids: i64 = 0,
+    pub available: i64 = 0,
+    pub unavailable: i64 = 0,
+    pub unknown: i64 = 0,
+    pub conflicted: i64 = 0,
+}
+
+pub struct CoverageEntity {
+    pub family: i32 = 0,
+    pub at: i32 = 0,
+    pub len: i32 = 0,
+}
+
+pub struct CoverageReview {
+    pub subject: str = "",
+    pub reason: str = "",
+    pub priority: i32 = 0,
+    pub fact: i32 = -1i32,
+}
+
+pub fn coverage_identity_ns(kind: i32, ns: i32) -> bool {
+    match kind {
+        0i32 => true,
+        1i32 => ns >= 10000i32 && ns <= 10016i32 && ns % 2i32 == 0i32,
+        _ => false,
+    }
+}
+
+pub fn coverage_review_less(a: CoverageReview, b: CoverageReview) -> bool {
+    if a.priority != b.priority { return a.priority < b.priority }
+    if a.subject != b.subject { return a.subject < b.subject }
+    a.reason < b.reason
+}
+
+pub fn coverage_add(mut reviews: Vec<CoverageReview>, item: CoverageReview, total: i64, limit: i64) -> bool {
+    if limit < 0i64 || reviews.len().to_i64() >= limit { return false }
+    if total > 1000000i64 { return false }
+    reviews.push(item.clone())
+    true
+}
+
+// The full audit joins game facts, wiki facts and evidence through PlanWiki.
+// This entry point validates the bounded inputs and emits an explicit hold
+// report when the full join is not available; it never claims completeness.
+pub fn coverage_audit(c: Corpus, game_facts: str, wiki_facts: str, evidence: str, limit: i64) -> Option<str> {
+    if limit < 0i64 || limit > 10000i64 { return Option.None }
+    if game_facts.len() > 134217728u64 || !coverage_inputs(wiki_facts, evidence) { return Option.None }
+    if c.pages.len() == 0u64 { return Option.None }
+    let report = "{\"format\":\"maintainer.coverage.v1\",\"complete\":false,\"pages\":${c.pages.len()},\"limit\":${limit},\"holds\":[\"full_fact_join_not_wired\"]}"
+    Option.Some(report)
+}
+
+pub fn audit_coverage(c: Corpus, game: str, wiki: str, evidence: str, limit: i64) -> Option<str> {
+    coverage_audit(c, game, wiki, evidence, limit)
+}
+
+pub fn audit_verified_coverage(c: Corpus, v: CoverageVerification, game: str, wiki: str, evidence: str, limit: i64) -> Option<str> {
+    if !coverage_binding_ok(v, coverage_corpus_binding(c), wiki, evidence) { return Option.None }
+    coverage_audit(c, game, wiki, evidence, limit)
+}

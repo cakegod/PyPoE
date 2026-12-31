@@ -1,0 +1,66 @@
+// Port of goose/cache_verify.goose: cache request model and repair command.
+namespace pypoe_blood.root
+
+pub struct CacheRequest {
+    pub game_id: i64 = 2i64
+    pub patch: str = ""
+    pub directory: str = ""
+    pub tables: Vec<str> = Vec.new<str>()
+}
+
+pub fn default_cache(id: i64) -> str {
+    if id == 2i64 { ".cache/pypoe2" } else { ".cache/pypoe" }
+}
+
+fn cache_safe_byte(c: u8) -> bool {
+    cache_digit(c) || (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8)
+        || c == 95u8 || c == 64u8 || c == 37u8 || c == 43u8 || c == 61u8 || c == 58u8
+        || c == 44u8 || c == 46u8 || c == 47u8 || c == 45u8
+}
+
+fn cache_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+
+pub fn quoted(value: str) -> str {
+    let out = "'"
+    out.push(value.replace("'", "'\"'\"'"))
+    out.push("'")
+    out
+}
+
+pub fn shell_argument(value: str) -> str {
+    if value.len() > 0u64 {
+        let safe = true
+        for i in 0u64..value.len() {
+            if !cache_safe_byte(value.byte(i)) { safe = false; break }
+        }
+        if safe { return "${value}" }
+    }
+    quoted(value)
+}
+
+pub fn cache_command(request: CacheRequest, verify: bool) -> str {
+    let command = "pypoe build ${if verify { "verify" } else { "download" }} --patch ${request.patch}"
+    if request.game_id == 1i64 { command.push(" --game 1") }
+    if request.directory.len() > 0u64 && request.directory != default_cache(request.game_id) {
+        command.push(" --cache-dir ${shell_argument(request.directory)}")
+    }
+    for table in request.tables {
+        if table.starts_with("-") { command.push(" ${shell_argument("--table=${table}")}") }
+        else { command.push(" --table ${shell_argument(table)}") }
+    }
+    command
+}
+
+pub fn cache_root(request: CacheRequest) -> str {
+    let directory = if request.directory.len() > 0u64 { request.directory } else { default_cache(request.game_id) }
+    if request.patch.len() == 0u64 { "${directory}/" } else { "${directory}/${request.patch}" }
+}
+
+/// Recovery guidance matches the cache-verify contract without doing I/O.
+pub fn cache_incomplete_message(root: str, repair: str) -> str {
+    "cache incomplete: ${root}\nRepair this build:\n  ${repair}\n"
+}
+
+pub fn cache_complete_message(root: str, count: i64) -> str {
+    "cache complete: ${root} (${count} files)\n"
+}

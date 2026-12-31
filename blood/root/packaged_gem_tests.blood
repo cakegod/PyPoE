@@ -1,0 +1,18 @@
+// Goose suite: goose/tests/packaged_gem.test.goose
+// Contracts: package artwork stems and the offline package preconditions.
+namespace pypoe_blood.root
+
+test "packaged gem stems collapse unsafe characters and trim edge dots" {
+    assert art_stem("Fireball:*") == "Fireball_"
+    assert art_stem(" ..Fireball.. ") == "Fireball"
+    assert art_stem("A/B\\C") == "A_B_C"
+    assert art_stem("...") == ""
+}
+
+test "packaged gem validation requires a gem, an output folder and a pinned index" {
+    let pinned = GemBuild { digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }
+    assert validate_gem_package(pinned, "Fireball", true) == ""
+    assert validate_gem_package(pinned, "", true) == "pypoe gem package: Give a gem name or --id Metadata/…."
+    assert validate_gem_package(pinned, "Fireball", false) == "pypoe gem package: Choose one gem and --output-dir DIR."
+    assert validate_gem_package(GemBuild {}, "Fireball", true).contains("Bundles2 index")
+}

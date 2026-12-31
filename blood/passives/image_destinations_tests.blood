@@ -1,0 +1,20 @@
+namespace pypoe_blood.passives
+
+// Goose suite: goose/passives/tests/image_destinations.test.goose
+
+fn pi_dest_error(path: str, output: str, images_exists: bool, output_exists: bool) -> str {
+    match validate_destinations(path, output, images_exists, output_exists) {
+        Option.Some(DestinationError.ImagesExists) => "already exists",
+        Option.Some(DestinationError.NotSeparate) => "separate",
+        Option.None => "",
+    }
+}
+
+test "no icon validates destinations before writing drafts" {
+    assert pi_dest_error("occupied", "-", true, false) == "already exists"
+    assert pi_dest_error("draft.wiki/images", "draft.wiki", false, false) == "separate"
+    assert pi_dest_error("aliased/images", "aliased", false, true) == "separate"
+    assert pi_dest_error("aliased/images", "aliased", false, false) == "separate"
+    assert pi_dest_error("fresh", "-", false, false) == ""
+    assert pi_dest_error("fresh", "draft.wiki", false, false) == ""
+}

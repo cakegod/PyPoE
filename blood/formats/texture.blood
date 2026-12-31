@@ -6,6 +6,12 @@ pub struct Texture {
     pub rgba: Vec<u8> = []
 }
 
+/// Real MagickWand codec: decodes DDS (including BC1..BC7 through
+/// ImageMagick 7 or the Ubuntu ImageMagick 6 runtime) and encodes PNG32.
+pub extern service TextureCodec {
+    fn unpack(dds: [u8], w: i64, h: i64, mut out: [u8]) -> i32 = "pypoe_unpack_texture"
+    fn save_png(rgba: [u8], w: i64, h: i64, path: [u8]) -> i32 = "pypoe_save_texture_png"
+}
 
 priv fn dds_bytes_eq(raw: [u8], at: u64, text: str, from: u64, count: u64) -> bool {
     if at + count > raw.len() || from + count > text.len() { return false }
@@ -23,13 +29,8 @@ priv fn dds_u32le(raw: [u8], at: i64) -> u32 {
         | (raw[p + 3u64].to_u32() << 24u32)
 }
 
-/// Decode a DDS header and RGBA pixels. `unpack` supplies the codec for
-/// compressed block formats; it returns -1 when no codec is installed.
-priv fn decode_dds_with(
-    mut t: Texture,
-    dds: [u8],
-    unpack: ([u8], i64, i64, mut [u8]) -> i32,
-) -> str {
+/// Decode a DDS header and RGBA pixels using the linked MagickWand codec.
+pub fn decode_dds(mut t: Texture, dds: [u8]) -> str needs { TextureCodec } {
     if dds.len() < 128u64 || !dds_bytes_eq(dds, 0u64, "DDS ", 0u64, 4u64)
         || dds_u32le(dds, 4i64) != 124u32 || dds_u32le(dds, 76i64) != 32u32 {
         return "Invalid DDS header"
@@ -100,7 +101,7 @@ priv fn decode_dds_with(
     let data: Vec<u8> = if normal.len() > 0u64 { normal } else { dds.to_vec() }
     t.rgba = Vec.filled((w * h * 4i64).to_u64(), 0u8)
     let pixels = t.rgba.view_of_mut()
-    let status = unpack(data, w, h, mut pixels)
+    let status = TextureCodec.unpack(data.view_of(), w, h, mut pixels)
     if status < 0i32 {
         "DDS/PNG artwork requires the ImageMagick 7 MagickWand library"
     } else if status == 0i32 {
@@ -110,10 +111,11 @@ priv fn decode_dds_with(
     }
 }
 
-priv fn write_png_with(t: Texture, target: str, save: ([u8], i64, i64, [u8]) -> i32) -> str {
+/// Write the RGBA pixels as a PNG32 file (exclusive create, like Goose).
+pub fn write_png(t: Texture, target: str) -> str needs { TextureCodec } {
     let path: Vec<u8> = std.bytes.of_str(target)
     path.push(0u8)
-    let status = save(t.rgba, t.w, t.h, path)
+    let status = TextureCodec.save_png(t.rgba.view_of(), t.w, t.h, path.view_of())
     if status < 0i32 {
         "DDS/PNG artwork requires the ImageMagick 7 MagickWand library"
     } else if status == 0i32 {

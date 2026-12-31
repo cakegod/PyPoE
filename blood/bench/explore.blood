@@ -1,0 +1,87 @@
+// Goose source: goose/bench/explore.goose
+// Same-snapshot change exploration report builder. Rows live in append-only
+// report buffers; HTML rendering escapes every dynamic value.
+namespace pypoe_blood.bench
+
+pub struct Report {
+    pub start: i64 = 0i64
+    pub end: i64 = 0i64
+}
+
+pub fn report_begin(buffer: str) -> Report {
+    Report { start: buffer.len().to_i64(), end: buffer.len().to_i64() }
+}
+
+pub fn report_end(buffer: str, report: Report) -> Report {
+    Report { start: report.start, end: buffer.len().to_i64() }
+}
+
+pub fn report_view(buffer: str, report: Report) -> str {
+    if report.start < 0i64 || report.end < report.start || report.end.to_u64() > buffer.len() { return "" }
+    buffer[report.start.to_u64()..report.end.to_u64()].clone()
+}
+
+/// Optional inputs come in pairs. Goose accepts 6..12 args, except exactly 11.
+pub fn explore_args_valid(count: u64) -> bool {
+    count >= 6u64 && count <= 12u64 && count != 11u64
+}
+
+pub fn explore_usage() -> str {
+    "explore OLD_PATCH OLD_FACTS NEW_PATCH NEW_FACTS OUTPUT_PREFIX [ARTICLES_TSV [VERSION_SNAPSHOT_JSON [OBSERVATIONS_TSV [PROSE_TSV [OLD_SUGGESTIONS NEW_SUGGESTIONS]]]]] (use - to omit optional inputs)"
+}
+
+pub fn split_template(template: str) -> (str, str, bool) {
+    let at = template.find("<!--graph-->") catch { _ => return (template.clone(), "", false) }
+    (template[0..at].clone(), template[at + 12u64..].clone(), true)
+}
+
+/// Escape and append one report section. Chunks keep scratch memory bounded
+/// for arbitrarily large snapshot tables.
+pub fn html_section(id: str, contents: str) -> str {
+    "<pre hidden id=${html_escape(id)}>${html_escape(contents)}</pre>"
+}
+
+fn client_review_rows(suggested: str) -> str {
+    let out = ""
+    for row in suggested.split("\n") {
+        if row.contains("\tReview\t") { out = "${out}${html_escape(row)}\n" }
+    }
+    out
+}
+
+/// Assemble the complete explore HTML from the existing template head/tail
+/// and report sections. This mirrors the section order in Goose.
+pub fn explore_html(old_patch: str, new_patch: str, template: str, facts: str, overlay_rows: str, delta: str, impact: str, articles: str, claims: str, patterns: str, matrix: str, pairs: str, roster: str, queue: str, suggested: str, editorial: str, signals: str, contexts: str, observed: str) -> (str, bool) {
+    let parts = split_template(template)
+    if !parts.2 { return ("", false) }
+    let html = "${parts.0}<span>${html_escape(old_patch)} → ${html_escape(new_patch)}</span></header>"
+    html.push("<pre hidden id=facts>")
+    html.push(html_escape(facts))
+    if overlay_rows.len() > 0u64 {
+        html.push("\n")
+        html.push(html_escape(overlay_rows))
+    }
+    html.push("</pre>")
+    html.push(html_section("delta", delta))
+    html.push(html_section("impact", impact))
+    html.push(html_section("articles", articles))
+    html.push(html_section("claims", claims))
+    html.push(html_section("patterns", patterns))
+    html.push(html_section("matrix", matrix))
+    html.push(html_section("pairs", pairs))
+    html.push(html_section("roster", roster))
+    html.push(html_section("queue", queue))
+    html.push("<pre hidden id=client>")
+    html.push(client_review_rows(suggested))
+    html.push("</pre>")
+    html.push(html_section("editorial", editorial))
+    html.push(html_section("signals", signals))
+    html.push(html_section("contexts", contexts))
+    html.push(html_section("observed", observed))
+    html.push(parts.1)
+    (html, true)
+}
+
+pub fn explore_summary_line(prior_nodes: i64, prior_links: i64, current_nodes: i64, current_links: i64) -> str {
+    "prior nodes ${prior_nodes} links ${prior_links}; current nodes ${current_nodes} links ${current_links}"
+}

@@ -1,0 +1,21 @@
+namespace pypoe_blood.maps
+
+pub fn map_label(id: str, name: str) -> str {
+    let labels = ["Low Tier", "Mid Tier", "High Tier", "Max Tier"]
+    let suffixes = ["HarbingerLow", "HarbingerMid", "HarbingerHigh", "HarbingerUber"]
+    for i in 0..4u64 {
+        if id.ends_with(suffixes[i]) { return "${name} (${labels[i]})" }
+    }
+    name.clone()
+}
+
+pub fn precomposed(id: str) -> bool {
+    id.ends_with("MapWorldsSynthesisedWorld") || id.ends_with("MapWorldsTrialmaster") ||
+        id.ends_with("MapKeyVaalTemple") || id.contains("MapWorldsHarbinger") ||
+        id.contains("MapAtlasHarbinger")
+}
+
+pub fn map_icon(id: str, name: str, series: str) -> str {
+    if precomposed(id) { return map_label(id, name) }
+    "${name} (${series})"
+}

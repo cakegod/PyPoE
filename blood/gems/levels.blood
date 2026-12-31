@@ -1,0 +1,327 @@
+// Gem level axes, requirement tables and per-level mechanics.
+namespace pypoe_blood.gems
+
+pub struct GemAxis {
+    pub rows: Vec<i64> = []
+    pub count: i64 = 0
+    pub first: i64 = 0
+}
+
+pub fn gem_axis_new() -> GemAxis {
+    GemAxis { rows: Vec.filled(201u64, -1i64) }
+}
+
+pub fn gem_axis_put(mut axis: GemAxis, level: i64, row: i64) -> bool {
+    if level <= 0i64 || level >= axis.rows.len().to_i64() || axis.rows[level.to_u64()] >= 0i64 { return false }
+    axis.rows[level.to_u64()] = row
+    if axis.count == 0i64 { axis.first = level }
+    axis.count += 1i64
+    true
+}
+
+pub fn gem_axis_get(axis: GemAxis, level: i64) -> i64 {
+    if level > 0i64 && level < axis.rows.len().to_i64() { return axis.rows[level.to_u64()] }
+    -1i64
+}
+
+pub fn gem_axis_consecutive(axis: GemAxis) -> i64 {
+    let count: i64 = 0i64
+    while count < axis.count && axis.rows[(count + 1i64).to_u64()] >= 0i64 { count += 1i64 }
+    count
+}
+
+pub fn gem_limit(count: i64, support: bool) -> i64 {
+    let cap: i64 = if support && count < 20i64 { 1i64 } else { 20i64 }
+    if count < cap { count } else { cap }
+}
+
+pub struct GemData {
+    pub root: str = ""
+    pub build: str = ""
+    pub lang: str = "English"
+    pub strings: Map<str, str> = Map.new<str, str>()
+}
+
+pub struct SkillData {
+    pub client: GemData = GemData {}
+    pub index: SkillIndex
+    pub summons: pypoe_blood.game.Table
+    pub skills: pypoe_blood.game.Table
+    pub variants: pypoe_blood.game.Table
+    pub effects: pypoe_blood.game.Table
+    pub active: pypoe_blood.game.Table
+    pub sets: pypoe_blood.game.Table
+    pub rows: pypoe_blood.game.Table
+    pub timing: pypoe_blood.game.Table
+    pub xp: pypoe_blood.game.Table
+    pub types: pypoe_blood.game.Table
+    pub quality: pypoe_blood.game.Table
+    pub costs: pypoe_blood.game.Table
+    pub supports: pypoe_blood.game.Table
+    pub attack: i64 = -1i64
+    pub spell: i64 = -1i64
+    pub warcry: i64 = -1i64
+    pub stats: Vec<str> = []
+}
+
+pub struct GemLevels {
+    pub timing: GemAxis
+    pub primary: GemAxis
+    pub requirements: GemAxis
+    pub stat_set: i64 = -1i64
+    pub support: bool = false
+    pub count: i64 = 0
+    pub visible: i64 = 0
+    pub first: i64 = 1
+    pub fixed: i64 = 0
+}
+
+pub fn gem_levels_new() -> GemLevels {
+    GemLevels { timing: gem_axis_new(), primary: gem_axis_new(), requirements: gem_axis_new() }
+}
+
+pub fn gem_level(levels: GemLevels, i: i64) -> i64 {
+    if levels.fixed > 0i64 { levels.fixed } else { i + 1i64 }
+}
+
+pub fn scaled_gem_number(n: i64, divisor: i64) -> str {
+    if n % divisor == 0i64 { return "${n / divisor}" }
+    let value = n.to_f64() / divisor.to_f64()
+    let out = ""
+    std.text.push_f64_shortest(mut out, value)
+    out
+}
+
+pub fn gem_requirement(game_id: i64, level: i64, percent: i64, support: bool) -> i64 {
+    if level < 0i64 || level > 0x7fffffff { return -1i64 }
+    if game_id == 2i64 {
+        if percent < 0i64 || percent > 0x7fffffff { return -1i64 }
+        let value = (5.0 + (level - 3i64).to_f64() * 1.7) * std.f64.pow(percent.to_f64() / 100.0, 0.9)
+        if value < 3.5 { return 0i64 }
+        return std.f64.floor(value + 0.5).to_i64() + 4i64
+    }
+    if game_id != 1i64 { return -1i64 }
+    let weights = if support { [250i64, 100i64, 60i64, 40i64] } else { [100i64, 75i64, 60i64, 40i64] }
+    let slopes = if support { [3.39f64, 1.495, 0.945, 0.6575] } else { [2.1f64, 1.62, 1.325, 0.924] }
+    let offsets = if support { [15.0f64, 6.0, 3.6, 2.4] } else { [7.75f64, 6.0, 4.8, 3.2] }
+    for i in 0u64..4u64 {
+        if percent != weights[i] { continue }
+        let raw = level.to_f64() * slopes[i] + offsets[i]
+        let lower = std.f64.floor(raw).to_i64()
+        let fraction = raw - lower.to_f64()
+        let value = if fraction > 0.5 || (fraction == 0.5 && lower % 2i64 == 1i64) { lower + 1i64 } else { lower }
+        if value < 14i64 { return 0i64 }
+        return value
+    }
+    -1i64
+}
+
+pub fn gem_table_text(t: pypoe_blood.game.Table, row: i64, name: str) -> str {
+    let c = t.column(name)
+    let value = t.text(row, c)
+    if value.1 { value.0 } else { "" }
+}
+
+pub fn gem_table_int(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
+    if row < 0i64 || row >= t.count { return 0i64 }
+    let c = t.column(name)
+    let xs = t.cells(row, c)
+    if xs.count == 0i64 || xs.missing(0i64) { return 0i64 }
+    xs.integer(0i64)
+}
+
+pub fn gem_table_ref(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
+    if row < 0i64 || row >= t.count { return -1i64 }
+    let c = t.column(name)
+    let xs = t.cells(row, c)
+    if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
+    xs.integer(0i64)
+}
+
+pub fn gem_table_list(t: pypoe_blood.game.Table, row: i64, name: str) -> (pypoe_blood.game.Cells, bool) {
+    if row < 0i64 || row >= t.count { return (pypoe_blood.game.Cells { data: [], kind: .Invalid, count: 0, size: 0, word: 0 }, false) }
+    t.list(row, t.column(name))
+}
+
+pub fn gem_axis_collect(mut axis: GemAxis, t: pypoe_blood.game.Table, owner: i64, name: str, err: str) -> bool {
+    if owner < 0i64 { return true }
+    let col = t.column(name)
+    if col.size == 0i64 { return true }
+    for row in 0i64..t.count {
+        let refs = t.cells(row, col)
+        if refs.count == 0i64 || refs.missing(0i64) || refs.integer(0i64) != owner { continue }
+        let value_col = t.column(name)
+        let value = t.cells(row, value_col)
+        if value.count == 0i64 || value.missing(0i64)
+            || !gem_axis_put(mut axis, value.integer(0i64), row) {
+            return false
+        }
+    }
+    true
+}
+
+pub fn gem_empty_level(t: pypoe_blood.game.Table, row: i64) -> bool {
+    if row < 0i64 || row >= t.count { return false }
+    let names: Vec<str> = ["FloatStats", "AdditionalStats", "AdditionalFlags"]
+    for name in names {
+        let values = gem_table_list(t, row, name)
+        if !values.1 || values.0.count > 0i64 { return false }
+    }
+    let ints: Vec<str> = ["BaseMultiplier", "SpellCritChance", "AttackCritChance"]
+    for name in ints {
+        if gem_table_int(t, row, name) != 0i64 { return false }
+    }
+    true
+}
+
+pub fn gem_select_fixed(mut levels: GemLevels, rows: pypoe_blood.game.Table, kind: str) {
+    let n = levels.requirements.first
+    if n <= 20i64 && gem_axis_get(levels.timing, n) >= 0i64 {
+        if n == 1i64 && kind == "GemProgressionSingleLevel" && gem_axis_get(levels.primary, 1i64) >= 0i64 {
+            levels.fixed = 1i64
+        }
+        if kind == "FixedLevel${n}" && levels.timing.count == 1i64 && levels.primary.count == 1i64 {
+            if gem_axis_get(levels.primary, n) >= 0i64 { levels.fixed = n }
+            else if levels.primary.first == 1i64 && gem_empty_level(rows, gem_axis_get(levels.primary, 1i64)) {
+                levels.primary.rows[n.to_u64()] = levels.primary.rows[1u64]
+                levels.primary.rows[1u64] = -1i64
+                levels.primary.first = n
+                levels.fixed = n
+            }
+        }
+    }
+}
+
+pub fn gem_join_levels(mut levels: GemLevels, s: SkillData, pick: GemChoice, err: str) -> bool {
+    let effect = pick.effect
+    let xp = gem_table_ref(s.skills, pick.gem, "ItemExperienceType")
+    levels.stat_set = gem_table_ref(s.effects, effect, "StatSet")
+    if levels.stat_set < 0i64 || levels.stat_set >= s.sets.count { return false }
+    levels.support = gem_table_int(s.effects, effect, "IsSupport") != 0i64
+    if !gem_axis_collect(mut levels.timing, s.timing, effect, "Level", err)
+        || !gem_axis_collect(mut levels.primary, s.rows, levels.stat_set, "GemLevel", err)
+        || !gem_axis_collect(mut levels.requirements, s.xp, xp, "ItemCurrentLevel", err) { return false }
+    if !levels.support && levels.requirements.count == 1i64 {
+        gem_select_fixed(mut levels, s.rows, gem_table_text(s.types, xp, "Id"))
+    }
+    levels.count = if levels.fixed > 0i64 { 1i64 } else { gem_axis_consecutive(levels.primary) }
+    levels.visible = gem_limit(levels.count, levels.support)
+    let tier = gem_table_int(s.skills, pick.gem, "CraftingLevel")
+    if !levels.support && levels.fixed == 0i64 && tier > 1i64 && tier <= levels.visible { levels.first = tier }
+    true
+}
+
+pub struct GemRowRef {
+    pub table: str
+    pub group: i64
+    pub slot: i64
+    pub key: str
+    pub value: str
+}
+
+pub fn gem_mechanics(s: SkillData, pick: GemChoice, levels: GemLevels, mut p: GemProgression, err: str) -> bool {
+    p.count = levels.visible
+    if levels.fixed > 1i64 { p.fixed = levels.fixed }
+    let costs = gem_table_list(s.effects, pick.effect, "CostTypes")
+    if costs.1 && costs.0.count > 0i64 {
+        let ids = ""
+        for i in 0i64..costs.0.count {
+            let id = gem_table_text(s.costs, costs.0.integer(i), "Id")
+            if id.len() == 0u64 { return false }
+            if i > 0i64 { ids.push(",") }
+            ids.push(id)
+        }
+        p.rows.push(GemRow { table: "gem_static", group: 0, slot: 0, key: "cost_types", value: ids })
+    }
+    if p.count == 0i64 { return true }
+    let weights = [gem_table_int(s.skills, pick.gem, "StrengthRequirementPercent"),
+        gem_table_int(s.skills, pick.gem, "DexterityRequirementPercent"),
+        gem_table_int(s.skills, pick.gem, "IntelligenceRequirementPercent")]
+    let requirements: Vec<str> = ["strength_requirement", "dexterity_requirement", "intelligence_requirement"]
+    if !levels.support {
+        for i in 0i64..levels.visible {
+            let n = gem_level(levels, i)
+            let row = gem_axis_get(levels.requirements, n)
+            if row < 0i64 { continue }
+            let need = gem_table_int(s.xp, row, "Level")
+            p.rows.push(GemRow { table: "gem_levels", group: n, slot: 0, key: "level_requirement", value: "${need}" })
+            for k in 0u64..3u64 {
+                if weights[k] > 0i64 {
+                    p.rows.push(GemRow { table: "gem_levels", group: n, slot: 0, key: requirements[k].clone(),
+                        value: "${gem_requirement(2i64, need, weights[k], false)}" })
+                }
+            }
+        }
+    }
+    let columns: Vec<GemLevelColumn> = [
+        GemLevelColumn { source: "CostMultiplier", name: "cost_multiplier" },
+        GemLevelColumn { source: "StoredUses", name: "stored_uses" },
+        GemLevelColumn { source: "Cooldown", name: "cooldown", scale: 1000 },
+        GemLevelColumn { source: "VaalSouls", name: "vaal_souls_requirement" },
+        GemLevelColumn { source: "VaalStoredUses", name: "vaal_stored_uses" },
+        GemLevelColumn { source: "SoulGainPreventionDuration", name: "vaal_soul_gain_prevention_time", scale: 1000 },
+        GemLevelColumn { source: "SpellCritChance", name: "critical_strike_chance", scale: 100, stats: true },
+        GemLevelColumn { source: "AttackCritChance", name: "critical_strike_chance", scale: 100, stats: true },
+        GemLevelColumn { source: "BaseMultiplier", name: "damage_multiplier", scale: 100, bonus: 10000, stats: true },
+        GemLevelColumn { source: "AttackSpeedMultiplier", name: "attack_speed_multiplier", bonus: 100 },
+        GemLevelColumn { source: "Reservation", name: "spirit_reservation_flat" },
+        GemLevelColumn { source: "AttackTime", name: "attack_time", scale: 1000 },
+        GemLevelColumn { source: "CostAmounts", name: "cost_amounts" },
+    ]
+    for field in columns {
+        if field.source == "CostMultiplier" && !levels.support { continue }
+        let col = if field.stats { s.rows.column(field.source) } else { s.timing.column(field.source) }
+        if col.size == 0i64 { continue }
+        let values: Vec<pypoe_blood.game.Cells> = Vec.new<pypoe_blood.game.Cells>()
+        let common = true
+        for i in 0i64..levels.count {
+            let n = gem_level(levels, i)
+            let row = if field.stats { gem_axis_get(levels.primary, n) } else { gem_axis_get(levels.timing, n) }
+            let cells = if field.stats { s.rows.cells(row, col) } else { s.timing.cells(row, col) }
+            if i > 0i64 && (row < 0i64 || values[0u64].data != cells.data) { common = false }
+            values.push(cells)
+        }
+        let upto: i64 = if common { 1i64 } else { levels.visible }
+        for i in 0i64..upto {
+            let cells = values[i.to_u64()]
+            if cells.count == 0i64 || cells.missing(0i64) { continue }
+            let n: i64 = if common { 0i64 } else { gem_level(levels, i) }
+            let table = if n == 0i64 { "gem_static" } else { "gem_levels" }
+            if col.many {
+                let amounts = ""
+                for j in 0i64..cells.count {
+                    if cells.missing(j) { return false }
+                    if j > 0i64 { amounts.push(",") }
+                    let amount = cells.integer(j)
+                    amounts.push("${amount}")
+                }
+                p.rows.push(GemRow { table: table.clone(), group: n, slot: 0, key: field.name.clone(), value: amounts })
+            } else {
+                let v = cells.integer(0i64)
+                if v == 0i64 && field.bonus == 0i64 && field.source != "CostMultiplier" { continue }
+                let text = scaled_gem_number(v + field.bonus, field.scale)
+                let existing: i64 = -1i64
+                if field.name == "critical_strike_chance" {
+                    for row in 0i64..p.rows.len().to_i64() {
+                        let r = p.rows[row.to_u64()]
+                        if r.key == field.name && r.group == n && r.table == table { existing = row }
+                    }
+                }
+                if existing >= 0i64 {
+                    p.rows[existing.to_u64()].value = text.clone()
+                } else {
+                    p.rows.push(GemRow { table: table.clone(), group: n, slot: 0, key: field.name.clone(), value: text.clone() })
+                }
+            }
+        }
+    }
+    true
+}
+
+pub struct GemLevelColumn {
+    pub source: str
+    pub name: str
+    pub scale: i64 = 1
+    pub bonus: i64 = 0
+    pub stats: bool = false
+}

@@ -1,0 +1,169 @@
+// Canonical JSON for gem source reports, ported from goose/gem_source_json.goose.
+// Key order is explicit so the source digest is independent of the destination.
+namespace pypoe_blood.root
+
+pub struct ReportJson {
+    pub out: str = ""
+    pub depth: i64 = 0i64
+    pub first: bool = true
+}
+
+pub fn rj_newline(mut j: ReportJson) {
+    j.out.push("\n")
+    let i: i64 = 0i64
+    while i < 2i64 * j.depth {
+        j.out.push(" ")
+        i += 1i64
+    }
+}
+
+pub fn rj_slot(mut j: ReportJson, key: str) {
+    if !j.first { j.out.push(",") }
+    if j.depth > 0i64 { rj_newline(mut j) }
+    if key.len() > 0u64 {
+        rj_quote(mut j.out, key.clone())
+        j.out.push(" ")
+    }
+    j.first = false
+}
+
+pub fn rj_quote(mut out: str, value: str) {
+    out.push("\"")
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        if c == 34u8 { out.push("\\\"") }
+        else if c == 92u8 { out.push("\\\\") }
+        else if c == 10u8 { out.push("\\n") }
+        else if c == 13u8 { out.push("\\r") }
+        else if c == 9u8 { out.push("\\t") }
+        else if c < 32u8 {
+            let hex = "0123456789abcdef"
+            out.push("\\u00")
+            out.push_scalar(hex.byte((c / 16u8).to_u64()).to_u32())
+            out.push_scalar(hex.byte((c % 16u8).to_u64()).to_u32())
+        } else {
+            out.push_scalar(c.to_u32())
+        }
+    }
+    out.push("\"")
+}
+
+pub fn rj_begin(mut j: ReportJson, key: str, open: u8, close: u8) {
+    rj_slot(mut j, key)
+    j.out.push_scalar(open.to_u32())
+    j.first = true
+    j.depth += 1i64
+}
+
+pub fn rj_end(mut j: ReportJson, close: u8) {
+    j.depth -= 1i64
+    if !j.first { rj_newline(mut j) }
+    j.out.push_scalar(close.to_u32())
+    j.first = false
+}
+
+pub fn rj_object(mut j: ReportJson, key: str) { rj_begin(mut j, key, 123u8, 125u8) }
+pub fn rj_end_object(mut j: ReportJson) { rj_end(mut j, 125u8) }
+pub fn rj_array(mut j: ReportJson, key: str) { rj_begin(mut j, key, 91u8, 93u8) }
+pub fn rj_end_array(mut j: ReportJson) { rj_end(mut j, 93u8) }
+
+pub fn rj_prop_str(mut j: ReportJson, key: str, value: str) {
+    rj_slot(mut j, key)
+    rj_quote(mut j.out, value)
+}
+
+pub fn rj_prop_int(mut j: ReportJson, key: str, value: i64) {
+    rj_slot(mut j, key)
+    j.out.push("${value}")
+}
+
+pub fn rj_numbers(mut j: ReportJson, key: str, values: Vec<i64>) {
+    rj_array(mut j, key)
+    for n in values {
+        rj_slot(mut j, "")
+        j.out.push("${n}")
+    }
+    rj_end_array(mut j)
+}
+
+fn rj_archive_ref(mut j: ReportJson, key: str, record: pypoe_blood.gems.ArchiveRecord) {
+    rj_object(mut j, key)
+    rj_prop_str(mut j, "table", record.table.clone())
+    rj_prop_int(mut j, "row", record.row)
+    rj_end_object(mut j)
+}
+
+/// Serialize the captured source archive in the canonical Goose key order.
+pub fn source_json(archive: pypoe_blood.gems.GemArchive) -> str {
+    let rows = archive.records.clone()
+    rows.sort_by { a, b =>
+        let c = std.text.cmp(a.table.clone(), b.table.clone())
+        if c != .Equal { c }
+        else if a.row < b.row { .Less }
+        else if a.row > b.row { .Greater }
+        else { .Equal }
+    }
+    let j = ReportJson {}
+    rj_object(mut j, "")
+    rj_array(mut j, "commands")
+    rj_end_array(mut j)
+    rj_array(mut j, "diagnostics")
+    for event in archive.diagnostics.clone() {
+        rj_object(mut j, "")
+        rj_prop_str(mut j, "diagnostic", event_label(event))
+        rj_end_object(mut j)
+    }
+    rj_end_array(mut j)
+    if rows.len() > 0u64 {
+        rj_archive_ref(mut j, "item", rows[0].clone())
+    } else {
+        rj_slot(mut j, "item")
+        j.out.push("null")
+    }
+    rj_object(mut j, "tables")
+    let start: u64 = 0u64
+    while start < rows.len() {
+        let name = rows[start].table.clone()
+        let mut_stop = start + 1u64
+        while mut_stop < rows.len() && rows[mut_stop].table == name { mut_stop += 1u64 }
+        let label = "${name}.dat64"
+        rj_array(mut j, label)
+        for idx in start..mut_stop {
+            let row = rows[idx].clone()
+            rj_object(mut j, "")
+            rj_prop_str(mut j, "key", row.key.clone())
+            rj_archive_ref(mut j, "ref", row)
+            rj_end_object(mut j)
+        }
+        rj_end_array(mut j)
+        start = mut_stop
+    }
+    rj_end_object(mut j)
+    rj_array(mut j, "variants")
+    rj_end_array(mut j)
+    rj_end_object(mut j)
+    j.out
+}
+
+fn event_label(event: pypoe_blood.gems.ArchiveDiagnostic) -> str {
+    match event {
+        .Missing => "missing",
+        .Invalid => "invalid",
+        .Cycle => "cycle",
+    }
+}
+
+/// Insert already-formatted JSON text under a key without re-escaping it.
+pub fn nested_json(mut j: ReportJson, key: str, text: str) {
+    rj_slot(mut j, key)
+    let i: u64 = 0u64
+    while i < text.len() {
+        let start = i
+        while i < text.len() && text.byte(i) != 10u8 { i += 1u64 }
+        j.out.push("${text[start..i]}")
+        if i < text.len() {
+            i += 1u64
+            rj_newline(mut j)
+        }
+    }
+}

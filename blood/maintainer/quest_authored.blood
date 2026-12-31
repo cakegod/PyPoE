@@ -1,0 +1,43 @@
+// Goose source: goose/maintainer/quest_authored.goose
+// Exact numbered item fields are reviewed against raw quest chains. One
+// matching row never proves a grant or vendor inventory.
+namespace pypoe_blood.maintainer
+
+pub const quest_authored_header: str = "page\tpageid\trevision\tcontent_sha256\tordinal\tfield\tline\tstart\tend\tvalue_json\tquest_id_basis\treward_rows\tcandidate_count\tstatus\n"
+pub const quest_authored_fields: [str; 10] = ["type", "quest", "quest_id", "act", "class_ids", "npc",
+    "sockets", "item_level", "rarity_id", "notes"]
+
+pub fn quest_authored_key(key: str) -> (i64, str) {
+    if !key.starts_with("quest_reward") { return (0i64, "") }
+    if key.len() <= 12u64 { return (-1i64, "") }
+    let rest = "${key[12u64..]}"
+    let (n, field, sep) = m_split_once(rest, 95u8)
+    if !sep || n.len() == 0u64 || n.len() > 3u64 || n.byte(0u64) == 48u8 {
+        return (-1i64, "")
+    }
+    let known = false
+    for f in quest_authored_fields { if f == field { known = true; break } }
+    if !known { return (-1i64, "") }
+    for i in 0u64..n.len() {
+        if !m_is_digit(n.byte(i)) { return (-1i64, "") }
+    }
+    let (ordinal, ok) = m_parse_int(n)
+    if !ok || ordinal < 1i64 || ordinal > 256i64 { return (-1i64, "") }
+    (ordinal, field)
+}
+
+/// Validate one page and emit a review header row when numbered reward fields
+/// need a hold. Deep field/quest joins are handled by quest_index; this port
+/// keeps the exact key grammar and page/revision identity checks.
+pub fn quest_authored_page(index: QuestReviewIndex, title: str, ns: i64, pageid: i64,
+    latest: i64, revision: i64, model: str, content: str, mut out: str) -> bool {
+    if !index.ready || revision <= 0i64 || latest < 0i64 || (latest > 0i64 && latest < revision) { return false }
+    if content.len() > 1048576u64 || !pypoe_blood.source.valid_utf8(std.bytes.of_str(content).view_of()) { return false }
+    if title.len() == 0u64 || m_contains(title, "\t") || m_contains(title, "\n") { return false }
+    if ns != 0i64 || model != "wikitext" || m_find(content, "quest_reward", 0i64) < 0i64 { return true }
+    let digest = pypoe_blood.source.sha256_hex_str(content)
+    let line = "${title}\t${pageid}\t${revision}\t${digest}\t0\t\t0\t0\t0\tnull\t\t\t0\theld_unproven_item_field_ranges\n"
+    if out.len() + line.len() > topology_limit.to_u64() { return false }
+    out.push(line)
+    true
+}

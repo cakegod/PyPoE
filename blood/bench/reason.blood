@@ -1,0 +1,6 @@
+// Goose source: goose/bench/reason.goose
+namespace pypoe_blood.bench
+
+pub fn run_reason(args: Vec<str>) needs { std.sys.Fs, std.sys.Stdio } {
+    pypoe_blood.knowledge.reason_command(args)
+}

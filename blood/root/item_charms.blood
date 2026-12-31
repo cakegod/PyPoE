@@ -1,0 +1,62 @@
+// Goose source: goose/item_charms.goose
+// Charm utility-buff description validation and rendering helpers.
+namespace pypoe_blood.root
+
+@derive(Eq)
+pub struct CharmDescription {
+    pub text: str = ""
+    pub issues: str = ""
+}
+
+pub struct ItemCharms {
+    pub ready: bool = false
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub rows: Map<i64, CharmDescription> = Map.new<i64, CharmDescription>()
+}
+
+pub fn add_issue(mut issues: str, reason: str) {
+    if reason.len() == 0u64 { return }
+    if issues.len() > 0u64 { issues.push(". ") }
+    issues.push("${reason}")
+}
+
+pub fn charm_buff_values(ids: Vec<i64>, amounts: Vec<i64>, missing_ids: Vec<bool>,
+    missing_amounts: Vec<bool>, flags: Vec<i64>, missing_flags: Vec<bool>,
+    stats: pypoe_blood.game.Table, mut issues: str, mut values: Vec<pypoe_blood.game.Stat>) {
+    if ids.len() != amounts.len() {
+        add_issue(mut issues, "Charm buff stat IDs and values have different lengths")
+        return
+    }
+    for n in 0u64..ids.len() + flags.len() {
+        let is_flag = n >= ids.len()
+        let k = if is_flag { n - ids.len() } else { n }
+        let missing = if is_flag {
+            k < missing_flags.len() && missing_flags[k]
+        } else {
+            (k < missing_ids.len() && missing_ids[k]) || (k < missing_amounts.len() && missing_amounts[k])
+        }
+        let stat: i64 = if is_flag {
+            if k < flags.len() { flags[k] } else { -1i64 }
+        } else if k < ids.len() { ids[k] } else { -1i64 }
+        if missing || stat < 0i64 || stat >= stats.count {
+            add_issue(mut issues, "Missing or duplicate charm buff stat ID")
+            return
+        }
+        let id_col = stats.column("Id")
+        let (id, ok) = stats.text(stat, id_col)
+        if !ok || id.len() == 0u64 {
+            add_issue(mut issues, "Missing or duplicate charm buff stat ID")
+            return
+        }
+        let duplicate = false
+        for old in values {
+            if old.id == id { duplicate = true }
+        }
+        if duplicate {
+            add_issue(mut issues, "Missing or duplicate charm buff stat ID")
+            return
+        }
+        let value = if is_flag { 1i64 } else if k < amounts.len() { amounts[k] } else { 0i64 }
+        values.push(pypoe_blood.game.Stat { id: "${id}", low: value, high: value })
+    }
+}

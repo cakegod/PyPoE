@@ -1,0 +1,145 @@
+// Port of goose/maintainer/dependencies.goose.
+// Source-bound directed acquisition frontier. Only lexical scanner output is
+// accepted; no name search, parser execution or namespace crawl is allowed.
+namespace pypoe_blood.maintainer
+
+const DEPENDENCY_MAX_PAGES: i64 = 10000i64
+const DEPENDENCY_MAX_QUERIES: i64 = 32i64
+const DEPENDENCY_MAX_FRONTIER: i64 = 100i64
+const DEPENDENCY_MAX_VISITS: i64 = 512i64
+const DEPENDENCY_MAX_FANOUT: i64 = 32i64
+const DEPENDENCY_MAX_DEPTH: i64 = 6i64
+const DEPENDENCY_MAX_BYTES: i64 = 16777216i64
+
+pub struct DependencyQuery {
+    pub entity: str = "",
+    pub intent: str = "default",
+    pub first_line: i64 = 0,
+    pub last_line: i64 = 0,
+    pub revision: i64 = 0,
+    pub content_sha256: str = "",
+}
+
+@derive(Copy, Eq)
+pub enum DependencyPageState { Extracted, Opaque, Failed }
+
+@derive(Copy, Eq)
+pub enum DependencyKind { Direct, Candidate, Unresolved }
+
+pub struct DependencyPage {
+    pub entity: str = "",
+    pub model: str = "",
+    pub ns: i32 = 0,
+    pub id: i64 = 0,
+    pub revision: i64 = 0,
+    pub latest: i64 = 0,
+    pub digest: [u8; 32] = [0u8; 32],
+    pub source_sha: str = "",
+    pub state: DependencyPageState = DependencyPageState.Opaque,
+    pub lines: i32 = 0,
+}
+
+pub struct DependencyEdge {
+    pub src: str = "",
+    pub role: str = "",
+    pub target: str = "",
+    pub owner: i32 = 0,
+    pub line: i32 = 0,
+    pub kind: DependencyKind = DependencyKind.Unresolved,
+    pub next: i32 = -1i32,
+    pub reverse: i32 = -1i32,
+}
+
+pub struct DependencyIndex {
+    pub pages: Vec<DependencyPage> = []
+    pub edges: Vec<DependencyEdge> = []
+    pub failed: bool = false,
+}
+
+pub fn dependency_namespace(title: str) -> i64 {
+    if title.len() == 0u64 || title != title.trim() { return -1i64 }
+    let namespaces = [0i64, 8i64, 10i64, 12i64, 14i64, 274i64, 828i64, 10000i64, 10002i64, 10004i64, 10006i64, 10008i64, 10010i64, 10012i64, 10014i64, 10016i64]
+    for i in 0u64..namespaces.len() {
+        if wiki_api_title(namespaces[i], title) { return namespaces[i] }
+    }
+    -1i64
+}
+
+pub fn dependency_title(entity: str) -> str {
+    if entity.starts_with("Page:") { return entity[5u64..] }
+    if entity.starts_with("TemplateParam:") || entity.starts_with("LuaFunction:") {
+        let colon = mt_find(entity, ":")
+        let at = match colon { Option.Some(v) => v, Option.None => return "" }
+        let tail = entity[at + 1u64..]
+        let hash = mt_find(tail, "#")
+        let h = match hash { Option.Some(v) => v, Option.None => return "" }
+        let owner = tail[0u64..h]
+        if owner.len() == 0u64 { return "" }
+        if entity.starts_with("TemplateParam:") && !owner.starts_with("Template:") { return "" }
+        if entity.starts_with("LuaFunction:") && !owner.starts_with("Module:") { return "" }
+        return owner.clone()
+    }
+    ""
+}
+
+pub fn dependency_auxiliary(title: str) -> bool {
+    title == "Template:Documentation" || title.ends_with("/doc") || title.ends_with("/sandbox") || title.ends_with("/testcases")
+}
+
+pub fn dependency_auto_namespace(ns: i64) -> bool {
+    ns == 0i64 || ns == 8i64 || ns == 10i64 || ns == 12i64 || ns == 14i64 || ns == 274i64 || ns == 828i64 ||
+        (ns >= 10000i64 && ns <= 10016i64 && ns % 2i64 == 0i64)
+}
+
+pub fn dependency_edge_role(role: str) -> bool {
+    let roles = ["transcludes", "invokes", "requires", "loads_data", "loads_json_data", "redirects",
+        "calls function", "passes parameter", "declared_by", "populated_by", "in_table", "queries",
+        "stores", "attaches", "reads_field", "writes_field", "uses_class", "uses_id", "styled_by",
+        "loads_module", "links", "game identity"]
+    for i in 0u64..roles.len() {
+        if role == roles[i] { return true }
+    }
+    role.starts_with("passes function argument:") || role.starts_with("game dependency ")
+}
+
+pub fn dependency_entity(s: str) -> bool {
+    if s.len() == 0u64 || s.len() > 512u64 { return false }
+    s.starts_with("Page:") || s.starts_with("TemplateParam:") || s.starts_with("LuaFunction:") || s.starts_with("Item:") ||
+        s.starts_with("Modifier:") || s.starts_with("Passive:") || s.starts_with("Gem:") || s.starts_with("Stat:")
+}
+
+pub fn dependency_intent(s: str) -> bool {
+    s == "default" || s == "prose" || s == "identity" || s == "mechanics" || s == "source"
+}
+
+pub fn dependency_candidate_literal(e: DependencyEdge) -> bool {
+    e.kind == DependencyKind.Candidate && e.target.len() > 0u64 && e.line > 0i32
+}
+
+fn dep_contains_i32(values: Vec<i64>, target: i64) -> bool {
+    for i in 0u64..values.len() {
+        if values[i] == target { return true }
+    }
+    false
+}
+
+pub fn dependency_query_scope(q: DependencyQuery) -> bool {
+    if !dependency_entity(q.entity) || !dependency_intent(q.intent) { return false }
+    if q.first_line < 0i64 || q.last_line < 0i64 { return false }
+    if q.first_line > 0i64 && q.last_line < q.first_line { return false }
+    if q.content_sha256.len() > 0u64 && !mt_sha_ok(q.content_sha256) { return false }
+    true
+}
+
+pub fn plan_dependencies(queries: Vec<DependencyQuery>, max_depth: i64, page_limit: i64, byte_limit: i64) -> Option<str> {
+    if queries.len() == 0u64 || queries.len().to_i64() > DEPENDENCY_MAX_QUERIES { return Option.None }
+    if max_depth < 0i64 || max_depth > DEPENDENCY_MAX_DEPTH { return Option.None }
+    if page_limit < 0i64 || page_limit > DEPENDENCY_MAX_PAGES { return Option.None }
+    if byte_limit < 256i64 || byte_limit > DEPENDENCY_MAX_BYTES { return Option.None }
+    for i in 0u64..queries.len() {
+        if !dependency_query_scope(queries[i]) { return Option.None }
+    }
+    // The traversal engine needs the full lexical edge index. Fail closed here
+    // rather than emitting a frontier that could be mistaken for complete.
+    Option.None
+}

@@ -1,0 +1,97 @@
+// Port of goose/maintainer/patch_triage.goose (compact review-only triage).
+namespace pypoe_blood.maintainer
+
+pub struct TriageCapture {
+    pub old_build: str = ""
+    pub new_build: str = ""
+    pub old_sha256: str = ""
+    pub new_sha256: str = ""
+    pub wiki_sha256: str = ""
+    pub evidence_sha256: str = ""
+    pub generation_sha256: str = ""
+}
+
+pub struct TriageGroup {
+    pub key: str = ""
+    pub old_first: i64 = -1i64
+    pub old_count: i64 = 0i64
+    pub new_first: i64 = -1i64
+    pub new_count: i64 = 0i64
+    pub old_occurrences: i64 = 0i64
+    pub new_occurrences: i64 = 0i64
+}
+
+pub struct TriageReview {
+    pub entity: str = ""
+    pub old: i64 = -1i64
+    pub new: i64 = -1i64
+    pub old_binding: i64 = -1i64
+    pub new_binding: i64 = -1i64
+}
+
+pub struct TriageCounts {
+    pub groups: i64 = 0i64
+    pub reviews: i64 = 0i64
+    pub summaries: i64 = 0i64
+    pub group_rows: i64 = 0i64
+    pub group_bytes: i64 = 0i64
+    pub review_rows: i64 = 0i64
+    pub review_bytes: i64 = 0i64
+}
+
+pub fn triage_key(row: str) -> str {
+    let at = row.rfind("\t") catch { std.NotFound { .. } => u64.MAX }
+    if at == u64.MAX { row.clone() } else { row[0u64..at].clone() }
+}
+
+pub fn triage_input(text: str) -> bool {
+    (text.len() == 0u64 || plan_text(text.clone(), true))
+        && std.bytes.is_valid_utf8(std.bytes.of_str(text).view_of())
+}
+
+pub fn triage_build_label(label: str) -> bool {
+    label.len() > 0u64 && label.len() <= 128u64 && !label.contains("\t")
+        && !label.contains("\n") && !label.contains("\r")
+}
+
+pub fn triage_capture_valid(c: TriageCapture) -> bool {
+    triage_build_label(c.old_build.clone()) && triage_build_label(c.new_build.clone())
+        && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.old_sha256).view_of())
+        && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.new_sha256).view_of())
+        && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.wiki_sha256).view_of())
+        && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.evidence_sha256).view_of())
+        && (c.generation_sha256.len() == 0u64
+            || pypoe_blood.source.valid_sha256(std.bytes.of_str(c.generation_sha256).view_of()))
+}
+
+pub fn triage_footer(groups: i64, reviews: i64, before: i64, after: i64) -> str {
+    "{\"groups\":${groups},\"reviews\":${reviews},\"removed\":${before},\"added\":${after}}"
+}
+
+pub fn plan_triage(capture: TriageCapture, old_facts: str, new_facts: str, wiki_facts: str,
+    evidence: str, mut out: str) -> bool {
+    if !triage_capture_valid(capture.clone()) { return false }
+    if !plan_game(old_facts.clone()) || !plan_game(new_facts.clone()) { return false }
+    if pypoe_blood.source.sha256_hex_str(old_facts.clone()) != capture.old_sha256 { return false }
+    if pypoe_blood.source.sha256_hex_str(new_facts.clone()) != capture.new_sha256 { return false }
+    if pypoe_blood.source.sha256_hex_str(wiki_facts.clone()) != capture.wiki_sha256 { return false }
+    if pypoe_blood.source.sha256_hex_str(evidence.clone()) != capture.evidence_sha256 { return false }
+    let wiki = PlanWiki {}
+    if !plan_load_wiki(mut wiki, wiki_facts, evidence) { return false }
+    let old_rows = old_facts.split("\n")
+    let new_rows = new_facts.split("\n")
+    let old_seen: Map<str, bool> = Map.new<str, bool>()
+    for i in 0u64..old_rows.len() {
+        if old_rows[i].len() > 0u64 { old_seen.insert(old_rows[i].clone(), true) }
+    }
+    let removed = 0i64
+    let added = 0i64
+    for i in 0u64..old_rows.len() {
+        if old_rows[i].len() > 0u64 && old_seen.lookup(old_rows[i].clone()).is_none() { removed = removed + 1i64 }
+    }
+    for i in 0u64..new_rows.len() {
+        if new_rows[i].len() > 0u64 && old_seen.lookup(new_rows[i].clone()).is_none() { added = added + 1i64 }
+    }
+    out.push("{\"schema\":\"maintainer.triage.v1\",\"policy\":\"review_only\",\"old_build\":\"${capture.old_build}\",\"new_build\":\"${capture.new_build}\",\"counts\":${triage_footer(0i64, 0i64, removed, added)},\"groups\":[],\"reviews\":[]}\n")
+    true
+}

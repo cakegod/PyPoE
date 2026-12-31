@@ -1,0 +1,22 @@
+// Goose suite: goose/tests/local_client.test.goose
+// The CLI client harness is covered through the table/CLI helpers; this asserts
+// the loose-data language resolution rules the client relies on.
+namespace pypoe_blood.root
+
+test "loose table language resolution trims, folds case and accepts localized folders" {
+    provide { std.sys.Host } {
+        let root = "../tests/fixtures/minimal_data"
+        assert pypoe_blood.tables.table_language("", root, 1i64)? == "English"
+        assert pypoe_blood.tables.table_language("French", root, 1i64)? == "French"
+        assert pypoe_blood.tables.table_language(" frEnCh ", root, 1i64)? == "French"
+        assert pypoe_blood.tables.table_language("japanese", root, 1i64)? == "Japanese"
+        let bad = try {
+            let _ = pypoe_blood.tables.table_language("Klingon", root, 1i64)?
+            ""
+        } catch {
+            pypoe_blood.tables.TableError.Usage { .. } => "usage",
+            pypoe_blood.tables.TableError.Failure { message } => message,
+        }
+        assert bad == "Invalid language 'Klingon'. Choose from English, French, German, Portuguese, Russian, Spanish, Thai, Simplified Chinese, Traditional Chinese, Korean, Japanese."
+    }
+}

@@ -1,0 +1,42 @@
+// Goose source: goose/profiling/fact_index.goose
+namespace pypoe_blood.profiling
+
+pub struct TextIndex {
+    pub names: Vec<str> = Vec.new<str>()
+}
+
+pub fn TextIndex.intern(mut index: TextIndex, mut names: Vec<str>, name: str) -> (i32, bool) {
+    for i in 0u64..names.len() {
+        if names[i] == name { return (i.to_i32(), false) }
+    }
+    let id = names.len().to_i32()
+    names.push(name.clone())
+    index.names.push(name.clone())
+    (id, true)
+}
+
+pub struct FactIndex {
+    pub rows: Vec<str> = Vec.new<str>()
+    pub counts: Vec<i64> = Vec.new<i64>()
+}
+
+pub fn FactIndex.get(index: FactIndex, row: str) -> Option<i64> {
+    for i in 0u64..index.rows.len() {
+        if index.rows[i] == row { return Option.Some(index.counts[i]) }
+    }
+    Option.None
+}
+
+pub fn FactIndex.record(mut index: FactIndex, mut records: Vec<str>, mut occurrences: Vec<i64>, row: str) -> bool {
+    for i in 0u64..index.rows.len() {
+        if index.rows[i] == row {
+            index.counts[i] += 1i64
+            return false
+        }
+    }
+    index.rows.push(row.clone())
+    index.counts.push(1i64)
+    records.push(row.clone())
+    occurrences.push(1i64)
+    true
+}

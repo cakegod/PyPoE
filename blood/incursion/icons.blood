@@ -1,0 +1,40 @@
+namespace pypoe_blood.incursion
+
+const ROOM_PREFIX: str = "Art/2DArt/UIImages/InGame/Incursion/Rooms/"
+
+pub fn room_icon(path: str) -> str {
+    if path.starts_with(ROOM_PREFIX) { "${path[ROOM_PREFIX.len()..]}" } else { path }
+}
+
+// IDL endpoints are exclusive. Unlike generic artwork padding, a room icon
+// outside its atlas is invalid. Do not change the output on validation failure.
+pub fn room_image(
+    atlas: pypoe_blood.formats.Texture,
+    rect: pypoe_blood.formats.IdlRecord,
+    mut out: pypoe_blood.formats.Texture,
+) -> str {
+    let bytes = atlas.rgba.len().to_i64()
+    if atlas.w <= 0i64 || atlas.h <= 0i64 || bytes % 4i64 != 0i64 ||
+       (bytes / 4i64) % atlas.w != 0i64 || (bytes / 4i64) / atlas.w != atlas.h {
+        return "Invalid room icon atlas"
+    }
+    if rect.x1 < 0i64 || rect.y1 < 0i64 || rect.x2 <= rect.x1 || rect.y2 <= rect.y1 ||
+       rect.x2 > atlas.w || rect.y2 > atlas.h {
+        return "Icon crop is outside the room atlas"
+    }
+    let width = rect.x2 - rect.x1
+    let height = rect.y2 - rect.y1
+    let pixels: Vec<u8> = []
+    for y in 0i64..height {
+        let start = ((rect.y1 + y) * atlas.w + rect.x1) * 4i64
+        let stop = start + width * 4i64
+        for i in start.to_u64()..stop.to_u64() {
+            pixels.push(atlas.rgba[i])
+        }
+    }
+    out.w = width
+    out.h = height
+    out.rgba.clear()
+    for b in pixels { out.rgba.push(b) }
+    ""
+}

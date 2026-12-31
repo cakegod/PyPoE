@@ -1,0 +1,123 @@
+// Port of goose/schema_import.goose: schema rule loading and layout naming.
+namespace pypoe_blood.root
+
+@derive(Eq)
+pub struct SchemaAlias {
+    pub table: str
+    pub name: str
+    pub expr: str
+    pub deps: str
+}
+
+pub struct SchemaRules {
+    pub names: Vec<str> = Vec.new<str>()
+    pub kinds: Map<str, str> = Map.new<str, str>()
+    pub enums: Map<str, str> = Map.new<str, str>()
+    pub first: Map<str, i64> = Map.new<str, i64>()
+    pub aliases: Vec<SchemaAlias> = Vec.new<SchemaAlias>()
+    pub tables: Map<str, bool> = Map.new<str, bool>()
+}
+
+/// Parse data/schema-rules.tsv for one game id (1 or 2).
+pub fn schema_rules_text(mut r: SchemaRules, id: i64, text: str) {
+    for line in text.split("\n") {
+        if line.len() < 3u64 { continue }
+        let game = line.byte(0u64)
+        if game != 48u8 && game != (48u8 + id.to_u8()) { continue }
+        let body = "${line[2u64..]}"
+        let parts = body.split("\t")
+        if parts.len() < 2u64 { continue }
+        let table = "${parts[0]}"
+        let name = "${parts[1]}"
+        if table == "type" {
+            if parts.len() > 2u64 { r.kinds.insert(name, "${parts[2]}") }
+            continue
+        }
+        let params = ""
+        for j in 2u64..parts.len() {
+            if j > 2u64 { params.push("\t") }
+            params.push(parts[j])
+        }
+        let sub = params.split("\t")
+        let expr = if sub.len() > 0u64 { "${sub[0]}" } else { "" }
+        let deps = ""
+        for j in 1u64..sub.len() {
+            if j > 1u64 { deps.push("\t") }
+            deps.push(sub[j])
+        }
+        if table == "enum" { r.enums.insert("${name}\t${expr}", deps); continue }
+        let seen = r.first.lookup(table)
+        if seen.is_none() { r.first.insert(table.clone(), r.aliases.len().to_i64()) }
+        r.aliases.push(SchemaAlias { table: table, name: name, expr: expr, deps: deps })
+    }
+}
+
+pub struct PhysicalField {
+    pub name: str
+    pub kind: str
+    pub options: str
+    pub special: str
+    pub arg: str
+}
+
+fn schema_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+
+fn schema_digits_at(name: str) -> (i64, bool) {
+    if name.len() == 0u64 { return (0i64, false) }
+    let at = name.len()
+    while at > 0u64 && schema_digit(name.byte(at - 1u64)) { at -= 1u64 }
+    if at == name.len() { return (0i64, false) }
+    let out: i64 = 0i64
+    for i in at..name.len() { out = out * 10i64 + (name.byte(i) - 48u8).to_i64() }
+    (out, true)
+}
+
+/// True when a run of >=4 fields is a numbered group like `Data0`, `Data1`, ...
+pub fn schema_numbered_group(group: Vec<PhysicalField>) -> (str, bool) {
+    if group.len() < 4u64 { return ("", false) }
+    let name = group[0u64].name
+    let parsed = schema_digits_at(name)
+    if !parsed.1 { return ("", false) }
+    let start = parsed.0
+    let prefix = "${name[0u64..name.len() - "${start}".len()]}"
+    if start > 9223372036854775807i64 - group.len().to_i64() { return ("", false) }
+    for i in 0u64..group.len() {
+        if group[i].name != "${prefix}${start + i.to_i64()}" { return ("", false) }
+    }
+    let out = "numbered('${group[0u64].kind}', '${prefix}', ${group.len()}"
+    if start != 0i64 { out.push(", start=${start}") }
+    out.push(")")
+    (out, true)
+}
+
+pub fn schema_endpoints(name: str, interval: bool) -> (str, str) {
+    if !interval { return ("${name}", "") }
+    let base = if name.ends_with("Value") { "${name[0u64..name.len() - 5u64]}" } else { "${name}" }
+    ("${base}Min", "${base}Max")
+}
+
+fn schema_identifier(c: u8) -> bool {
+    c == 95u8 || schema_digit(c) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
+}
+
+/// Collect Python field names mentioned by a generated layout body.
+pub fn schema_used_names(body: str) -> Vec<str> {
+    let names = ["Alias", "Specification", "TableSpec", "ColumnLayout", "ID", "NAME", "UNIQUE_ID", "VirtualField", "Zip", "file", "numbered", "table"]
+    let out: Vec<str> = Vec.new<str>()
+    for name in names {
+        let mut_at: u64 = 0u64
+        while mut_at < body.len() {
+            let hit = body[mut_at..].find(name) catch { std.NotFound { .. } => u64.MAX }
+            if hit == u64.MAX { break }
+            let pos = hit
+            let start = mut_at + pos
+            let end = start + name.len()
+            mut_at = end
+            if start > 0u64 && schema_identifier(body.byte(start - 1u64)) { continue }
+            if end < body.len() && schema_identifier(body.byte(end)) { continue }
+            out.push("${name}")
+            break
+        }
+    }
+    out
+}

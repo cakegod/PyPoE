@@ -1,0 +1,44 @@
+// Round-trip normalisation and decoded progression cells.
+namespace pypoe_blood.gems
+
+pub fn normalized_gem_value(key: str, value: str) -> str {
+    let source = value.trim()
+    let section = key.starts_with("skill_section") && key.ends_with("_text")
+    let stat = key == "stat_text" || key.ends_with("_stat_text")
+    if !source.contains("{{!}}") && (!(section || stat) || !source.contains("\n")) { return source }
+    let raw = "${source.replace("{{!}}", "|")}"
+    let out = ""
+    if section {
+        for i in 0u64..raw.split("\n").len() {
+            if i > 0u64 { out.push("\n") }
+            out.push("${raw.split("\n")[i].trim()}")
+        }
+    } else if stat {
+        let lines = raw.split("\n")
+        for i in 0u64..lines.len() {
+            let line = lines[i]
+            let clean = if i + 1u64 < lines.len() && line.ends_with("<br>\r") {
+                "${line[0u64..line.len() - 1u64]}"
+            } else { "${line}" }
+            if i == 0u64 { out.push(clean) }
+            else if out.ends_with("<br>") { out.push(clean.trim_start()) }
+            else { out.push("\n"); out.push("${clean.trim_start()}") }
+        }
+    } else { out.push(raw) }
+    out
+}
+
+pub fn decoded_cells(p: GemProgression, mut fields: Vec<GemField>) -> Vec<GemField> {
+    let levels: Vec<GemRow> = []
+    for row in p.rows.clone() {
+        if row.table == "gem_levels" { levels.push(row.clone()); continue }
+        if row.table == "gem_static" {
+            fields.push(GemField { key: "gem_static[${row.key}]", value: row.value.clone() })
+        } else if row.table == "gem_level_text" {
+            fields.push(GemField { key: "gem_level_text[${row.group}]", value: row.value.clone() })
+        } else {
+            fields.push(GemField { key: "${row.table}[${row.group}].${row.key}", value: row.value.clone() })
+        }
+    }
+    fields.clone()
+}

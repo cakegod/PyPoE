@@ -1,0 +1,38 @@
+// Section repetition and control-only checks.
+namespace pypoe_blood.gems
+
+pub struct SectionBlock {
+    pub name: str
+    pub text: str
+}
+
+pub fn section_body(text: str) -> str {
+    let out = ""
+    for line in text.split("\n") {
+        if out.len() > 0u64 { out.push("\n") }
+        out.push("${line.trim()}")
+    }
+    out
+}
+
+pub fn section_contains(body: str, text: str) -> bool {
+    let needle = section_body(text)
+    needle.len() > 0u64 && body.contains(needle)
+}
+
+pub fn check_repeated_sections(blocks: Vec<SectionBlock>, err: str) -> bool {
+    for i in 1u64..blocks.len() {
+        for j in 0u64..i {
+            if section_contains(blocks[j].text, blocks[i].text) {
+                return false
+            }
+        }
+    }
+    true
+}
+
+pub fn control_only(s: SkillData, owner: i64, primary: bool) -> bool {
+    if owner < 0i64 { return true }
+    let active = gem_table_ref(s.effects, owner, "ActiveSkill")
+    primary && active < 0i64
+}

@@ -1,0 +1,41 @@
+namespace pypoe_blood.passives
+
+pub enum DestinationError {
+    ImagesExists
+    NotSeparate
+}
+
+fn dest_normalize(path: str) -> str {
+    let parts: Vec<str> = Vec.new<str>()
+    for part in path.split("/") {
+        if part.len() == 0u64 || part == "." { continue }
+        if part == ".." {
+            if parts.len() > 0u64 { parts.truncate(parts.len() - 1u64) }
+            continue
+        }
+        parts.push(part.clone())
+    }
+    let out: str = ""
+    for i in 0u64..parts.len() {
+        if i > 0u64 { out.push("/") }
+        out.push(parts[i])
+    }
+    out
+}
+
+// Images may not overwrite the draft file, sit inside it, or share its path.
+// A pre-existing images path is rejected before any draft is written.
+pub fn validate_destinations(images: str, output: str, images_exists: bool, output_exists: bool) -> Option<DestinationError> {
+    let image_path = dest_normalize(images)
+    let output_path = dest_normalize(output)
+    if image_path.len() > 0u64 && output_path.len() > 0u64 {
+        let same = image_path == output_path
+        let nested_output = image_path.starts_with("${output_path}/")
+        let nested_images = output_path.starts_with("${image_path}/")
+        if same || nested_output || nested_images { return Option.Some(DestinationError.NotSeparate) }
+        if nested_output && output_exists { return Option.Some(DestinationError.NotSeparate) }
+        if nested_images { return Option.Some(DestinationError.NotSeparate) }
+    }
+    if images_exists { return Option.Some(DestinationError.ImagesExists) }
+    Option.None
+}

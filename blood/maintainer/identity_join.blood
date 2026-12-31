@@ -1,0 +1,272 @@
+// Port of goose/maintainer/identity_join.goose.
+namespace pypoe_blood.maintainer
+
+pub const identity_max_records: i64 = 2000000i64
+pub const identity_max_sources: i64 = 4096i64
+pub const identity_max_bytes: i64 = 128i64 * 1024i64 * 1024i64
+
+pub struct IdentitySource {
+    pub scope: str = ""
+    pub artifact: str = ""
+    pub sha256: str = ""
+}
+
+pub struct IdentityRecord {
+    pub source: i64 = 0i64
+    pub key: str = ""
+    pub record: str = ""
+    pub ordinal: i64 = 0i64
+    pub first: i64 = -1i64
+    pub last: i64 = -1i64
+    pub next: i64 = -1i64
+    pub held: bool = false
+    pub owner: str = ""
+}
+
+pub struct IdentityOccurrence {
+    pub locator: str = ""
+    pub next: i64 = -1i64
+}
+
+pub struct IdentityChain {
+    pub first: i64 = -1i64
+    pub last: i64 = -1i64
+}
+
+@derive(Copy, Eq)
+pub enum IdentityStatus { Missing, Unique, Ambiguous, Held, Invalid }
+
+@derive(Copy, Eq)
+pub enum IdentityOwnerStatus { Unavailable, DistinctNamespaces, Agreement, Conflict, Invalid }
+
+pub struct IdentityMatch {
+    pub status: IdentityStatus = IdentityStatus.Invalid
+    pub record: i64 = -1i64
+    pub count: i64 = 0i64
+}
+
+pub struct IdentityIndex {
+    pub sources: Vec<IdentitySource> = Vec.new<IdentitySource>()
+    pub records: Vec<IdentityRecord> = Vec.new<IdentityRecord>()
+    pub occurrences: Vec<IdentityOccurrence> = Vec.new<IdentityOccurrence>()
+    pub arena: Vec<u8> = Vec.new<u8>()
+    pub source_keys: Map<str, bool> = Map.new<str, bool>()
+    pub scopes: Map<str, bool> = Map.new<str, bool>()
+    pub record_keys: Map<str, i64> = Map.new<str, i64>()
+    pub by_identity: Map<str, IdentityChain> = Map.new<str, IdentityChain>()
+    pub occurrence_keys: Map<str, bool> = Map.new<str, bool>()
+    pub page_keys: Map<str, bool> = Map.new<str, bool>()
+    pub failed: bool = false
+}
+
+fn id_utf8(s: str) -> bool {
+    std.bytes.is_valid_utf8(std.bytes.of_str(s).view_of())
+}
+
+fn id_sha_valid(s: str) -> bool {
+    pypoe_blood.source.valid_sha256(std.bytes.of_str(s).view_of())
+}
+
+fn id_trim_eq(s: str) -> bool {
+    let t = s.trim()
+    t.len() == s.len() && t == s
+}
+
+fn id_split_once(text: str, sep: str) -> (str, str, bool) {
+    let at = text.find(sep) catch { std.NotFound { .. } => u64.MAX }
+    if at == u64.MAX { return ("", "", false) }
+    (text[0u64..at].clone(), text[at + sep.len()..].clone(), true)
+}
+
+fn id_is_word(c: u8) -> bool {
+    (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8) || (c >= 48u8 && c <= 57u8) || c == 95u8
+}
+
+fn id_text(v: str) -> bool {
+    if v.len() == 0u64 || v.len() > 4096u64 || !id_trim_eq(v) || !id_utf8(v) { return false }
+    if v.len() >= 3u64 && v.byte(0u64) == 0xefu8 && v.byte(1u64) == 0xbbu8 && v.byte(2u64) == 0xbfu8 {
+        return false
+    }
+    for i in 0u64..v.len() {
+        let c = v.byte(i)
+        if c < 32u8 || c == 127u8 { return false }
+    }
+    true
+}
+
+fn id_kind_valid(kind: str) -> bool {
+    if kind.len() == 0u64 || kind.len() > 128u64 { return false }
+    for i in 0u64..kind.len() {
+        let c = kind.byte(i)
+        if !(id_is_word(c) || c == 45u8) { return false }
+    }
+    true
+}
+
+fn id_key_valid(key: str) -> bool {
+    let (kind, identifier, typed) = id_split_once(key.clone(), ":")
+    typed && id_kind_valid(kind) && id_text(identifier)
+}
+
+fn id_save(mut index: IdentityIndex, v: str) -> str {
+    index.arena.push_bytes(std.bytes.of_str(v).view_of())
+    v.clone()
+}
+
+fn id_arena_len(index: IdentityIndex) -> i64 {
+    index.arena.len().to_i64()
+}
+
+pub fn identity_source(mut index: IdentityIndex, scope: str, artifact: str, sha256: str) -> i64 {
+    if index.failed || index.sources.len().to_i64() >= identity_max_sources
+        || !id_text(scope) || !id_text(artifact) || !id_sha_valid(sha256)
+        || id_arena_len(index) > identity_max_bytes - scope.len().to_i64() - artifact.len().to_i64()
+            - sha256.len().to_i64() - 1i64 {
+        index.failed = true
+        return -1i64
+    }
+    let key = "${scope}\t${artifact}"
+    if index.source_keys.lookup(key.clone()).is_some() {
+        index.failed = true
+        return -1i64
+    }
+    let stored = id_save(mut index, key.clone())
+    index.source_keys.insert(stored.clone(), true)
+    index.scopes.insert(scope.clone(), true)
+    let at = index.sources.len().to_i64()
+    index.sources.push(IdentitySource {
+        scope: scope.clone(),
+        artifact: artifact.clone(),
+        sha256: id_save(mut index, sha256)
+    })
+    at
+}
+
+pub fn identity_add(mut index: IdentityIndex, src: i64, key: str, record: str, locator: str,
+    ordinal: i64, held: bool = false, owner: str = "") -> bool {
+    if index.failed || src < 0i64 || src >= index.sources.len().to_i64() || ordinal < 0i64
+        || !id_key_valid(key) || !id_text(record) || !id_text(locator)
+        || (owner.len() > 0u64 && !id_key_valid(owner.clone()))
+        || id_arena_len(index) > identity_max_bytes - key.len().to_i64() - record.len().to_i64()
+            - locator.len().to_i64() - owner.len().to_i64() - 64i64 {
+        index.failed = true
+        return false
+    }
+    let local = "${src}\t${record}"
+    let prior = index.record_keys.lookup(local.clone())
+    let at: i64 = if prior.is_some() {
+        let old = match prior { .Some(v) => v, .None => -1i64 }
+        let row: IdentityRecord = index.records[old.to_u64()].clone()
+        if row.key != key || row.ordinal != ordinal
+            || (owner.len() > 0u64 && row.owner.len() > 0u64 && row.owner != owner) {
+            index.failed = true
+            return false
+        }
+        if row.owner.len() == 0u64 && owner.len() > 0u64 {
+            index.records[old.to_u64()].owner = id_save(mut index, owner.clone())
+        }
+        index.records[old.to_u64()].held = row.held || held
+        old
+    } else {
+        if index.records.len().to_i64() >= identity_max_records {
+            index.failed = true
+            return false
+        }
+        let new_at = index.records.len().to_i64()
+        let stored = id_save(mut index, local.clone())
+        let chain = index.by_identity.lookup(key.clone())
+        let exact = match chain {
+            .Some(c) => index.records[c.first.to_u64()].key.clone(),
+            .None => id_save(mut index, key.clone())
+        }
+        index.records.push(IdentityRecord {
+            source: src, key: exact.clone(), record: record.clone(), ordinal: ordinal,
+            held: held, owner: id_save(mut index, owner.clone())
+        })
+        index.record_keys.insert(stored, new_at)
+        match chain {
+            .Some(c) => {
+                index.records[c.last.to_u64()].next = new_at
+                index.by_identity.insert(exact, IdentityChain { first: c.first, last: new_at })
+            },
+            .None => index.by_identity.insert(exact, IdentityChain { first: new_at, last: new_at })
+        }
+        new_at
+    }
+    let occurrence = "${at}\t${locator}"
+    if index.occurrence_keys.lookup(occurrence.clone()).is_some() { return true }
+    if index.occurrences.len().to_i64() >= identity_max_records {
+        index.failed = true
+        return false
+    }
+    let stored_occ = id_save(mut index, occurrence.clone())
+    index.occurrence_keys.insert(stored_occ, true)
+    let i = index.occurrences.len().to_i64()
+    let row = index.records[at.to_u64()].clone()
+    index.occurrences.push(IdentityOccurrence { locator: locator.clone() })
+    if row.last < 0i64 {
+        index.records[at.to_u64()].first = i
+    } else {
+        index.occurrences[row.last.to_u64()].next = i
+    }
+    index.records[at.to_u64()].last = i
+    true
+}
+
+pub fn identity_records(index: IdentityIndex, scope: str, key: str, on_record: fn(i64) -> ()) -> bool {
+    if index.failed || index.scopes.lookup(scope).is_none() || !id_key_valid(key) { return false }
+    let hit = index.by_identity.lookup(key)
+    match hit {
+        .Some(chain) => {
+            let i: i64 = chain.first
+            while i >= 0i64 {
+                let row = index.records[i.to_u64()].clone()
+                let src = index.sources[row.source.to_u64()].clone()
+                if src.scope == scope { on_record(i) }
+                i = row.next
+            }
+        },
+        .None => {}
+    }
+    true
+}
+
+pub fn identity_lookup(index: IdentityIndex, scope: str, key: str) -> IdentityMatch {
+    let count: i64 = 0i64
+    let at: i64 = -1i64
+    let valid = identity_records(index, scope, key, { (i: i64) -> () => { count = count + 1i64; at = i } })
+    if !valid { return IdentityMatch { status: IdentityStatus.Invalid } }
+    if count == 0i64 { return IdentityMatch { status: IdentityStatus.Missing } }
+    if count != 1i64 { return IdentityMatch { status: IdentityStatus.Ambiguous, record: -1i64, count: count } }
+    let held = index.records[at.to_u64()].held
+    IdentityMatch {
+        status: if held { IdentityStatus.Held } else { IdentityStatus.Unique },
+        record: at, count: count
+    }
+}
+
+pub fn identity_evidence(index: IdentityIndex, record: i64, on_occurrence: fn(IdentityOccurrence) -> ()) -> bool {
+    if index.failed || record < 0i64 || record >= index.records.len().to_i64() { return false }
+    let i: i64 = index.records[record.to_u64()].first
+    while i >= 0i64 {
+        let e = index.occurrences[i.to_u64()].clone()
+        on_occurrence(e.clone())
+        i = e.next
+    }
+    true
+}
+
+pub fn identity_compare(index: IdentityIndex, left: i64, right: i64) -> IdentityOwnerStatus {
+    if index.failed || left < 0i64 || left >= index.records.len().to_i64()
+        || right < 0i64 || right >= index.records.len().to_i64() {
+        return IdentityOwnerStatus.Invalid
+    }
+    let a = index.records[left.to_u64()].clone()
+    let b = index.records[right.to_u64()].clone()
+    if a.key != b.key { return IdentityOwnerStatus.Invalid }
+    if a.owner.len() == 0u64 || b.owner.len() == 0u64 { return IdentityOwnerStatus.Unavailable }
+    let (ak, aid, _) = id_split_once(a.owner.clone(), ":")
+    let (bk, bid, _) = id_split_once(b.owner.clone(), ":")
+    if ak != bk { return IdentityOwnerStatus.DistinctNamespaces }
+    if aid == bid { IdentityOwnerStatus.Agreement } else { IdentityOwnerStatus.Conflict }
+}

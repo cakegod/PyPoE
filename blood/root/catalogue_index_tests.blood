@@ -1,0 +1,20 @@
+// Goose suite: goose/tests/catalogue_index.test.goose
+namespace pypoe_blood.root
+
+test "catalogue groups variants and classifies page status" {
+    let book = pypoe_blood.bench.Catalogue {}
+    assert pypoe_blood.bench.catalogue_group(mut book, "Metadata/Items/Gems/A#One", "first")
+    assert !pypoe_blood.bench.catalogue_group(mut book, "Metadata/Items/Gems/A#One", "first")
+    assert !pypoe_blood.bench.catalogue_group(mut book, "Metadata/Items/Gems/A#One", "wrong")
+    assert book.groups.len() == 1u64
+    assert book.groups[0u64].1 == "Ambiguous"
+    assert pypoe_blood.bench.catalogue_page_status("{{Item}}", 1i64, "Active Skill Gem", "Active Skill Gem") == "review"
+    assert pypoe_blood.bench.catalogue_page_status("{{Item}}", 1i64, "Active Skill Gem", "Support Skill Gem") == "class mismatch"
+    assert pypoe_blood.bench.catalogue_page_status("#REDIRECT [[X]]", 1i64, "", "") == "redirect"
+    assert pypoe_blood.bench.catalogue_page_status("{{Item}}", 0i64, "", "") == "unparsed"
+    book.seen.push(true)
+    book.seen.push(false)
+    let ids: Vec<str> = ["A#One", "A#Two"]
+    let missing = pypoe_blood.bench.catalogue_unmatched(book, ids)
+    assert missing.len() == 1u64 && missing[0u64] == "A#Two"
+}

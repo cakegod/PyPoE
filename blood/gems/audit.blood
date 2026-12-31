@@ -1,0 +1,221 @@
+// Per-variant gem audit findings and review evidence.
+namespace pypoe_blood.gems
+
+pub enum GemDetail {
+    Text { value: str }
+    Number { value: i64 }
+    Texts { values: Vec<str> }
+    Numbers { values: Vec<i64> }
+}
+
+pub struct FindingDetail {
+    pub key: str
+    pub value: GemDetail
+}
+
+@derive(Eq)
+pub struct GemFinding {
+    pub check: str
+    pub first: i64
+    pub error: bool
+}
+
+pub struct GemAudit {
+    pub internal: str = ""
+    pub reasons: str = ""
+    pub items: Vec<GemFinding> = []
+    pub details: Vec<FindingDetail> = []
+    pub strings: Vec<str> = []
+    pub numbers: Vec<i64> = []
+    pub failed: bool = false
+}
+
+pub fn internal_gem(id: str, description: str) -> str {
+    if id == "DoLiterallyNothingPlayer" { return "Placeholder effect" }
+    if id == "UnusablePlayer" { return "Removed skill" }
+    if id == "PlaytestAttack" || id == "PlaytestSlam" || id == "PlaytestSpell" { return "Playtest skill" }
+    if description.starts_with("[DNT") || description.starts_with("[UNUSED") {
+        return "Primary description marked internal by the client"
+    }
+    ""
+}
+
+pub fn gem_placeholder(value: str) -> bool {
+    for i in 0u64..value.len() {
+        if value.byte(i) != 123u8 { continue }
+        let end = i + 1u64
+        while end < value.len() && gem_is_digit(value.byte(end)) { end += 1u64 }
+        if end > i + 1u64 && end < value.len() && value.byte(end) == 125u8 { return true }
+    }
+    false
+}
+
+pub fn finding_label(check: str) -> str {
+    if check == "fewer_sections_than_stat_owners" { return "Fewer visible sections than stat sets" }
+    if check == "no_description" { return "Missing description" }
+    if check == "repeated_section_lines" { return "Repeated lines across sections" }
+    if check == "engraving_tier_outside_projection" { return "No playable level for this engraving tier" }
+    if check == "unlocalized_tooltip" { return "Tooltip contains untranslated text" }
+    let out = check.replace("_", " ")
+    if out.len() > 0u64 && out.byte(0u64) >= 97u8 && out.byte(0u64) <= 122u8 {
+        out = "${std.text.from_scalar((out.byte(0u64) - 32u8).to_u32())}${out[1u64..]}"
+    }
+    out
+}
+
+pub fn GemAudit.detail_text(mut a: GemAudit, key: str, value: str) {
+    a.details.push(FindingDetail { key: key.clone(), value: GemDetail.Text { value: value.clone() } })
+}
+
+pub fn GemAudit.detail_number(mut a: GemAudit, key: str, value: i64) {
+    a.details.push(FindingDetail { key: key.clone(), value: GemDetail.Number { value: value } })
+}
+
+pub fn GemAudit.detail_texts(mut a: GemAudit, key: str, values: Vec<str>) {
+    a.details.push(FindingDetail { key: key.clone(), value: GemDetail.Texts { values: values.clone() } })
+}
+
+pub fn GemAudit.detail_numbers(mut a: GemAudit, key: str, values: Vec<i64>) {
+    a.details.push(FindingDetail { key: key.clone(), value: GemDetail.Numbers { values: values.clone() } })
+}
+
+pub fn GemAudit.finding(mut a: GemAudit, check: str, message: str, error: bool) {
+    a.items.push(GemFinding { check: check.clone(), first: a.details.len().to_i64(), error: error })
+    if error { a.failed = true }
+    if a.reasons.len() > 0u64 { a.reasons.push("; ") }
+    if message.len() == 0u64 { a.reasons.push(finding_label(check)) }
+    else { a.reasons.push(message) }
+}
+
+pub fn GemAudit.level_finding(mut a: GemAudit, check: str, levels: Vec<i64>, owner: str) {
+    if levels.len() == 0u64 { return }
+    a.finding(check, "", false)
+    if owner.len() > 0u64 {
+        a.detail_text("owner", owner)
+        a.reasons.push(" (${owner})")
+    }
+    a.detail_numbers("levels", levels.clone())
+    a.reasons.push(": ")
+    for i in 0u64..levels.len() {
+        if i > 0u64 { a.reasons.push(", ") }
+        a.reasons.push("${levels[i]}")
+    }
+}
+
+pub fn GemAudit.check_fixed(mut a: GemAudit, levels: GemLevels, xp: pypoe_blood.game.Table, fields: Vec<GemField>) {
+    let n = levels.fixed
+    if n == 0i64 { return }
+    if gem_axis_get(levels.primary, n) < 0i64 {
+        a.finding("missing_fixed_level", "", true)
+        a.detail_number("level", n)
+        return
+    }
+    let marker = gem_value(fields, "gem_fixed_level")
+    if (n == 1i64 && marker.len() > 0u64) || (n > 1i64 && gens_index(marker) != n) {
+        a.finding("wrong_fixed_level", "", true)
+        a.detail_number("expected", n)
+        a.detail_text("actual", marker)
+        return
+    }
+    let packed = GemProgression {}
+    if decode_gem(fields, mut packed).len() > 0u64 || packed.count != 1i64 {
+        a.finding("wrong_level_keys", "", true)
+        return
+    }
+    let row = gem_axis_get(levels.requirements, n)
+    if row < 0i64 { return }
+    let expected = gem_table_int(xp, row, "Level")
+    let position: i64 = -1i64
+    for i in 0u64..packed.rows.len() {
+        let r = packed.rows[i]
+        if r.key != "level_requirement" { continue }
+        if r.table == "gem_static" { position = i.to_i64() }
+        if r.table == "gem_levels" && r.group == n { position = i.to_i64(); break }
+    }
+    let actual: str = if position >= 0i64 { packed.rows[position.to_u64()].value } else { "" }
+    let number = gens_index(actual)
+    if number != expected || actual.len() == 0u64 {
+        a.finding("wrong_progression_value", "", true)
+        a.detail_text("field", "level_requirement")
+        a.detail_number("level", n)
+        a.detail_number("expected", expected)
+        a.detail_text("actual", actual)
+    }
+}
+
+pub fn GemAudit.check_axes(mut a: GemAudit, levels: GemLevels, tier: i64) {
+    let leveling = levels.fixed == 0i64 && !levels.support
+    let floor: i64 = if leveling { if tier > 1i64 { tier } else { 1i64 } } else { 1i64 }
+    let gaps: Vec<i64> = []
+    let xp: Vec<i64> = []
+    let timing: Vec<i64> = []
+    let extra: Vec<i64> = []
+    for n in 1i64..21i64 {
+        let primary = gem_axis_get(levels.primary, n) >= 0i64
+        let present = gem_axis_get(levels.timing, n) >= 0i64
+        if levels.fixed == 0i64 && primary && n > levels.count { gaps.push(n) }
+        if n < floor { continue }
+        if leveling && present && !primary { extra.push(n) }
+        let wanted = if levels.fixed > 0i64 { n == levels.fixed } else { n <= levels.visible }
+        if !wanted { continue }
+        if !levels.support && gem_axis_get(levels.requirements, n) < 0i64 { xp.push(n) }
+        if !present { timing.push(n) }
+    }
+    a.level_finding("unprojected_primary_levels", gaps, "")
+    if levels.visible == 0i64 && gem_axis_get(levels.primary, 1i64) < 0i64 { a.finding("no_primary_progression", "", false) }
+    if floor > 1i64 && floor > levels.visible {
+        a.finding("engraving_tier_outside_projection", "", false)
+        a.detail_number("tier", floor)
+    }
+    a.level_finding("missing_playable_requirements", xp, "")
+    a.level_finding("missing_playable_effect_rows", timing, "")
+    a.level_finding("effect_only_playable_rows", extra, "")
+}
+
+pub fn gem_section_text(key: str) -> bool {
+    if !key.starts_with("skill_section") || !key.ends_with("_text") { return false }
+    let number = "${key[13u64..key.len() - 5u64]}"
+    if number.len() == 0u64 || number.byte(0u64) == 48u8 { return false }
+    for i in 0u64..number.len() { if !gem_is_digit(number.byte(i)) { return false } }
+    true
+}
+
+pub fn GemAudit.check_description(mut a: GemAudit, fields: Vec<GemField>, description: str) {
+    let expected = description.trim()
+    let raw = gem_value(fields.clone(), "gem_description").trim()
+    let escaped = raw.contains("{{!}}")
+    let actual = if escaped { "${raw.replace("{{!}}", "|")}" } else { raw }
+    if actual != expected {
+        a.finding("wrong_description", "", true)
+        a.detail_text("expected", expected)
+        a.detail_text("actual", actual)
+    } else if expected.len() == 0u64 {
+        let has_section = false
+        for f in fields {
+            if gem_section_text(f.key) && f.value.trim().len() > 0u64 { has_section = true }
+        }
+        if !has_section { a.finding("no_description", "", false) }
+    }
+}
+
+pub fn GemAudit.check_evidence(mut a: GemAudit, mut partial: Vec<str>, missing: Vec<str>, warnings: Vec<str>) {
+    for warning in warnings {
+        a.finding("renderer_warning", warning, false)
+        a.detail_text("message", warning)
+    }
+    sort_names(mut partial)
+    if partial.len() > 0u64 {
+        let text = ""
+        for key in partial {
+            text = gem_comma(text, key.clone())
+        }
+        let message = "Translation assumed zero for missing inputs: ${text}"
+        a.finding("partial_translation_inputs", message.clone(), false)
+        a.detail_texts("stats", partial.clone())
+        a.detail_text("message", message.clone())
+    }
+}
+
+fn sort_names(mut names: Vec<str>) {
+    names.sort()
+}

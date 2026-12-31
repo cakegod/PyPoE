@@ -1,0 +1,131 @@
+namespace pypoe_blood.knowledge
+
+// Local indexed-asset adapter. The full PYPoe storage index is still being
+// ported; knowledge needs only the lowercase path -> bytes/readable mapping.
+
+pub struct Asset {
+    pub data: Vec<u8> = [],
+    pub readable: bool = false,
+}
+
+pub struct AssetIndex {
+    pub files: Map<str, Asset> = Map.new<str, Asset>(),
+    pub frozen: bool = false,
+}
+
+pub fn asset_safe(path: str) -> bool {
+    if path.len() == 0u64 || path.len() > 65536u64 { return false }
+    if path.byte(0u64) == 47u8 || path.byte(0u64) == 92u8 { return false }
+    for part in k_split_all(path, "/") {
+        if part.len() == 0u64 || part == "." || part == ".." { return false }
+        let part_bytes: [u8] = part
+        for c in part_bytes {
+            if c == 0u8 || c == 92u8 || c < 32u8 { return false }
+        }
+    }
+    true
+}
+
+fn k_lower(text: str) -> str {
+    let out = ""
+    let bytes: [u8] = text
+    for c in bytes {
+        if c >= 65u8 && c <= 90u8 { out.push_byte(c + 32u8) } else { out.push_byte(c) }
+    }
+    out
+}
+
+pub fn resource(path: str) -> str {
+    if path.ends_with(".it") { return "template" }
+    if path.ends_with(".psg") { return "tree" }
+    if path.ends_with(".csd") { return "description" }
+    if path.ends_with(".datc64") || path.ends_with(".dat64") || path.ends_with(".dat") { return "dat" }
+    "other"
+}
+
+pub fn append_file(mut out: Vec<u8>, path: str, data: [u8], readable: bool) {
+    if path.len() > 65536u64 || data.len() > 134217728u64 || out.len() + path.len() + data.len() + 16u64 > 268435430u64 {
+        assert(false)
+    }
+    k_uleb_put(mut out, path.len().to_i64())
+    let lower = k_lower(path)
+    let lower_bytes: [u8] = lower
+    for b in lower_bytes { out.push(b) }
+    let length: i64 = if readable { data.len().to_i64() + 1i64 } else { 0i64 }
+    k_uleb_put(mut out, length)
+    if readable { for b in data { out.push(b) } }
+}
+
+pub fn mount_files(data: [u8], mut idx: AssetIndex) -> bool {
+    idx.frozen = true
+    let p: u64 = 0u64
+    while p < data.len() {
+        let n = k_uleb_get(data, p)
+        if n.1 == 0u64 || n.0 < 1i64 || n.0 > 65536i64 { return false }
+        p = p + n.1
+        if p + n.0.to_u64() > data.len() { return false }
+        let name = std.text.from_utf8_slice(data[p..p + n.0.to_u64()]) ?? ""
+        p = p + n.0.to_u64()
+        let key = k_lower(name)
+        if !asset_safe(name) || idx.files.contains(key.clone()) || idx.files.len() >= 1048576u64 { return false }
+        let length = k_uleb_get(data, p)
+        if length.1 == 0u64 || length.0 < 0i64 { return false }
+        p = p + length.1
+        let bytes = if length.0 == 0i64 { 0u64 } else { (length.0 - 1i64).to_u64() }
+        if bytes > data.len() - p { return false }
+        let content: Vec<u8> = []
+        if bytes > 0u64 { for b in data[p..p + bytes] { content.push(b) } }
+        p = p + bytes
+        idx.files.insert(key, Asset { data: content, readable: length.0 != 0i64 })
+    }
+    true
+}
+
+/// Resolve a path in the mounted archive. Returns None when the path is not
+/// indexed; present-but-unreadable entries have readable == false.
+pub fn asset_lookup(idx: AssetIndex, path: str) -> Option<Asset> {
+    if !asset_safe(path) { return Option.None }
+    idx.files.lookup(_lower_key(path))
+}
+
+fn _lower_key(path: str) -> str { k_lower(path) }
+
+/// Read an indexed path or a loose file in the knowledge root. The boolean
+/// pair is (present, readable).
+pub fn load_asset(root: str, path: str, idx: AssetIndex) -> (Vec<u8>, bool, bool) needs { std.sys.Fs } {
+    let none: Vec<u8> = []
+    if !asset_safe(path) { return (none, false, false) }
+    let archived = asset_lookup(idx, path)
+    if archived is .Some(asset) {
+        if !asset.readable { return (none, true, false) }
+        return (asset.data, true, true)
+    }
+    if idx.frozen { return (none, false, false) }
+    let file = "$root/$path"
+    if !k_exists(file) { return (none, false, false) }
+    let raw = k_read_file(file)
+    if raw is .Some(data) { return (data, true, true) }
+    (none, true, false)
+}
+
+/// Capture client assets into the knowledge archive. It preserves the archive
+/// and inventory contract for resource paths supplied by the caller.
+pub fn append_assets(
+    mut inventory: str,
+    mut files: Vec<u8>,
+    mut count: i64,
+    mut unreadable: i64,
+    client: str,
+    paths: Vec<str>,
+    idx: AssetIndex,
+) needs { std.sys.Fs } {
+    for path in paths {
+        let kind = resource(path)
+        let result = load_asset(client, path, idx)
+        append_file(mut files, path, result.0.view_of(), result.2)
+        count = count + 1i64
+        if !result.2 { unreadable = unreadable + 1i64 }
+        let size: i64 = if result.2 { result.0.len().to_i64() } else { -1i64 }
+        inventory.push("asset\t$kind\t${k_quote(path)}\t$size\n")
+    }
+}

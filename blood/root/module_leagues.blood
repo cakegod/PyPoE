@@ -1,0 +1,54 @@
+namespace pypoe_blood.root
+
+// Port of goose/module_leagues.goose shared helpers. The full synthesis,
+// delve and blight table exporters remain represented by the typed failure in
+// modules_entry; these helpers keep their Lua quoting and row contract.
+
+pub fn module_integer(mut rows: Rows, key: str, table: pypoe_blood.game.Table, i: i64, column: str) fails { RootError } {
+    let value = table_integer_at(table, i, column)?
+    raw_field(mut rows, key, "${value}")
+}
+
+pub fn league_ids(target: pypoe_blood.game.Table, links: pypoe_blood.game.Cells, key: str) -> str fails { RootError } {
+    let ids = "{"
+    for i in 0i64..links.count {
+        if i > 0i64 { ids.push(",\n") }
+        let text = table_text_at(target, links.integer(i), key)?
+        ids.push(first_quote(text, true, false))
+    }
+    ids.push("}")
+    ids
+}
+
+pub fn synthesis_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { RootError } {
+    if tables.len() < 3u64 {
+        fail RootError.Failure { message: "Synthesis modules need SynthesisAreas, SynthesisGlobalMods and Mods tables" }
+    }
+    let pages: Vec<ModulePage> = []
+    for topic in 0i64..2i64 {
+        let source = tables[topic.to_u64()]
+        let list = rows(true)
+        for i in 0i64..source.count {
+            begin_row(mut list)
+            if topic == 0i64 {
+                string_field(mut list, "id", table_text_at(source, i, "Id")?)
+            } else {
+                let rows_with_mods = source
+                let mods_key = table_list_at(rows_with_mods, i, "ModsKey")?
+                let mod_ids = league_ids(tables[2u64], mods_key, "Id")?
+                raw_field(mut list, "mod_ids", mod_ids)
+            }
+            module_integer(mut list, "min_level", source, i, "MinLevel")?
+            module_integer(mut list, "max_level", source, i, "MaxLevel")?
+            module_integer(mut list, "weight", source, i, "Weight")?
+            if topic == 0i64 {
+                string_field(mut list, "name", table_text_at(source, i, "Name")?)
+                module_integer(mut list, "size", source, i, "SynthesisAreaSizeKey")?
+            }
+            end_row(mut list)
+        }
+        let name = if topic == 0i64 { "synthesis_areas" } else { "synthesis_global_mods" }
+        pages.push(finish_rows(mut list, name))
+    }
+    pages
+}

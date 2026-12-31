@@ -1,0 +1,48 @@
+// Goose suite: goose/tests/packed.test.goose
+// Contracts: packed list cells keep their element kind, width and null slots.
+namespace pypoe_blood.game
+
+fn packed_word(mut out: Vec<u8>, width: i64, value: i64) {
+    out.push_u32_le((value & 0xffffffffi64).cast_unsigned().to_u32())
+    if width == 8i64 { out.push_u32_le(((value >> 32i64) & 0xffffffffi64).cast_unsigned().to_u32()) }
+}
+
+test "packed int list cells decode values and null slots at both pointer widths" {
+    for width in [4i64, 8i64] {
+        let columns = layout("Numbers:ref|list|int", width, "")?
+        let sample: Vec<u8> = []
+        sample.push_u32_le(1u32)
+        packed_word(mut sample, width, 3i64)
+        packed_word(mut sample, width, 8i64)
+        for _i in 0i64..8i64 { sample.push(0xbbu8) }
+        for value in [-7i64, 0i64, -7i64] {
+            sample.push_u32_le((value & 0xffffffffi64).cast_unsigned().to_u32())
+        }
+        let table = open_dat(sample, columns.clone(), width)
+        let (items, ok) = list(table, 0i64, columns[0u64])
+        assert ok
+        assert items.count == 3i64
+        assert items.kind == Kind.Signed
+        assert items.size == 4i64
+        assert !missing(items, 0i64) && !missing(items, 1i64) && !missing(items, 2i64)
+        assert integer(items, 0i64) == -7i64
+        assert integer(items, 1i64) == 0i64
+        assert integer(items, 2i64) == -7i64
+    }
+}
+
+test "packed flag list reports Flag kind" {
+    let columns = layout("Flags:ref|list|bool", 4i64, "")?
+    let sample: Vec<u8> = []
+    sample.push_u32_le(1u32)
+    sample.push_u32_le(3u32)
+    sample.push_u32_le(8u32)
+    for _i in 0i64..8i64 { sample.push(0xbbu8) }
+    for _i in 0i64..3i64 { sample.push(1u8) }
+    let table = open_dat(sample, columns.clone(), 4i64)
+    let (items, ok) = list(table, 0i64, columns[0u64])
+    assert ok
+    assert items.kind == Kind.Flag
+    assert items.count == 3i64
+    assert integer(items, 0i64) == 1i64
+}

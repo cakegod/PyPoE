@@ -1,0 +1,201 @@
+namespace pypoe_blood.root
+
+fn t_points(values: Vec<(i64, i64)>) -> Vec<Skill1Point> {
+    let out: Vec<Skill1Point> = Vec.new<Skill1Point>()
+    for value in values { out.push(Skill1Point { number: value.0, row: value.1 }) }
+    out
+}
+
+test "skill1 join uses union of level numbers and most recent rows" {
+    let e: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
+    e.push((1i64, 0i64)); e.push((3i64, 2i64))
+    let s: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
+    s.push((1i64, 10i64)); s.push((2i64, 11i64)); s.push((4i64, 13i64))
+    let result = skill1_join(t_points(e), t_points(s))
+    assert result.1
+    assert result.0.len() == 4u64
+    assert result.0[0u64] == Skill1Level { number: 1i64, effect: 0i64, stats: 10i64 }
+    assert result.0[1u64] == Skill1Level { number: 2i64, effect: 0i64, stats: 11i64 }
+    assert result.0[2u64] == Skill1Level { number: 3i64, effect: 2i64, stats: 11i64 }
+    assert result.0[3u64] == Skill1Level { number: 4i64, effect: 2i64, stats: 13i64 }
+}
+
+test "skill1 join rejects empty, unsorted, duplicate and mismatched starts" {
+    let one: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
+    one.push((1i64, 0i64))
+    let two: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
+    two.push((2i64, 0i64))
+    assert !skill1_join(t_points(one.clone()), Vec.new<Skill1Point>()).1
+    assert !skill1_join(t_points(one.clone()), t_points(two)).1
+    let duplicate: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
+    duplicate.push((1i64, 0i64)); duplicate.push((1i64, 1i64))
+    assert !skill1_join(t_points(duplicate), t_points(one.clone())).1
+    let unsorted: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
+    unsorted.push((2i64, 0i64)); unsorted.push((1i64, 1i64))
+    assert !skill1_join(t_points(unsorted), t_points(one)).1
+}
+
+test "skill1 mechanical column table preserves target order and crit slot sharing" {
+    let columns = skill1_columns()
+    assert columns.len() == 19u64
+    assert columns[0u64].target == "cost_amounts"
+    assert columns[8u64].target == "critical_strike_chance"
+    assert columns[9u64].target == "critical_strike_chance"
+    assert columns[14u64].source == "ManaReservationFlat"
+    assert skill1_prefix(0i64) == "static_"
+    assert skill1_prefix(3i64) == "level3_"
+}
+
+test "skill1 mechanical fields emit only present slots and hide support cost multiplier" {
+    let columns = skill1_columns()
+    let m = Skill1Mechanics { bytes: "50,100,1", values: Vec.new<Skill1Text>(), levels: 1i64 }
+    for _ in 0u64..columns.len() { m.values.push(Skill1Text {}) }
+    m.values[0u64] = Skill1Text { start: 0u32, stop: 2u32 }
+    m.values[1u64] = Skill1Text { start: 3u32, stop: 6u32 }
+    m.values[2u64] = Skill1Text { start: 7u32, stop: 8u32 }
+    let normal = skill1_mechanical_fields(m.clone(), false, 0i64)
+    assert normal.len() == 2u64
+    assert normal[0u64].0 == "static_cost_amounts" && normal[0u64].1 == "50"
+    assert normal[1u64].0 == "static_cost_types" && normal[1u64].1 == "100"
+    let support = skill1_mechanical_fields(m.clone(), true, 1i64)
+    assert support.len() == 0u64
+    let support_static = skill1_mechanical_fields(m, true, 0i64)
+    assert support_static.len() == 3u64
+    assert support_static[2u64].0 == "static_cost_multiplier" && support_static[2u64].1 == "1"
+}
+
+test "skill1 quality slot counter matches format specs only" {
+    assert skill1_slots("") == 0i64
+    assert skill1_slots("Deals {0} damage") == 1i64
+    assert skill1_slots("+{0}% and {1} seconds") == 2i64
+    assert skill1_slots("{0:+.2f}") == 1i64
+    assert skill1_slots("{foo} and {} and {") == 1i64
+    assert skill1_slots("{0}{1}{2}") == 3i64
+}
+
+test "skill1 origins cap clamps at the gem experience rows" {
+    let o = Skill1Origins {}
+    o.variant.push(0i32); o.gem.push(0i32); o.xp.push(1i32)
+    assert skill1_cap(o, 0i64, 20i64) == 1i64
+    assert skill1_cap(o, 0i64, 0i64) == 0i64
+    assert skill1_cap(o, 4i64, 20i64) == 20i64
+    assert skill1_header_attr(1i64) == "strength"
+    assert skill1_header_attr(2i64) == "dexterity"
+    assert skill1_header_attr(3i64) == "intelligence"
+    assert skill1_header_attr(4i64) == ""
+}
+
+test "skill1 data table order matches the Python oracle vocabulary" {
+    let tables = skill1_tables()
+    assert tables.len() == 12u64
+    assert tables[0u64] == "GrantedEffects"
+    assert tables[11u64] == "ItemExperiencePerLevel"
+    let names = skill1_csd_names()
+    assert names.len() == 3u64
+    assert skill1_stat_text_key(0i64) == "static_stat_text"
+    assert skill1_stat_text_key(2i64) == "level2_stat_text"
+    assert skill1_stat_id_key(1i64, 3i64) == "level1_stat3_id"
+    assert skill1_stat_value_key(0i64, 1i64) == "static_stat1_value"
+    assert skill1_static_text_key() == "stat_text"
+    assert skill1_quality_key("breakpoints") == "quality_type1_breakpoints"
+}
+
+test "stat line helpers keep visible text and drop valid rune markup" {
+    assert csd_path(true, "base.csd") == "Metadata/StatDescriptions/base.csd"
+    assert csd_path(false, "base.csd") == "Data/StatDescriptions/base.csd"
+    assert visible_stat("plain") == "plain"
+    assert visible_stat("<a>{{Visible}}") == "Visible"
+    assert visible_stat("<broken") == "<broken"
+    assert clean_runes("A<<ExpedRuneFire>> B") == "AB"
+    assert clean_runes("A<<ExpedRuneBad Icon>> B") == "A<<ExpedRuneBad Icon>> B"
+    let lines = ""
+    append_stat(mut lines, "one")
+    append_stat(mut lines, "")
+    append_stat(mut lines, "two\nthree")
+    assert lines == "one<br>two<br>three"
+    let ids: Vec<str> = Vec.new<str>()
+    ids.push("a")
+    assert contains_id(ids, "a")
+}
+
+test "stat lookup fields and choice families match the oracle" {
+    let fields: Vec<str> = ["passive_hash", "PassiveSkills", "Hashes", "row", "1", "?"]
+    let parsed = stat_lookup_from_fields(fields)
+    assert parsed.1
+    assert parsed.0.offset == 1i64
+    assert parsed.0.fallback == "?"
+    assert !stat_lookup_from_fields(Vec.new<str>()).1
+    assert choice_family("lesser_affinity") == 0i64
+    assert choice_family("greater_affinity") == 2i64
+    assert choice_family("headhunter_indexable_monster_mod_name") == 3i64
+    assert choice_family("other") == -1i64
+    assert choice_tier(1i64) == "Medium"
+    assert stat_hash_key("passive_hash", -1i64, 0i64) == 65535i64
+    assert stat_hash_key("other", 10i64, 2i64) == 8i64
+}
+
+test "wiki review text, counts, filenames and lua quoting" {
+    assert review_text("a\nb\tc\r") == "a\\nb\\tc\\r"
+    assert review_text("x\x01") == "x\\x01"
+    assert count_text(42i64) == "42"
+    assert count_text(-99i64) == "-99"
+    assert count_text(-1000i64) == "-1,000"
+    assert count_text(1000i64) == "1,000"
+    assert count_text(1234567i64) == "1,234,567"
+    let out = ""
+    lua_field(mut out, "name", "a\"b\n")
+    assert out == "    [\"name\"] = \"a\\034b\\010\",\n"
+    assert draft_review_escape("a\nb") == "a\\nb"
+}
+
+test "batch title and filename contracts" {
+    assert batch_title("Item:", "Foo_Bar") == "Item:Foo~Bar"
+    assert batch_title("Item:", "A__B") == "Item:A~~B"
+    assert batch_title("Item:", "A___B") == "Item:A~-3~B"
+    assert batch_title("Item:", "A-B~C") == "Item:A--B-~C"
+    assert batch_filename(7i64, "Hello World") == "00007_Hello World.wiki"
+    assert batch_filename(123456i64, " a/b . ") == "123456_a_b.wiki"
+    assert batch_filename(1i64, "...") == "00001_page.wiki"
+    assert batch_families(2i64).len() == 14u64
+    assert batch_families(1i64)[0u64] == "items"
+    assert batch_key("  ::template:  foo  bar ", 2i64) == "Template:Foo bar"
+    assert batch_key("  hello   world ", 1i64) == "Hello world"
+    let frame = ""
+    batch_frame(mut frame, "abc")
+    assert frame.len() == 7u64
+    assert frame.byte(0u64) == 3u8 && frame.byte(1u64) == 0u8
+    assert frame.byte(4u64) == 97u8 && frame.byte(6u64) == 99u8
+}
+
+test "cache verify request, quoting and repair command" {
+    assert default_cache(2i64) == ".cache/pypoe2"
+    assert default_cache(1i64) == ".cache/pypoe"
+    assert quoted("a'b") == "'a'\"'\"'b'"
+    assert shell_argument("plain_1.0") == "plain_1.0"
+    assert shell_argument("a b") == "'a b'"
+    let request = CacheRequest { game_id: 1i64, patch: "3.25.0", directory: ".cache/custom", tables: Vec.new<str>() }
+    request.tables.push("Stats"); request.tables.push("-odd")
+    assert cache_command(request, true) == "pypoe build verify --patch 3.25.0 --game 1 --cache-dir .cache/custom --table Stats --table=-odd"
+    assert cache_root(request) == ".cache/custom/3.25.0"
+    assert cache_complete_message("/x", 3i64) == "cache complete: /x (3 files)\n"
+    assert cache_incomplete_message("/x", "pypoe build") == "cache incomplete: /x\nRepair this build:\n  pypoe build\n"
+}
+
+test "schema rule parsing, endpoints and numbered groups" {
+    let rules = SchemaRules {}
+    let text = "2\ttype\tint\tint32\n2\tFoo.dat\tBar\texpr\tdep1\tdep2\n1\tOther.dat\tX\t-y\n2\tenum\tCol\tA\tB\n"
+    schema_rules_text(mut rules, 2i64, text)
+    assert rules.kinds.lookup("int").unwrap_or("") == "int32"
+    assert rules.enums.lookup("Col\tA").unwrap_or("") == "B"
+    assert rules.aliases.len() == 1u64
+    assert rules.aliases[0u64].name == "Bar"
+    assert rules.aliases[0u64].deps == "dep1\tdep2"
+    assert schema_endpoints("Damage", false).0 == "Damage"
+    assert schema_endpoints("DamageValue", true) == ("DamageMin", "DamageMax")
+    let group: Vec<PhysicalField> = Vec.new<PhysicalField>()
+    for i in 0u64..4u64 {
+        group.push(PhysicalField { name: "Data${i}", kind: "ref|string", options: "", special: "", arg: "" })
+    }
+    let numbered = schema_numbered_group(group)
+    assert numbered.1 && numbered.0 == "numbered('ref|string', 'Data', 4)"
+}

@@ -1,0 +1,72 @@
+// Goose suite: goose/tests/passive_graph.test.goose
+// Contracts: passive graph bounds, root curvature rejection and edge limits.
+// Kept in the formats namespace so it exercises the same parser as the Goose suite.
+namespace pypoe_blood.formats
+
+fn pg_root_sample(root_count: i64, edge_count: i64, curve: u32) -> Vec<u8> {
+    let raw: Vec<u8> = [7u8, 8u8, 2u8, 1u8, 6u8]
+    raw.push_u32_le(root_count.cast_unsigned().to_u32())
+    for i in 0i64..root_count {
+        raw.push_u32_le(if i == 0i64 { 12u32 } else { i.cast_unsigned().to_u32() })
+        raw.push_u32_le(curve)
+    }
+    raw.push_u32_le(2u32)
+    for g in 0i64..2i64 {
+        raw.push_u32_le((2.5f32).to_bits())
+        raw.push_u32_le((-4.0f32).to_bits())
+        raw.push_u32_le(1u32)
+        raw.push_bytes([97u8, 98u8, 99u8, 100u8, 101u8])
+        raw.push_u32_le(if g == 0i64 { 0u32 } else { 2u32 })
+    }
+    raw.push_u32_le(12u32)
+    raw.push_u32_le(2u32)
+    raw.push_u32_le(3u32)
+    raw.push_u32_le(edge_count.cast_unsigned().to_u32())
+    for i in 0i64..edge_count {
+        raw.push_u32_le((34i64 + i).cast_unsigned().to_u32())
+        raw.push_u32_le((-i - 1i64).cast_unsigned().to_u32())
+    }
+    raw.push_u32_le(0xffffffffu32)
+    raw.push_u32_le(4u32)
+    raw.push_u32_le(5u32)
+    raw.push_u32_le(1u32)
+    raw.push_u32_le(0xffffffffu32)
+    raw.push_u32_le((-2147483648i64).cast_unsigned().to_u32())
+    raw
+}
+
+test "passive graph rejects oversized root lists and nonzero curvature" {
+    let warnings: Vec<str> = Vec.new<str>()
+    let too_many = pg_root_sample(1001i64, 0i64, 0u32)
+    let no_graph = parse_passive_graph(too_many[0u64..9u64], mut warnings)
+    assert no_graph.1 == "root_length is unrealistically large at 1001"
+    let bad_root = pg_root_sample(1i64, 0i64, 1u32)
+    let no_root = parse_passive_graph(bad_root, mut warnings)
+    assert no_root.1 == "Unknown extra value 1 set for root passive 12 at offset 9"
+}
+
+test "passive graph accepts a complete sample and rejects every prefix" {
+    let warnings: Vec<str> = Vec.new<str>()
+    let bytes = pg_root_sample(1i64, 1i64, 0u32)
+    let good = parse_passive_graph(bytes.clone(), mut warnings)
+    assert good.1 == ""
+    assert good.0.group_count == 2u32
+    assert good.0.roots.len() == 8u64
+    for end in 0u64..bytes.len() {
+        let cut = bytes[0u64..end].to_vec()
+        let partial = parse_passive_graph(cut, mut warnings)
+        assert partial.1.len() > 0u64
+        assert partial.0.group_count == 0u32
+    }
+}
+
+test "passive graph stops storing edges after the 1000 edge limit" {
+    let warnings: Vec<str> = Vec.new<str>()
+    let bytes = pg_root_sample(1i64, 1001i64, 0u32)
+    let nodes: Vec<PassiveNode> = Vec.new<PassiveNode>()
+    let graph = visit_passive_graph(bytes, mut warnings, { _id, _group => () }, { _id, node => nodes.push(node.clone()) })
+    assert graph.1 == ""
+    assert nodes.len() == 2u64
+    assert nodes[0u64].edges.len() == 0u64
+    assert warnings.len() == 1u64
+}

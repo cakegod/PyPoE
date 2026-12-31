@@ -46,7 +46,7 @@ fn storage_slice_eq(data: [u8], at: i64, text: str) -> bool {
 }
 
 /// Read exactly `len` bytes at `offset` of `path`; returns fewer bytes on error or EOF.
-priv fn read_at(path: str, offset: i64, len: i64) -> Vec<u8> needs { std.sys.Fs } {
+pub fn read_at(path: str, offset: i64, len: i64) -> Vec<u8> needs { std.sys.Fs } {
     let empty: Vec<u8> = []
     if offset < 0i64 || len < 0i64 { return empty }
     let fd = try {
@@ -64,7 +64,7 @@ priv fn read_at(path: str, offset: i64, len: i64) -> Vec<u8> needs { std.sys.Fs 
 }
 
 /// Reject empty, backslash, NUL, and `.`/`..`/empty components.
-priv fn safe(path: str) -> bool {
+pub fn safe(path: str) -> bool {
     if path.len() == 0u64 { return false }
     for i in 0..path.len() {
         let c = path.byte(i)
@@ -76,7 +76,7 @@ priv fn safe(path: str) -> bool {
     true
 }
 
-fn storage_lower_ascii(text: str) -> Vec<u8> {
+pub fn storage_lower_ascii(text: str) -> Vec<u8> {
     let out: Vec<u8> = []
     for i in 0..text.len() {
         let c = text.byte(i)
@@ -87,7 +87,7 @@ fn storage_lower_ascii(text: str) -> Vec<u8> {
 
 /// Index key: legacy FNV-1a over lowercased path + "++" for the old root seed,
 /// otherwise the Murmur-inspired 64-bit hash used by current indexes.
-priv fn key(path: str, root: u64) -> u64 {
+pub fn key(path: str, root: u64) -> u64 {
     let s = storage_lower_ascii(path)
     if root == 0x07e47507b4a92e53u64 {
         let with_plus: Vec<u8> = []
@@ -187,7 +187,7 @@ fn storage_dir_record(path: str, directory: i64, width: i64, component: str, lea
 
 /// Resolve one ASCII client path inside a GGPK archive. Directory records hold
 /// absolute offsets, so only requested directories and entries are read.
-priv fn archive_file(path: str, entry: str) -> Region needs { std.sys.Fs } {
+pub fn archive_file(path: str, entry: str) -> Region needs { std.sys.Fs } {
     let bad = Region { offset: 0, size: 0 }
     let header = read_at(path, 0, 28)
     if header.len() != 28u64 || !storage_slice_eq(header.view_of(), 4, "GGPK") || storage_u32le(header.view_of(), 0) != 28i64 { return bad }

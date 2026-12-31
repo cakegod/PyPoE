@@ -1,0 +1,30 @@
+// Goose suite: goose/tests/entity_labels.test.goose
+namespace pypoe_blood.root
+
+test "dense entity labels follow table row order and missing cells are empty" {
+    let checked = pypoe_blood.game.checked_layout("Id:ref|string CastTime:int", 8i64, "")
+    assert checked.1 == ""
+    let columns = checked.0
+    let raw: Vec<u8> = Vec.new<u8>()
+    ra_put_u32(mut raw, 3u32)
+    // Row 0 and row 1 point to the same string at offset 48; row 2 is invalid.
+    ra_pointer(mut raw, 8i64, 48i64)
+    ra_put_i32(mut raw, 123i64)
+    ra_pointer(mut raw, 8i64, 48i64)
+    ra_put_i32(mut raw, 0i64)
+    ra_pointer(mut raw, 8i64, 100000i64)
+    ra_put_i32(mut raw, 1i64)
+    for _ in 0i64..8i64 { raw.push(0xbbu8) }
+    ra_put_u16(mut raw, 65i64)
+    for _ in 0i64..6i64 { raw.push(0u8) }
+    let table = pypoe_blood.game.open_dat(raw.view_of(), columns, 8i64)
+    assert table.count == 3i64
+    let names = pypoe_blood.bench.entity_labels(table, "Id")
+    assert names.len() == 3u64
+    assert names[0u64] == "A" && names[1u64] == "A" && names[2u64] == ""
+    let cast = table.column("CastTime")
+    assert pypoe_blood.bench.entity_integer(table, 0i64, cast) == 123i64
+    assert pypoe_blood.bench.entity_integer(table, 1i64, cast) == 0i64
+    assert pypoe_blood.bench.entity_integer(table, 2i64, cast) == 1i64
+    assert pypoe_blood.bench.entity_integer(table, -1i64, cast) == 0i64
+}

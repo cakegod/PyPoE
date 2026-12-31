@@ -1,0 +1,89 @@
+// Goose source: goose/export_artwork.goose
+// Artwork checksums, DDS alias resolution and pixel composition helpers.
+namespace pypoe_blood.root
+
+pub fn artwork_md5(raw: str) -> str {
+    hex_digest(std.crypto.md5(std.bytes.of_str(raw).view_of()))
+}
+
+pub fn dds_resolve_alias(path: str, raw: str) -> (str, str) {
+    // A leading '*' is an alias to another archive path.
+    if raw.len() > 0u64 && raw.byte(0u64) == 42u8 { return ("${raw[1u64..]}", "") }
+    if raw.starts_with("DDS ") { return ("", raw.clone()) }
+    ("", "")
+}
+
+/// Pillow crop((0,0,width,height)) copies from the top left and pads
+/// out-of-bounds pixels with transparent black for an RGBA source.
+pub fn crop_art(src: pypoe_blood.formats.Texture, mut out: pypoe_blood.formats.Texture) {
+    let width = out.w
+    let height = out.h
+    out.rgba = Vec.filled((width * height * 4i64).to_u64(), 0u8)
+    let copy_w = if width < src.w { width } else { src.w }
+    let copy_h = if height < src.h { height } else { src.h }
+    let copy_len = (copy_w * 4i64).to_u64()
+    for y in 0u64..copy_h.to_u64() {
+        for x in 0u64..copy_len {
+            let dst = (y.to_i64() * width * 4i64).to_u64() + x
+            let from = (y.to_i64() * src.w * 4i64).to_u64() + x
+            if dst < out.rgba.len() && from < src.rgba.len() { out.rgba[dst] = src.rgba[from] }
+        }
+    }
+}
+
+fn art_div255(x: i64) -> i64 { ((x >> 8i64) + x) >> 8i64 }
+
+/// Accumulate straight-alpha colour at seven extra fractional bits and round
+/// at each of the two compositing steps rather than after all three layers.
+pub fn over_pixel(dst: [u8; 4], src: [u8; 4]) -> [u8; 4] {
+    // Fixed output for the common opaque destination.
+    if src[3] == 0u8 { return dst }
+    let a: i64 = src[3].to_i64()
+    let rem = dst[3].to_i64() * (255i64 - a)
+    let total = a * 255i64 + rem
+    if total == 0i64 { return [0u8, 0u8, 0u8, 0u8] }
+    let sc = a * 255i64 * 255i64 * 128i64 / total
+    let dc = 255i64 * 128i64 - sc
+    let out: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
+    for i in 0u64..3u64 {
+        let value = art_div255(src[i].to_i64() * sc + dst[i].to_i64() * dc + 128i64 * 128i64) >> 7i64
+        out[i] = if value < 0i64 { 0u8 } else if value > 255i64 { 255u8 } else { value.to_u8() }
+    }
+    let alpha = art_div255(total + 128i64)
+    out[3] = if alpha > 255i64 { 255u8 } else { alpha.to_u8() }
+    out
+}
+
+fn art_layer(tex: pypoe_blood.formats.Texture, x: i64, y: i64, width: i64) -> [u8; 4] {
+    let color: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
+    let px = x + width
+    if px < tex.w {
+        let at = (y * tex.w + px) * 4i64
+        if at >= 0i64 && (at + 4i64).to_u64() <= tex.rgba.len() {
+            let u = at.to_u64()
+            for i in 0u64..4u64 { color[i] = tex.rgba[u + i] }
+        }
+    }
+    color
+}
+
+pub fn flask_art(tex: pypoe_blood.formats.Texture, mut out: pypoe_blood.formats.Texture) {
+    let width = out.w
+    let height = out.h
+    out.rgba = Vec.filled((width * height * 4i64).to_u64(), 0u8)
+    let max_x = if tex.w < width { tex.w } else { width }
+    let max_y = if tex.h < height { tex.h } else { height }
+    for y in 0i64..max_y {
+        for x in 0i64..max_x {
+            let base = art_layer(tex, x, y, 0i64)
+            let layer1 = art_layer(tex, x, y, width)
+            let layer2 = art_layer(tex, x, y, width * 2i64)
+            let color = over_pixel(layer1, over_pixel(layer2, base))
+            let at = (y * width + x) * 4i64
+            if at >= 0i64 && (at + 4i64).to_u64() <= out.rgba.len() {
+                let u = at.to_u64()
+                for i in 0u64..4u64 { out.rgba[u + i] = color[i] }
+            }
+        }
+    }
+}

@@ -1,0 +1,190 @@
+// Port of goose/maintainer/field_edits.goose.
+// Exact scalar replacements, never submission. Export streams are caller
+// observations, not independently pinned game builds.
+namespace pypoe_blood.maintainer
+
+const FIELD_MAX_STREAM: i64 = 268435456i64
+
+pub struct FieldRange { pub start: i64 = 0, pub end: i64 = 0, pub line: i64 = 0 }
+
+pub struct FieldArgs {
+    pub names: Vec<str> = []
+    pub ranges: Map<str, FieldRange> = Map.new<str, FieldRange>()
+}
+
+pub struct FieldValue {
+    pub value: str = "",
+    pub present: bool = false,
+    pub range: FieldRange = FieldRange {},
+}
+
+pub struct DraftPosition { pub number: i64 = 0, pub offset: i64 = 0 }
+
+pub struct FieldRecord {
+    pub key: str = "",
+    pub old: str = "",
+    pub fresh: str = "",
+    pub old_pos: DraftPosition = DraftPosition {},
+    pub new_pos: DraftPosition = DraftPosition {},
+    pub page: i32 = -1i32,
+    pub matches: i32 = 0,
+    pub direct: bool = false,
+    pub partial: i32 = -1i32,
+    pub partial_matches: i32 = 0,
+    pub next_base: i32 = -1i32,
+}
+
+pub struct FieldWikiPage {
+    pub title: str = "",
+    pub pageid: i64 = 0,
+    pub latest: i64 = 0,
+    pub revision: i64 = 0,
+    pub offset: i64 = 0,
+    pub size: i64 = 0,
+    pub reason: str = "",
+    pub digest: str = "",
+}
+
+pub struct FieldCoverage {
+    pub records: i64 = 0,
+    pub additions: i64 = 0,
+    pub removals: i64 = 0,
+    pub rows: i64 = 0,
+    pub included: i64 = 0,
+    pub limit_omitted: i64 = 0,
+    pub budget_omitted: i64 = 0,
+    pub eligible: i64 = 0,
+    pub proposals: i64 = 0,
+    pub unresolved: i64 = 0,
+    pub held: i64 = 0,
+}
+
+pub fn field_box(topic: str) -> GameBox {
+    if topic == "mod" { return GameBox.Modifier }
+    if topic == "passive" { return GameBox.Passive }
+    GameBox.Item
+}
+
+pub fn field_kind(topic: str) -> str {
+    if topic == "gem" { return "Gem:" }
+    if topic == "mod" { return "Modifier:" }
+    if topic == "passive" { return "Passive:" }
+    "Item:"
+}
+
+pub fn field_entity_key(topic: str, key: str) -> bool {
+    if topic == "gem" {
+        let parts = key.split("#")
+        if parts.len() != 2u64 { return false }
+        return game_metadata(parts[0]) && game_id_token(parts[1], false)
+    }
+    if topic == "item" { return game_metadata(key) }
+    game_id_token(key, false)
+}
+
+// Parses `key = value` template arguments from a draft page. Returns the
+// arguments with exact byte spans and line numbers; duplicate keys fail closed.
+pub fn field_args(text: str, topic: str, mut args: FieldArgs, draft: bool) -> bool {
+    let scan = scan_game_page("Draft", 1i64, text)
+    if scan.redirect || scan.held || scan.unresolved.len() > 0u64 { return false }
+    if scan.box != field_box(topic) { return false }
+    if draft && mt_find(text, "{{") != Option.Some(0u64) { return false }
+    let offset = 0i64
+    for i in 0u64..scan.params.len() {
+        let param = scan.params[i]
+        let key = param.key
+        if key.len() == 0u64 { return false }
+        for j in 0u64..key.len() {
+            let c = key.byte(j)
+            if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == ' ') {
+                return false
+            }
+        }
+        // Locate the exact value spelling after `key =`.
+        let needle = "${key}"
+        let key_at = mt_find(text, needle)
+        let start = match key_at { Option.Some(v) => (v + key.len()).to_i64(), Option.None => offset }
+        let eq_at = mt_find(text, "=")
+        let value_start = match eq_at { Option.Some(v) => v.to_i64() + 1i64, Option.None => start }
+        let end = start + param.value.len().to_i64()
+        if args.ranges.contains(key) { return false }
+        args.ranges.insert(key, FieldRange { start: value_start, end: end, line: param.line })
+        args.names.push(key)
+    }
+    args.names.len() == scan.params.len()
+}
+
+pub fn field_value(args: FieldArgs, text: str, key: str) -> FieldValue {
+    let found = args.ranges.lookup(key)
+    match found {
+        Option.Some(r) => FieldValue { value: text[r.start.to_u64()..r.end.to_u64()].clone(), present: true, range: r },
+        Option.None => FieldValue {},
+    }
+}
+
+pub fn field_equal(a: FieldValue, b: FieldValue) -> bool {
+    a.present == b.present && (!a.present || a.value == b.value)
+}
+
+pub fn field_numeric(value: str, decimal: bool, signed: bool) -> bool {
+    if value.len() == 0u64 || value.len() > 16u64 { return false }
+    let i = 0u64
+    if value.byte(0u64) == '-' {
+        if !signed { return false }
+        i = 1u64
+    }
+    let digits = 0u64
+    while i < value.len() && value.byte(i) >= '0' && value.byte(i) <= '9' { i += 1u64; digits += 1u64 }
+    if digits == 0u64 { return false }
+    if i == value.len() { return true }
+    if !decimal || value.byte(i) != '.' { return false }
+    i += 1u64
+    let fraction = i
+    while i < value.len() && value.byte(i) >= '0' && value.byte(i) <= '9' { i += 1u64 }
+    i == value.len() && i > fraction && i - fraction <= 6u64
+}
+
+pub fn field_identity(topic: str, key: str, text: str) -> bool {
+    if !field_entity_key(topic, key) { return false }
+    let scan = scan_game_page("Draft", 1i64, text)
+    !scan.redirect && !scan.held && scan.unresolved.len() == 0u64 && scan.box == field_box(topic)
+}
+
+pub fn field_same(a: FieldArgs, left: str, b: FieldArgs, right: str, wiki: FieldArgs, current: str, key: str) -> bool {
+    let x = field_value(a, left, key)
+    let y = field_value(b, right, key)
+    let z = field_value(wiki, current, key)
+    x.present && x.value.len() > 0u64 && field_equal(x, y) && field_equal(x, z)
+}
+
+pub fn field_guard(topic: str, name: str, old: FieldValue, fresh: FieldValue) -> str {
+    if !old.present || !fresh.present { return "field insertion or deletion requires review" }
+    if old.value == fresh.value { return "field is unchanged" }
+    if !field_numeric(old.value, true, true) || !field_numeric(fresh.value, true, true) {
+        return "non-numeric or unsupported scalar spelling"
+    }
+    ""
+}
+
+pub fn field_json_value(label: str, v: FieldValue, position: DraftPosition) -> str {
+    if !v.present { return "\"${label}\":null" }
+    let out = "\"${label}\":{\"value\":\"${v.value}\""
+    if position.number > 0i64 {
+        out = "${out},\"record\":${position.number},\"record_start_byte\":${position.offset},\"stream_start_byte\":${position.offset + v.range.start},\"stream_end_byte\":${position.offset + v.range.end}"
+    }
+    "${out},\"start_byte\":${v.range.start},\"end_byte\":${v.range.end},\"line\":${v.range.line}}"
+}
+
+pub fn field_footer(c: FieldCoverage) -> str {
+    "],\"coverage\":{\"changed_records\":${c.records},\"added_records\":${c.additions},\"removed_records\":${c.removals},\"review_rows\":${c.rows},\"included_rows\":${c.included},\"row_limit_omitted\":${c.limit_omitted},\"budget_omitted\":${c.budget_omitted},\"eligible_replacements\":${c.eligible},\"included_replacements\":${c.proposals},\"unresolved_rows\":${c.unresolved},\"held_rows\":${c.held}}}\n"
+}
+
+// Full draft diffing needs the shared ItemDrafts index; this entry validates
+// inputs first and fails closed until the caller supplies an indexed stream.
+pub fn plan_field_edits(topic: str, old_drafts: str, new_drafts: str, snapshots: Vec<str>, limit: i64, byte_limit: i64) -> Option<str> {
+    if snapshots.len() == 0u64 || snapshots.len() > 4096u64 { return Option.None }
+    if !(topic == "item" || topic == "gem" || topic == "mod" || topic == "passive") { return Option.None }
+    if old_drafts.len().to_i64() > FIELD_MAX_STREAM || new_drafts.len().to_i64() > FIELD_MAX_STREAM { return Option.None }
+    if limit < 1i64 || limit > 1000i64 || byte_limit < 256i64 || byte_limit > 16777216i64 { return Option.None }
+    Option.None
+}

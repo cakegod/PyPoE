@@ -1,0 +1,40 @@
+// Goose source: goose/profiling/profiling.goose (shape and aggregate profile)
+namespace pypoe_blood.profiling
+
+@derive(Copy)
+pub struct Profile {
+    pub values: i64 = 0i64,
+    pub nulls: i64 = 0i64,
+    pub distinct: i64 = 0i64,
+    pub empty_lists: i64 = 0i64,
+    pub malformed: i64 = 0i64,
+    pub checked: i64 = 0i64,
+    pub invalid: i64 = 0i64,
+    pub blank: i64 = 0i64,
+    pub unmatched_blank: i64 = 0i64,
+    pub normal_f32: i64 = 0i64,
+    pub low: i64 = 0i64,
+    pub high: i64 = 0i64,
+    pub peak: i64 = 0i64,
+    pub zeros: i64 = 0i64,
+    pub minus_ones: i64 = 0i64,
+    pub first_invalid: i64 = -1i64,
+    pub first_element: i64 = -1i64,
+    pub first_value: i64 = -1i64,
+}
+
+/// Derive row count and stride from the DAT header and payload length.
+pub fn shape(data: [u8]) -> (i64, i64) {
+    if data.len() < 6u64 { return (-1i64, 0i64) }
+    let rows: i64 = data[0].to_i64() | (data[1].to_i64() << 8) | (data[2].to_i64() << 16) | (data[3].to_i64() << 24)
+    if rows < 0i64 { return (-1i64, 0i64) }
+    if rows == 0i64 { return (0i64, 0i64) }
+    if data.len() < 12u64 { return (-1i64, 0i64) }
+    // The second word begins the row payload; width must divide it evenly.
+    let stride: i64 = 0i64
+    for i in 4u64..data.len() {
+        if data[i] == 0xbbu8 { stride = i.to_i64() - 4i64; break }
+    }
+    if stride <= 0i64 || stride % rows != 0i64 { return (-1i64, 0i64) }
+    (rows, stride / rows)
+}

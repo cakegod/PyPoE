@@ -1,0 +1,43 @@
+namespace pypoe_blood.modifiers
+
+pub struct ModRowsRequest {
+    pub lua: bool
+    pub rows: Vec<i64> = Vec.new<i64>()
+}
+
+fn worker_parse_int(token: str) -> (i64, bool) {
+    if token.len() == 0u64 { return (0i64, false) }
+    let negative = token.byte(0u64) == 45u8
+    let start: u64 = if negative { 1u64 } else { 0u64 }
+    if start >= token.len() { return (0i64, false) }
+    let value: i64 = 0i64
+    for i in start..token.len() {
+        let c = token.byte(i)
+        if c < 48u8 || c > 57u8 { return (0i64, false) }
+        value = value * 10i64 + (c - 48u8).to_i64()
+    }
+    if negative { (-value, true) } else { (value, true) }
+}
+
+// Validate an explicit modifier row request before any data access. The legacy
+// wiki builder accepts 1..250 non-negative row numbers in caller order,
+// including duplicates.
+pub fn parse_mod_rows(kind: str, input: Vec<str>) -> ModRowsRequest fails { ModError } {
+    if kind != "lua" && kind != "template" { fail ModError.InvalidFormat }
+    if input.len() == 0u64 || input.len() > 250u64 { fail ModError.SelectionSize }
+    let request = ModRowsRequest { lua: kind == "lua" }
+    for token in input {
+        let parsed = worker_parse_int(token)
+        if !parsed.1 || parsed.0 < 0i64 { fail ModError.InvalidRow { token: token.clone() } }
+        request.rows.push(parsed.0)
+    }
+    request
+}
+
+// Check row bounds in request order. Rows outside the client table fail with
+// the exact row number, matching the Goose worker.
+pub fn validate_mod_rows(request: ModRowsRequest, mod_count: i64) -> () fails { ModError } {
+    for row in request.rows {
+        if row < 0i64 || row >= mod_count { fail ModError.OutOfRange { row: row } }
+    }
+}

@@ -1,0 +1,18 @@
+// Goose suite: goose/profiling/tests/constraints.test.goose
+namespace pypoe_blood.profiling
+
+test "minimal conflict and backtracking" {
+    let p = Conditions {}
+    assert p.read_conditions("Wand\n!Wand Weapon\n!Weapon !Life\nLife\nUnrelated\n")
+    assert !p.solve()
+    p.minimize()
+    for i in 0u64..4u64 { assert p.active[i]; p.active[i] = false; assert p.solve(); p.active[i] = true }
+    assert !p.active[4u64]
+    let q = Conditions {}
+    assert q.read_conditions("a b\n!a b\n!a !b\n")
+    assert q.solve()
+    assert q.assignment[1u64] == -1i32
+    assert q.assignment[2u64] == 1i32
+    let bad = Conditions {}
+    assert !bad.read_conditions("!!broken")
+}

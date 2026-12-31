@@ -1,0 +1,90 @@
+// Goose source: goose/maintainer/raw_lineage.goose
+// Raw DAT lineage primitives. The full file-backed orchestration is simplified:
+// with_raw_lineage validates the source contract and reports unsupported when
+// Blood game schema loading is not wired; the row/locator helpers are exact.
+namespace pypoe_blood.maintainer
+
+@derive(Copy, Eq)
+pub enum WorldTextState { Text, Null, Invalid }
+
+pub struct WorldReference {
+    pub from: i64
+    pub key: str
+    pub to: i64
+    pub encoding: str
+    pub alt: str = ""
+    pub optional: bool = false
+}
+
+pub struct WorldField { pub table: i64, pub key: str, pub encoding: str }
+
+pub struct RawLineagePair {
+    pub table: i64
+    pub refs: str
+    pub values: str
+    pub target: i64
+    pub relation: str
+}
+
+pub struct RawLineageSpec {
+    pub names: Vec<str>
+    pub kinds: Vec<str>
+    pub references: Vec<WorldReference>
+    pub fields: Vec<WorldField>
+    pub identities: Vec<i64>
+    pub pairs: Vec<RawLineagePair>
+    pub sparse_from: i64
+    pub filter_table: i64 = -1i64
+    pub filter_key: str = ""
+}
+
+pub fn world_text(table: pypoe_blood.game.Table, row: i64, col: pypoe_blood.game.Column) -> (str, WorldTextState) {
+    let cell = table.cells(row, col)
+    if col.encoding != "ref|string" || cell.count != 1i64 { return ("", WorldTextState.Invalid) }
+    if cell.missing(0i64) { return ("", WorldTextState.Null) }
+    let (value, ok) = table.text(row, col)
+    if !ok { return ("", WorldTextState.Invalid) }
+    if !pypoe_blood.source.valid_utf8(std.bytes.of_str(value).view_of()) {
+        return ("", WorldTextState.Invalid)
+    }
+    if value.len() >= 3u64 && value.byte(0u64) == 239u8 && value.byte(1u64) == 187u8 && value.byte(2u64) == 191u8 {
+        return ("", WorldTextState.Invalid)
+    }
+    (value, WorldTextState.Text)
+}
+
+pub fn raw_lineage_row(kinds: [str], table: i64, row: i64) -> str {
+    "${kinds[table.to_u64()]}Row:${row}"
+}
+
+pub fn raw_lineage_key(table: i64, row: i64) -> i64 { table * 1000000i64 + row }
+
+pub fn raw_lineage_emit(mut out: str, src: i64, loc: str, entity: str, key: str, value: str,
+    detail: str = "", certainty: str = "raw") -> bool {
+    let n = loc.len() + entity.len() + key.len() + value.len() + detail.len() + certainty.len() + 32u64
+    if out.len() > topology_limit.to_u64() - n { return false }
+    out.push("${src}\t${loc}\t${entity}\t${key}\t${value}\t${detail}\t${certainty}\n")
+    true
+}
+
+pub fn raw_lineage_ref(table: pypoe_blood.game.Table, row: i64, col: pypoe_blood.game.Column, target: i64) -> i64 {
+    let xs = table.cells(row, col)
+    if xs.count != 1i64 || xs.kind != pypoe_blood.game.Kind.Ref || xs.missing(0i64) { return -1i64 }
+    let n = xs.integer(0i64)
+    if n >= 0i64 && n < target { n } else { -1i64 }
+}
+
+// A faithful port needs DAT schema loading (game.schema) which is fallible in
+// Blood. Keep the contract check and return false when files would be needed.
+pub fn with_raw_lineage(c: WorldLineageCapture, inputs: [PassiveTopologyInput], s: RawLineageSpec) -> bool {
+    if inputs.len() != s.names.len() || s.names.len() != s.kinds.len() { return false }
+    let n = s.names.len()
+    if n == 0u64 || n > 64u64 || s.sparse_from < 0i64 || s.sparse_from > n.to_i64() { return false }
+    if c.build.len() > 64u64 || !pypoe_blood.source.valid_patch(std.bytes.of_str(c.build).view_of()) { return false }
+    if !pypoe_blood.source.valid_sha256(std.bytes.of_str(c.layout_sha256).view_of()) { return false }
+    if c.language.len() > 64u64 || !topology_text(c.language, false) { return false }
+    for i in 0u64..n {
+        if !topology_text(s.names[i], false) || !topology_text(s.kinds[i], false) { return false }
+    }
+    false
+}

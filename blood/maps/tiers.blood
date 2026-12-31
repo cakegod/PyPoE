@@ -1,0 +1,56 @@
+namespace pypoe_blood.maps
+
+pub fn off_atlas(id: str) -> bool {
+    let prefix = "Metadata/Items/Maps/MapWorlds"
+    if !id.starts_with(prefix) { return false }
+    let rest = "${id[prefix.len()..]}"
+    for key in "Chimera Hydra Minotaur Phoenix VaalTemple HarbingerLow HarbingerMid HarbingerHigh HarbingerUber Trialmaster Sanctuary Citadel Fortress Abomination Ziggurat CourtyardOfWasting ChambersOfImpurity TheatreOfLies SynthesisedWorld".split(" ") {
+        if key == rest { return true }
+    }
+    false
+}
+
+pub fn map_column(id: str) -> str {
+    let aliases = ["Scourge", "Kalandra", "Ancestor", "Secrets", "Mirage", "Abyssal"]
+    let keys = ["Hellscape", "Lake", "Ancestral", "Mercenaries", "Faridun", "Deepwater"]
+    for i in 0..6u64 {
+        if id == keys[i] { return "${aliases[i]}Tier" }
+    }
+    "${id}Tier"
+}
+
+pub fn index_map_tiers(tiers: pypoe_blood.game.Table, mut index: Map<i64, i64>) {
+    let key = tiers.column("MapsKey")
+    for i in 0i64..tiers.count {
+        let xs = tiers.cells(i, key)
+        let value = if xs.count == 0i64 || xs.missing(0i64) { -1i64 } else { xs.integer(0i64) }
+        index.insert(value, i)
+    }
+}
+
+pub fn map_series_tier(
+    tiers: pypoe_blood.game.Table,
+    index: Map<i64, i64>,
+    map_row: i64,
+    selected: pypoe_blood.game.Column,
+    item_id: str,
+) -> i64 {
+    let row = try { index.get(map_row)? } catch { std.NotFound { .. } => -1i64 }
+    if row < 0i64 { return 0i64 }
+    let tier = t_tier_value(tiers, row, selected)
+    if tier != 0i64 || !off_atlas(item_id) { return tier }
+    let last = 0i64
+    for col in tiers.columns {
+        if col.offset >= selected.offset { break }
+        if col.name.ends_with("Tier") {
+            let previous = t_tier_value(tiers, row, col)
+            if previous > 0i64 { last = previous }
+        }
+    }
+    last
+}
+
+priv fn t_tier_value(tiers: pypoe_blood.game.Table, row: i64, col: pypoe_blood.game.Column) -> i64 {
+    let xs = tiers.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { -1i64 } else { xs.integer(0i64) }
+}

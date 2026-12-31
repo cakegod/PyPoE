@@ -1,0 +1,25 @@
+// Goose suite: goose/profiling/tests/graph.test.goose
+namespace pypoe_blood.profiling
+
+test "graph v2 links, ownership and dependencies" {
+    let g = Graph {}
+    g.table(2i64); g.table(0i64); g.table(2i64)
+    g.relation(0i64, 2i64, 4i64)
+    g.add(0, 1, 0); g.add(0, 1, 2); g.add(1, 1, 0)
+    g.relation(2i64, 0i64, 1i64)
+    g.add(1, 0, 0)
+    g.relation(0i64, 0i64, 3i64)
+    g.add(1, 1, 0)
+    assert g.valid()
+    assert g.owner(3i64) == 2i64
+    let out = g.each_out(0i64)
+    assert out.len() == 2u64
+    assert out[0u64].element == 2i32
+    assert out[1u64].element == 0i32
+    let counts = g.dependencies()
+    assert counts.len() == 3u64
+    assert counts[0u64].occurrences == 3i64
+    assert counts[0u64].sources == 2i64
+    g.heads[3u64].incoming = -1i32
+    assert !g.valid()
+}

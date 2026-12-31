@@ -1,0 +1,23 @@
+// Goose suite: goose/profiling/tests/routes.test.goose
+namespace pypoe_blood.profiling
+
+test "frontier, shared branches and equal distance" {
+    let g = Graph {}
+    g.table(6i64)
+    g.relation(0i64, 0i64, 0i64)
+    g.add(0, 1, 0); g.add(1, 5, 0); g.add(0, 2, 0); g.add(2, 3, 0); g.add(3, 5, 0); g.add(2, 0, 0)
+    let visits: Vec<Visit> = Vec.new<Visit>()
+    let hits = g.frontier(0i32, 5i32, [false, true, false, false, false, false], mut visits)
+    assert hits.len() == 2u64
+    assert visits[hits[0u64].to_u64()].steps == 2i32
+    assert visits[hits[0u64].to_u64()].weight == 1i32
+    let h = Graph {}
+    h.table(6i64); h.relation(0i64, 0i64, 0i64)
+    h.add(0, 1, 0); h.add(1, 2, 0); h.add(2, 3, 0); h.add(2, 4, 0)
+    let result = h.connect_targets([0i32, 3, 4, 3])
+    assert result.1
+    assert result.0.len() == 4u64
+    let none = h.connect_targets([0i32, 3, 5])
+    assert !none.1
+    assert none.0.len() == 0u64
+}

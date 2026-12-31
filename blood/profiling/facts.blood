@@ -1,0 +1,51 @@
+// Goose source: goose/profiling/facts.goose (fact builders and level series)
+namespace pypoe_blood.profiling
+
+pub fn fact_id(mut out: Vec<u8>, kind: str, id: str) {
+    if id.len() == 0u64 { return }
+    out.push_str("${kind}:${id}")
+}
+
+pub fn Facts.fact_link(mut f: Facts, kind: str, id: str, rel: str, target: str, key: str) {
+    fact_id(mut f.rows, kind, id)
+    f.rows.push_str("\t${rel}\t")
+    fact_id(mut f.rows, target, key)
+    f.rows.push(10u8)
+}
+
+pub fn Facts.note(mut f: Facts, kind: str, id: str, field: str, value: str) {
+    if value.len() == 0u64 { return }
+    fact_id(mut f.rows, kind, id)
+    f.rows.push_str("\t${field}\t=")
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        f.rows.push(if c == 9u8 || c == 10u8 || c == 13u8 { 32u8 } else { c })
+    }
+    f.rows.push(10u8)
+}
+
+pub fn Facts.attributes(mut f: Facts, kind: str, id: str, fields: DraftFields) {
+    for i in 0u64..fields.names.len() {
+        let key = fields.names[i].clone()
+        let value = fields.values[i].clone()
+        if p_starts(key, "stat") && p_ends(key, "_id") {
+            let rel = p_slice(key, 0u64, key.len() - 3u64)
+            f.fact_link(kind, id, rel, "Stat", value)
+        } else if key == "name" || key == "stat_text"
+            || (p_starts(key, "stat") && (p_ends(key, "_min") || p_ends(key, "_max") || p_ends(key, "_value"))) {
+            f.note(kind, id, key, value)
+        } else if key == "granted_skill" {
+            for entry in value.split(",") {
+                let skill = entry.trim()
+                if skill.len() > 0u64 { f.fact_link(kind, id, "grants", "Skill", skill) }
+            }
+        }
+    }
+}
+
+pub struct LevelSeries {
+    pub first: i64 = -1i64,
+    pub last: i64 = -1i64,
+    pub value: i64 = 0i64,
+    pub text: str = "",
+}

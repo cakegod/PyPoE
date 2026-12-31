@@ -1,0 +1,116 @@
+namespace pypoe_blood.selection
+
+// Goose suite: goose/selection/tests/regex_filters.test.goose
+// PCRE2 start-of-string matching and the lookahead subset contract.
+
+priv struct RegexExample { pattern: str, subject: str, expected: i32 }
+
+test "start matching matches python on common patterns" {
+    provide { SelectionRegex } {
+        let examples = [
+            RegexExample { pattern: "(?=Any)Any$$", subject: "Any", expected: 1 },
+            RegexExample { pattern: "(?=Any)Any$$", subject: "AnyOther", expected: 0 },
+            RegexExample { pattern: "(?!Any)A.*", subject: "Another", expected: 1 },
+            RegexExample { pattern: "(?!Any)A.*", subject: "Any", expected: 0 },
+            RegexExample { pattern: "a|b$$", subject: "ax", expected: 1 },
+            RegexExample { pattern: "a|b$$", subject: "bx", expected: 0 },
+            RegexExample { pattern: "Any$$", subject: "Any\n", expected: 1 },
+            RegexExample { pattern: "^Any$$", subject: "xxAny", expected: 0 },
+            RegexExample { pattern: "Any", subject: "xxAny", expected: 0 },
+            RegexExample { pattern: "Any", subject: "AnyOther", expected: 1 },
+            RegexExample { pattern: "(?P<n>A)(?P=n)", subject: "AA", expected: 1 },
+            RegexExample { pattern: "(?P<n>A)(?P=n)", subject: "AB", expected: 0 },
+            RegexExample { pattern: "A(?<=A)B", subject: "AB", expected: 1 },
+            RegexExample { pattern: "A(?<!A)B", subject: "AB", expected: 0 },
+            RegexExample { pattern: "(?i)any", subject: "ANY", expected: 1 },
+            RegexExample { pattern: "\\bA", subject: "A", expected: 1 },
+            RegexExample { pattern: "\\bA", subject: "AB", expected: 1 },
+            RegexExample { pattern: "\\d+", subject: "١", expected: 1 },
+            RegexExample { pattern: "a{2,3}", subject: "a", expected: 0 },
+            RegexExample { pattern: "\\$$", subject: "$$", expected: 1 },
+            RegexExample { pattern: "", subject: "", expected: 1 },
+        ]
+        for example in examples {
+            let ebuf = Vec.filled(512u64, 0u8)
+            let err = ebuf.view_of_mut()
+            let handle = compile(std.bytes.of_str(example.pattern).view_of(), mut err)
+            assert handle != 0u64
+            if handle != 0u64 {
+                let result = match_start(handle, std.bytes.of_str(example.subject).view_of(), mut err)
+                assert result == example.expected
+                assert ebuf[0] == 0u8
+            }
+            close(handle)
+        }
+    }
+}
+
+test "regex compiles once and rejects invalid patterns" {
+    provide { SelectionRegex } {
+        let ebuf = Vec.filled(512u64, 0u8)
+        let err = ebuf.view_of_mut()
+        let handle = compile(std.bytes.of_str("(?=Any)Any$$").view_of(), mut err)
+        assert handle != 0u64
+        assert match_start(handle, std.bytes.of_str("Any").view_of(), mut err) == 1
+        assert match_start(handle, std.bytes.of_str("Another").view_of(), mut err) == 0
+        assert match_start(handle, std.bytes.of_str("Any").view_of(), mut err) == 1
+        close(handle)
+        for invalid in ["(", "[", "\\C"] {
+            let e2 = Vec.filled(512u64, 0u8)
+            let err2 = e2.view_of_mut()
+            let rejected = compile(std.bytes.of_str(invalid).view_of(), mut err2)
+            assert rejected == 0u64
+            assert e2[0] != 0u8
+            close(rejected)
+        }
+    }
+}
+
+test "regex errors are not silent nonmatches" {
+    provide { SelectionRegex } {
+        let ebuf = Vec.filled(512u64, 0u8)
+        let err = ebuf.view_of_mut()
+        let handle = compile(std.bytes.of_str("(*NO_AUTO_POSSESS)(*NO_START_OPT)(a+)+$$").view_of(), mut err)
+        assert handle != 0u64
+        assert match_start(handle, std.bytes.of_str("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!").view_of(), mut err) == -1
+        assert ebuf[0] != 0u8
+        let e2 = Vec.filled(512u64, 0u8)
+        let err2 = e2.view_of_mut()
+        let invalid_utf8: [u8] = [255u8]
+        assert match_start(handle, invalid_utf8, mut err2) == -1
+        assert e2[0] != 0u8
+        let e3 = Vec.filled(512u64, 0u8)
+        let err3 = e3.view_of_mut()
+        let oversized: Vec<u8> = Vec.filled(8193u64, 97u8)
+        assert compile(oversized.view_of(), mut err3) == 0u64
+        assert e3[0] != 0u8
+        let e4 = Vec.filled(512u64, 0u8)
+        let err4 = e4.view_of_mut()
+        assert match_start(0u64, std.bytes.of_str("Any").view_of(), mut err4) == -1
+        assert e4[0] != 0u8
+        close(handle)
+    }
+}
+
+test "extended selector accepts only the lookahead subset" {
+    provide { SelectionRegex } {
+        for supported in ["(?=Any)Any$$", "^(?!Other)(?:Any|AnyOther)$$", "(?=A.)A.*", "(?=\\$$)\\$$"] {
+            assert supports_lookahead(std.bytes.of_str(supported).view_of())
+            let ebuf = Vec.filled(512u64, 0u8)
+            let err = ebuf.view_of_mut()
+            let handle = compile(std.bytes.of_str(supported).view_of(), mut err)
+            assert handle != 0u64
+            close(handle)
+        }
+        for rejected in ["Any$$", "(?=A)(*ACCEPT)", "(?=Any)\\K", "(?=Any)\\w+", "(?i)(?=Any)Any", "(?=A)(?<name>A)", "(?=A)(?<=A)", "(?=A)[AB]", "(?=A)A{2}", "(?=é)é", "\\(?=A)"] {
+            assert !supports_lookahead(std.bytes.of_str(rejected).view_of())
+        }
+        assert supports_lookahead(std.bytes.of_str("(?=Any").view_of())
+        let ebuf = Vec.filled(512u64, 0u8)
+        let err = ebuf.view_of_mut()
+        let invalid = compile(std.bytes.of_str("(?=Any").view_of(), mut err)
+        assert invalid == 0u64
+        assert ebuf[0] != 0u8
+        close(invalid)
+    }
+}

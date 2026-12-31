@@ -1,6 +1,14 @@
 #!/bin/sh
-# Run pinned Blood 0.0.28 with the workspace Clang wrapper.
+# Run pinned Blood 0.0.28 with the workspace Clang wrapper and unpacked FFI libs.
 d="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-toolchain"
 export BLOOD_CC="/workspace/chats/898458da44e5e22a6194957a/pypoe/tools/blood/clang"
+s="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-toolchain/ffi/sysroot"
+g="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/goose-toolchain/sysroot"
+export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$g/usr/include:$g/usr/include/x86_64-linux-gnu${CPATH:+:$CPATH}"
+export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$g/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export MAGICK_HOME="$s/usr"
+export MAGICK_CONFIGURE_PATH="$s/etc/ImageMagick-6"
+export MAGICK_CODER_MODULE_PATH="$s/usr/lib/x86_64-linux-gnu/ImageMagick-6.9.12/modules-Q16/coders"
 export PATH="$d:$PATH"
 exec "$d/blood" "$@"

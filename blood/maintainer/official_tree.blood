@@ -1,0 +1,369 @@
+// Port of goose/maintainer/official_tree.goose.
+namespace pypoe_blood.maintainer
+
+pub struct OfficialTreeCapture {
+    pub revision: str = ""
+    pub sha256: str = ""
+}
+
+pub struct OfficialRow {
+    pub ordinal: i64 = 0i64
+    pub locator: str = ""
+    pub entity: str = ""
+    pub relation: str = ""
+    pub value: str = ""
+    pub detail: str = ""
+    pub certainty: str = ""
+    pub text: str = ""
+}
+
+pub const official_tree_repository: str = "https://github.com/grindinggear/poe2-skilltree-export"
+pub const official_tree_header: str = "source\tkind\trepository\tpath\trevision\tbytes\tsha256\ttree\tprovenance\n"
+pub const official_tree_max: i64 = 16i64 * 1024i64 * 1024i64
+pub const official_tree_output_max: i64 = 64i64 * 1024i64 * 1024i64
+
+struct OffState {
+    bytes: i64 = 0i64
+    ordinal: i64 = 0i64
+}
+
+fn off_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+
+pub fn official_tree_revision(s: str) -> bool {
+    if s.len() != 40u64 || s == "0000000000000000000000000000000000000000" { return false }
+    for i in 0u64..s.len() {
+        let ch = s.byte(i)
+        if !off_digit(ch) && !(ch >= 97u8 && ch <= 102u8) { return false }
+    }
+    true
+}
+
+pub fn official_tree_id(s: str) -> i64 {
+    if s.len() == 0u64 || s.len() > 10u64 || (s.byte(0u64) == 48u8 && s.len() > 1u64) { return -1i64 }
+    let id: i64 = 0i64
+    for i in 0u64..s.len() {
+        let ch = s.byte(i)
+        if !off_digit(ch) { return -1i64 }
+        id = id * 10i64 + (ch - 48u8).to_i64()
+    }
+    if id <= 4294967295i64 { id } else { -1i64 }
+}
+
+fn off_node(id: str, is_override: bool) -> str {
+    if is_override { "TreeSkillOverride:${id}" } else { "TreeNode:${id}" }
+}
+
+fn off_member(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    match v {
+        .Object { keys, values } => {
+            let i: u64 = 0u64
+            while i < keys.len() && i < values.len() {
+                if keys.get(i) == key { return Option.Some(values.get(i).clone()) }
+                i += 1u64
+            }
+            Option.None
+        },
+        _ => Option.None
+    }
+}
+
+fn off_obj(v: std.json.Value) -> Option<(Vec<str>, Vec<std.json.Value>)> {
+    match v {
+        .Object { keys, values } => {
+            let ks: Vec<str> = Vec.new<str>()
+            let vs: Vec<std.json.Value> = Vec.new<std.json.Value>()
+            for i in 0u64..keys.len() {
+                ks.push(keys.get(i).clone())
+                vs.push(values.get(i).clone())
+            }
+            Option.Some((ks, vs))
+        },
+        _ => Option.None
+    }
+}
+
+fn off_arr(v: std.json.Value) -> Option<Vec<std.json.Value>> {
+    match v {
+        .List { items } => {
+            let out: Vec<std.json.Value> = Vec.new<std.json.Value>()
+            for i in 0u64..items.len() { out.push(items.get(i).clone()) }
+            Option.Some(out)
+        },
+        _ => Option.None
+    }
+}
+
+fn off_str(v: Option<std.json.Value>) -> (str, bool) {
+    match v {
+        .Some(.Str { value }) => (value.clone(), true),
+        _ => ("", false)
+    }
+}
+
+fn off_i64(v: Option<std.json.Value>) -> (i64, bool) {
+    match v {
+        .Some(.Number { value }) => {
+            let n = std.num.parse_i64(value.text.clone()) catch { _ => return (0i64, false) }
+            (n, true)
+        },
+        _ => (0i64, false)
+    }
+}
+
+fn off_bool(v: Option<std.json.Value>) -> (bool, bool) {
+    match v {
+        .Some(.Bool { value }) => (value, true),
+        _ => (false, false)
+    }
+}
+
+fn off_num(v: std.json.Value) -> i64 {
+    match v {
+        .Number { value } => {
+            let n = std.num.parse_i64(value.text.clone()) catch { _ => return -1i64 }
+            if n >= 0i64 && n <= 4294967295i64 { n } else { -1i64 }
+        },
+        _ => -1i64
+    }
+}
+
+fn off_is_safe(s: str) -> bool { topology_text(s, true) }
+
+fn off_quote_json(s: str) -> str {
+    let out = "\""
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c == 34u8 { out.push("\\\"") }
+        else if c == 92u8 { out.push("\\\\") }
+        else if c == 10u8 { out.push("\\n") }
+        else if c == 13u8 { out.push("\\r") }
+        else if c == 9u8 { out.push("\\t") }
+        else { out.push_scalar(c.to_u32()) }
+    }
+    out.push("\"")
+    out
+}
+
+fn off_tsv_escape(s: str) -> str {
+    let out = ""
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c == 9u8 { out.push("\\t") }
+        else if c == 10u8 { out.push("\\n") }
+        else if c == 13u8 { out.push("\\r") }
+        else if c == 92u8 { out.push("\\\\") }
+        else { out.push_scalar(c.to_u32()) }
+    }
+    out
+}
+
+pub fn official_row_tsv(r: OfficialRow) -> str {
+    "0\t${off_tsv_escape(r.locator)}\t${off_tsv_escape(r.entity)}\t${off_tsv_escape(r.relation)}\t${off_tsv_escape(r.value)}\t${off_tsv_escape(r.detail)}\t${off_tsv_escape(r.certainty)}\n"
+}
+
+fn off_emit(mut st: OffState, loc: str, entity: str, relation: str, value: str, detail: str,
+    certainty: str, decoded: str, on_row: fn(OfficialRow) -> bool) -> bool {
+    let size = loc.len().to_i64() + entity.len().to_i64() + relation.len().to_i64()
+        + value.len().to_i64() + detail.len().to_i64() + certainty.len().to_i64() + 16i64
+    if st.bytes > official_tree_output_max - size { return false }
+    st.bytes = st.bytes + size - 8i64
+    let ok = on_row(OfficialRow {
+        ordinal: st.ordinal, locator: loc.clone(), entity: entity.clone(), relation: relation.clone(),
+        value: value.clone(), detail: detail.clone(), certainty: certainty.clone(), text: decoded.clone()
+    })
+    if ok { st.ordinal = st.ordinal + 1i64 }
+    ok
+}
+
+fn off_json_text(mut st: OffState, loc: str, entity: str, key: str, n: Option<std.json.Value>,
+    on_row: fn(OfficialRow) -> bool) -> bool {
+    match n {
+        .None => true,
+        .Some(.Null) => off_emit(mut st, loc, entity, key, "=null", "null_text", "unresolved", "", on_row),
+        .Some(.Str { value }) => {
+            if value.len().to_i64() > 1048576i64 || !std.bytes.is_valid_utf8(std.bytes.of_str(value).view_of()) {
+                return false
+            }
+            off_emit(mut st, loc, entity, key, "=${off_quote_json(value.clone())}", "json_string", "raw", value.clone(), on_row)
+        },
+        _ => false
+    }
+}
+
+fn off_refer(mut st: OffState, ids: Map<i64, i64>, loc: str, entity: str, relation: str,
+    id: i64, expect: i64, on_row: fn(OfficialRow) -> bool) -> bool {
+    let bits = ids.lookup(id).unwrap_or(0i64)
+    let kind = if expect == 0i64 { bits } else { bits & expect }
+    if kind == 1i64 || kind == 2i64 {
+        off_emit(mut st, loc, entity, relation, off_node("${id}", kind == 2i64),
+            if kind == 2i64 { "override_map_reference" } else { "node_map_reference" }, "raw", "", on_row)
+    } else {
+        let detail = if kind == 3i64 { "ambiguous_both_maps" } else if bits != 0i64 { "wrong_reference_map" } else { "unresolved_numeric_id" }
+        off_emit(mut st, loc, entity, relation, "=${id}", detail, "unresolved", "", on_row)
+    }
+}
+
+fn off_valid_id(id: str) -> bool {
+    if id.len() > 256u64 { return false }
+    for k in 0u64..id.len() {
+        let ch = id.byte(k)
+        if !(id_is_word(ch) || ch == 45u8) { return false }
+    }
+    true
+}
+
+fn off_owner(mut st: OffState, owners: Map<str, bool>, loc: str, entity: str, relation: str,
+    field: Option<std.json.Value>, on_row: fn(OfficialRow) -> bool) -> bool {
+    let (id, present) = off_str(field)
+    if !present || !off_valid_id(id.clone()) { return false }
+    if owners.lookup(id.clone()).is_some() {
+        off_emit(mut st, loc, entity, relation, "TreeAscendancy:${id}", "declared_owner_id", "raw", "", on_row)
+    } else {
+        off_emit(mut st, loc, entity, relation, "=${id}", "owner_id_not_declared", "unresolved", "", on_row)
+    }
+}
+
+pub fn visit_official_tree(c: OfficialTreeCapture, raw: str, mut manifest: str, on_row: fn(OfficialRow) -> bool) -> bool {
+    if raw.len() == 0u64 || raw.len().to_i64() > official_tree_max
+        || !official_tree_revision(c.revision)
+        || !pypoe_blood.source.valid_sha256(std.bytes.of_str(c.sha256).view_of())
+        || !std.bytes.is_valid_utf8(std.bytes.of_str(raw).view_of())
+        || pypoe_blood.source.sha256_hex_str(raw.clone()) != c.sha256 { return false }
+    let root = std.json.decode_value_bytes(std.bytes.of_str(raw.clone()).view_of(), 128u64) catch {
+        _ => return false
+    }
+    if off_obj(root.clone()).is_none() { return false }
+    let (tree, ok) = off_str(off_member(root.clone(), "tree"))
+    if !ok || tree.len() > 128u64 || !off_is_safe(tree.clone()) { return false }
+    let nodes_v = off_member(root.clone(), "nodes")
+    let over_v = off_member(root.clone(), "skillOverrides")
+    let classes_v = off_member(root.clone(), "classes")
+    if nodes_v.is_none() || over_v.is_none() || classes_v.is_none() { return false }
+    let classes_opt = off_arr(classes_v.clone().unwrap_or(.Null))
+    if classes_opt.is_none() { return false }
+    let class_list = classes_opt.unwrap_or(Vec.new<std.json.Value>())
+    if class_list.len() == 0u64 || class_list.len() > 128u64 { return false }
+    let header = "${official_tree_header}0\tJSON\t${official_tree_repository}\tdata.json\t${c.revision}\t${raw.len()}\t${c.sha256}\t${tree}\tdeclared_repository_revision_bytes\n"
+    let ids: Map<i64, i64> = Map.new<i64, i64>()
+    let owners: Map<str, bool> = Map.new<str, bool>()
+    let maps: [Option<std.json.Value>; 2] = [nodes_v.clone(), over_v.clone()]
+    for section in 0..2u64 {
+        let mv = maps[section].clone().unwrap_or(.Null)
+        let obj = off_obj(mv)
+        if obj.is_none() { return false }
+        let entries = obj.unwrap_or((Vec.new<str>(), Vec.new<std.json.Value>()))
+        if entries.0.len() > 131072u64 || (section == 0u64 && entries.0.len() == 0u64) { return false }
+        let bit = 1i64 << section.to_i64()
+        let root_seen = false
+        for i in 0u64..entries.0.len() {
+            let key = entries.0[i].clone()
+            let entry = entries.1[i].clone()
+            if off_obj(entry.clone()).is_none() { return false }
+            if section == 0u64 && key == "root" {
+                if root_seen || off_member(entry.clone(), "skill").is_some() { return false }
+                root_seen = true
+            } else {
+                let id = official_tree_id(key.clone())
+                let (skill, skill_ok) = off_i64(off_member(entry.clone(), "skill"))
+                if id < 0i64 || !skill_ok || skill != id { return false }
+                let bits = ids.lookup(id).unwrap_or(0i64)
+                if (bits & bit) != 0i64 { return false }
+                ids.insert(id, bits | bit)
+            }
+        }
+        if section == 0u64 && !root_seen { return false }
+    }
+    for ci in 0u64..class_list.len() {
+        let entry = class_list[ci].clone()
+        if off_obj(entry.clone()).is_none() { return false }
+        let asc_opt = off_member(entry.clone(), "ascendancies")
+        if asc_opt.is_none() { return false }
+        let asc_list_opt = off_arr(asc_opt.clone().unwrap_or(.Null))
+        if asc_list_opt.is_none() { return false }
+        let asc_list = asc_list_opt.unwrap_or(Vec.new<std.json.Value>())
+        if asc_list.len() > 128u64 { return false }
+        for ai in 0u64..asc_list.len() {
+            let a = asc_list[ai].clone()
+            if off_obj(a.clone()).is_none() { return false }
+            let (id, present) = off_str(off_member(a, "id"))
+            if !present || !off_valid_id(id.clone()) || owners.lookup(id.clone()).is_some() { return false }
+            owners.insert(id, true)
+        }
+    }
+    let st = OffState { bytes: topology_rows_header.len().to_i64(), ordinal: 0i64 }
+    for section in 0..2u64 {
+        let mv = maps[section].clone().unwrap_or(.Null)
+        let entries = off_obj(mv).unwrap_or((Vec.new<str>(), Vec.new<std.json.Value>()))
+        let prefix = if section == 0u64 { "nodes/" } else { "skillOverrides/" }
+        for i in 0u64..entries.0.len() {
+            let key = entries.0[i].clone()
+            let entry = entries.1[i].clone()
+            let loc = "${prefix}${key}"
+            let entity = off_node(key.clone(), section != 0u64)
+            if !off_emit(mut st, loc.clone(), entity.clone(), "map key", "=${key}", if section == 0u64 { "node_map" } else { "override_map" }, "raw", "", on_row) { return false }
+            if key != "root" {
+                if !off_emit(mut st, "${loc}/skill", entity.clone(), "skill", "=${key}", "explicit_matching_numeric_id", "raw", "", on_row) { return false }
+            }
+            if !off_json_text(mut st, "${loc}/id", entity.clone(), "id", off_member(entry.clone(), "id"), on_row) { return false }
+            if !off_json_text(mut st, "${loc}/name", entity.clone(), "name", off_member(entry.clone(), "name"), on_row) { return false }
+            let stats_m = off_member(entry.clone(), "stats")
+            if stats_m.is_some() {
+                let st_arr = off_arr(stats_m.clone().unwrap_or(.Null))
+                if st_arr.is_none() { return false }
+                let arr = st_arr.unwrap_or(Vec.new<std.json.Value>())
+                if arr.len() > 131072u64 { return false }
+                for si in 0u64..arr.len() {
+                    if !off_json_text(mut st, "${loc}/stats/${si}", entity.clone(), "stats", Option.Some(arr[si].clone()), on_row) { return false }
+                }
+            }
+            let own = off_member(entry.clone(), "ascendancyId")
+            if own.is_some() {
+                if !off_owner(mut st, owners, "${loc}/ascendancyId", entity.clone(), "ascendancyId", own, on_row) { return false }
+            }
+            for flag in ["isNotable", "isFree", "isAscendancyStart", "isMultipleChoice", "isMultipleChoiceOption", "isMultipleChoiceVariant", "hideConnection"] {
+                let f = off_member(entry.clone(), flag)
+                if f.is_none() { continue }
+                let (value, yes) = off_bool(f)
+                if !yes { return false }
+                if !off_emit(mut st, "${loc}/${flag}", entity.clone(), flag, if value { "=true" } else { "=false" }, "raw", "raw", "", on_row) { return false }
+            }
+            if section == 0u64 {
+                for key2 in ["in", "out"] {
+                    let field_opt = off_member(entry.clone(), key2)
+                    if field_opt.is_none() { return false }
+                    let arr_opt = off_arr(field_opt.clone().unwrap_or(.Null))
+                    if arr_opt.is_none() { return false }
+                    let arr = arr_opt.unwrap_or(Vec.new<std.json.Value>())
+                    if arr.len() > 131072u64 { return false }
+                    for ti in 0u64..arr.len() {
+                        let (value, yes) = off_str(Option.Some(arr[ti].clone()))
+                        if !yes { return false }
+                        let id = official_tree_id(value.clone())
+                        let at = "${loc}/${key2}/${ti}"
+                        if value == "root" {
+                            if !off_emit(mut st, at, entity.clone(), key2, "TreeNode:root", "node_map_reference", "raw", "", on_row) { return false }
+                        } else if id < 0i64 {
+                            return false
+                        } else if !off_refer(mut st, ids, at, entity.clone(), key2, id, 1i64, on_row) {
+                            return false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    manifest.push(header)
+    true
+}
+
+pub fn with_official_tree(c: OfficialTreeCapture, raw: str, on_done: fn(str, str) -> ()) -> bool {
+    let manifest = ""
+    let rows = topology_rows_header
+    let ok = visit_official_tree(c, raw, mut manifest, { (r: OfficialRow) -> bool => {
+        rows.push(official_row_tsv(r.clone()))
+        true
+    } })
+    if !ok { return false }
+    on_done(manifest.clone(), rows.clone())
+    true
+}

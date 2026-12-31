@@ -1,0 +1,58 @@
+namespace pypoe_blood.selection
+
+// PCRE2 engine bound through the narrow C adapter in selection/regex.c.
+// PCRE2 and Python re differ outside their common syntax; do not use this as a
+// Python validator. For example, \Z, Unicode word/case classes, and accepted
+// escapes differ.
+pub extern service SelectionRegex {
+    fn open(source: [u8], mut error: [u8]) -> u64 = "selection_regex_open"
+    fn match_start(handle: u64, subject: [u8], mut error: [u8]) -> i32 = "selection_regex_match"
+    fn close(handle: u64) = "selection_regex_close"
+}
+
+pub fn compile(source: [u8], mut error: [u8]) -> u64 needs { SelectionRegex } {
+    SelectionRegex.open(source, mut error)
+}
+
+// Distinguish an execution error (-1) from no match (0).
+pub fn match_start(handle: u64, subject: [u8], mut error: [u8]) -> i32 needs { SelectionRegex } {
+    SelectionRegex.match_start(handle, subject, mut error)
+}
+
+pub fn close(handle: u64) needs { SelectionRegex } {
+    SelectionRegex.close(handle)
+}
+
+fn contains_byte(text: [u8], c: u8) -> bool {
+    for x in text { if x == c { return true } }
+    false
+}
+
+// Only opt rejected DFA patterns into the compatible lookahead subset. This
+// excludes PCRE-only constructs, flags, shorthand classes and Unicode escapes;
+// PCRE2 still checks grouping, quantifier placement and the rest of the syntax.
+pub fn supports_lookahead(source: [u8]) -> bool {
+    let lookahead = false
+    let i: u64 = 0u64
+    while i < source.len() {
+        let c = source[i]
+        if c < 32u8 || c >= 127u8 || contains_byte(std.bytes.of_str("[]{}").view_of(), c) { return false }
+        if c == 92u8 {
+            i = i + 1u64
+            if i == source.len() {
+                return false
+            }
+            if !contains_byte(std.bytes.of_str("\\.^$$*+?()[]{}|").view_of(), source[i]) { return false }
+        } else if c == 40u8 && i + 1u64 < source.len() {
+            if source[i + 1u64] == 42u8 { return false }
+            if source[i + 1u64] == 63u8 {
+                if i + 2u64 >= source.len() { return false }
+                let d = source[i + 2u64]
+                if d != 61u8 && d != 33u8 && d != 58u8 { return false }
+                if d != 58u8 { lookahead = true }
+            }
+        }
+        i = i + 1u64
+    }
+    lookahead
+}

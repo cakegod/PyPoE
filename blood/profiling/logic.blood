@@ -1,0 +1,261 @@
+// Goose source: goose/profiling/logic.goose
+// Positive Datalog with proof counts, retraction and proof-cost search.
+namespace pypoe_blood.profiling
+
+pub struct LogicRow {
+    pub predicate: str = "",
+    pub subject: str = "",
+    pub object: str = "",
+    pub live: bool = false,
+    pub base: i64 = 0i64,
+}
+
+pub struct Atom { pub predicate: str = "", pub x: str = "", pub y: str = "" }
+pub struct Rule {
+    pub head: str = "",
+    pub hx: str = "",
+    pub hy: str = "",
+    pub body: Vec<Atom> = Vec.new<Atom>(),
+}
+pub struct Proof { pub rule: u64 = 0u64, pub premises: Vec<i64> = Vec.new<i64>() }
+pub struct Logic {
+    pub rows: Vec<LogicRow> = Vec.new<LogicRow>()
+    pub rules: Vec<Rule> = Vec.new<Rule>()
+    pub proofs: Vec<Vec<Proof>> = Vec.new<Vec<Proof>>()
+    pub terms: Vec<i64> = Vec.new<i64>()
+}
+
+@derive(Copy)
+pub struct RouteCost { pub cost: i64 = -1i64, pub term: i32 = -1i32 }
+
+fn l_find(rows: [LogicRow], pred: str, x: str, y: str) -> i64 {
+    for i in 0u64..rows.len() {
+        if rows[i].predicate == pred && rows[i].subject == x && rows[i].object == y { return i.to_i64() }
+    }
+    -1i64
+}
+
+fn l_is_var(s: str) -> bool {
+    s.len() > 0u64 && s.byte(0u64) == 63u8
+}
+
+pub fn Logic.ensure_row(mut db: Logic, pred: str, x: str, y: str) -> i64 {
+    let hit = l_find(db.rows, pred, x, y)
+    if hit >= 0i64 { return hit }
+    let id = db.rows.len().to_i64()
+    db.rows.push(LogicRow { predicate: pred.clone(), subject: x.clone(), object: y.clone() })
+    db.proofs.push(Vec.new<Proof>())
+    id
+}
+
+fn l_tokens(text: str) -> Vec<str> {
+    let result: Vec<str> = Vec.new<str>()
+    for p in text.split(" ") { if p.len() > 0u64 { result.push(p.clone()) } }
+    result
+}
+
+pub fn Logic.program(mut db: Logic, text: str) -> bool {
+    for line in text.split("\n") {
+        let tokens = l_tokens(line)
+        if tokens.len() == 0u64 { continue }
+        if tokens.len() != 6u64 { return false }
+        let body: Vec<Atom> = Vec.new<Atom>()
+        body.push(Atom { predicate: tokens[3].clone(), x: tokens[4].clone(), y: tokens[5].clone() })
+        let hx = tokens[1].clone()
+        let hy = tokens[2].clone()
+        // Range restriction for the single-atom rules produced above.
+        for k in 0u64..2u64 {
+            let hv = if k == 0u64 { hx.clone() } else { hy.clone() }
+            if l_is_var(hv) && body[0u64].x != hv && body[0u64].y != hv { return false }
+        }
+        db.rules.push(Rule { head: tokens[0].clone(), hx, hy, body })
+    }
+    db.rules.len() > 0u64
+}
+
+pub fn Logic.ingest(mut db: Logic, text: str) -> bool {
+    for line in text.split("\n") {
+        if line.len() == 0u64 { continue }
+        let f = line.split("\t")
+        if f.len() != 3u64 { return false }
+        let id = db.ensure_row(f[1].clone(), f[0].clone(), f[2].clone())
+        db.rows[id.to_u64()].base += 1i64
+    }
+    true
+}
+
+fn l_match(rule: Rule, row: LogicRow, vars: Vec<str>, vals: Vec<str>, mut nvars: Vec<str>, mut nvals: Vec<str>) -> bool {
+    for k in 0u64..2u64 {
+        let key = if k == 0u64 { rule.body[0u64].x.clone() } else { rule.body[0u64].y.clone() }
+        let value = if k == 0u64 { row.subject.clone() } else { row.object.clone() }
+        if l_is_var(key) {
+            let found = l_lookup_var(vars, key)
+            if found >= 0i64 {
+                if vals[found.to_u64()] != value { return false }
+            } else {
+                matched_push(mut nvars, mut nvals, key, value)
+            }
+        } else if key != value { return false }
+    }
+    true
+}
+
+fn l_lookup_var(vars: [str], key: str) -> i64 {
+    for i in 0u64..vars.len() { if vars[i] == key { return i.to_i64() } }
+    -1i64
+}
+
+fn matched_push(mut vars: Vec<str>, mut vals: Vec<str>, key: str, value: str) {
+    vars.push(key.clone())
+    vals.push(value.clone())
+}
+
+pub fn Logic.close_rules(mut db: Logic) {
+    for i in 0u64..db.rows.len() {
+        db.rows[i].live = db.rows[i].base > 0i64
+        db.proofs[i].clear()
+    }
+    let rounds = 0i64
+    let changed = true
+    while changed && rounds < 256i64 {
+        changed = false
+        rounds += 1i64
+        let snapshot = db.rows.len()
+        for ri in 0u64..db.rules.len() {
+            let rule = db.rules[ri].clone()
+            let atom = rule.body[0u64].clone()
+            for i in 0u64..snapshot {
+                if !db.rows[i].live || db.rows[i].predicate != atom.predicate { continue }
+                let x = rule.hx.clone()
+                let y = rule.hy.clone()
+                let ok = true
+                for k in 0u64..2u64 {
+                    let key = if k == 0u64 { atom.x.clone() } else { atom.y.clone() }
+                    let value = if k == 0u64 { db.rows[i].subject.clone() } else { db.rows[i].object.clone() }
+                    for f in 0u64..2u64 {
+                        let hv = if f == 0u64 { rule.hx.clone() } else { rule.hy.clone() }
+                        if key == hv {
+                            let cur = if f == 0u64 { x.clone() } else { y.clone() };
+                            if cur == hv { if f == 0u64 { x = value.clone() } else { y = value.clone() } }
+                            else if cur != value { ok = false }
+                        }
+                    }
+                }
+                if !ok || l_is_var(x) || l_is_var(y) { continue }
+                let id = db.ensure_row(rule.head.clone(), x, y)
+                let idx = id.to_u64()
+                if !db.rows[idx].live { db.rows[idx].live = true; changed = true }
+                let exists = false
+                for pf in db.proofs[idx] {
+                    if pf.rule == ri && pf.premises.len() == 1u64 && pf.premises[0] == i.to_i64() { exists = true }
+                }
+                if !exists {
+                    let pf = Proof { rule: ri }
+                    pf.premises.push(i.to_i64())
+                    db.proofs[idx].push(pf)
+                }
+            }
+        }
+    }
+    db.terms.clear()
+    for i in 0u64..db.proofs.len() { db.terms.push(db.proofs[i].len().to_i64()) }
+}
+
+pub fn Logic.lookup(db: Logic, pred: str, x: str, y: str) -> i64 {
+    l_find(db.rows, pred, x, y)
+}
+
+fn l_cycle(db: Logic, row: i64, stack: Vec<i64>) -> bool {
+    if row < 0i64 { return false }
+    for s in stack { if s == row { return true } }
+    let next: Vec<i64> = Vec.new<i64>()
+    for s in stack { next.push(s) }
+    next.push(row)
+    if row.to_u64() < db.proofs.len() {
+        for pf in db.proofs[row.to_u64()] {
+            for p in pf.premises { if l_cycle(db, p, next.clone()) { return true } }
+        }
+    }
+    false
+}
+
+fn l_ways(db: Logic, row: i64, mut memo: Vec<i64>, depth: i64) -> i64 {
+    if row < 0i64 || row.to_u64() >= db.rows.len() { return 0i64 }
+    let idx = row.to_u64()
+    if !db.rows[idx].live { return 0i64 }
+    if depth > 256i64 { return -1i64 }
+    let n: i64 = db.rows[idx].base
+    for pf in db.proofs[idx] {
+        let product: i64 = 1i64
+        for p in pf.premises {
+            let w = l_ways(db, p, mut memo, depth + 1i64)
+            if w == 0i64 { product = 0i64; break }
+            if w < 0i64 { product = -1i64; break }
+            if product > 9223372036854775807i64 / w { product = -1i64; break }
+            product *= w
+        }
+        if product < 0i64 { return -1i64 }
+        n += product
+    }
+    memo[idx] = n
+    n
+}
+
+pub fn Logic.ways(db: Logic, row: i64) -> i64 {
+    if row < 0i64 || row.to_u64() >= db.rows.len() { return 0i64 }
+    if l_cycle(db, row, Vec.new<i64>()) { return -1i64 }
+    let memo: Vec<i64> = Vec.new<i64>()
+    for _ in 0u64..db.rows.len() { memo.push(0i64) }
+    l_ways(db, row, mut memo, 0i64)
+}
+
+pub fn Logic.change(mut db: Logic, row: i64, delta: i64) {
+    if row < 0i64 || row.to_u64() >= db.rows.len() { return }
+    db.rows[row.to_u64()].base += delta
+    if db.rows[row.to_u64()].base < 0i64 { db.rows[row.to_u64()].base = 0i64 }
+    db.close_rules()
+}
+
+pub fn Logic.cheapest(db: Logic, costs: [i64]) -> Vec<RouteCost> {
+    let result: Vec<RouteCost> = Vec.new<RouteCost>()
+    for i in 0u64..db.rows.len() {
+        let cost: i64 = -1i64
+        if db.rows[i].base > 0i64 && i < costs.len() && costs[i] >= 0i64 { cost = costs[i] }
+        result.push(RouteCost { cost, term: if cost >= 0i64 { 0i32 } else { -1i32 } })
+    }
+    let changed = true
+    let rounds = 0i64
+    while changed && rounds < 32i64 {
+        changed = false
+        rounds += 1i64
+        for i in 0u64..db.rows.len() {
+            if !db.rows[i].live { continue }
+            for pf in db.proofs[i] {
+                let sum: i64 = 0i64
+                let ok = true
+                for p in pf.premises {
+                    let pu = p.to_u64()
+                    if pu >= result.len() || result[pu].cost < 0i64 { ok = false; break }
+                    sum += result[pu].cost
+                }
+                if ok && (result[i].cost < 0i64 || sum < result[i].cost) {
+                    result[i].cost = sum
+                    result[i].term = 0i32
+                    changed = true
+                }
+            }
+        }
+    }
+    result
+}
+
+pub fn Logic.verdict(db: Logic, predicate: str, subject: str, object: str) -> str {
+    let yes = db.lookup(predicate, subject, object)
+    let no = db.lookup("!${predicate}", subject, object)
+    let supports = yes >= 0i64 && db.rows[yes.to_u64()].live
+    let rejects = no >= 0i64 && db.rows[no.to_u64()].live
+    if supports && rejects { return "conflicting" }
+    if supports { return "supported" }
+    if rejects { return "refuted" }
+    "unknown"
+}

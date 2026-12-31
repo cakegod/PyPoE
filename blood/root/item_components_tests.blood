@@ -1,0 +1,13 @@
+// Goose suite: goose/tests/item_components.test.goose
+namespace pypoe_blood.root
+
+test "component field replaces an inherited value in place and keeps field order" {
+    let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    set_item_field(mut fields, "help_text", "old")
+    set_item_field(mut fields, "name", "Test")
+    set_item_field(mut fields, "help_text", "[[Target|new]]")
+    assert fields.len() == 2u64
+    assert fields[0u64].key == "help_text"
+    assert pypoe_blood.gems.gem_format_fields(fields.clone())
+        == "{{Item\n|name = Test\n|help_text = [[Target|new]]\n}}"
+}

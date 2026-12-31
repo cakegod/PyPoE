@@ -1,0 +1,89 @@
+// Goose source: goose/profiling/discovery.goose
+namespace pypoe_blood.profiling
+
+@derive(Copy)
+pub struct Violation { pub first: i64 = -1i64, pub second: i64 = -1i64 }
+
+@derive(Copy)
+pub struct Association {
+    pub rows: i64 = 0i64,
+    pub left: i64 = 0i64,
+    pub right: i64 = 0i64,
+    pub pairs: i64 = 0i64,
+    pub bits: f64 = 0.0,
+    pub gain: f64 = 0.0,
+    pub entropy: f64 = 0.0,
+    pub forward: Violation = Violation {},
+    pub reverse: Violation = Violation {},
+}
+
+fn d_log2(x: f64) -> f64 {
+    if x <= 0.0 { return 0.0 }
+    std.f64.log2(x)
+}
+
+pub fn information_costs(rows: i64) -> Vec<f64> {
+    let costs: Vec<f64> = Vec.new<f64>()
+    costs.push(0.0)
+    for n in 1i64..rows + 1i64 { costs.push(n.to_f64() * d_log2(n.to_f64())) }
+    costs
+}
+
+@derive(Copy)
+struct Bin { first: i32 = -1i32, count: i32 = 0i32 }
+
+pub fn association(x: [i32], y: [i32], costs: [f64]) -> Association {
+    let a = Association {}
+    let left: Vec<Bin> = Vec.new<Bin>()
+    let right: Vec<Bin> = Vec.new<Bin>()
+    for _ in 0u64..x.len() { left.push(Bin {}); right.push(Bin {}) }
+    let MAX_KEYS: u64 = 262144u64
+    let joint: Vec<u64> = Vec.new<u64>()
+    let joint_counts: Vec<i32> = Vec.new<i32>()
+    let total: f64 = 0.0
+    let lx: f64 = 0.0
+    let ly: f64 = 0.0
+    for row in 0u64..x.len() {
+        if row >= y.len() { break }
+        let key = x[row]
+        let other = y[row]
+        if key < 0i32 || other < 0i32 { continue }
+        if key.to_u64() >= left.len() || other.to_u64() >= right.len() { continue }
+        a.rows += 1i64
+        let l = left[key.to_u64()]
+        if l.count == 0i32 { l.first = row.to_i32(); a.left += 1i64 }
+        else if a.forward.first < 0i64 && y[l.first.to_u64()] != other { a.forward = Violation { first: l.first.to_i64(), second: row.to_i64() } }
+        l.count += 1i32
+        left[key.to_u64()] = l
+        let c = l.count.to_u64()
+        if c < costs.len() { lx += costs[c] - costs[c - 1u64] }
+        let r = right[other.to_u64()]
+        if r.count == 0i32 { r.first = row.to_i32(); a.right += 1i64 }
+        else if a.reverse.first < 0i64 && x[r.first.to_u64()] != key { a.reverse = Violation { first: r.first.to_i64(), second: row.to_i64() } }
+        r.count += 1i32
+        right[other.to_u64()] = r
+        let rc = r.count.to_u64()
+        if rc < costs.len() { ly += costs[rc] - costs[rc - 1u64] }
+        let combined = (key.to_u64() << 32u64) | other.to_u64()
+        let found: i64 = -1i64
+        for j in 0u64..joint.len() { if joint[j] == combined { found = j.to_i64(); break } }
+        if found < 0i64 && joint.len() < MAX_KEYS {
+            joint.push(combined)
+            joint_counts.push(0i32)
+            found = joint.len().to_i64() - 1i64
+        }
+        if found >= 0i64 {
+            let idx = found.to_u64()
+            joint_counts[idx] += 1i32
+            let cnt = joint_counts[idx].to_u64()
+            if cnt < costs.len() { total += costs[cnt] - costs[cnt - 1u64] }
+        }
+    }
+    a.pairs = joint.len().to_i64()
+    if a.rows == 0i64 { return a }
+    let n = a.rows.to_f64()
+    a.entropy = if a.rows.to_u64() < costs.len() { (costs[a.rows.to_u64()] - ly) / n } else { 0.0 }
+    a.bits = if a.rows.to_u64() < costs.len() { std.f64.max(0.0, (costs[a.rows.to_u64()] + total - lx - ly) / n) } else { 0.0 }
+    a.gain = n * a.bits - 0.5 * (a.left - 1i64).to_f64() * (a.right - 1i64).to_f64() * d_log2(n)
+    a
+}

@@ -1,0 +1,149 @@
+// Goose source: goose/profiling/learning.goose
+// Typed incidence panel: entities are rows, feature contacts are deduplicated,
+// and labels come only from explicit relation outcomes.
+namespace pypoe_blood.profiling
+
+pub struct EntitySample { pub label: i32 = -1i32, pub held: bool = false, pub first_contact: i64 = -1i64, pub observed: str = "" }
+
+@derive(Copy)
+pub struct Contact { pub feature: i32 = 0i32, pub owner: i32 = 0i32 }
+
+@derive(Copy)
+pub struct Feature { pub head: i32 = -1i32, pub degree: i32 = 0i32 }
+
+pub struct Panel {
+    pub entities: Vec<EntitySample> = Vec.new<EntitySample>()
+    pub features: Vec<Feature> = Vec.new<Feature>()
+    pub contacts: Vec<Contact> = Vec.new<Contact>()
+    pub keys: Vec<str> = Vec.new<str>()
+    pub owners: Vec<str> = Vec.new<str>()
+    pub feature_names: Vec<str> = Vec.new<str>()
+    pub feature_keys: Vec<i64> = Vec.new<i64>()
+}
+
+fn p_key(feature: i32, owner: i32) -> i64 {
+    (owner.to_i64() << 32i64) | feature.to_i64()
+}
+
+pub fn Panel.sample(mut p: Panel, text: str, kind: str, relation: str, target: str, held: bool) -> bool {
+    let prefix = "${kind}:"
+    let colon = p_find(target, ":")
+    if relation.len() > 0u64 && colon <= 0i64 { return false }
+    let excluded = if colon > 0i64 { p_slice(target, 0u64, colon.to_u64()) } else { "" }
+    for line in text.split("\n") {
+        if line.len() == 0u64 { continue }
+        let f = line.split("\t")
+        if f.len() != 3u64 || f[1].len() == 0u64 || f[2].len() == 0u64 { return false }
+        if !p_starts(f[0], prefix) { continue }
+        let owner: i64 = -1i64
+        for i in 0u64..p.owners.len() { if p.owners[i] == f[0] { owner = i.to_i64(); break } }
+        if owner < 0i64 {
+            owner = p.entities.len().to_i64()
+            p.owners.push(f[0].clone())
+            p.keys.push(f[0].clone())
+            p.entities.push(EntitySample { held })
+        }
+        let oi = owner.to_u64()
+        if p.entities[oi].held != held { continue }
+        let c = p_find(f[2], ":")
+        if c <= 0i64 { continue }
+        let category = p_slice(f[2], 0u64, c.to_u64())
+        let name = p_slice(f[2], c.to_u64() + 1u64, f[2].len())
+        if f[1] == relation {
+            if category != excluded || name.len() == 0u64 { p.entities[oi].label = -2i32 }
+            else if p.entities[oi].label == -1i32 {
+                p.entities[oi].observed = f[2].clone()
+                p.entities[oi].label = if f[2] == target { 1i32 } else { 0i32 }
+            } else if p.entities[oi].observed.len() > 0u64 && p.entities[oi].observed != f[2] {
+                p.entities[oi].label = -2i32
+            }
+            continue
+        }
+        if category == excluded || category == kind || name.len() == 0u64 { continue }
+        // Feature key is field plus target value.
+        let token = "${f[1]}\t${f[2]}"
+        let feature: i64 = -1i64
+        for i in 0u64..p.feature_names.len() { if p.feature_names[i] == token { feature = i.to_i64(); break } }
+        if feature < 0i64 {
+            feature = p.feature_names.len().to_i64()
+            p.feature_names.push(token.clone())
+            p.features.push(Feature {})
+        }
+        let fi = feature.to_u64()
+        let k = p_key(feature.to_i32(), owner.to_i32())
+        let dup = false
+        for i in 0u64..p.contacts.len() {
+            if p_key(p.contacts[i].feature, p.contacts[i].owner) == k { dup = true; break }
+        }
+        if dup { continue }
+        if p.contacts.len() >= 4000000u64 { return false }
+        let edge = p.contacts.len().to_i64()
+        p.contacts.push(Contact { feature: feature.to_i32(), owner: owner.to_i32() })
+        if p.entities[oi].first_contact < 0i64 { p.entities[oi].first_contact = edge }
+        p.features[fi].degree += 1i32
+        p.features[fi].head = edge.to_i32()
+    }
+    true
+}
+
+pub fn Panel.embed(p: Panel) -> Vec<str> {
+    let result: Vec<str> = Vec.new<str>()
+    for e in 0u64..p.entities.len() {
+        let names: Vec<str> = Vec.new<str>()
+        for c in p.contacts {
+            if c.owner.to_u64() == e { names.push(p.feature_names[c.feature.to_u64()].clone()) }
+        }
+        // Canonical feature-set string (insertion order is deterministic for a fixture).
+        let out: str = ""
+        for name in names { if p_find(out, name) < 0i64 { out = "${out}${name}|" } }
+        result.push(out)
+    }
+    result
+}
+
+pub fn Panel.communities(p: Panel) -> Vec<i32> {
+    let groups: Vec<i32> = Vec.new<i32>()
+    for i in 0u64..p.entities.len() { groups.push(i.to_i32()) }
+    for fi in 0u64..p.features.len() {
+        let first: i32 = -1i32
+        for c in p.contacts {
+            if c.feature.to_u64() == fi {
+                if first < 0i32 { first = c.owner }
+                else if groups[c.owner.to_u64()] != groups[first.to_u64()] {
+                    let from = groups[c.owner.to_u64()]
+                    let to = groups[first.to_u64()]
+                    for g in 0u64..groups.len() { if groups[g] == from { groups[g] = to } }
+                }
+            }
+        }
+    }
+    groups
+}
+
+@derive(Copy)
+pub struct Learned { pub positive: i64 = 0i64, pub negative: i64 = 0i64, pub feature: i32 = -1i32 }
+
+pub fn Panel.learn(p: Panel) -> Learned {
+    let result = Learned {}
+    for e in p.entities {
+        if e.held || e.label < 0i32 { continue }
+        if e.label == 1i32 { result.positive += 1i64 } else { result.negative += 1i64 }
+    }
+    result
+}
+
+pub struct Net { pub vectors: Vec<str> = Vec.new<str>(), pub positives: Vec<str> = Vec.new<str>() }
+
+pub fn Panel.fit(p: Panel, vectors: Vec<str>) -> Net {
+    let net = Net {}
+    for i in 0u64..vectors.len() {
+        net.vectors.push(vectors[i].clone())
+        if p.entities[i].label == 1i32 { net.positives.push(vectors[i].clone()) }
+    }
+    net
+}
+
+pub fn Net.score(n: Net, vector: str) -> f64 {
+    for v in n.positives { if v == vector { return 1.0 } }
+    0.0
+}

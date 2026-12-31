@@ -1,0 +1,289 @@
+namespace pypoe_blood.passives
+
+@derive(Copy, Eq)
+pub struct PassiveEdge {
+    pub tree: i64
+    pub target: i64
+}
+
+pub struct ArtPage {
+    pub label: str
+    pub body: str
+}
+
+pub struct PassiveArt {
+    pub pages: Vec<ArtPage> = Vec.new<ArtPage>()
+}
+
+pub struct PassiveLinks {
+    pub fields: Vec<(str, str)> = Vec.new<(str, str)>()
+    pub issue: str = ""
+}
+
+fn pv_text(t: pypoe_blood.game.Table, row: i64, field: str) -> str {
+    if row < 0i64 || row >= t.count { return "" }
+    let col = t.column(field)
+    if col.kind != pypoe_blood.game.Kind.Text { return "" }
+    let value = t.text(row, col)
+    if value.1 { value.0 } else { "" }
+}
+
+fn pv_int(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
+    if row < 0i64 || row >= t.count { return 0i64 }
+    let col = t.column(field)
+    if col.kind == pypoe_blood.game.Kind.Invalid || col.kind == pypoe_blood.game.Kind.Text { return 0i64 }
+    let value = t.cells(row, col)
+    if value.count == 0i64 || value.missing(0i64) { return 0i64 }
+    value.integer(0i64)
+}
+
+fn pv_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
+    if row < 0i64 || row >= t.count { return -1i64 }
+    let col = t.column(field)
+    if col.kind == pypoe_blood.game.Kind.Invalid || col.kind == pypoe_blood.game.Kind.Text { return -1i64 }
+    let value = t.cells(row, col)
+    if value.count == 0i64 || value.missing(0i64) { return -1i64 }
+    value.integer(0i64)
+}
+
+fn pv_visible(name: str) -> bool {
+    name.len() > 0u64 && !name.starts_with("[DNT") && !name.starts_with("[UNUSED")
+}
+
+fn pv_list(t: pypoe_blood.game.Table, row: i64, field: str) -> Vec<i64> {
+    let out: Vec<i64> = Vec.new<i64>()
+    if row < 0i64 || row >= t.count { return out }
+    let col = t.column(field)
+    let values = t.list(row, col)
+    if !values.1 { return out }
+    for i in 0i64..values.0.count {
+        if !values.0.missing(i) { out.push(values.0.integer(i)) }
+    }
+    out
+}
+
+// Overrides and variants can occupy an existing node without owning edges.
+pub fn passive_replacements(tables: Vec<pypoe_blood.game.Table>, present: Vec<bool>) -> Vec<bool> {
+    let anchors: Vec<bool> = Vec.new<bool>()
+    let result: Vec<bool> = Vec.new<bool>()
+    for _i in 0u64..present.len() { anchors.push(false); result.push(false) }
+    if tables.len() < 19u64 { return result }
+    let types: Vec<i64> = Vec.new<i64>()
+    for row in 0u64..present.len() {
+        if !present[row] { continue }
+        let r = row.to_i64()
+        let name = pv_text(tables[0u64], r, "Name")
+        if !pv_visible(name) || pv_text(tables[0u64], r, "Id").len() == 0u64 { continue }
+        anchors[row] = true
+        let kind = pv_ref(tables[0u64], r, "VariantType")
+        if kind >= 0i64 && !types.contains(kind) { types.push(kind) }
+    }
+    let owner_fields = ["CharacterToOverrideFor", "AscendancyToOverrideFor"]
+    for i in 0..2 {
+        let table = tables[16u64 + i]
+        let owners = tables[if i == 0u64 { 15u64 } else { 4u64 }]
+        for row in 0i64..table.count {
+            let src = pv_ref(table, row, "SkillToOverride")
+            let dest = pv_ref(table, row, "Override")
+            let key = pv_ref(table, row, owner_fields[i].clone())
+            if src < 0i64 || src >= anchors.len().to_i64() || !anchors[src.to_u64()] { continue }
+            if dest < 0i64 || dest >= result.len().to_i64() { continue }
+            if key < 0i64 || key >= owners.count { continue }
+            if pv_text(owners, key, "Id").len() == 0u64 { continue }
+            if i == 1 && pv_int(owners, key, "Disabled") != 0i64 { continue }
+            result[dest.to_u64()] = true
+        }
+    }
+    let variants = tables[18u64]
+    for row in 0i64..variants.count {
+        let dest = pv_ref(variants, row, "Variant")
+        let kind = pv_ref(variants, row, "Type")
+        if dest >= 0i64 && dest < result.len().to_i64() && types.contains(kind) {
+            result[dest.to_u64()] = true
+        }
+    }
+    result
+}
+
+fn pv_read_file(path: str) -> Option<Vec<u8>> needs { std.sys.Fs } {
+    try { Option.Some(std.sys.Fs.read(path)?) } catch {
+        std.sys.IoError { .. } => Option.None
+    }
+}
+
+fn pv_edges_of(tree: pypoe_blood.game.PassiveTree, id: u32) -> Vec<u32> {
+    tree_connections(tree, id)
+}
+
+fn pv_select_rows(passives: pypoe_blood.game.Table, requested: Vec<u32>) -> (Map<i64, i64>, str) {
+    let rows: Map<i64, i64> = Map.new<i64, i64>()
+    for key in requested {
+        if key > 65535u32 { return (rows, "PassiveSkillGraphId ${key} out of range") }
+        rows.insert(key.to_i64(), 0i64)
+    }
+    let graph_col = passives.column("PassiveSkillGraphId")
+    let id_col = passives.column("Id")
+    if graph_col.encoding != "ushort" || graph_col.offset < 0i64 || graph_col.offset > passives.width - 2i64 || id_col.encoding != "ref|string" {
+        return (rows, "Invalid PassiveSkills layout")
+    }
+    if rows.len() == 0u64 { return (rows, "") }
+    for row in 0i64..passives.count {
+        let cell = passives.cells(row, graph_col)
+        if cell.count == 0i64 { return (rows, "Invalid PassiveSkills layout") }
+        let key = cell.integer(0i64)
+        let previous = rows.lookup(key)
+        if previous.is_none() { continue }
+        let id = passives.text(row, id_col)
+        if !id.1 { return (rows, "Invalid PassiveSkills layout") }
+        let prev = previous.unwrap_or(0i64)
+        if prev == 0i64 || (prev < 0i64 && id.0.len() > 0u64) {
+            if id.0.len() > 0u64 { rows.insert(key, row + 1i64) } else { rows.insert(key, -row - 1i64) }
+        }
+    }
+    (rows, "")
+}
+
+fn pv_row_for(mapping: Map<i64, i64>, key: u32) -> i64 {
+    if key > 65535u32 { return -1i64 }
+    let row = mapping.lookup(key.to_i64())
+    if row.is_none() { return -1i64 }
+    let value = row.unwrap_or(0i64)
+    if value > 0i64 { value - 1i64 } else { -value - 1i64 }
+}
+
+// Build stable per-row adjacency once from every PSG tree. Missing league
+// graphs are allowed; every other read or parse error fails.
+pub fn passive_graph_index(
+    root: str,
+    passives: pypoe_blood.game.Table,
+    graphs: pypoe_blood.game.Table,
+    allow_missing_league: bool,
+) -> (Vec<bool>, Vec<PassiveEdge>, Vec<i64>, Vec<i64>, bool) needs { std.sys.Fs } fails { PassiveError } {
+    let present: Vec<bool> = Vec.new<bool>()
+    for _i in 0i64..passives.count { present.push(false) }
+    let edges: Vec<PassiveEdge> = Vec.new<PassiveEdge>()
+    let owners: Vec<i64> = Vec.new<i64>()
+    let mut_genesis = false
+    for j in 0i64..graphs.count {
+        let file = "${pv_text(graphs, j, "PassiveSkillGraph")}.psg"
+        let loaded = pv_read_file("${root}/${file}")
+        if loaded.is_none() {
+            if allow_missing_league && file.contains("LeagueSkillGraphs") { continue }
+            fail PassiveError.Failure { message: file }
+        }
+        let raw = loaded.unwrap_or(Vec.new<u8>())
+        let tree = pypoe_blood.game.PassiveTree {}
+        let requested: Vec<u32> = Vec.new<u32>()
+        if !index_passive_nodes(raw.view_of(), mut tree, mut requested) {
+            fail PassiveError.Failure { message: file }
+        }
+        let mapping_result = pv_select_rows(passives, requested)
+        if mapping_result.1.len() > 0u64 { fail PassiveError.Failure { message: mapping_result.1 } }
+        if tree.rows.len() > 0u64 && pv_text(graphs, j, "Id") == "BrequelTree" { mut_genesis = true }
+        let graph_col = passives.column("PassiveSkillGraphId")
+        for row in 0i64..passives.count {
+            let cell = passives.cells(row, graph_col)
+            if cell.count == 0i64 { continue }
+            let key = cell.integer(0i64).to_u32()
+            if !tree.ids.contains(key.to_i64()) { continue }
+            present[row.to_u64()] = true
+            for target in pv_edges_of(tree, key) {
+                let dest = pv_row_for(mapping_result.0, target)
+                if dest < 0i64 { continue }
+                edges.push(PassiveEdge { tree: j, target: dest })
+                owners.push(row)
+            }
+        }
+    }
+    let starts: Vec<i64> = Vec.new<i64>()
+    for _i in 0i64..passives.count + 1i64 { starts.push(0i64) }
+    for row in owners { starts[row.to_u64()] += 1i64 }
+    for j in 1u64..starts.len() { starts[j] += starts[j - 1u64] }
+    let order: Vec<i64> = Vec.new<i64>()
+    for _i in 0u64..edges.len() { order.push(0i64) }
+    let mut_j = edges.len()
+    while mut_j > 0u64 {
+        mut_j -= 1u64
+        let owner = owners[mut_j].to_u64()
+        starts[owner] -= 1i64
+        order[starts[owner].to_u64()] = mut_j.to_i64()
+    }
+    (present, edges, starts, order, mut_genesis)
+}
+
+// Build tree link fields for one passive row segment.
+pub fn passive2_tree_links(
+    passives: pypoe_blood.game.Table,
+    graphs: pypoe_blood.game.Table,
+    edges: Vec<PassiveEdge>,
+    order: Vec<i64>,
+) -> PassiveLinks {
+    let result = PassiveLinks {}
+    let hidden: Vec<str> = Vec.new<str>()
+    let store: str = ""
+    let first: str = ""
+    let mut_count: i64 = 0i64
+    let mut_k: u64 = 0u64
+    while mut_k < order.len() {
+        let tree_index = edges[order[mut_k].to_u64()].tree
+        let targets: str = ""
+        while mut_k < order.len() && edges[order[mut_k].to_u64()].tree == tree_index {
+            let dest = edges[order[mut_k].to_u64()].target
+            mut_k += 1u64
+            if targets.len() > 0u64 { targets.push(",") }
+            let target = pv_text(passives, dest, "Id")
+            targets.push(target)
+            if !pv_visible(pv_text(passives, dest, "Name")) && !store.contains(target) {
+                store.push(target)
+                store.push(",")
+                hidden.push(pv_text(passives, dest, "Id"))
+            }
+        }
+        if targets.len() == 0u64 { continue }
+        mut_count += 1i64
+        result.fields.push(("tree${mut_count}_id", pv_text(graphs, tree_index, "Id")))
+        result.fields.push(("tree${mut_count}_connections", targets.clone()))
+        if mut_count == 1i64 { first.push(targets.clone()) }
+    }
+    result.fields.push(("connections", first))
+    if hidden.len() > 0u64 {
+        let names: str = ""
+        for i in 0u64..hidden.len() {
+            if i > 0u64 { names.push(",") }
+            names.push(hidden[i])
+        }
+        result.issue = "Linked to hidden passive ${names}"
+    }
+    result
+}
+
+// Reused icons are emitted once. Two different source textures that would
+// overwrite each other are ambiguous and fail.
+pub fn passive_artwork(mut art: PassiveArt, mut seen: Map<str, str>, stem: str, path: str) -> () fails { PassiveError } {
+    let name = "${stem} passive skill icon.dds"
+    let existing = seen.lookup(name)
+    if existing.is_some() {
+        if existing.unwrap_or("") != path {
+            fail PassiveError.Failure { message: "Different passive artwork maps to ${name}" }
+        }
+        return
+    }
+    art.pages.push(ArtPage { label: name.clone(), body: path.clone() })
+    seen.insert(name.clone(), path.clone())
+}
+
+// PoE 2's icon exporter prefers the 4k sibling only when it exists in the
+// requested client root.
+pub fn passive_artwork_4k(root: str, mut art: PassiveArt) -> () needs { std.sys.Fs } {
+    if art.pages.len() == 0u64 { return }
+    for i in 0u64..art.pages.len() {
+        let body = art.pages[i].body
+        let slash = body.find("/") catch { std.NotFound { .. } => u64.MAX }
+        if slash == u64.MAX { continue }
+        let candidate = "${body[0u64..slash + 1u64]}4k/${body[slash + 1u64..]}".clone()
+        let full = if root.ends_with("/") { "${root}${candidate}" } else { "${root}/${candidate}" }
+        if (try { std.sys.Fs.exists(full)? } catch { std.sys.IoError { .. } => false }) {
+            art.pages[i].body = candidate
+        }
+    }
+}

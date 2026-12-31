@@ -1,0 +1,17 @@
+namespace pypoe_blood.root
+
+// Port of goose/module_quests.goose scalar helper. Heist, Pantheon and
+// mercenary exporters share this conversion from a stat value cell to the
+// integer displayed in Lua modules.
+
+pub fn lua_stat_amount(values: pypoe_blood.game.Cells, j: i64) -> i64 fails { RootError } {
+    if j >= values.count {
+        fail RootError.Failure { message: "Missing Lua stat amount." }
+    }
+    if values.kind != pypoe_blood.game.Kind.Float {
+        return values.integer(j)
+    }
+    let value = values.number(j)
+    if !value.1 { fail RootError.Failure { message: "Invalid float stat amount." } }
+    value.0.to_i64()
+}

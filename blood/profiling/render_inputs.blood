@@ -1,0 +1,16 @@
+// Goose source: goose/profiling/render_inputs.goose
+namespace pypoe_blood.profiling
+
+pub fn non_render_column(table: str, column: str) -> bool {
+    if table == "ActiveSkills.dat" && (column == "AiScript" || column == "AIFile") { return true }
+    if table == "ItemVisualIdentity.dat" && column == "InventorySoundEffect" { return true }
+    if table == "Stats.dat" && column == "Category" { return true }
+    false
+}
+
+pub fn indirect_tag_only(g: Graph, depth: [i32], node: i64, tags: i64) -> bool {
+    if node < 0i64 || node.to_u64() >= g.heads.len() || tags < 0i64 || tags.to_u64() >= depth.len() { return false }
+    if depth[tags.to_u64()] < depth[node.to_u64()] { return false }
+    for e in g.each_out(node) { if depth[e.dst.to_u64()] < depth[node.to_u64()] { return false } }
+    true
+}

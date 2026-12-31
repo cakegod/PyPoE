@@ -1,0 +1,265 @@
+namespace pypoe_blood.storage
+
+/// Little-endian readers over byte slices.
+fn storage_u16le(data: [u8], pos: i64) -> i64 {
+    let p = pos.to_u64()
+    if p + 2u64 > data.len() { return -1i64 }
+    data[p].to_i64() | (data[p + 1u64].to_i64() << 8)
+}
+
+fn storage_u32le(data: [u8], pos: i64) -> i64 {
+    let p = pos.to_u64()
+    if p + 4u64 > data.len() { return -1i64 }
+    data[p].to_i64()
+        | (data[p + 1u64].to_i64() << 8)
+        | (data[p + 2u64].to_i64() << 16)
+        | (data[p + 3u64].to_i64() << 24)
+}
+
+fn storage_u64le(data: [u8], pos: i64) -> u64 {
+    let p = pos.to_u64()
+    if p + 8u64 > data.len() { return 0u64 }
+    data[p].to_u64()
+        | (data[p + 1u64].to_u64() << 8)
+        | (data[p + 2u64].to_u64() << 16)
+        | (data[p + 3u64].to_u64() << 24)
+        | (data[p + 4u64].to_u64() << 32)
+        | (data[p + 5u64].to_u64() << 40)
+        | (data[p + 6u64].to_u64() << 48)
+        | (data[p + 7u64].to_u64() << 56)
+}
+
+fn storage_i64le(data: [u8], pos: i64) -> i64 {
+    let p = pos.to_u64()
+    if p + 8u64 > data.len() { return 0i64 }
+    let raw = storage_u64le(data, pos)
+    if raw >= 0x8000000000000000u64 { return -1i64 - (0xffffffffffffffffu64 - raw).to_i64() }
+    raw.to_i64()
+}
+
+fn storage_slice_eq(data: [u8], at: i64, text: str) -> bool {
+    if at < 0i64 || text.len() > (data.len().to_i64() - at).to_u64() { return false }
+    for i in 0..text.len() {
+        if data[at.to_u64() + i] != text.byte(i) { return false }
+    }
+    true
+}
+
+/// Read exactly `len` bytes at `offset` of `path`; returns fewer bytes on error or EOF.
+pub fn read_at(path: str, offset: i64, len: i64) -> Vec<u8> needs { std.sys.Fs } {
+    let empty: Vec<u8> = []
+    if offset < 0i64 || len < 0i64 { return empty }
+    let fd = try {
+        std.sys.Fs.open_os(std.path.OsPath.from_str(path), .Read)?
+    } catch {
+        std.sys.IoError { .. } => return empty
+    }
+    let out = try {
+        std.sys.Fs.read_exact_at(fd, offset.to_u64(), len.to_u64())?
+    } catch {
+        std.sys.IoError { .. } => { std.sys.Fs.close_quiet(move fd); return empty }
+    }
+    std.sys.Fs.close_quiet(move fd)
+    out
+}
+
+/// Reject empty, backslash, NUL, and `.`/`..`/empty components.
+pub fn safe(path: str) -> bool {
+    if path.len() == 0u64 { return false }
+    for i in 0..path.len() {
+        let c = path.byte(i)
+        if c == 92u8 || c == 0u8 { return false }
+    }
+    for component in path.split("/") {
+        if component.len() == 0u64 || component == "." || component == ".." { return false }
+    }
+    true
+}
+
+fn storage_lower_ascii(text: str) -> Vec<u8> {
+    let out: Vec<u8> = []
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if c >= 65u8 && c <= 90u8 { out.push(c + 32u8) } else { out.push(c) }
+    }
+    out
+}
+
+/// Index key: legacy FNV-1a over lowercased path + "++" for the old root seed,
+/// otherwise the Murmur-inspired 64-bit hash used by current indexes.
+pub fn key(path: str, root: u64) -> u64 {
+    let s = storage_lower_ascii(path)
+    if root == 0x07e47507b4a92e53u64 {
+        let with_plus: Vec<u8> = []
+        for b in s.view_of() { with_plus.push(b) }
+        with_plus.push(43u8)
+        with_plus.push(43u8)
+        let hash: u64 = 0xcbf29ce484222325u64
+        for b in with_plus.view_of() { hash = (hash ^ b.to_u64()).wrapping_mul(0x100000001b3u64) }
+        return hash
+    }
+    let mix: u64 = 0xc6a4a7935bd1e995u64
+    let value = (root ^ (root >> 47)).wrapping_mul(0x5f7a0ea7e59b19bdu64)
+    let seed = value ^ (value >> 47)
+    let h: u64 = seed ^ mix.wrapping_mul(s.len())
+    let pos: u64 = 0u64
+    while pos + 8u64 <= s.len() {
+        let word = storage_u64le(s.view_of(), pos.to_i64()).wrapping_mul(mix)
+        h = (h ^ ((word ^ (word >> 47)).wrapping_mul(mix))).wrapping_mul(mix)
+        pos = pos + 8u64
+    }
+    if pos < s.len() {
+        let i: u64 = 0u64
+        while pos + i < s.len() {
+            h = h ^ (s[pos + i].to_u64() << (8u64 * i))
+            i = i + 1u64
+        }
+        h = h.wrapping_mul(mix)
+    }
+    h = (h ^ (h >> 47)).wrapping_mul(mix)
+    h ^ (h >> 47)
+}
+
+/// A byte range inside a GGPK archive or another file.
+@derive(Copy)
+pub struct Region {
+    pub offset: i64 = 0
+    pub size: i64 = 0
+}
+
+fn storage_dir_record(path: str, directory: i64, width: i64, component: str, leaf: bool, folded_match: Vec<u8>) -> (Region, i64, Region, bool, bool) needs { std.sys.Fs } {
+    let bad = Region { offset: 0, size: 0 }
+    if directory < 28i64 || directory > 0x7fffffffffffffff - 0xffffffff { return (bad, -1i64, bad, false, false) }
+    let dir = read_at(path, directory, 48)
+    if dir.len() != 48u64 || !storage_slice_eq(dir.view_of(), 4, "PDIR") { return (bad, -1i64, bad, false, false) }
+    let length = storage_u32le(dir.view_of(), 0)
+    let start = 48i64 + width * storage_u32le(dir.view_of(), 8)
+    let n = storage_u32le(dir.view_of(), 12)
+    if n < 0i64 || n > 1048576i64 || start + n * 12i64 != length { return (bad, -1i64, bad, false, false) }
+    let entries = read_at(path, directory + start, n * 12i64)
+    if entries.len().to_i64() != n * 12i64 { return (bad, -1i64, bad, false, false) }
+    let next: i64 = -1i64
+    let folded_next: i64 = -1i64
+    let folded = bad
+    let has_folded = false
+    let fixed: i64 = if leaf { 44i64 } else { 48i64 }
+    let bytes = (component.len().to_i64() + 1i64) * width
+    for j in 0..n {
+        let at = storage_i64le(entries.view_of(), (n - j - 1i64) * 12i64 + 4i64)
+        if at < 28i64 || at > 0x7fffffffffffffff - 0xffffffff { return (bad, -1i64, bad, false, false) }
+        let record = read_at(path, at, fixed + bytes)
+        if record.len() < 12u64 { return (bad, -1i64, bad, false, false) }
+        let tag = if leaf { "FILE" } else { "PDIR" }
+        if !storage_slice_eq(record.view_of(), 4, tag) || storage_u32le(record.view_of(), 8) != component.len().to_i64() + 1i64 { continue }
+        let size = storage_u32le(record.view_of(), 0)
+        if size < fixed + bytes || record.len().to_i64() < fixed + bytes { return (bad, -1i64, bad, false, false) }
+        let exact = true
+        let folded_ok = true
+        for i in 0..component.len().to_i64() + 1i64 {
+            let off = fixed + i * width
+            let c = if width == 4i64 { storage_u32le(record.view_of(), off) } else { storage_u16le(record.view_of(), off) }
+            let want: i64 = if i == component.len().to_i64() { 0i64 } else { component.byte(i.to_u64()).to_i64() }
+            if c != want { exact = false }
+            let lower: i64 = if c >= 65i64 && c <= 90i64 { c + 32i64 } else { c }
+            let want_lower: i64 = if i == component.len().to_i64() { 0i64 } else { folded_match[i.to_u64()].to_i64() }
+            if lower != want_lower { folded_ok = false }
+            if !exact && !folded_ok { break }
+        }
+        if exact {
+            if leaf { return (Region { offset: at + fixed + bytes, size: size - fixed - bytes }, at, bad, false, false) }
+            next = at
+            break
+        }
+        if folded_ok && !has_folded {
+            has_folded = true
+            if leaf { folded = Region { offset: at + fixed + bytes, size: size - fixed - bytes } }
+            else { folded_next = at }
+        }
+    }
+    if leaf {
+        if has_folded { return (folded, -1i64, bad, false, true) }
+        return (bad, -1i64, bad, false, false)
+    }
+    if next < 0i64 { next = folded_next }
+    if next < 0i64 { return (bad, -1i64, bad, false, false) }
+    (bad, next, folded, has_folded, true)
+}
+
+/// Resolve one ASCII client path inside a GGPK archive. Directory records hold
+/// absolute offsets, so only requested directories and entries are read.
+pub fn archive_file(path: str, entry: str) -> Region needs { std.sys.Fs } {
+    let bad = Region { offset: 0, size: 0 }
+    let header = read_at(path, 0, 28)
+    if header.len() != 28u64 || !storage_slice_eq(header.view_of(), 4, "GGPK") || storage_u32le(header.view_of(), 0) != 28i64 { return bad }
+    let version = storage_u32le(header.view_of(), 8)
+    let width: i64 = if version == 4i64 { 4i64 } else { 2i64 }
+    let parts = entry.split("/")
+    let directory = storage_i64le(header.view_of(), 12)
+    for depth in 0..parts.len() {
+        let component = parts[depth]
+        let leaf = depth + 1u64 == parts.len()
+        let needle: Vec<u8> = []
+        for i in 0..component.len() {
+            let c = component.byte(i)
+            if c >= 65u8 && c <= 90u8 { needle.push(c + 32u8) } else { needle.push(c) }
+        }
+        let step = storage_dir_record(path, directory, width, component, leaf, needle)
+        if leaf {
+            let span = step.0
+            if span.size > 0i64 { return span }
+            if step.4 { return span }
+            return bad
+        }
+        if step.1 < 0i64 { return bad }
+        directory = step.1
+    }
+    bad
+}
+
+/// Result of the unindexed lookup path: GGPK first, then loose disk only when
+/// the archive does not contain the file.
+pub struct LoadResult {
+    pub data: Vec<u8> = []
+    pub present: bool = false
+    pub readable: bool = false
+}
+
+pub fn load_unindexed(root: str, path: str) -> LoadResult needs { std.sys.Fs } {
+    let result = LoadResult {}
+    if !safe(path) { return result }
+    let archive = "${root}/Content.ggpk"
+    let archive_present = try { std.sys.Fs.exists(archive)? } catch { std.sys.IoError { .. } => false }
+    if archive_present {
+        let span = archive_file(archive, path)
+        if span.size > 0i64 {
+            result.present = true
+            let raw = read_at(archive, span.offset, span.size)
+            if raw.len() != span.size.to_u64() || raw.len() > 268435456u64 { return result }
+            for b in raw.view_of() { result.data.push(b) }
+            result.readable = true
+            return result
+        }
+    }
+    let file = "${root}/${path}"
+    let exists = try { std.sys.Fs.exists(file)? } catch { std.sys.IoError { .. } => false }
+    result.present = exists
+    if !exists { return result }
+    let raw = try { std.sys.Fs.read(file)? } catch { std.sys.IoError { .. } => return result }
+    if raw.len() > 268435456u64 { return result }
+    for b in raw.view_of() { result.data.push(b) }
+    result.readable = true
+    result
+}
+
+/// Brotli-decode exactly `n` bytes, matching `decode_block(..., 1)`.
+pub fn brotli_decode(src: [u8], n: i64) -> (Vec<u8>, bool) {
+    let empty: Vec<u8> = []
+    if n <= 0i64 || n > 268435456i64 || src.len() == 0u64 { return (empty, false) }
+    let raw: Vec<u8> = try {
+        brotli.decompress(src, n.to_u64())?
+    } catch {
+        brotli.Error.Truncated | brotli.Error.InvalidStream | brotli.Error.OutputTooLarge | brotli.Error.TrailingGarbage => return (empty, false)
+    }
+    if raw.len() != n.to_u64() { return (empty, false) }
+    (raw, true)
+}

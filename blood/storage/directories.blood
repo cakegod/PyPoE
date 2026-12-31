@@ -1,0 +1,74 @@
+namespace pypoe_blood.storage
+
+/// Collect requested asset paths from an unpacked directory stream. Mirrors
+/// Goose `collect_directory`: codes switch definition/use sections, nonzero
+/// codes reference an earlier prefix, and only safe relevant names are kept.
+pub struct DirectoryScan {
+    pub game_id: i64 = 1
+    pub paths: Vec<str> = []
+    pub bytes: i64 = 0
+    pub matched: i64 = 0
+    pub tables_only: bool = false
+}
+
+pub fn collect_directory(mut scan: DirectoryScan, raw: [u8]) -> bool {
+    let prefixes: Vec<Vec<u8>> = []
+    let defining = false
+    let at: i64 = 0i64
+    let first = true
+    let tables = false
+    let descriptions = false
+    let items = false
+    let graphs = false
+    let expanded: i64 = 0i64
+    let total = raw.len().to_i64()
+    while at <= total - 4i64 {
+        let code = storage_u32le(raw, at)
+        at = at + 4i64
+        if code == 0i64 {
+            defining = !defining
+            if defining { prefixes.clear() }
+            continue
+        }
+        let start = at
+        while at < total && raw[at.to_u64()] != 0u8 { at = at + 1i64 }
+        if at == total { return false }
+        let name: Vec<u8> = []
+        if code >= 1i64 && code <= prefixes.len().to_i64() {
+            for b in prefixes[(code - 1i64).to_u64()].view_of() { name.push(b) }
+        }
+        for i in start..at { name.push(raw[i.to_u64()]) }
+        at = at + 1i64
+        expanded = expanded + name.len().to_i64()
+        if name.len() > 65536u64 || expanded > 67108864i64 { return false }
+        if defining {
+            let copy: Vec<u8> = []
+            for b in name.view_of() { copy.push(b) }
+            prefixes.push(copy)
+            continue
+        }
+        if first {
+            first = false
+            let cut = name.len()
+            while cut > 0u64 && name[cut - 1u64] != 47u8 { cut = cut - 1u64 }
+            let folder = std.text.from_utf8_lossy(name.view_of()[0..cut])
+            tables = folder == "data/" || (scan.game_id == 2i64 && folder == "data/balance/")
+            descriptions = folder.starts_with(if scan.game_id == 2i64 { "data/statdescriptions/" } else { "metadata/statdescriptions/" })
+            items = folder.starts_with("metadata/items/")
+            graphs = scan.game_id == 1i64 && folder.starts_with("metadata/")
+            if !tables && !descriptions && !items && !graphs { return true }
+        }
+        let text = std.text.from_utf8_lossy(name.view_of())
+        let is_table = tables && (text.ends_with(".datc64") || text.ends_with(".dat64") || text.ends_with(".dat"))
+        if descriptions || (items && text.ends_with(".it")) || (graphs && text.ends_with(".psg")) || is_table {
+            scan.bytes = scan.bytes + name.len().to_i64()
+            if scan.bytes > 134217728i64 || scan.matched >= 1048576i64 || !safe(text) { return false }
+            scan.matched = scan.matched + 1i64
+            if scan.tables_only && !is_table { continue }
+            scan.paths.push(text)
+            continue
+        }
+        continue
+    }
+    at == total
+}

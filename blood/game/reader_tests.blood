@@ -1,0 +1,411 @@
+namespace pypoe_blood.reader
+
+fn push_u16(mut out: Vec<u8>, value: i64) {
+    out.push((value & 0xffi64).to_u8())
+    out.push(((value >> 8i64) & 0xffi64).to_u8())
+}
+fn push_u32(mut out: Vec<u8>, value: i64) {
+    out.push((value & 0xffi64).to_u8())
+    out.push(((value >> 8i64) & 0xffi64).to_u8())
+    out.push(((value >> 16i64) & 0xffi64).to_u8())
+    out.push(((value >> 24i64) & 0xffi64).to_u8())
+}
+fn push_u64(mut out: Vec<u8>, value: i64) {
+    for i in 0..8i64 { out.push(((value >> (i * 8i64)) & 0xffi64).to_u8()) }
+}
+fn ints(columns: i64, data: [i64]) -> Vec<u8> {
+    let raw: Vec<u8> = []
+    push_u32(mut raw, data.len().to_i64() / columns)
+    for value in data { push_u32(mut raw, value) }
+    for i in 0..8 { raw.push(0xbbu8) }
+    raw
+}
+fn layout(description: str, word: i64) -> Vec<pypoe_blood.game.Column> {
+    pypoe_blood.game.checked_layout(description, word, "").0
+}
+
+test "aliases and reload invalidation" {
+    let v = layout("Value:int", 4i64)
+    let a = ints(1i64, [5i64, 5i64])
+    let b = ints(1i64, [7i64])
+    let reader = pypoe_blood.game.Reader {}
+    assert reader.load(pypoe_blood.game.open_dat(a.view_of(), v, 4i64))
+    assert reader.alias("Score", "Value")
+    reader.ensure_index(reader.physical("Score"))
+    let builds = reader.builds
+    reader.ensure_index(reader.physical("Value"))
+    let matches = reader.lookup_int(5i64)
+    assert reader.builds == builds
+    assert matches.count == 2i64
+    assert matches.at(0i64) != matches.at(1i64)
+    assert matches.at(0i64) == reader.row(0i64)
+    assert matches.at(1i64) == reader.row(1i64)
+    assert !matches.only().valid
+    assert reader.load(pypoe_blood.game.open_dat(b.view_of(), v, 4i64))
+    assert !reader.owns_matches(matches)
+    assert !reader.owns_row(matches.at(0i64))
+    reader.ensure_index(reader.physical("Score"))
+    assert reader.lookup_int(7i64).only() == reader.row(0i64)
+    assert reader.lookup_int(5i64).count == 0i64
+    assert reader.lookup_int(7i64).only() == reader.row(0i64)
+}
+
+test "layout ownership and versioning" {
+    let cache = pypoe_blood.game.Layouts {}
+    let id = cache.resolve("Label:ref|string", 4i64)
+    assert cache.resolve("Label:ref|string", 4i64) == id
+    for i in 0..300i64 {
+        let fields = cache.resolve("Field${i}:int", 4i64)
+        assert fields != id
+    }
+    let narrow = cache.resolve("Label:ref|string", 4i64)
+    let wide = cache.resolve("Label:ref|string", 8i64)
+    let changed = cache.resolve("Description:ref|string", 4i64)
+    assert narrow == id
+    assert wide != id
+    assert changed != id
+    assert cache.width(narrow) == 4i64
+    assert cache.width(wide) == 8i64
+    assert cache.first(changed) == "Description"
+}
+
+test "rows scan decode and slices" {
+    let source = ints(1i64, [10i64, 20i64, 30i64])
+    let other = ints(1i64, [5i64, 6i64, 7i64])
+    let empty = ints(1i64, [])
+    let v = layout("Value:int", 4i64)
+    let first = pypoe_blood.game.open_dat(source.view_of(), v, 4i64)
+    let next = pypoe_blood.game.open_dat(other.view_of(), v, 4i64)
+    let table = pypoe_blood.game.Reader {}
+    assert table.load(first)
+    assert table.decoded == 0i64
+    let scan = table.scan()
+    let a = table.row(0i64)
+    assert table.step(mut scan) == a
+    assert table.decoded == 0i64
+    assert table.read_int(a, 0i64) == 10i64
+    assert table.decoded == 1i64
+    assert !table.cached(1i64)
+    assert table.step(mut scan) == table.row(1i64)
+    assert table.step(mut scan) == table.row(2i64)
+    let b = table.row(-1i64)
+    assert b == table.row(2i64)
+    assert b != a
+    assert !table.row(-4i64).valid
+    assert !table.row(3i64).valid
+    assert table.read_int(b, 0i64) == 30i64
+    assert !table.cached(1i64)
+    let rows_slice = table.slice(2i64, -1i64, -2i64)
+    assert rows_slice.len() == 2u64
+    assert rows_slice[0u64] == b
+    assert rows_slice[1u64] == a
+    assert !table.cached(1i64)
+    for mode in [false, true] {
+        let values = table.values(a, mode)
+        assert values.len() == 1u64
+        assert values[0u64] == 10i64
+    }
+    let same = pypoe_blood.game.Reader {}
+    assert same.load(first)
+    assert same.row(0i64) == a
+    assert same.row(1i64) != a
+    let changed = pypoe_blood.game.Reader {}
+    assert changed.load(next)
+    assert changed.row(0i64) != a
+    for release in [true, false] {
+        assert table.load(first)
+        let current = table.row(0i64)
+        let x = table.scan()
+        let y = table.scan()
+        assert table.step(mut x) == table.step(mut y)
+        table.ensure_index(0i64)
+        let match_rows = table.lookup_int(10i64)
+        assert match_rows.only() == current
+        assert table.owns_matches(match_rows)
+        if release { table.release_rows() } else {
+            assert table.load(next)
+            assert table.read_int(table.row(0i64), 0i64) == 5i64
+        }
+        assert !table.step(mut x).valid
+        assert !table.step(mut y).valid
+        assert x.stale
+        assert y.stale
+        assert !table.owns_matches(match_rows)
+        assert !table.owns_row(current)
+        assert !table.owns_row(a)
+    }
+    assert table.load(first)
+    table.ensure_index(0i64)
+    assert !table.load(pypoe_blood.game.open_dat(source.view_of()[0u64..4u64], v, 4i64))
+    assert table.decoded == 0i64
+    assert !table.indexed
+    assert table.table.count == 0i64
+    assert table.table.data.len() == 0u64
+    assert table.table.width == 0i64
+    assert table.load(pypoe_blood.game.open_dat(empty.view_of(), v, 4i64))
+    assert !table.row(0i64).valid
+}
+
+test "numeric index and edits" {
+    let many = ints(1i64, [10i64, 10i64, 20i64, 10i64, 10i64])
+    let raw = ints(1i64, [10i64, 20i64, 10i64])
+    let replacement = ints(1i64, [10i64, 30i64])
+    let v = layout("Value:int", 4i64)
+    let table = pypoe_blood.game.Reader {}
+    assert table.load(pypoe_blood.game.open_dat(raw.view_of(), v, 4i64))
+    table.ensure_index(0i64)
+    let n = table.builds
+    table.ensure_index(0i64)
+    assert table.builds == n
+    table.build_index(0i64)
+    assert table.builds == n + 1i64
+    assert table.decoded == 0i64
+    assert table.alias("New", "Value")
+    assert table.alias("Old", "New")
+    assert table.physical("Old") == 0i64
+    assert table.physical("New") == 0i64
+    assert table.physical("Missing") == -1i64
+    let first = table.lookup_int(10i64)
+    let second = table.lookup_int(20i64)
+    assert table.lookup_int(99i64).count == 0i64
+    assert !table.contains_key(99i64)
+    assert first.count == 2i64
+    assert second.only() == table.row(1i64)
+    assert first.at(0i64) == table.row(0i64)
+    assert first.at(1i64) == table.row(2i64)
+    assert !table.cached(1i64)
+    assert table.load(pypoe_blood.game.open_dat(replacement.view_of(), v, 4i64))
+    assert !table.owns_matches(second)
+    table.ensure_index(0i64)
+    assert table.lookup_int(10i64).only() == table.row(0i64)
+    assert table.lookup_int(20i64).count == 0i64
+    assert table.load(pypoe_blood.game.open_dat(many.view_of(), v, 4i64))
+    table.ensure_index(0i64)
+    let matches = table.lookup_int(10i64)
+    assert !matches.at(4i64).valid
+    assert matches.at(-1i64) == table.row(4i64)
+    assert table.decoded == 0i64
+    assert table.read_int(matches.at(-1i64), 0i64) == 10i64
+    assert table.decoded == 1i64
+    assert table.cached(4i64)
+    let reversed = matches.slice(2i64, -1i64, -2i64)
+    assert reversed.len() == 2u64
+    assert reversed[0u64] == table.row(3i64)
+    assert reversed[1u64] == table.row(0i64)
+    let indexes = [0i64, 1i64, 3i64, 4i64]
+    for i in 0..4u64 { assert matches.at(i.to_i64()) == table.row(indexes[i]) }
+    // edits
+    let edits_raw = ints(1i64, [10i64, 20i64, 30i64])
+    let editor = pypoe_blood.game.Reader {}
+    for pass in 0..2 {
+        assert editor.load(pypoe_blood.game.open_dat(edits_raw.view_of(), v, 4i64))
+        let values = editor.scan()
+        assert editor.peek_int(editor.step(mut values), 0i64) == 10i64
+        assert editor.decoded == 0i64
+        editor.set_int(editor.row(1i64), 0i64, 123i64)
+        assert editor.peek_int(editor.step(mut values), 0i64) == 123i64
+        assert editor.peek_int(editor.step(mut values), 0i64) == 30i64
+        let expected = [10i64, 123i64, 30i64]
+        for i in 0..3u64 { assert editor.peek_int(editor.row(i.to_i64()), 0i64) == expected[i] }
+        assert editor.decoded == 1i64
+        assert editor.cached(1i64)
+        assert !editor.cached(0i64)
+        assert !editor.cached(2i64)
+        editor.truncate(2i64)
+        assert !editor.row(2i64).valid
+        assert editor.peek_int(editor.row(1i64), 0i64) == 123i64
+        editor.release_rows()
+    }
+}
+
+test "relations and enum tables" {
+    provide { std.sys.Host } {
+        let a = ints(6i64, [0i64, 1i64, 0i64, 0i64, 10i64, 1i64, 1i64, 2i64, 1i64, 1i64, 20i64, 2i64, 2i64, 3i64, 3i64, 0xfefefefei64, 30i64, 3i64])
+        let b = ints(1i64, [10i64, 20i64, 30i64])
+        let fields = layout("ForeignKey:int ForeignKeyOffset:int ForeignKeyMismatch:int ForeignKeyNone:int ForeignKeyCellValue:int ConstTest:int", 4i64)
+        let target = layout("Value:int", 4i64)
+        let source = pypoe_blood.game.Reader {}
+        let other = pypoe_blood.game.Reader {}
+        assert source.load(pypoe_blood.game.open_dat(a.view_of(), fields, 4i64))
+        assert other.load(pypoe_blood.game.open_dat(b.view_of(), target, 4i64))
+        assert source.alias_chain("Old", "New", "ForeignKey")
+        assert source.alias("Owner", "ForeignKeyOffset")
+        assert source.physical("Owner") == 1i64
+        assert source.physical("Old") == 0i64
+        assert source.peek_int(source.row(1i64), 0i64) == 1i64
+        assert source.peek_int(source.row(1i64), 1i64) == 2i64
+        assert !other.indexed
+        assert other.decoded == 0i64
+        for c in [0i64, 1i64, 3i64, 4i64, 5i64] {
+            source.ensure_index(c)
+            for i in 0..3i64 {
+                let r = source.row(i)
+                let value = source.peek_int(r, c)
+                assert source.lookup_int(value).only() == r
+            }
+            assert source.decoded == 0i64
+            assert other.decoded == 0i64
+        }
+        for row in 0..3i64 {
+            let r = source.row(row)
+            let wanted = other.row(row)
+            assert source.related(r, 0i64, mut other, 0i64, -1i64) == wanted
+            assert source.related(r, 1i64, mut other, 1i64, -1i64) == wanted
+            let nullable = source.related(r, 3i64, mut other, 0i64, -1i64)
+            if row == 2i64 { assert !nullable.valid } else { assert nullable == wanted }
+            assert source.related(r, 4i64, mut other, 0i64, 0i64) == wanted
+            assert other.indexed
+            assert source.peek_int(r, 5i64) == row + 1i64
+            assert pypoe_blood.game.enum_name("MOD_DOMAIN", row + 1i64).len() != 0u64
+        }
+        assert pypoe_blood.game.enum_name("ATTRIBUTES", 1i64) == "STRENGTH"
+        assert pypoe_blood.game.enum_label("ATTRIBUTES", 1i64) == "str"
+        assert pypoe_blood.game.enum_label("CardAnimatedEffects", 3i64) == "redeemer"
+        assert pypoe_blood.game.enum_label("RARITY", 2i64) == "yellow"
+        for i in 0..3 {
+            assert !source.related(source.row(2i64), 2i64, mut other, 0i64, -1i64).valid
+            assert !source.related(source.row(0i64), 0i64, mut other, 0i64, 0i64).valid
+            assert !source.related(source.row(0i64), 0i64, mut other, 1i64, -1i64).valid
+            assert !other.contains_key(0i64)
+        }
+        source.ensure_index(source.physical("Owner"))
+        let owner = source.lookup_int(2i64)
+        assert owner.only() == source.row(1i64)
+        assert source.read_int(owner.only(), 1i64) == 2i64
+        assert source.decoded == 1i64
+        assert source.cached(1i64)
+        source.ensure_index(source.physical("Old"))
+        assert source.lookup_int(1i64).only() == source.row(1i64)
+        assert source.lookup_int(999i64).count == 0i64
+        assert !source.contains_key(999i64)
+        let row = source.lookup_int(1i64).only()
+        assert source.related(row, source.physical("Old"), mut other, 0i64, -1i64) == other.row(1i64)
+        assert source.peek_int(row, 0i64) == 1i64
+        assert source.peek_int(row, 1i64) == 2i64
+    }
+}
+
+test "null relation order" {
+    let raw = ints(1i64, [0xfefefefei64, 0xffffffffi64, 0xfefefefei64, 7i64])
+    let fields = layout("Key:uint", 4i64)
+    let reader = pypoe_blood.game.Reader {}
+    assert reader.load(pypoe_blood.game.open_dat(raw.view_of(), fields, 4i64))
+    reader.ensure_index(0i64)
+    let raw_hits = reader.lookup_int(0xfefefefei64)
+    assert raw_hits.count == 2i64
+    assert reader.lookup_int(0xffffffffi64).only() == reader.row(1i64)
+    reader.ensure_index_rel(0i64, true)
+    assert !reader.owns_matches(raw_hits)
+    let missing = reader.lookup_int(0xffffffffi64)
+    assert missing.count == 3i64
+    for i in 0..3u64 { assert missing.at(i.to_i64()) == reader.row(i.to_i64()) }
+    assert reader.lookup_int(0xfefefefei64).count == 3i64
+    assert reader.lookup_int(7i64).only() == reader.row(3i64)
+    assert reader.decoded == 0i64
+    reader.ensure_index(0i64)
+    assert !reader.owns_matches(missing)
+    assert reader.lookup_int(0xffffffffi64).count == 1i64
+}
+
+test "list index" {
+    let fields = layout("Values:ref|list|uint", 8i64)
+    let raw: Vec<u8> = []
+    push_u32(mut raw, 3i64)
+    for value in [4i64, 8i64, 0i64, 0i64, 3i64, 24i64] { push_u64(mut raw, value) }
+    for i in 0..8 { raw.push(0xbbu8) }
+    for value in [17i64, 0i64, 17i64, 0i64, 17i64, 42i64, 42i64] { push_u32(mut raw, value) }
+    for warm in [false, true] {
+        let reader = pypoe_blood.game.Reader {}
+        assert reader.load(pypoe_blood.game.open_dat(raw.view_of(), fields, 8i64))
+        if warm {
+            for i in 0..reader.table.count {
+                let _ = reader.decode(reader.row(i))
+            }
+        }
+        reader.ensure_index(0i64)
+        assert reader.indexed
+        assert reader.list_keys.len() == 3u64
+        let keys = [17i64, 0i64, 42i64]
+        for i in 0..3u64 { assert reader.list_keys[i] == keys[i] }
+        assert reader.lookup_int(0i64).only() == reader.row(0i64)
+        assert reader.lookup_int(42i64).only() == reader.row(2i64)
+        let matches = reader.lookup_int(17i64)
+        assert matches.count == 2i64
+        assert matches.at(0i64) == reader.row(0i64)
+        assert matches.at(1i64) == reader.row(2i64)
+        assert !matches.only().valid
+        let (first, ok1) = reader.table.list(0i64, fields[0u64].clone())
+        let (empty, ok2) = reader.table.list(1i64, fields[0u64].clone())
+        let (last, ok3) = reader.table.list(2i64, fields[0u64].clone())
+        assert ok1 && ok2 && ok3
+        assert first.count == 4i64
+        assert empty.count == 0i64
+        assert last.count == 3i64
+        let first_values = [17i64, 0i64, 17i64, 0i64]
+        for i in 0..4u64 { assert pypoe_blood.game.integer(first, i.to_i64()) == first_values[i] }
+        let last_values = [17i64, 42i64, 42i64]
+        for i in 0..3u64 { assert pypoe_blood.game.integer(last, i.to_i64()) == last_values[i] }
+        reader.truncate(1i64)
+        assert !reader.owns_matches(matches)
+        reader.ensure_index(0i64)
+        assert reader.list_keys.len() == 2u64
+        assert reader.lookup_int(17i64).only() == reader.row(0i64)
+        assert !reader.contains_key(42i64)
+    }
+    let malformed = pypoe_blood.game.Reader {}
+    raw[44u64] = 0xffu8
+    assert malformed.load(pypoe_blood.game.open_dat(raw.view_of(), fields, 8i64))
+    malformed.ensure_index(0i64)
+    assert !malformed.indexed
+    assert malformed.list_keys.len() == 0u64
+    assert malformed.lookup_int(17i64).count == 0i64
+}
+
+test "string index" {
+    for word in [4i64, 8i64] {
+        let fields = layout("Kind:ubyte Id:ref|string", word)
+        let raw: Vec<u8> = []
+        push_u32(mut raw, 4i64)
+        for offset in [8i64, 20i64, 8i64, 24i64] {
+            raw.push(1u8)
+            if word == 4i64 { push_u32(mut raw, offset) } else { push_u64(mut raw, offset) }
+            for i in 0..3 { raw.push(0xaau8) }
+        }
+        for i in 0..8 { raw.push(0xbbu8) }
+        for unit in [67i64, 97i64, 102i64, 233i64, 0i64, 0i64, 0i64, 0i64, 67i64, 97i64, 102i64, 233i64, 0i64, 0i64] {
+            push_u16(mut raw, unit)
+        }
+        let checked = pypoe_blood.game.checked_dat(raw.view_of(), fields, word, true)
+        let table = checked.0
+        let error = checked.1
+        let reader = pypoe_blood.game.Reader {}
+        assert error == 0i64
+        assert reader.load(table)
+        reader.ensure_index(1i64)
+        assert reader.indexed
+        assert reader.text_keys.len() == 2u64
+        assert reader.text_keys[0u64] == "Café"
+        assert reader.text_keys[1u64] == ""
+        let matches = reader.lookup_text("Café")
+        assert matches.count == 3i64
+        let ordinals = [0i64, 2i64, 3i64]
+        for i in 0..3u64 { assert matches.at(i.to_i64()) == reader.row(ordinals[i]) }
+        assert reader.lookup_text("").only() == reader.row(1i64)
+        assert reader.lookup_text("Cafe").count == 0i64
+        assert reader.decoded == 0i64
+        reader.truncate(2i64)
+        assert !reader.owns_matches(matches)
+        reader.ensure_index(1i64)
+        assert reader.lookup_text("Café").only() == reader.row(0i64)
+        reader.build_index(0i64)
+        assert reader.lookup_text("").count == 0i64
+        assert reader.lookup_int(1i64).count == 2i64
+        raw[(4i64 + (word + 4i64) + 1i64).to_u64()] = 0xffu8
+        let corrupted = pypoe_blood.game.checked_dat(raw.view_of(), fields, word, true).0
+        assert reader.load(corrupted)
+        reader.ensure_index(1i64)
+        assert !reader.indexed
+        assert reader.text_keys.len() == 0u64
+        assert reader.lookup_text("Café").count == 0i64
+    }
+}

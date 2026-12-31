@@ -1,0 +1,493 @@
+namespace pypoe_blood.game
+
+@derive(Copy, Eq)
+pub struct Layout { pub start: i64, pub size: i64, pub width: i64 }
+
+pub struct Layouts {
+    pub columns: Vec<Column> = [],
+    pub plans: Vec<Layout> = [],
+    pub ids: Map<str, i64> = Map.new<str, i64>(),
+}
+
+pub fn Layouts.resolve(mut cache: Layouts, description: str, word: i64) -> i64 {
+    let key = "${word}:${description}"
+    let known = cache.ids.lookup(key)
+    if known is .Some(id) { return id }
+    let id = cache.plans.len().to_i64()
+    cache.ids.insert(key.clone(), id)
+    let start = cache.columns.len().to_i64()
+    let fields = checked_layout(description, word, "").0
+    let size: i64 = 0i64
+    for i in 0..fields.len() {
+        let f = fields[i].clone()
+        size = size + f.size
+        cache.columns.push(f)
+    }
+    cache.plans.push(Layout { start: start, size: fields.len().to_i64(), width: size })
+    id
+}
+
+pub fn Layouts.width(cache: Layouts, id: i64) -> i64 { cache.plans[id.to_u64()].width }
+pub fn Layouts.first(cache: Layouts, id: i64) -> str {
+    let plan = cache.plans[id.to_u64()]
+    cache.columns[(plan.start + 0i64).to_u64()].name.clone()
+}
+
+pub fn enum_field(kind: str, value: i64, index: i64, game_id: i64) -> str needs { std.sys.Fs } {
+    let source = read_data("enums.tsv") ?? ""
+    let prefix = "${game_id}\t${kind}\t${value}\t"
+    for line in source.split("\n") {
+        if line.starts_with(prefix) {
+            let parts = line.split("\t")
+            if index.to_u64() < parts.len() { return "${parts[index.to_u64()]}" }
+        }
+    }
+    ""
+}
+pub fn enum_name(kind: str, value: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 3i64, 1i64) }
+pub fn enum_label(kind: str, value: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 4i64, 1i64) }
+pub fn enum_name_for(kind: str, value: i64, game_id: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 3i64, game_id) }
+pub fn enum_label_for(kind: str, value: i64, game_id: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 4i64, game_id) }
+
+@derive(Copy, Eq)
+pub struct Row { pub source: u64 = 0u64, pub epoch: i64 = -1i64, pub index: i64 = -1i64, pub valid: bool = false }
+
+@derive(Copy, Eq)
+pub struct Scan { pub epoch: i64, pub next: i64, pub stale: bool }
+
+@derive(Copy, Eq)
+pub struct Bucket { pub start: i64, pub count: i64 }
+
+pub struct Matches {
+    pub epoch: i64 = -1i64,
+    pub build: i64 = -1i64,
+    pub source: u64 = 0u64,
+    pub count: i64 = 0i64,
+    pub ordinals: Vec<u32> = [],
+}
+
+fn empty_table() -> Table {
+    Table { data: [], columns: [], word: 0i64, count: 0i64, width: 0i64, base: 0i64 }
+}
+
+@overflow(wrap)
+fn source_id(t: Table) -> u64 {
+    let hash: u64 = 14695981039346656037u64
+    for b in t.data { hash = (hash ^ b.to_u64()) * 1099511628211u64 }
+    hash = (hash ^ t.count.to_u64()) * 1099511628211u64
+    hash = (hash ^ t.width.to_u64()) * 1099511628211u64
+    hash
+}
+
+pub struct Reader {
+    pub table: Table = empty_table(),
+    pub source: u64 = 0u64,
+    pub epoch: i64 = 0i64,
+    pub aliases: Map<str, str> = Map.new<str, str>(),
+    pub decoded: i64 = 0i64,
+    pub offsets: Map<i64, i64> = Map.new<i64, i64>(),
+    pub numbers: Vec<i64> = [],
+    pub relation: bool = false,
+    pub indexed: bool = false,
+    pub builds: i64 = 0i64,
+    pub column: i64 = -1i64,
+    pub buckets: Map<i64, Bucket> = Map.new<i64, Bucket>(),
+    pub ordinals: Vec<u32> = [],
+    pub list_keys: Vec<i64> = [],
+    pub text_ids: Map<str, i64> = Map.new<str, i64>(),
+    pub text_keys: Vec<str> = [],
+    pub text_groups: Vec<Bucket> = [],
+}
+
+fn zero_ordinals(mut r: Reader, count: i64) {
+    r.ordinals.clear()
+    if count > 0i64 {
+        for i in 0..count { r.ordinals.push(0u32) }
+    }
+}
+
+fn clear_text_index(mut r: Reader) {
+    r.text_ids.clear()
+    r.text_keys.clear()
+    r.text_groups.clear()
+}
+
+pub fn Reader.release_rows(mut r: Reader) {
+    r.epoch = r.epoch + 1i64
+    r.decoded = 0i64
+    r.offsets.clear()
+    r.numbers.clear()
+    r.indexed = false
+    r.buckets.clear()
+    r.ordinals.clear()
+    r.list_keys.clear()
+    clear_text_index(mut r)
+}
+
+pub fn Reader.load(mut r: Reader, table: Table) -> bool {
+    r.release_rows()
+    if table.width == 0i64 {
+        r.table = empty_table()
+        r.source = 0u64
+        return false
+    }
+    r.source = source_id(table)
+    r.table = table.clone()
+    true
+}
+
+pub fn Reader.alias(mut r: Reader, name: str, original: str) -> bool {
+    let column = physical(r, original)
+    if column < 0i64 || physical(r, name) >= 0i64 { return false }
+    let original_name = r.table.columns[column.to_u64()].name.clone()
+    r.aliases.insert(name.clone(), original_name)
+    true
+}
+
+pub fn Reader.alias_chain(mut r: Reader, first: str, second: str, original: str) -> bool {
+    if !r.alias(second, original) { return false }
+    r.alias(first, second)
+}
+
+fn physical(r: Reader, name: str) -> i64 {
+    let alias = r.aliases.lookup(name)
+    let key = if alias is .Some(original) { original } else { name.clone() }
+    for i in 0..r.table.columns.len() {
+        if r.table.columns[i].name == key { return i.to_i64() }
+    }
+    -1i64
+}
+pub fn Reader.physical(r: Reader, name: str) -> i64 { physical(r, name) }
+
+pub fn Reader.row(r: Reader, index: i64) -> Row {
+    let i = if index < 0i64 { r.table.count + index } else { index }
+    if i < 0i64 || i >= r.table.count { return Row {} }
+    Row { source: r.source, epoch: r.epoch, index: i, valid: true }
+}
+
+pub fn Reader.owns_row(r: Reader, handle: Row) -> bool {
+    handle.valid && handle.epoch == r.epoch && handle.index < r.table.count
+        && r.table.data.len() > 0 && handle.source == r.source
+}
+
+pub fn Reader.owns_matches(r: Reader, hits: Matches) -> bool {
+    hits.epoch == r.epoch && hits.build == r.builds && r.indexed && hits.source == r.source
+}
+
+pub fn Reader.scan(r: Reader) -> Scan { Scan { epoch: r.epoch, next: 0i64, stale: false } }
+
+pub fn Reader.step(r: Reader, mut cursor: Scan) -> Row {
+    if r.epoch != cursor.epoch {
+        cursor.stale = true
+        return Row {}
+    }
+    let hit = r.row(cursor.next)
+    if hit.valid { cursor.next = cursor.next + 1i64 }
+    hit
+}
+
+pub fn Reader.cached(r: Reader, index: i64) -> bool { r.offsets.contains(index) }
+
+pub fn Reader.peek_int(r: Reader, handle: Row, column: i64) -> i64 {
+    if !r.owns_row(handle) || column < 0i64 || column >= r.table.columns.len().to_i64() { return -1i64 }
+    let offset = r.offsets.lookup(handle.index)
+    if offset is .Some(off) { return r.numbers[(off + column).to_u64()] }
+    let c = r.table.columns[column.to_u64()].clone()
+    integer(cells(r.table, handle.index, c), 0i64)
+}
+
+pub fn Reader.decode(mut r: Reader, handle: Row) -> i64 {
+    if !r.owns_row(handle) { return -1i64 }
+    let known = r.offsets.lookup(handle.index)
+    if known is .Some(off) { return off }
+    let start = r.numbers.len().to_i64()
+    for i in 0..r.table.columns.len() {
+        let c = r.table.columns[i].clone()
+        let value = integer(cells(r.table, handle.index, c), 0i64)
+        r.numbers.push(value)
+    }
+    r.offsets.insert(handle.index, start)
+    r.decoded = r.decoded + 1i64
+    start
+}
+
+pub fn Reader.read_int(mut r: Reader, handle: Row, column: i64) -> i64 {
+    if column < 0i64 || column >= r.table.columns.len().to_i64() { return -1i64 }
+    let offset = r.decode(handle)
+    if offset < 0i64 { return -1i64 }
+    r.numbers[(offset + column).to_u64()]
+}
+
+pub fn Reader.set_int(mut r: Reader, handle: Row, column: i64, value: i64) {
+    if column < 0i64 || column >= r.table.columns.len().to_i64() { return }
+    let offset = r.decode(handle)
+    if offset < 0i64 { return }
+    r.numbers[(offset + column).to_u64()] = value
+    if r.column == column { r.indexed = false }
+}
+
+pub fn Reader.truncate(mut r: Reader, count: i64) {
+    if count < 0i64 || count >= r.table.count { return }
+    r.table.count = count
+    r.indexed = false
+}
+
+pub fn Reader.values(mut r: Reader, handle: Row, projected: bool) -> Vec<i64> {
+    let result: Vec<i64> = []
+    for c in 0..r.table.columns.len() {
+        let value = if projected { r.peek_int(handle, c.to_i64()) } else { r.read_int(handle, c.to_i64()) }
+        result.push(value)
+    }
+    result
+}
+
+pub fn Matches.at(hits: Matches, index: i64) -> Row {
+    let i = if index < 0i64 { hits.count + index } else { index }
+    if i < 0i64 || i >= hits.count { return Row {} }
+    Row { source: hits.source, epoch: hits.epoch, index: hits.ordinals[i.to_u64()].to_i64(), valid: true }
+}
+
+pub fn Matches.only(hits: Matches) -> Row {
+    if hits.count == 1i64 { return hits.at(0i64) }
+    Row {}
+}
+
+pub fn Reader.at(r: Reader, index: i64) -> Row { r.row(index) }
+
+pub fn Reader.slice(r: Reader, start: i64, stop: i64, step: i64) -> Vec<Row> {
+    let rows: Vec<Row> = []
+    if step == 0i64 { return rows }
+    let i: i64 = start
+    while (step > 0i64 && i < stop) || (step < 0i64 && i > stop) {
+        let handle = r.at(i)
+        if !handle.valid { break }
+        rows.push(handle)
+        i = i + step
+    }
+    rows
+}
+
+pub fn Matches.slice(hits: Matches, start: i64, stop: i64, step: i64) -> Vec<Row> {
+    let rows: Vec<Row> = []
+    if step == 0i64 { return rows }
+    let i: i64 = start
+    while (step > 0i64 && i < stop) || (step < 0i64 && i > stop) {
+        let handle = hits.at(i)
+        if !handle.valid { break }
+        rows.push(handle)
+        i = i + step
+    }
+    rows
+}
+
+fn index_key(r: Reader, key: i64) -> i64 {
+    if r.relation && missing_integer(r.table.columns[r.column.to_u64()].kind, key) { return 0xfefefefei64 }
+    key
+}
+
+fn build_list_index(mut r: Reader, field: Column) {
+    for row in 0..r.table.count {
+        let values = r.table.list(row, field)
+        if !values.1 {
+            r.list_keys.clear()
+            r.buckets.clear()
+            r.ordinals.clear()
+            return
+        }
+        for i in 0..values.0.count {
+            let key = index_key(r, integer(values.0, i))
+            let current = r.buckets.lookup(key)
+            if current is .Some(b) {
+                if b.count == 0i64 { r.list_keys.push(key) }
+                if b.start != row {
+                    r.buckets.insert(key, Bucket { start: row, count: b.count + 1i64 })
+                } else if b.count == 0i64 {
+                    r.buckets.insert(key, Bucket { start: b.start, count: b.count })
+                }
+            } else {
+                r.list_keys.push(key)
+                r.buckets.insert(key, Bucket { start: row, count: 1i64 })
+            }
+        }
+    }
+    let end: i64 = 0i64
+    for i in 0..r.list_keys.len() {
+        let key = r.list_keys[i]
+        let current = r.buckets.lookup(key)
+        if current is .Some(b) {
+            r.buckets.insert(key, Bucket { start: end, count: 0i64 })
+            end = end + b.count
+        }
+    }
+    zero_ordinals(mut r, end)
+    for row in 0..r.table.count {
+        let values = r.table.list(row, field)
+        for i in 0..values.0.count {
+            let key = index_key(r, integer(values.0, i))
+            let current = r.buckets.lookup(key)
+            if current is .Some(b) {
+                let at = b.start + b.count
+                let previous = b.count > 0i64 && r.ordinals[(at - 1i64).to_u64()] == row.to_u32()
+                if !previous {
+                    r.ordinals[at.to_u64()] = row.to_u32()
+                    r.buckets.insert(key, Bucket { start: b.start, count: b.count + 1i64 })
+                }
+            }
+        }
+    }
+    r.indexed = true
+}
+
+fn build_text_index(mut r: Reader, column: i64) {
+    let offsets: Map<i64, i64> = Map.new<i64, i64>()
+    for row in 0..r.table.count {
+        let off = r.peek_int(r.row(row), column)
+        let known = offsets.lookup(off)
+        if known is .Some(id) {
+            let g = r.text_groups[id.to_u64()]
+            r.text_groups[id.to_u64()] = Bucket { start: g.start, count: g.count + 1i64 }
+        } else {
+            let decoded = string_at(r.table, off)
+            if !decoded.1 {
+                clear_text_index(mut r)
+                r.ordinals.clear()
+                return
+            }
+            let same = r.text_ids.lookup(decoded.0)
+            let id = if same is .Some(v) {
+                v
+            } else {
+                let fresh = r.text_keys.len().to_i64()
+                r.text_keys.push(decoded.0.clone())
+                r.text_ids.insert(decoded.0.clone(), fresh)
+                r.text_groups.push(Bucket { start: 0i64, count: 0i64 })
+                fresh
+            }
+            offsets.insert(off, id)
+            let g = r.text_groups[id.to_u64()]
+            r.text_groups[id.to_u64()] = Bucket { start: g.start, count: g.count + 1i64 }
+        }
+    }
+    let end: i64 = 0i64
+    for i in 0..r.text_groups.len() {
+        let g = r.text_groups[i]
+        end = end + g.count
+        r.text_groups[i] = Bucket { start: end, count: g.count }
+    }
+    zero_ordinals(mut r, r.table.count)
+    for i in 0..r.table.count {
+        let row = r.table.count - 1i64 - i
+        let id = offsets.lookup(r.peek_int(r.row(row), column))
+        if id is .Some(v) {
+            let g = r.text_groups[v.to_u64()]
+            let start = g.start - 1i64
+            r.text_groups[v.to_u64()] = Bucket { start: start, count: g.count }
+            r.ordinals[start.to_u64()] = row.to_u32()
+        }
+    }
+    r.indexed = true
+}
+
+fn build_index_rel(mut r: Reader, column: i64, relation: bool) {
+    r.buckets.clear()
+    r.list_keys.clear()
+    clear_text_index(mut r)
+    r.indexed = false
+    if column < 0i64 || column >= r.table.columns.len().to_i64() { return }
+    r.column = column
+    r.relation = relation
+    r.builds = r.builds + 1i64
+    let field = r.table.columns[column.to_u64()].clone()
+    if field.many {
+        build_list_index(mut r, field)
+        return
+    }
+    if field.kind == .Text {
+        build_text_index(mut r, column)
+        return
+    }
+    zero_ordinals(mut r, r.table.count)
+    r.buckets.reserve(r.table.count.to_u64())
+    for i in 0..r.table.count {
+        let key = index_key(r, r.peek_int(r.row(i), column))
+        let current = r.buckets.lookup(key)
+        if current is .Some(b) {
+            r.buckets.insert(key, Bucket { start: b.start, count: b.count + 1i64 })
+        } else {
+            r.buckets.insert(key, Bucket { start: 0i64, count: 1i64 })
+        }
+    }
+    let keys: Vec<i64> = []
+    for k in r.buckets.keys_view() { keys.push(k) }
+    let end: i64 = 0i64
+    for i in 0..keys.len() {
+        let key = keys[i]
+        let current = r.buckets.lookup(key)
+        if current is .Some(b) {
+            end = end + b.count
+            r.buckets.insert(key, Bucket { start: end, count: b.count })
+        }
+    }
+    for i in 0..r.table.count {
+        let ordinal = r.table.count - 1i64 - i
+        let key = index_key(r, r.peek_int(r.row(ordinal), column))
+        let current = r.buckets.lookup(key)
+        if current is .Some(b) {
+            let start = b.start - 1i64
+            r.buckets.insert(key, Bucket { start: start, count: b.count })
+            r.ordinals[start.to_u64()] = ordinal.to_u32()
+        }
+    }
+    r.indexed = true
+}
+
+pub fn Reader.build_index(mut r: Reader, column: i64) { build_index_rel(mut r, column, false) }
+pub fn Reader.ensure_index(mut r: Reader, column: i64) {
+    if !r.indexed || r.column != column || r.relation { build_index_rel(mut r, column, false) }
+}
+pub fn Reader.ensure_index_rel(mut r: Reader, column: i64, relation: bool) {
+    if !r.indexed || r.column != column || r.relation != relation { build_index_rel(mut r, column, relation) }
+}
+
+fn empty_matches(r: Reader) -> Matches {
+    Matches { epoch: r.epoch, build: r.builds, source: r.source, count: 0i64, ordinals: [] }
+}
+
+pub fn Reader.lookup_text(r: Reader, key: str) -> Matches {
+    let id = r.text_ids.lookup(key)
+    if r.indexed && id is .Some(v) {
+        let g = r.text_groups[v.to_u64()]
+        let rows: Vec<u32> = []
+        for j in 0..g.count { rows.push(r.ordinals[(g.start + j).to_u64()]) }
+        return Matches { epoch: r.epoch, build: r.builds, source: r.source, count: g.count, ordinals: rows }
+    }
+    empty_matches(r)
+}
+
+pub fn Reader.lookup_int(r: Reader, key: i64) -> Matches {
+    if !r.indexed { return empty_matches(r) }
+    let hit = r.buckets.lookup(index_key(r, key))
+    if hit is .Some(b) {
+        let rows: Vec<u32> = []
+        for j in 0..b.count { rows.push(r.ordinals[(b.start + j).to_u64()]) }
+        return Matches { epoch: r.epoch, build: r.builds, source: r.source, count: b.count, ordinals: rows }
+    }
+    empty_matches(r)
+}
+
+pub fn Reader.contains_key(r: Reader, key: i64) -> bool {
+    r.indexed && r.buckets.contains(index_key(r, key))
+}
+
+pub fn related(source: Reader, handle: Row, field: i64, mut target: Reader, offset: i64, column: i64) -> Row {
+    let key = source.peek_int(handle, field)
+    if field < 0i64 || field >= source.table.columns.len().to_i64() || key < offset { return Row {} }
+    if missing_integer(source.table.columns[field.to_u64()].kind, key) { return Row {} }
+    if column < 0i64 { return target.row(key - offset) }
+    target.ensure_index(column)
+    target.lookup_int(key - offset).only()
+}
+
+pub fn Reader.related(source: Reader, handle: Row, field: i64, mut target: Reader, offset: i64, column: i64) -> Row {
+    related(source, handle, field, mut target, offset, column)
+}

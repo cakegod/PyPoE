@@ -64,7 +64,7 @@ Argv: `pypoe wiki compare --live`
 
 - **Blood**: rc=1, stdout=0 bytes ``, stderr=63 bytes `Error: pypoe wiki compare is unavailable in this native build.\n`, files=0
 - **Goose**: rc=1, stdout=0 bytes ``, stderr=63 bytes `Error: pypoe wiki compare is unavailable in this native build.\n`, files=0
-- **Python**: rc=1, stdout=110 bytes `run · 1 error\nPoE 2 1.0.0.5.2 · 0 saved · .cache/pypoe2/releases/1.0.0.5.2/20261231T154604820421Z-70523f07\n`, stderr=305 bytes `PoE 2 1.0.0.5.2 · preview · .cache/pypoe2/releases/1.0.0.5.2/20261231T154604820421Z-70523f07\nError: Game data could not be verified for build 1.0.0.5.2. cache …`, files=0
+- **Python**: rc=1, stdout=110 bytes `run · 1 error\nPoE 2 1.0.0.5.2 · 0 saved · .cache/pypoe2/releases/1.0.0.5.2/20261231T224712317300Z-89c3c80d\n`, stderr=305 bytes `PoE 2 1.0.0.5.2 · preview · .cache/pypoe2/releases/1.0.0.5.2/20261231T224712317300Z-89c3c80d\nError: Game data could not be verified for build 1.0.0.5.2. cache …`, files=0
   - Blood matches Goose; Python differs on this case.
 
 ### wiki audit native error
@@ -168,17 +168,27 @@ Argv: `pypoe module export tags --data-dir /workspace/chats/898458da44e5e22a6194
   wording or CLI surface, that is shown in the difference list rather than
   hidden.
 - Goose CLI parser bug (documented reason where Goose disagrees with Python):
-  `skill export` and `incursion export` document `--data-dir`/`--patch` in
-  `goose/tests/fixtures/route-cases.tsv` and their help output (and Python
-  accepts `--data-dir`), but `goose/main.goose` computes the local-option
-  allowlist from `wiki` without including `skill export` or
-  `incursion export`, so Goose rejects every local-data invocation for those
-  two routes with `unrecognized arguments`. Their remaining differences are
-  therefore Goose parser failures, not Blood/Python behavior mismatches.
-- `table catalog` synthetic fixture difference is a real Blood bug:
-  `blood/release/builder.blood` calls `catalog_digest(std.text.from_utf8_lossy(raw))`
-  before hashing, so any binary DAT containing the `0xbb` separator hashes
-  replacement characters while Goose hashes the raw bytes. The fixture keeps the
-  real DAT separator rather than hiding this mismatch.
+  `skill export` and `incursion export` document `--data-dir` and `--patch` in
+  `goose/tests/fixtures/route-cases.tsv` lines 13 and 20 (and in their help
+  output), and Python and Blood both accept those local options. Goose does
+  not. In `goose/main.goose`, the option allowlist at lines 301-303 sets
+  `local` only when `route` is one of a fixed list or `wiki.len > 0`; line 200
+  sets `wiki` only for map, area, monster, mastery, passive, mod, ascendancy,
+  module, item and gem, so `skill export` and `incursion export` have empty
+  `wiki` (and neither route is in the fixed list). Lines 305-311 set `extra`
+  for only `--gem` on `skill export` and add no local options for either
+  route. Lines 313-314 therefore call `unknown_option`, which prints
+  `unrecognized arguments: --data-dir` via `goose/commands.goose` lines 68-71
+  and 94-99 and exits 2.
+  Expected parse: rc 0 for `incursion export` (Python and Blood both write the
+  room file) and rc 1 for `skill export` on the synthetic fixture (Python and
+  Blood pass the parser and fail later on missing/invalid `GrantedEffects`:
+  Blood `Error: Cannot decode Data/GrantedEffects.datc64: unexpected DAT
+  layout.`, Python `RUNTIME_ROWSIZE_MISMATCH`). Observed Goose instead gives
+  rc 2 with stderr `pypoe skill export: unrecognized arguments: --data-dir`
+  and `pypoe incursion export: unrecognized arguments: --data-dir` (exact
+  bytes in the difference entries above). This is a Goose parser bug: it
+  rejects the documented `--data-dir`/`--patch` options that the Python
+  oracle and Blood both accept, so it is not a Blood/Python behavior mismatch.
 
 Result: **DIFFERENCES (2)**.

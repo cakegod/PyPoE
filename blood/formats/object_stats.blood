@@ -2,13 +2,13 @@ namespace pypoe_blood.object_stats
 
 /// Parse an object template file through the keyvalues reader, resolving its
 /// `extends` parent from `root` with the `.ot` extension.
-pub fn read_object_stats(mut file: pypoe_blood.keyvalues.KvFile, raw: [u8], root: str) -> bool needs { std.sys.Fs } {
+priv fn read_object_stats(mut file: pypoe_blood.keyvalues.KvFile, raw: [u8], root: str) -> bool needs { std.sys.Fs } {
     pypoe_blood.keyvalues.read_kv(mut file, raw, root, pypoe_blood.keyvalues.KvRules { extension: ".ot" })
 }
 
 /// Effective assigned scalar entries of the `Stats` section, in client
 /// declaration order. Zero integers, zero floats and non-scalars are skipped.
-pub fn object_stats(file: pypoe_blood.keyvalues.KvFile) -> Vec<(str, pypoe_blood.keyvalues.KvScalar)> {
+priv fn object_stats(file: pypoe_blood.keyvalues.KvFile) -> Vec<(str, pypoe_blood.keyvalues.KvScalar)> {
     let result: Vec<(str, pypoe_blood.keyvalues.KvScalar)> = []
     let index: i64 = -1i64
     for i in 0..file.sections.len() {

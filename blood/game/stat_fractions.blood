@@ -2,7 +2,7 @@ namespace pypoe_blood.game
 
 // Object-template statistics may be fractional, unlike DAT modifier rolls.
 // Select a non-quality rule using the exact scalar and zero-valued companions.
-pub fn select_fractional_rule(group: StatGroup, id: str, value: f64, mut values: Vec<f64>) -> (StatRule, u64) {
+priv fn select_fractional_rule(group: StatGroup, id: str, value: f64, mut values: Vec<f64>) -> (StatRule, u64) {
     let mut_missing: u64 = 0u64
     for i in 0u64..group.ids.len() {
         if stat_alias(id) == group.ids[i] {
@@ -35,7 +35,7 @@ pub fn select_fractional_rule(group: StatGroup, id: str, value: f64, mut values:
     (mut_selected, mut_missing)
 }
 
-pub fn render_fractional_stat(template: str, modifiers: str, values: [f64]) -> (str, bool) {
+priv fn render_fractional_stat(template: str, modifiers: str, values: [f64]) -> (str, bool) {
     // Reject nonfinite or unrepresentable source amounts before numeric formatting.
     for value in values {
         if !finite_stat_amount(value) { return ("", false) }

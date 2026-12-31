@@ -1,7 +1,7 @@
 namespace pypoe_blood.storage
 
 /// Match Python `AbstractFileSystemNode._checked_extract_name`.
-pub fn unsafe_node_name(name: str) -> bool {
+priv fn unsafe_node_name(name: str) -> bool {
     if name.len() == 0u64 || name == "." || name == ".." { return true }
     if name.contains("/") || name.contains("\\") { return true }
     let first = name.byte(0)
@@ -12,7 +12,7 @@ pub fn unsafe_node_name(name: str) -> bool {
     false
 }
 
-pub fn checked_extract_name(name: str) -> str {
+priv fn checked_extract_name(name: str) -> str {
     if unsafe_node_name(name) { return "Unsafe file system node name: '$name'" }
     ""
 }
@@ -23,7 +23,7 @@ pub struct ExtractEntry {
     pub is_file: bool = true
 }
 
-pub fn ensure_folders(path: str) -> bool needs { std.sys.Fs } {
+priv fn ensure_folders(path: str) -> bool needs { std.sys.Fs } {
     if path.len() == 0u64 { return true }
     let is_dir = try {
         let st = std.sys.Fs.stat(path)?
@@ -55,7 +55,7 @@ fn storage_last_slash(path: str) -> i64 {
 }
 
 /// Validate the whole tree before writing anything, like Python extract_to().
-pub fn extract_tree(target_dir: str, root_name: str, entries: Vec<ExtractEntry>) -> str needs { std.sys.Fs } {
+priv fn extract_tree(target_dir: str, root_name: str, entries: Vec<ExtractEntry>) -> str needs { std.sys.Fs } {
     let root_error = checked_extract_name(root_name)
     if root_error.len() > 0u64 { return root_error }
     for entry in entries.clone() {

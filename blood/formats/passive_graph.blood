@@ -49,7 +49,7 @@ priv fn psg_slice(raw: [u8], from: u64, to: u64) -> Vec<u8> {
 }
 
 /// Walk groups and nodes in wire order. Callbacks see every complete record.
-pub fn psg_groups(
+priv fn psg_groups(
     graph: PassiveGraph,
     mut warnings: Vec<str>,
     on_group: (i64, PassiveGroup) -> (),
@@ -98,7 +98,7 @@ pub fn psg_groups(
     (pos, "")
 }
 
-pub fn visit_passive_graph(
+priv fn visit_passive_graph(
     bytes: [u8],
     mut warnings: Vec<str>,
     on_group: (i64, PassiveGroup) -> (),
@@ -136,17 +136,17 @@ pub fn visit_passive_graph(
     (graph, "")
 }
 
-pub fn parse_passive_graph(bytes: [u8], mut warnings: Vec<str>) -> (PassiveGraph, str) {
+priv fn parse_passive_graph(bytes: [u8], mut warnings: Vec<str>) -> (PassiveGraph, str) {
     visit_passive_graph(bytes, mut warnings, { _id, _group => () }, { _id, _node => () })
 }
 
-pub fn psg_roots(graph: PassiveGraph, on_root: (u32) -> ()) {
+priv fn psg_roots(graph: PassiveGraph, on_root: (u32) -> ()) {
     for i in 0u64..graph.roots.len() / 8u64 {
         on_root(psg_at_u32(graph.roots, (i * 8u64).to_i64()))
     }
 }
 
-pub fn psg_edges(node: PassiveNode, on_edge: (PassiveEdge) -> ()) {
+priv fn psg_edges(node: PassiveNode, on_edge: (PassiveEdge) -> ()) {
     for i in 0u64..node.edges.len() / 8u64 {
         let at = (i * 8u64).to_i64()
         let spline = psg_at_u32(node.edges, at + 4i64).cast_signed()

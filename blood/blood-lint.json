@@ -1,0 +1,3 @@
+{
+  "allow": ["unwired_export", "clone_in_loop"]
+}

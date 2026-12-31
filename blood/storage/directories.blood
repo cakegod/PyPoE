@@ -11,7 +11,7 @@ pub struct DirectoryScan {
     pub tables_only: bool = false
 }
 
-pub fn collect_directory(mut scan: DirectoryScan, raw: [u8]) -> bool {
+priv fn collect_directory(mut scan: DirectoryScan, raw: [u8]) -> bool {
     let prefixes: Vec<Vec<u8>> = []
     let defining = false
     let at: i64 = 0i64

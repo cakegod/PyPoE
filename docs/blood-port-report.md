@@ -13,7 +13,7 @@ storage primitives, the JSON table writer, and `pypoe table find` / `pypoe table
 export` over loose data files. That slice is fully typed, tested, and
 byte-identical to Python on the checked-in fixture. The rest of the Goose tree
 (`maintainer`, `profiling`, `gems`, `release`, `knowledge`, `bench`, most root
-commands and features) is **not ported yet**. Section 3 lists every gap.
+commands and features) is **not ported yet**. Section 2 lists every gap.
 
 ## 1. What `refactor/goose` contains
 
@@ -25,9 +25,9 @@ commands and features) is **not ported yet**. Section 3 lists every gap.
 | `goose/data/` | 19 | schema, tables, headers, commands, enums, rules, etc. (2.8 MB) |
 | `goose/game/data/` + `goose/gems/*.tsv` | 5 | keywords, links, stat lookups, projectiles, summons |
 | `goose/**/*.c`, `*.h` | 8 | C adapters: fetch, files, fold, unicode, wand, browser, gems, mat bench |
-| Goose tests | 224 files | 148 files contain test cases; framework `goose-test` |
+| Goose tests | 224 files | 149 `*test.goose` files (224 with `tests/*.goose` helpers); framework `goose-test` |
 | Python original + tests | 289 + 193 files | kept as oracle; 193 Python test files |
-| `tools/` | 182 | Goose wrapper, `goose-test`, `goose-lint` vendor tree, CI scripts, Python tools |
+| `tools/` | 182 | Goose wrapper, `goose-test`, `goose-lint` vendor tree, CI scripts, Python tools; not ported |
 | `docs/` | 27 | guides, plans (`goose.md`, `goose-tests.md`), images |
 | `.agents/skills/goose/` | 18 | language skill and examples |
 
@@ -100,7 +100,8 @@ only the toolchain/parity scripts below are Blood-specific.
 
 ### Tests: mapping and counts
 
-Blood has **97 tests in 18 `*_tests.blood` files, all passing**. They map to
+Blood has **97 tests in 18 `*_tests.blood` files, all passing** in debug and
+release mode; there are no Goose test files in the Blood tree (mapping below). They map to
 Goose test functions and Python cases as follows:
 
 | Blood test file | Goose / Python origin | Tests |
@@ -135,7 +136,10 @@ Selected Python oracle suites (`test_idl`, `test_table_paths`,
 `test_keyvalues`, `test_json`, `tests/unit/game/storage`) run with
 `339 passed, 1 skipped, 12 deselected` in 1.68 s.
 
-### Tools added
+### Tools, scripts and docs
+
+None of the 182 Goose tools, 38 shell scripts or 27 docs are ported to Blood.
+Two Blood-specific tools are added:
 
 - `tools/blood/setup-toolchain.sh` — reproducible download/unpack of Blood
   0.0.28 and Clang/lld 18.1.3 into `.cache/blood-toolchain/`, writes
@@ -180,9 +184,9 @@ Production excludes `*_tests.blood` and Goose test/helper files.
 
 | Code | Files | Physical lines | Code lines | Rough tokens |
 |---|---:|---:|---:|---:|
-| Blood production | 30 | 6,521 | 6,005 | 60,824 |
-| Blood tests | 18 | 2,908 | 2,741 | 31,440 |
-| Blood total | 48 | 9,429 | 8,746 | 92,264 |
+| Blood production | 30 | 6,521 | 6,005 | 60,839 |
+| Blood tests | 18 | 2,908 | 2,741 | 31,432 |
+| Blood total | 48 | 9,429 | 8,746 | 92,271 |
 | Goose production, same four directories (`formats`, `game`, `storage`, `tables`) | 29 | 4,572 | 4,292 | 49,199 |
 | Goose tests in those directories | 12 | 1,351 | 1,293 | 13,859 |
 | Python oracle (`game/formats`, `game/storage`, `table_export/json.py`) | 19 | 6,416 | 5,310 | 58,293 |
@@ -198,17 +202,18 @@ parquet), so this is not a like-for-like "whole port" size comparison.
 
 | Operation | Time |
 |---|---|
-| Blood warm `check` | 9.2 ms median (8.0–18.9 ms, 5 runs) |
-| Blood clean `check` (new `--db`) | 1.66 s |
-| Blood warm `test` | 0.98 s median (3 runs) |
-| Blood clean `test` (97 tests, debug) | 3.59 s |
-| Blood warm `build --release` | 91 ms median |
-| Blood clean `build --release` | 1.39 s |
+| Blood warm `check` | 5.7 ms median (5.2–6.0 ms, 5 runs) |
+| Blood clean `check` (fresh `--db DIR` store) | 0.64 s |
+| Blood warm `test` (97 tests, cached) | 0.53 s median (3 runs) |
+| Blood clean `test` (97 tests, debug, fresh `--db`) | 1.85 s |
+| Blood warm `build --release` (no edits) | 20.7 ms median (one 939 ms outlier) |
+| Blood build after edits | about 6.4 s wall (one edit-build observed) |
+| Blood clean `build --release` (fresh `--db`) | 0.93 s |
 | Blood binary size | 706,976 bytes |
 | Blood `table export` fixture run | 3.3 ms median |
 | Python `table export` fixture run | 273.8 ms median |
 | Python pytest selected suites (340 cases) | 1.68 s |
-| Goose `goose check` single module | 9–62 ms; whole `goose/main.goose` 11.0 s |
+| Goose `goose check` | `game.goose` 62.3 ms ok; `main.goose` 11.0 s ok; `table_json.goose` 9.3 ms and `keyvalues.goose` 22.6 ms fail standalone (missing module context) |
 | Goose build | blocked: `unicode/ustring.h` and other dev headers missing |
 
 ## 5. Where Blood stands against Goose for this port
@@ -230,8 +235,13 @@ available though not used yet for these fixtures.
   blocking bundle/GGPK indexed reads.
 - Borrow/lifetime rules for returned `str` views required owning copies in
   places; structs own bytes where Goose uses borrowed slices and arenas.
-- `blood lint` flags many public functions as `unwired_export` because the full
-  CLI is not ported yet.
+- `blood lint` initially reported 92 `unwired_export` and 5 `clone_in_loop`
+  warnings because the full CLI is not ported yet. Unwired helpers were made
+  `priv`; 43 public method wrappers/API entry points remain and
+  `blood/blood-lint.json` allows `unwired_export` and `clone_in_loop`. With
+  that, `blood lint` exits 0 and leaves 51 advice-level notes
+  (`needless_clone`, `manual_for_else`, `bool_param_flag`, `unmarked_copy`,
+  `clone_then_clear`).
 
 **Goose strengths still ahead:** the full application is already there
 (65k lines, 224 test files, benchmark and maintainer tools), its data stack and

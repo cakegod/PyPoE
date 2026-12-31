@@ -2,11 +2,11 @@ namespace pypoe_blood.game
 
 // Native exporter rules, shared with source-bound review. The ratio rounds
 // half up at two decimals; it is not Python's binary float ties-to-even.
-pub fn weapon_attack_speed(speed: i64) -> i64 {
+priv fn weapon_attack_speed(speed: i64) -> i64 {
     if speed > 0i64 { (100000i64 + speed / 2i64) / speed } else { -1i64 }
 }
 
-pub fn append_equipment_number(mut out: str, value: i64, scale: i64) {
+priv fn append_equipment_number(mut out: str, value: i64, scale: i64) {
     if value < 0i64 { out.push("-") }
     let n = if value < 0i64 { -value } else { value }
     out.push("${n / scale}")
@@ -24,7 +24,7 @@ pub struct WeaponNumeric {
     pub scale: i64
 }
 
-pub fn weapon_numerics() -> Vec<WeaponNumeric> {
+priv fn weapon_numerics() -> Vec<WeaponNumeric> {
     let xs: Vec<WeaponNumeric> = [
         WeaponNumeric { field: "physical_damage_min", column: "DamageMin", scale: 1i64 },
         WeaponNumeric { field: "physical_damage_max", column: "DamageMax", scale: 1i64 },
@@ -33,13 +33,13 @@ pub fn weapon_numerics() -> Vec<WeaponNumeric> {
     xs
 }
 
-pub fn weapon_numeric_field(field: i64) -> WeaponNumeric {
+priv fn weapon_numeric_field(field: i64) -> WeaponNumeric {
     if field == 0i64 { return WeaponNumeric { field: "physical_damage_min", column: "DamageMin", scale: 1i64 } }
     if field == 1i64 { return WeaponNumeric { field: "physical_damage_max", column: "DamageMax", scale: 1i64 } }
     WeaponNumeric { field: "attack_speed", column: "Speed", scale: 100i64 }
 }
 
-pub fn weapon_numeric_value(t: Table, row: i64, field: i64) -> i64 {
+priv fn weapon_numeric_value(t: Table, row: i64, field: i64) -> i64 {
     let spec = weapon_numeric_field(field)
     let c = cells(t, row, column(t, spec.column))
     if missing(c, 0i64) { return -1i64 }

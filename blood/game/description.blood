@@ -38,7 +38,7 @@ fn tag_add(mut nodes: Vec<Tag>, mut frames: Vec<TagFrame>, t: i64, part: str) {
     nodes.push(Tag { parent: f.index, id: "", parameter: "", text: part.clone(), first: -1i64, next: -1i64 })
 }
 
-pub fn description(text: str, mut nodes: Vec<Tag>) -> str {
+priv fn description(text: str, mut nodes: Vec<Tag>) -> str {
     nodes.clear()
     nodes.push(Tag { parent: -1i64, id: "", parameter: "", text: "", first: -1i64, next: -1i64 })
     let frames: Vec<TagFrame> = Vec.new<TagFrame>()

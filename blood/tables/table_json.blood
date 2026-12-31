@@ -213,7 +213,7 @@ fn escape_rows_needed(t: pypoe_blood.game.Table, opts: JsonOptions) -> bool {
 
 /// Write one table object into `out`, byte-identical to Goose/Python's
 /// `write_tables` for the same inputs and options.
-pub fn write_json_table(
+priv fn write_json_table(
     mut out: Vec<u8>,
     t: pypoe_blood.game.Table,
     name: str,
@@ -328,7 +328,7 @@ fn split_nul(raw: Vec<u8>) -> Vec<Vec<u8>> {
 }
 
 /// Decode the real or virtual header JSON string for a table's header offset.
-pub fn header_pair(header: i64, compact: bool, objects: bool) -> (str, str) needs { std.sys.Fs } fails { TableJsonError } {
+priv fn header_pair(header: i64, compact: bool, objects: bool) -> (str, str) needs { std.sys.Fs } fails { TableJsonError } {
     let raw = try {
         pypoe_blood.storage.headers(header)?
     } catch {
@@ -349,7 +349,7 @@ pub fn header_pair(header: i64, compact: bool, objects: bool) -> (str, str) need
 }
 
 /// Write a table using its bundled header metadata.
-pub fn write_json_to(
+priv fn write_json_to(
     mut out: Vec<u8>,
     table: pypoe_blood.game.Table,
     spec: pypoe_blood.game.TableSpec,

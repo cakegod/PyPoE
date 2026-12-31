@@ -15,11 +15,11 @@ pub struct IdlFile {
     pub warnings: Vec<str> = []
 }
 
-pub fn idl_width(r: IdlRecord) -> i64 { r.x2 - r.x1 }
+priv fn idl_width(r: IdlRecord) -> i64 { r.x2 - r.x1 }
 
-pub fn idl_height(r: IdlRecord) -> i64 { r.y2 - r.y1 }
+priv fn idl_height(r: IdlRecord) -> i64 { r.y2 - r.y1 }
 
-pub fn same_record(a: IdlRecord, b: IdlRecord) -> bool {
+priv fn same_record(a: IdlRecord, b: IdlRecord) -> bool {
     a.destination == b.destination && a.source == b.source
         && a.x1 == b.x1 && a.y1 == b.y1 && a.x2 == b.x2 && a.y2 == b.y2
 }
@@ -120,7 +120,7 @@ priv fn append_repr(mut out: str, s: str) {
     out.push(quote)
 }
 
-pub fn parse_idl(raw: [u8], mut file: IdlFile) -> bool {
+priv fn parse_idl(raw: [u8], mut file: IdlFile) -> bool {
     file.records.clear()
     file.sources.clear()
     file.warnings.clear()
@@ -161,7 +161,7 @@ pub fn parse_idl(raw: [u8], mut file: IdlFile) -> bool {
     true
 }
 
-pub fn write_idl(file: IdlFile) -> Vec<u8> {
+priv fn write_idl(file: IdlFile) -> Vec<u8> {
     let text: str = ""
     for r in file.records {
         text.push("\"${r.destination}\" \"${r.source}\" ${r.x1} ${r.y1} ${r.x2} ${r.y2}\n")
@@ -170,7 +170,7 @@ pub fn write_idl(file: IdlFile) -> Vec<u8> {
 }
 
 /// Validate the whole batch before changing the destination's arrays.
-pub fn extend_idl(mut file: IdlFile, records: [IdlRecord], accept: (IdlRecord, i64) -> bool) -> bool {
+priv fn extend_idl(mut file: IdlFile, records: [IdlRecord], accept: (IdlRecord, i64) -> bool) -> bool {
     for i in 0u64..records.len() {
         if !accept(records[i], i.to_i64()) { return false }
     }

@@ -58,7 +58,7 @@ pub struct KvFile {
 
 // --- UTF-16 text, byte-exact with the Goose formats helpers. ---
 
-pub fn decode_utf16(raw: [u8], mut out: str) -> bool {
+priv fn decode_utf16(raw: [u8], mut out: str) -> bool {
     let len = raw.len()
     if len % 2u64 != 0u64 { return false }
     let pos: u64 = 0
@@ -228,42 +228,42 @@ fn kv_assign_scalar(mut file: KvFile, section: str, key: str, value: KvScalar, r
     file.values[vi.to_u64()].assigned = true
 }
 
-pub fn kv_assign_int(mut file: KvFile, section: str, key: str, value: i64, rules: KvRules) {
+priv fn kv_assign_int(mut file: KvFile, section: str, key: str, value: i64, rules: KvRules) {
     kv_assign_scalar(mut file, section, key, KvScalar { kind: .KvInt, int_value: value }, rules)
 }
 
-pub fn kv_assign_text(mut file: KvFile, section: str, key: str, value: str, rules: KvRules) {
+priv fn kv_assign_text(mut file: KvFile, section: str, key: str, value: str, rules: KvRules) {
     kv_assign_scalar(mut file, section, key, KvScalar { kind: .KvText, text: value.clone() }, rules)
 }
 
-pub fn kv_assign_bool(mut file: KvFile, section: str, key: str, value: bool, rules: KvRules) {
+priv fn kv_assign_bool(mut file: KvFile, section: str, key: str, value: bool, rules: KvRules) {
     kv_assign_scalar(mut file, section, key, KvScalar { kind: .KvBool, flag: value }, rules)
 }
 
-pub fn kv_assign_float(mut file: KvFile, section: str, key: str, value: f64, rules: KvRules) {
+priv fn kv_assign_float(mut file: KvFile, section: str, key: str, value: f64, rules: KvRules) {
     kv_assign_scalar(mut file, section, key, KvScalar { kind: .KvFloat, float_value: value }, rules)
 }
 
-pub fn kv_scalar(file: KvFile, section: str, key: str) -> KvScalar {
+priv fn kv_scalar(file: KvFile, section: str, key: str) -> KvScalar {
     let field = kv_find_field(file, section, key)
     if field < 0 { return KvScalar {} }
     let value = file.values[file.fields[field.to_u64()].value.to_u64()].scalar
     kv_copy_scalar(value)
 }
 
-pub fn kv_kind(file: KvFile, section: str, key: str) -> KvKind {
+priv fn kv_kind(file: KvFile, section: str, key: str) -> KvKind {
     let field = kv_find_field(file, section, key)
     if field < 0 { return .Missing }
     file.values[file.fields[field.to_u64()].value.to_u64()].kind
 }
 
-pub fn kv_count(file: KvFile, section: str, key: str) -> i64 {
+priv fn kv_count(file: KvFile, section: str, key: str) -> i64 {
     let field = kv_find_field(file, section, key)
     if field < 0 { return 0 }
     file.values[file.fields[field.to_u64()].value.to_u64()].count
 }
 
-pub fn kv_item(file: KvFile, section: str, key: str, index: i64) -> KvScalar {
+priv fn kv_item(file: KvFile, section: str, key: str, index: i64) -> KvScalar {
     let field = kv_find_field(file, section, key)
     if field < 0 { return KvScalar {} }
     let node = file.values[file.fields[field.to_u64()].value.to_u64()].head
@@ -558,7 +558,7 @@ pub fn read_kv(mut file: KvFile, raw: [u8], root: str, rules: KvRules) -> bool n
     true
 }
 
-pub fn merge_kv(mut child: KvFile, parent: KvFile, rules: KvRules) {
+priv fn merge_kv(mut child: KvFile, parent: KvFile, rules: KvRules) {
     for ps in parent.sections {
         let cs = kv_section(mut child, ps.name)
         let pfi = ps.head
@@ -627,7 +627,7 @@ pub fn merge_kv(mut child: KvFile, parent: KvFile, rules: KvRules) {
     }
 }
 
-pub fn kv_equal(a: KvFile, b: KvFile) -> bool {
+priv fn kv_equal(a: KvFile, b: KvFile) -> bool {
     if a.sections.len() != b.sections.len() { return false }
     let n = a.sections.len()
     for i in 0..n {
@@ -675,7 +675,7 @@ fn kv_write_scalar(mut text: str, s: KvScalar) {
     }
 }
 
-pub fn write_kv(file: KvFile, mut out: Vec<u8>) {
+priv fn write_kv(file: KvFile, mut out: Vec<u8>) {
     let text = ""
     text.push("version ${file.version}")
     if file.abstract { text.push("\nabstract") }

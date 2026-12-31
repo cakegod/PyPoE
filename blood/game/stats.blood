@@ -1,6 +1,6 @@
 namespace pypoe_blood.game
 
-pub fn stat_text(data: [u8], descriptions: bool) -> (str, bool) {
+priv fn stat_text(data: [u8], descriptions: bool) -> (str, bool) {
     let bom = data.len() >= 2u64 && data[0] == 0xffu8 && data[1] == 0xfeu8
     if !bom && !descriptions { return (std.text.from_utf8_lossy(data), true) }
     let pos: i64 = if bom { 2i64 } else { 0i64 }
@@ -22,7 +22,7 @@ fn stats_split_pipe(s: str) -> (str, str, bool) {
     ("${s[0u64..at]}", "${s[at + 1u64..]}", true)
 }
 
-pub fn compile_bound(rule: str) -> StatBound {
+priv fn compile_bound(rule: str) -> StatBound {
     let negate = rule.starts_with("!")
     let body: str = if negate { "${rule[1u64..]}" } else { "${rule}" }
     let split = stats_split_pipe(body)
@@ -43,17 +43,17 @@ pub fn compile_bound(rule: str) -> StatBound {
     }
 }
 
-pub fn rating_int(bound: StatBound, value: i64) -> i64 {
+priv fn rating_int(bound: StatBound, value: i64) -> i64 {
     if bound.low <= value && value <= bound.high { return bound.rank }
     -bound.rank
 }
 
-pub fn rating_f64(bound: StatBound, value: f64) -> i64 {
+priv fn rating_f64(bound: StatBound, value: f64) -> i64 {
     if bound.low.to_f64() <= value && value <= bound.high.to_f64() { return bound.rank }
     -bound.rank
 }
 
-pub fn accepts(rule: str, value: i64) -> bool {
+priv fn accepts(rule: str, value: i64) -> bool {
     rating_int(compile_bound(rule), value) > 0i64
 }
 
@@ -64,11 +64,11 @@ pub struct StatNumber {
     pub fixed: bool = false
 }
 
-pub fn finite_stat_amount(value: f64) -> bool {
+priv fn finite_stat_amount(value: f64) -> bool {
     value - value == 0.0 && value >= -9e18 && value <= 9e18
 }
 
-pub fn scale_stat(mut n: StatNumber, name: str, per_point: bool) -> bool {
+priv fn scale_stat(mut n: StatNumber, name: str, per_point: bool) -> bool {
     let mut_base: str = "${name}"
     if name.ends_with("_2dp_if_required") || name.ends_with("_1dp_if_required") {
         n.places = name.byte(name.len() - 15u64).to_i64() - 48i64
@@ -133,11 +133,11 @@ pub fn scale_stat(mut n: StatNumber, name: str, per_point: bool) -> bool {
 
 // A gem stores the increment per 1% in permille. Only the marked
 // operands scale to 20% quality. Duration and cap companions stay intact.
-pub fn quality_slot(mask: u64, index: i64) -> bool {
+priv fn quality_slot(mask: u64, index: i64) -> bool {
     index >= 0i64 && index < 64i64 && (mask & (1u64 << index.to_u64())) != 0u64
 }
 
-pub fn quantify(modifiers: str, values: [f64], mut numbers: Vec<StatNumber>, quality_mask: u64, per_point: [i64]) -> bool {
+priv fn quantify(modifiers: str, values: [f64], mut numbers: Vec<StatNumber>, quality_mask: u64, per_point: [i64]) -> bool {
     for i in 0u64..values.len() {
         let mut_n = StatNumber { value: values[i], places: -1i64, fixed: false }
         if quality_slot(quality_mask, i.to_i64()) {
@@ -182,7 +182,7 @@ pub fn quantify(modifiers: str, values: [f64], mut numbers: Vec<StatNumber>, qua
     true
 }
 
-pub fn stat_number(mut out: str, n: StatNumber, input: f64) {
+priv fn stat_number(mut out: str, n: StatNumber, input: f64) {
     let value: f64 = if input == 0.0 { 0.0 } else { input }
     if n.places > 0i64 || std.f64.floor(value) != value {
         let precision: i64 = n.places
@@ -215,7 +215,7 @@ pub struct StatLabel {
     pub text: str
 }
 
-pub fn render_stat(
+priv fn render_stat(
     template: str,
     modifiers: str,
     values: [i64],
@@ -232,7 +232,7 @@ pub fn render_stat(
     render_numeric_stat(template, modifiers, floats, upper, standalone, missing, progression, labels, quality_mask, standard_quality, false)
 }
 
-pub fn render_numeric_stat(
+priv fn render_numeric_stat(
     template: str,
     modifiers: str,
     values: [f64],
@@ -350,7 +350,7 @@ pub fn render_numeric_stat(
     (out, true)
 }
 
-pub fn translate(text: str, ids: str, values: [i64], language: str, upper: [i64]) -> (str, bool) {
+priv fn translate(text: str, ids: str, values: [i64], language: str, upper: [i64]) -> (str, bool) {
     let book = Descriptions {}
     let names = words(ids)
     if names.len() != values.len() || (upper.len() != 0u64 && upper.len() != values.len()) || !index_text(mut book, "", text, language) {

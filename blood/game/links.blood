@@ -22,7 +22,7 @@ fn links_data(name: str) -> Option<str> needs { std.sys.Fs } {
     }
 }
 
-pub fn keyword_terms(mut l: Links, table: Table) {
+priv fn keyword_terms(mut l: Links, table: Table) {
     let key = column(table, "Id")
     let term = column(table, "Term")
     for i in 0i64..table.count {
@@ -39,7 +39,7 @@ fn links_prefix_key(pass: i64, word: str) -> i64 {
     pass * 65536i64 + word.byte(0u64).to_i64() * 256i64 + second
 }
 
-pub fn init_links(mut l: Links, first: bool) -> bool needs { std.sys.Fs } {
+priv fn init_links(mut l: Links, first: bool) -> bool needs { std.sys.Fs } {
     if !first {
         let data = links_data("keywords.tsv")
         if data.is_none() { return false }
@@ -131,7 +131,7 @@ fn links_bytes_text(b: [u8]) -> str {
     std.text.from_utf8_lossy(b)
 }
 
-pub fn keywords(l: Links, text: str, first: bool, strip: bool) -> str {
+priv fn keywords(l: Links, text: str, first: bool, strip: bool) -> str {
     if !strip && (text.contains("[DNT") || text.contains("[UNUSED")) { return "${text}" }
     let bytes = std.bytes.of_str(text)
     let out: Vec<u8> = Vec.new<u8>()
@@ -231,7 +231,7 @@ priv struct SpanLink {
     rule: i64
 }
 
-pub fn english(l: Links, text: str) -> str {
+priv fn english(l: Links, text: str) -> str {
     if l.passes == 0i64 || text.len() < 2u64 { return "${text}" }
     let lower = std.text.ascii_lower_str(text)
     let words_at: Vec<SpanLink> = Vec.new<SpanLink>()
@@ -304,7 +304,7 @@ pub fn english(l: Links, text: str) -> str {
 }
 
 // Only pipes outside a balanced link or template separate Item arguments.
-pub fn wiki_argument(mut out: str, value: str) {
+priv fn wiki_argument(mut out: str, value: str) {
     if !value.contains("|") { out.push("${value}"); return }
     let closers: Vec<u8> = Vec.new<u8>()
     let mut_i: u64 = 0u64
@@ -336,7 +336,7 @@ pub fn wiki_argument(mut out: str, value: str) {
     out.push("${value[mut_start..]}".replace("|", "{{!}}"))
 }
 
-pub fn flavour_text(raw: str) -> str {
+priv fn flavour_text(raw: str) -> str {
     let bytes = std.bytes.of_str(raw)
     let out: Vec<u8> = Vec.new<u8>()
     let mut_depth: i64 = 0i64

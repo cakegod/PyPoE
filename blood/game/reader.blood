@@ -33,7 +33,7 @@ pub fn Layouts.first(cache: Layouts, id: i64) -> str {
     cache.columns[(plan.start + 0i64).to_u64()].name.clone()
 }
 
-pub fn enum_field(kind: str, value: i64, index: i64, game_id: i64) -> str needs { std.sys.Fs } {
+priv fn enum_field(kind: str, value: i64, index: i64, game_id: i64) -> str needs { std.sys.Fs } {
     let source = read_data("enums.tsv") ?? ""
     let prefix = "${game_id}\t${kind}\t${value}\t"
     for line in source.split("\n") {
@@ -46,8 +46,8 @@ pub fn enum_field(kind: str, value: i64, index: i64, game_id: i64) -> str needs 
 }
 pub fn enum_name(kind: str, value: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 3i64, 1i64) }
 pub fn enum_label(kind: str, value: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 4i64, 1i64) }
-pub fn enum_name_for(kind: str, value: i64, game_id: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 3i64, game_id) }
-pub fn enum_label_for(kind: str, value: i64, game_id: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 4i64, game_id) }
+priv fn enum_name_for(kind: str, value: i64, game_id: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 3i64, game_id) }
+priv fn enum_label_for(kind: str, value: i64, game_id: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 4i64, game_id) }
 
 @derive(Copy, Eq)
 pub struct Row { pub source: u64 = 0u64, pub epoch: i64 = -1i64, pub index: i64 = -1i64, pub valid: bool = false }
@@ -479,7 +479,7 @@ pub fn Reader.contains_key(r: Reader, key: i64) -> bool {
     r.indexed && r.buckets.contains(index_key(r, key))
 }
 
-pub fn related(source: Reader, handle: Row, field: i64, mut target: Reader, offset: i64, column: i64) -> Row {
+priv fn related(source: Reader, handle: Row, field: i64, mut target: Reader, offset: i64, column: i64) -> Row {
     let key = source.peek_int(handle, field)
     if field < 0i64 || field >= source.table.columns.len().to_i64() || key < offset { return Row {} }
     if missing_integer(source.table.columns[field.to_u64()].kind, key) { return Row {} }

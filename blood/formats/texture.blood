@@ -25,7 +25,7 @@ priv fn dds_u32le(raw: [u8], at: i64) -> u32 {
 
 /// Decode a DDS header and RGBA pixels. `unpack` supplies the codec for
 /// compressed block formats; it returns -1 when no codec is installed.
-pub fn decode_dds_with(
+priv fn decode_dds_with(
     mut t: Texture,
     dds: [u8],
     unpack: ([u8], i64, i64, mut [u8]) -> i32,
@@ -110,7 +110,7 @@ pub fn decode_dds_with(
     }
 }
 
-pub fn write_png_with(t: Texture, target: str, save: ([u8], i64, i64, [u8]) -> i32) -> str {
+priv fn write_png_with(t: Texture, target: str, save: ([u8], i64, i64, [u8]) -> i32) -> str {
     let path: Vec<u8> = std.bytes.of_str(target)
     path.push(0u8)
     let status = save(t.rgba, t.w, t.h, path)

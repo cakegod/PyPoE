@@ -21,12 +21,12 @@ test "keyword semantics match Goose" {
     provide { std.sys.Host } {
         let lang = Links {}
         assert init_links(mut lang, false)
-        lang.terms.insert("Buff".clone(), "Buff (effect)".clone())
+        lang.terms.insert("Buff", "Buff (effect)")
         let sample = "[Buff]\r\n[Total|Sum] [[Page|Text]] [Missing|Missings]"
         assert lang.keywords(sample, false, false) == "[[Buff (effect)|Buff]]<br>Sum [[Page|Text]] [[Missing]]s"
         let skip = "[DNT] ${sample}"
         assert lang.keywords(skip, false, false) == skip
-        lang.overrides.insert("Armour".clone(), "Armour\tArm|Limb\tArmour|Gear".clone())
+        lang.overrides.insert("Armour", "Armour\tArm|Limb\tArmour|Gear")
         assert lang.keywords("[Armour|Armour] [Armour|Armours] [Armour|Arm's] [Armour|Arm guard]", false, false)
             == "[[Armour]] [[Gear|Armours]] [[Armour|Arm's]] [[Armour|Arm guard]]"
         let fields = "[Attack|Attack] [Attack|] [Total|first|second] [[Page|Text]] []"

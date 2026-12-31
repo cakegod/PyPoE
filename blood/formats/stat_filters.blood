@@ -58,7 +58,7 @@ priv fn filter_name(name: str, extra: str) -> bool {
     true
 }
 
-pub fn read_filters(raw: [u8], mut file: StatFilters) -> str {
+priv fn read_filters(raw: [u8], mut file: StatFilters) -> str {
     let (text, decoded) = decode_utf16(raw)
     if !decoded { return "Invalid stat filter UTF-16" }
     let groups: Map<str, i64> = Map.new<str, i64>()

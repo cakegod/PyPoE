@@ -80,7 +80,7 @@ fn desc_finish_file(mut book: Descriptions, path: str, parents: u64, first_group
     true
 }
 
-pub fn index_text(mut book: Descriptions, path: str, text: str, language: str) -> bool {
+priv fn index_text(mut book: Descriptions, path: str, text: str, language: str) -> bool {
     let parents = book.paths.len()
     let first_group = book.groups.len()
     let ok = index_groups(mut book, text, language)
@@ -88,7 +88,7 @@ pub fn index_text(mut book: Descriptions, path: str, text: str, language: str) -
     desc_finish_file(mut book, path, parents, first_group)
 }
 
-pub fn index_utf16(mut book: Descriptions, path: str, data: [u8], language: str) -> bool {
+priv fn index_utf16(mut book: Descriptions, path: str, data: [u8], language: str) -> bool {
     if data.len() % 2u64 != 0u64 { return false }
     let parents = book.paths.len()
     let first_group = book.groups.len()
@@ -267,7 +267,7 @@ fn index_groups(mut book: Descriptions, text: str, language: str) -> bool {
     true
 }
 
-pub fn stat_alias(id: str) -> str {
+priv fn stat_alias(id: str) -> str {
     if id == "corrosive_shroud_maximum_stored_poison_damage" {
         return "virtual_plague_bearer_maximum_stored_poison_damage"
     }
@@ -349,7 +349,7 @@ fn inherited_groups(book: Descriptions, file: i64, id: str, mut hits: Vec<i64>, 
     mut_suppressed && hits.len().to_i64() == before
 }
 
-pub fn lookup_groups(book: Descriptions, file: i64, id: str, quality: bool, mut hits: Vec<i64>) -> bool {
+priv fn lookup_groups(book: Descriptions, file: i64, id: str, quality: bool, mut hits: Vec<i64>) -> bool {
     let before = hits.len().to_i64()
     let suppressed = inherited_groups(book, file, id, mut hits, before, 0i64)
     let mut_special = false
@@ -370,7 +370,7 @@ pub fn lookup_groups(book: Descriptions, file: i64, id: str, quality: bool, mut 
     suppressed
 }
 
-pub fn suppresses(book: Descriptions, file: i64, id: str) -> bool {
+priv fn suppresses(book: Descriptions, file: i64, id: str) -> bool {
     let hits: Vec<i64> = Vec.new<i64>()
     lookup_groups(book, file, id, false, mut hits)
 }
@@ -395,7 +395,7 @@ fn merged_lookup(book: Descriptions, file: i64, id: str, quality: bool, mut foun
     false
 }
 
-pub fn match_groups(book: Descriptions, file: i64, stats: [Stat], quality: bool, mut hits: Vec<i64>) {
+priv fn match_groups(book: Descriptions, file: i64, stats: [Stat], quality: bool, mut hits: Vec<i64>) {
     for si in 0u64..stats.len() {
         let stat = stats[si]
         if stat.low == 0i64 && stat.high == 0i64 { continue }
@@ -408,7 +408,7 @@ pub fn match_groups(book: Descriptions, file: i64, stats: [Stat], quality: bool,
     }
 }
 
-pub fn select_rule(
+priv fn select_rule(
     group: StatGroup,
     stats: [Stat],
     quality: bool,

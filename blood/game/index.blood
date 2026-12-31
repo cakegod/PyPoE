@@ -1,6 +1,6 @@
 namespace pypoe_blood.game
 
-pub fn index_values(t: Table, row: i64, c: Column) -> (Cells, bool) {
+priv fn index_values(t: Table, row: i64, c: Column) -> (Cells, bool) {
     if c.many { return list(t, row, c) }
     let value = cells(t, row, c)
     (value, value.count == 1i64)
@@ -12,7 +12,7 @@ pub struct RowIndex {
     pub numbers: Map<i64, i64> = Map.new<i64, i64>()
 }
 
-pub fn index_build(mut idx: RowIndex, table: Table, col: Column) -> bool {
+priv fn index_build(mut idx: RowIndex, table: Table, col: Column) -> bool {
     if col.kind == Kind.Invalid || col.kind == Kind.Float { return false }
     for row in 0i64..table.count {
         let pair = index_values(table, row, col)
@@ -34,19 +34,19 @@ pub fn index_build(mut idx: RowIndex, table: Table, col: Column) -> bool {
     true
 }
 
-pub fn index_lookup_name(idx: RowIndex, key: str) -> i64 {
+priv fn index_lookup_name(idx: RowIndex, key: str) -> i64 {
     let hit = idx.names.lookup(key)
     if hit.is_some() { return hit.unwrap_or(-1i64) }
     -1i64
 }
 
-pub fn index_lookup_number(idx: RowIndex, key: i64) -> i64 {
+priv fn index_lookup_number(idx: RowIndex, key: i64) -> i64 {
     let hit = idx.numbers.lookup(key)
     if hit.is_some() { return hit.unwrap_or(-1i64) }
     -1i64
 }
 
-pub fn index_count(idx: RowIndex) -> i64 {
+priv fn index_count(idx: RowIndex) -> i64 {
     idx.names.len().to_i64() + idx.numbers.len().to_i64()
 }
 
@@ -57,12 +57,12 @@ pub struct RowLinks {
     pub links: Vec<i32> = Vec.new<i32>()
 }
 
-pub fn links_init(mut idx: RowLinks, owners: i64, rows: i64) {
+priv fn links_init(mut idx: RowLinks, owners: i64, rows: i64) {
     idx.owners = owners
     for _i in 0i64..(2i64 * owners + rows) { idx.links.push(-1i32) }
 }
 
-pub fn links_add(mut idx: RowLinks, owner: i64, row: i64) {
+priv fn links_add(mut idx: RowLinks, owner: i64, row: i64) {
     if owner < 0i64 || owner >= idx.owners { return }
     let tail: i64 = idx.links[(idx.owners + owner).to_u64()].to_i64()
     if tail < 0i64 {
@@ -73,7 +73,7 @@ pub fn links_add(mut idx: RowLinks, owner: i64, row: i64) {
     idx.links[(idx.owners + owner).to_u64()] = row.to_i32()
 }
 
-pub fn links_build(mut idx: RowLinks, owners: i64, t: Table, column_name: str) {
+priv fn links_build(mut idx: RowLinks, owners: i64, t: Table, column_name: str) {
     links_init(mut idx, owners, t.count)
     let col = column(t, column_name)
     for row in 0i64..t.count {
@@ -82,7 +82,7 @@ pub fn links_build(mut idx: RowLinks, owners: i64, t: Table, column_name: str) {
     }
 }
 
-pub fn links_rows(idx: RowLinks, owner: i64) -> Vec<i64> {
+priv fn links_rows(idx: RowLinks, owner: i64) -> Vec<i64> {
     let out: Vec<i64> = Vec.new<i64>()
     if owner < 0i64 || owner >= idx.owners { return out }
     let mut_row: i64 = idx.links[owner.to_u64()].to_i64()

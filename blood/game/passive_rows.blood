@@ -7,7 +7,7 @@ pub struct PassiveRows {
     pub rows: Map<i64, i64> = Map.new<i64, i64>()
 }
 
-pub fn select_passive_rows(table: Table, requested: [u32], mut result: PassiveRows) -> str {
+priv fn select_passive_rows(table: Table, requested: [u32], mut result: PassiveRows) -> str {
     result.ready = false
     result.rows.clear()
     for key in requested {
@@ -43,7 +43,7 @@ pub fn select_passive_rows(table: Table, requested: [u32], mut result: PassiveRo
     ""
 }
 
-pub fn passive_row(result: PassiveRows, key: u32) -> i64 {
+priv fn passive_row(result: PassiveRows, key: u32) -> i64 {
     if !result.ready || key > 65535u32 { return -1i64 }
     let row = result.rows.lookup(key.to_i64())
     if row.is_none() { return -1i64 }
@@ -51,7 +51,7 @@ pub fn passive_row(result: PassiveRows, key: u32) -> i64 {
     if value > 0i64 { value - 1i64 } else { -value - 1i64 }
 }
 
-pub fn passive_icon(path: str) -> str {
+priv fn passive_icon(path: str) -> str {
     let mut_folder: str = ""
     let mut_name: str = ""
     for part in path.split("/") {
@@ -88,7 +88,7 @@ pub struct PassiveTree {
     pub ids: Map<i64, i64> = Map.new<i64, i64>()
 }
 
-pub fn passive_tree_node(mut t: PassiveTree, id: u32) -> i64 {
+priv fn passive_tree_node(mut t: PassiveTree, id: u32) -> i64 {
     let found = t.ids.lookup(id.to_i64())
     if found.is_some() { return found.unwrap_or(-1i64) }
     let index = t.rows.len().to_i64()
@@ -97,7 +97,7 @@ pub fn passive_tree_node(mut t: PassiveTree, id: u32) -> i64 {
     index
 }
 
-pub fn passive_tree_connect(mut t: PassiveTree, index: i64, id: u32, unique: bool) {
+priv fn passive_tree_connect(mut t: PassiveTree, index: i64, id: u32, unique: bool) {
     if unique {
         let mut_i: i64 = t.rows[index.to_u64()].first
         while mut_i >= 0i64 {
@@ -117,7 +117,7 @@ pub fn passive_tree_connect(mut t: PassiveTree, index: i64, id: u32, unique: boo
 }
 
 // Append implicit reverse edges in node order, after all explicit links.
-pub fn passive_tree_complete(mut t: PassiveTree) {
+priv fn passive_tree_complete(mut t: PassiveTree) {
     let row_count = t.rows.len()
     for ri in 0u64..row_count {
         let row_id = t.rows[ri].id
@@ -133,7 +133,7 @@ pub fn passive_tree_complete(mut t: PassiveTree) {
     }
 }
 
-pub fn passive_tree_connections(t: PassiveTree, id: u32) -> Vec<u32> {
+priv fn passive_tree_connections(t: PassiveTree, id: u32) -> Vec<u32> {
     let result: Vec<u32> = Vec.new<u32>()
     let row = t.ids.lookup(id.to_i64())
     if row.is_some() {

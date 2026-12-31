@@ -5,7 +5,7 @@ priv fn normalize_path(s: str) -> str {
 }
 
 /// The specification key for a table path: normalized basename plus ".dat".
-pub fn table_key(name: str) -> str {
+priv fn table_key(name: str) -> str {
     let normalized = normalize_path(name)
     let parts = normalized.split("/")
     let base = parts[parts.len() - 1u64]
@@ -21,11 +21,11 @@ pub fn table_key(name: str) -> str {
     "${base}.dat"
 }
 
-pub fn table_is_64bit(path: str) -> bool {
+priv fn table_is_64bit(path: str) -> bool {
     path.ends_with(".datc64") || path.ends_with(".dat64")
 }
 
-pub fn table_candidates(name: str, sequel: i64, language: str, prefer_x64: i64) -> Vec<str> {
+priv fn table_candidates(name: str, sequel: i64, language: str, prefer_x64: i64) -> Vec<str> {
     let out: Vec<str> = Vec.new<str>()
     if name.contains("/") || name.contains("\\") {
         out.push(normalize_path(name))
@@ -76,7 +76,7 @@ pub fn table_candidates(name: str, sequel: i64, language: str, prefer_x64: i64) 
 }
 
 /// Try candidates in order. `tried` records every path probed.
-pub fn find_table(name: str, sequel: i64, language: str, prefer_x64: i64, mut tried: Vec<str>, exists: (str) -> bool) -> str {
+priv fn find_table(name: str, sequel: i64, language: str, prefer_x64: i64, mut tried: Vec<str>, exists: (str) -> bool) -> str {
     let candidates = table_candidates(name, sequel, language, prefer_x64)
     for path in candidates {
         tried.push("${path}")

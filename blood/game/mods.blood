@@ -13,7 +13,7 @@ fn mods_push_words(mut out: Vec<str>, line: str) {
     for part in mods_words(line) { out.push(part.clone()) }
 }
 
-pub fn mod_domains(first: bool, patch: str) -> Vec<str> {
+priv fn mod_domains(first: bool, patch: str) -> Vec<str> {
     if first {
         return mods_words("item flask monster chest area - templar_relic - crafted jewel atlas leaguestone abyss_jewel map_device dummy delve delve_area synthesis_a synthesis_globals synthesis_bonus affliction_jewel heist_area heist_npc heist_trinket watchstone veiled expedition_relic unveiled primordial_altar sentinel memory_lines sanctum_relic crucible_remnant tincture affliction_charm necropolis_monster map_relic brequel_graft deepwater_chart deepwater_border mercenary ducat_crafted harvest_tree legion_monolith")
     }
@@ -25,7 +25,7 @@ pub fn mod_domains(first: bool, patch: str) -> Vec<str> {
     names
 }
 
-pub fn mod_generations(first: bool) -> Vec<str> {
+priv fn mod_generations(first: bool) -> Vec<str> {
     if first {
         return mods_words("prefix suffix unique nemesis corrupted bloodlines torment tempest talisman enchantment essence - bestiary delve_area synthesis_a synthesis_globals synthesis_bonus blight blight_tower monster_affliction flask_enchantment_enkindling flask_enchantment_instilling expedition_logbook scourge_benefit scourge_detriment scourge_gimmick - searing_exarch_implicit eater_of_worlds_implicit - crucible_tree crucible_tree_mutation azmeri_empowered_monster necropolis_monster necropolis_devoted_monster memory_altar deepwater_voyage_planner")
     }
@@ -47,7 +47,7 @@ fn lower_ascii_key(s: str) -> str {
     clean
 }
 
-pub fn mod_code(names: [str], raw: str) -> i64 {
+priv fn mod_code(names: [str], raw: str) -> i64 {
     if raw.len() == 0u64 { return 0i64 }
     let key = lower_ascii_key(raw.trim())
     for i in 0u64..names.len() {
@@ -56,13 +56,13 @@ pub fn mod_code(names: [str], raw: str) -> i64 {
     -1i64
 }
 
-pub fn mod_matches(domain: i64, generation: i64, mode: i64, want_domain: i64, want_generation: i64, want_mode: i64) -> bool {
+priv fn mod_matches(domain: i64, generation: i64, mode: i64, want_domain: i64, want_generation: i64, want_mode: i64) -> bool {
     (want_domain == 0i64 || domain == want_domain)
         && (want_generation == 0i64 || generation == want_generation)
         && (want_mode == 0i64 || mode == 0i64 || mode == want_mode)
 }
 
-pub fn mod_csd(first: bool, name: str, generation: i64) -> str {
+priv fn mod_csd(first: bool, name: str, generation: i64) -> str {
     if name == "monster" { return "monster_stat_descriptions.csd" }
     if name == "chest" || name == "strongbox" { return "chest_stat_descriptions.csd" }
     if name == "deepwater_border" || (name == "deepwater_chart" && generation == 37i64) { return "deepwater_implicit_stat_descriptions.csd" }
@@ -90,7 +90,7 @@ pub struct StatSlot {
     pub high: Column
 }
 
-pub fn stat_slots(t: Table, first: bool) -> Vec<StatSlot> {
+priv fn stat_slots(t: Table, first: bool) -> Vec<StatSlot> {
     let slots: Vec<StatSlot> = Vec.new<StatSlot>()
     for i in 1i64..9i64 {
         let prefix = if first { "StatsKey" } else { "Stat" }
@@ -113,7 +113,7 @@ pub struct Substitution {
     pub old: i64
 }
 
-pub fn roll_slot(name: str, passive: bool) -> i64 {
+priv fn roll_slot(name: str, passive: bool) -> i64 {
     if passive {
         if name.len() == 10u64 && name.starts_with("Stat") && name.byte(4u64) >= 49u8 && name.byte(4u64) <= 55u8 && name[5u64..] == "Value" {
             return name.byte(4u64).to_i64() - 48i64
@@ -128,7 +128,7 @@ pub fn roll_slot(name: str, passive: bool) -> i64 {
     -1i64
 }
 
-pub fn intervene(t: Table, row: i64, changes: [Substitution], mut copy: Vec<u8>, passive: bool) -> bool {
+priv fn intervene(t: Table, row: i64, changes: [Substitution], mut copy: Vec<u8>, passive: bool) -> bool {
     if row < 0i64 || row >= t.count || copy.len() != 0u64 { return false }
     for i in 0u64..changes.len() {
         let edit = changes[i]

@@ -100,9 +100,6 @@ pub fn search(choices: [Choice], count: i64, query: str, table: bool) -> Vec<Hit
     let ranks: Vec<i64> = Vec.new<i64>()
     for _ in 0u64..n.to_u64() { ranks.push(3i64) }
     let direct = false
-    let best: i64 = 4i64
-    let candidates: Vec<Hit> = Vec.new<Hit>()
-    let candidates_group: Vec<i64> = Vec.new<i64>()
     for group in 0i64..2i64 {
         let lo: u64 = if group == 0i64 { 0u64 } else { n.to_u64() }
         let hi: u64 = if group == 0i64 { n.to_u64() } else { choices.len() }

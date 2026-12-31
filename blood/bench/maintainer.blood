@@ -75,7 +75,11 @@ pub fn completion_path(prefix: str) -> str {
 /// overwrites an existing generation.
 pub fn publish_plan(prefix: str, parts: [OutputPart]) -> (str, str, bool) {
     if prefix.len() == 0u64 || parts.len() == 0u64 { return ("", "", false) }
-    let marker = completion_marker(parts) catch { _ => return ("", "", false) }
+    let marker = completion_marker(parts) catch {
+        BenchError.InvalidOutput { .. } => return ("", "", false),
+        BenchError.InvalidLimit { .. } => return ("", "", false),
+        BenchError.InvalidFacts { .. } => return ("", "", false),
+    }
     (completion_path(prefix), marker, true)
 }
 

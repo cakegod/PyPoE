@@ -26,9 +26,9 @@ pub fn item_primary(topic: str) -> str {
 
 pub fn item_gem_key(page: str, field: str) -> str {
     let needle = "\n|${field} "
-    let at = page.find(needle) catch { _ => return "" }
+    let at = page.find(needle) catch { std.NotFound { .. } => return "" }
     let rest = page[at + needle.len()..]
-    let end = rest.find("\n") catch { _ => rest.len() }
+    let end = rest.find("\n") catch { std.NotFound { .. } => rest.len() }
     let value = rest[0..end].trim()
     if value.len() == 0u64 || value.byte(0u64) != 61u8 { return "" }
     quoted(value[1u64..].trim())

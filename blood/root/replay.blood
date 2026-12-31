@@ -18,7 +18,7 @@ fn replay_is_dir(path: str) -> bool needs { std.sys.Fs } {
     try {
         let st = std.sys.Fs.stat(path)?
         st.kind is std.sys.FileKind.Dir
-    } catch { _ => false }
+    } catch { std.sys.IoError { .. } => false }
 }
 
 /// Validate command arguments. An empty result is valid; otherwise the result

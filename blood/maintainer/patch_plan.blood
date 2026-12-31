@@ -61,7 +61,7 @@ pub fn plan_natural(text: str) -> i64 {
         let ch = text.byte(i)
         if ch < 48u8 || ch > 57u8 { return -1i64 }
     }
-    let value = std.num.parse_i64(text.clone()) catch { _ => return -1i64 }
+    let value = std.num.parse_i64(text.clone()) catch { std.Malformed { .. } => return -1i64, std.Overflow { .. } => return -1i64 }
     if value >= 0i64 { value } else { -1i64 }
 }
 

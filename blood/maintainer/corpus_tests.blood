@@ -32,7 +32,7 @@ test "corpus identity, staging conflict detection and coverage completeness" {
 
     let cov = CorpusCoverage { ns: 0i32, expected: 2i64, matched: 2i64 }
     assert corpus_complete(cov.clone())
-    assert !corpus_complete(CorpusCoverage { ns: 0i32, expected: 2i64, matched: 1i64 }).clone()
+    assert !corpus_complete(CorpusCoverage { ns: 0i32, expected: 2i64, matched: 1i64 })
     assert !corpus_complete(CorpusCoverage { ns: 0i32, expected: 0i64, matched: 0i64, unexpected: 1i64 })
     c.coverage.push(cov.clone())
     assert corpus_complete_ns(c, 0i64)

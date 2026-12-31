@@ -82,7 +82,7 @@
 | `goose/release/tests/special_binary.test.goose` | `blood/release/special_binary_tests.blood` | 1 | mapped |
 | `goose/selection/tests/regex_filters.test.goose` | `blood/selection/regex_filters_tests.blood` | 4 | mapped |
 | `goose/storage/tests/storage.test.goose` | `blood/storage/storage_tests.blood` | 7 | mapped |
-| `goose/tables/tests/tables.test.goose` | `blood/tables/tables_tests.blood` | 5 | mapped |
+| `goose/tables/tests/tables.test.goose` | `blood/tables/tables_tests.blood` | 9 | mapped |
 | `goose/tests/area_monster_export.test.goose` | `blood/root/area_monster_export_tests.blood` | 1 | mapped |
 | `goose/tests/arguments.test.goose` | `blood/root/arguments_tests.blood` | 1 | mapped |
 | `goose/tests/articles.test.goose` | `blood/root/articles_tests.blood` | 2 | mapped |

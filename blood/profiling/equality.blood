@@ -8,7 +8,7 @@ fn eq_number(text: str) -> (f64, bool) {
     let ok = try {
         out = std.num.parse_f64(text)?
         true
-    } catch { _ => false }
+    } catch { std.Malformed { .. } => false }
     (out, ok)
 }
 

@@ -18,7 +18,7 @@ test "worker validation accepts both games and rejects malformed requests" {
         try {
             let _ = monster_parse_rows(game, kind, rows.view_of())?
         } catch {
-            _ => rejected = rejected + 1i64
+            MonsterError.InvalidFormat { .. } => rejected = rejected + 1i64, MonsterError.InvalidGame { .. } => rejected = rejected + 1i64, MonsterError.SelectionSize { .. } => rejected = rejected + 1i64, MonsterError.InvalidRow { .. } => rejected = rejected + 1i64, MonsterError.RowOutOfRange { .. } => rejected = rejected + 1i64, MonsterError.MissingId { .. } => rejected = rejected + 1i64, MonsterError.MissingField { .. } => rejected = rejected + 1i64, MonsterError.InvalidRelation { .. } => rejected = rejected + 1i64, MonsterError.InvalidMultiplier { .. } => rejected = rejected + 1i64
         }
     }
     assert rejected == 5i64

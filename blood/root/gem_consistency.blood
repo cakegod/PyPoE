@@ -81,7 +81,7 @@ pub fn duration_issue(fields: Vec<pypoe_blood.gems.GemField>, quality: str, summ
         if id >= 0i64 { return "" }
         let value_key = "${f.key[0u64..f.key.len() - 3u64]}_value"
         let raw = pypoe_blood.gems.gem_value(fields.clone(), value_key)
-        let ms = try { std.num.parse_i64(raw)? } catch { _ => -1i64 }
+        let ms = try { std.num.parse_i64(raw)? } catch { std.Malformed { .. } => -1i64, std.Overflow { .. } => -1i64 }
         if ms <= 0i64 || ms % 1000i64 != 0i64 { return "" }
         id = idx
         seconds = ms / 1000i64
@@ -119,10 +119,10 @@ pub fn actor_time(via: str, seconds: str) -> str {
     let rest = gr_t6.1
     let mid = gr_t6.2
     if !start || label.len() != 0u64 || !mid || !rest.ends_with(" ms") { return "Unknown" }
-    let a = try { std.num.parse_i64(first)? } catch { _ => -1i64 }
+    let a = try { std.num.parse_i64(first)? } catch { std.Malformed { .. } => -1i64, std.Overflow { .. } => -1i64 }
     let tail = rest[0u64..rest.len() - 3u64]
-    let b = try { std.num.parse_i64(tail.clone())? } catch { _ => -1i64 }
-    let value = try { std.num.parse_f64(seconds)? } catch { _ => 0.0f64 }
+    let b = try { std.num.parse_i64(tail.clone())? } catch { std.Malformed { .. } => -1i64, std.Overflow { .. } => -1i64 }
+    let value = try { std.num.parse_f64(seconds)? } catch { std.Malformed { .. } => 0.0f64 }
     let number = gr_is_number(seconds, true)
     if a < 0i64 || b < 0i64 || !number { return "Unknown" }
     if value == a.to_f64() / 1000.0f64 {
@@ -139,7 +139,7 @@ fn half_step_supported(fields: Vec<pypoe_blood.gems.GemField>, prefix: str, a: s
             || f.value == "blood_boil_application_interval_ms"
         if !ms && gr_find(f.value.clone(), "_per_minute") < 0i64 { continue }
         let value_key = "${f.key[0u64..f.key.len() - 3u64]}_value"
-        let n = try { std.num.parse_i64(pypoe_blood.gems.gem_value(fields.clone(), value_key))? } catch { _ => -1i64 }
+        let n = try { std.num.parse_i64(pypoe_blood.gems.gem_value(fields.clone(), value_key))? } catch { std.Malformed { .. } => -1i64, std.Overflow { .. } => -1i64 }
         let unit: i64 = if ms { 10i64 } else { 6i64 }
         if n <= 0i64 || n > 2147483647i64 || n % unit != unit / 2i64 { continue }
         let scale: i64 = if ms { 100i64 } else { 10i64 }
@@ -234,11 +234,11 @@ pub fn primary_summary(text: str) -> str {
     let gr_t8 = gr_split_once(text.clone(), "<br><br>")
     let first_part = gr_t8.0
     let _rest = gr_t8.1
-    let more = gr_t8.2
+    let _more = gr_t8.2
     let gr_t9 = gr_split_once(first_part, "<br><big>")
     let section = gr_t9.0
     let _next = gr_t9.1
-    let other = gr_t9.2
+    let _other = gr_t9.2
     section
 }
 
@@ -247,10 +247,10 @@ pub fn quality_percent(fields: Vec<pypoe_blood.gems.GemField>, quality: str) -> 
     let id = pypoe_blood.gems.gem_value(fields.clone(), "quality_type1_stat1_id")
     if !(id.ends_with("_+%") || id.ends_with("_%") || id.ends_with("_+%_final")) { return "" }
     if pypoe_blood.gems.gem_value(fields.clone(), "quality_type1_stat2_id").len() > 0u64 { return "" }
-    let value = try { std.num.parse_i64(pypoe_blood.gems.gem_value(fields.clone(), "quality_type1_stat1_value"))? } catch { _ => -1i64 }
+    let value = try { std.num.parse_i64(pypoe_blood.gems.gem_value(fields.clone(), "quality_type1_stat1_value"))? } catch { std.Malformed { .. } => -1i64, std.Overflow { .. } => -1i64 }
     if value <= 0i64 || value > 1000000i64 { return "" }
     let gr_t10 = gr_split_once(quality.clone(), "(")
-    let prefix = gr_t10.0
+    let _prefix = gr_t10.0
     let numbers = gr_t10.1
     let found = gr_t10.2
     let gr_t11 = gr_split_once(numbers, ")%")

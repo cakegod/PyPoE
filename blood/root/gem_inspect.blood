@@ -39,8 +39,8 @@ pub fn gem_inspect_document(client: GemBuild, source: str, digest: str, manifest
 /// Validate the `--base-revision` / `--article` combination.
 pub fn validate_inspect_arguments(article: str, revision: str) -> str {
     if revision.len() == 0u64 { return "" }
-    let n = try { std.num.parse_i64(revision.clone())? } catch { _ => 0i64 }
-    let valid = try { let _ = std.num.parse_i64(revision.clone())?; true } catch { _ => false }
+    let n = try { std.num.parse_i64(revision.clone())? } catch { std.Malformed { .. } => 0i64, std.Overflow { .. } => 0i64 }
+    let valid = try { let _ = std.num.parse_i64(revision.clone())?; true } catch { std.Malformed { .. } => false, std.Overflow { .. } => false }
     if !valid { return "argument --base-revision: invalid int value: ${pypoe_blood.gems.gem_repr(revision)}" }
     if article.len() == 0u64 { return "--base-revision requires --article" }
     if n <= 0i64 { return "--base-revision must be positive" }

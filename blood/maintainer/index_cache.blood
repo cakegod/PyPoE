@@ -94,7 +94,7 @@ fn idx_bytes(s: str) -> Vec<u8> {
 
 fn idx_slice(data: [u8], a: i64, b: i64) -> str {
     if a < 0i64 || b < a || b > data.len().to_i64() { return "" }
-    std.text.from_utf8_slice(data[a.to_u64()..b.to_u64()]) catch { _ => "" }
+    std.text.from_utf8_slice(data[a.to_u64()..b.to_u64()]) ?? ""
 }
 
 pub fn index_key_valid(key: str) -> bool {

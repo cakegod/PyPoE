@@ -46,7 +46,7 @@ fn pl_strings_table(description: str, rows: Vec<Vec<str>>) -> pypoe_blood.game.T
 fn pl_passives_table(rows: Vec<(str, str, i64)>) -> pypoe_blood.game.Table fails { pypoe_blood.game.GameError } {
     let word: i64 = 8i64
     let cols = pypoe_blood.game.layout("Id:ref|string Name:ref|string PassiveSkillGraphId:ushort", word, "")?
-    let width = 18i64
+    let _width = 18i64
     let tail: Vec<u8> = Vec.new<u8>()
     for _i in 0u64..8u64 { tail.push(0xbbu8) }
     let id_off: Vec<i64> = Vec.new<i64>()

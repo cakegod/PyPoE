@@ -30,5 +30,5 @@ test "passage context packing emits counts and rejects oversized input" {
     let ok = prepare_context(hits, pages, snapshots, passages, 0i64, { (s: str, b: i64) -> bool =>
         s == "{\"hits\":0,\"passages\":0,\"pages\":0}" && b == 0i64 })
     assert ok
-    assert !prepare_context(hits, pages, snapshots, passages, context_max_bytes + 1i64, { (s: str, b: i64) -> bool => true })
+    assert !prepare_context(hits, pages, snapshots, passages, context_max_bytes + 1i64, { (_s: str, _b: i64) -> bool => true })
 }

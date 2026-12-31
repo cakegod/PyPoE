@@ -24,7 +24,7 @@ fn rl_write_out(text: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
 }
 
 fn rl_out(text: str) needs { std.sys.Stdio } {
-    try { rl_write_out(text)? } catch { std.sys.IoError { .. } => () }
+    rl_write_out(text) ?? ()
 }
 
 fn rl_write_err(text: str) needs { std.sys.Stdio } {
@@ -246,8 +246,8 @@ fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Command,
                     continue
                 }
                 if c == 111u8 {
-                    let spec = rl_option_spec(command.clone(), "-o".clone())
-                    if !spec.0 { return (2i64, inv, rl_unknown_error(command, "-o".clone())) }
+                    let spec = rl_option_spec(command.clone(), "-o")
+                    if !spec.0 { return (2i64, inv, rl_unknown_error(command, "-o")) }
                     if rl_has(inv.options, "--output") {
                         if inv.pending_duplicate.len() == 0u64 { inv.pending_duplicate = "--output" }
                     }
@@ -302,9 +302,9 @@ fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Command,
 }
 
 fn rl_program_command(program: str, index: CommandIndex) -> Command {
-    try { command_info(index, program)? } catch { _ => Command {
+    command_info(index, program) ?? Command {
         program: program.clone(), children: "", options: "", directories: "", required: "",
-        text: "", local_options: "", summary: "", rules: "" } }
+        text: "", local_options: "", summary: "", rules: "" }
 }
 
 fn rl_error_text(err: RootError) -> (bool, str, str) {
@@ -342,12 +342,12 @@ fn rl_absolute_user_path(path: str) -> str needs { std.sys.Env, std.sys.Fs } {
 }
 
 fn rl_read_config(path: str) -> (Profile, str, bool) needs { std.sys.Fs } {
-    let exists = try { std.sys.Fs.exists(path)? } catch { _ => false }
+    let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
     if !exists { return (profile_values("", path).0, "", false) }
     let is_dir = try {
         let st = std.sys.Fs.stat(path)?
         st.kind is std.sys.FileKind.Dir
-    } catch { _ => false }
+    } catch { std.sys.IoError { .. } => false }
     if is_dir {
         return (profile_values("", path).0,
             "Could not read config $path.\nUse --config PATH to select another file.", true)
@@ -379,7 +379,6 @@ fn rl_save_config(path: str, document: str, profile: Profile, selected: u64, val
             stale = if pref.key == "ggpk_path" { "build1" } else { "build2" }
         }
     }
-    let insert_values = false
     // We expand the two insert sites directly below.
     let lines = document.split("\n")
     for li in 0u64..lines.len() {
@@ -537,7 +536,7 @@ fn rl_config(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std
             rl_out("${value}\n")
             return 0i64
         }
-        let document = if exists { try { std.sys.Fs.read_text(path.clone())? } catch { _ => "" } } else { "" }
+        let document = if exists { std.sys.Fs.read_text(path.clone()) ?? "" } else { "" }
         let (saved_ok, save_err) = rl_save_config(path.clone(), document, profile.clone(), i, value.clone(), action == "unset")
         if !saved_ok { return rl_failure(save_err) }
         if action == "unset" { rl_out("Restored ${pref.key} to ${display}.\n") }
@@ -573,7 +572,7 @@ pub struct UniqueSnapshot {
 
 fn rl_resource_candidates(rel: str) -> Vec<str> needs { std.sys.Fs } {
     let out: Vec<str> = Vec.new<str>()
-    let exe = try { std.sys.Fs.read_link("/proc/self/exe")? } catch { _ => "" }
+    let exe = std.sys.Fs.read_link("/proc/self/exe") ?? ""
     if exe.len() > 0u64 {
         let dir = pypoe_blood.source.parent_path(exe)
         out.push("${dir}/${rel}")
@@ -596,7 +595,7 @@ fn rl_snapshot_path(custom: str) -> (str, bool) needs { std.sys.Fs, std.sys.Env 
     }
     let candidates = rl_resource_candidates("pypoe/resources/poe2/poe2db_uniques.json")
     for c in candidates {
-        let exists = try { std.sys.Fs.exists(c.clone())? } catch { _ => false }
+        let exists = try { std.sys.Fs.exists(c.clone())? } catch { std.sys.IoError { .. } => false }
         if exists { return (c.clone(), true) }
     }
     ("", false)
@@ -619,12 +618,13 @@ fn rl_load_uniques(custom: str) -> (bool, UniqueSnapshot, str) needs { std.sys.F
     if path.len() == 0u64 || !path_found.1 {
         return (false, UniqueSnapshot {}, "Unique data file not found: $custom. Check the path to your JSON snapshot.")
     }
-    let exists = try { std.sys.Fs.exists(path.clone())? } catch { _ => false }
+    let exists = try { std.sys.Fs.exists(path.clone())? } catch { std.sys.IoError { .. } => false }
     if !exists {
         return (false, UniqueSnapshot {}, "Unique data file not found: $path. Check the path to your JSON snapshot.")
     }
     let text = try { std.sys.Fs.read_text(path.clone())? } catch {
-        _ => return (false, UniqueSnapshot {}, "Cannot read unique data file: $path")
+        std.sys.IoError { .. } => return (false, UniqueSnapshot {}, "Cannot read unique data file: $path"),
+        std.Malformed { .. } => return (false, UniqueSnapshot {}, "Cannot read unique data file: $path"),
     }
     let parsed = gr_json_parse(text)
     if parsed.1.len() > 0u64 { return (false, UniqueSnapshot {}, "Invalid unique data file \"$path\": ${parsed.1}") }
@@ -929,12 +929,12 @@ fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: bool, q
         return 0i64
     }
     if folder {
-        let target_exists = try { std.sys.Fs.exists(target.clone())? } catch { _ => false }
+        let target_exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
         if target_exists {
             let is_dir = try {
                 let st = std.sys.Fs.stat(target.clone())?
                 st.kind is std.sys.FileKind.Dir
-            } catch { _ => false }
+            } catch { std.sys.IoError { .. } => false }
             if !is_dir { return rl_failure("$target already exists. Choose a new destination.") }
         } else {
             try { std.sys.Fs.make_dir_all(target.clone())? } catch {
@@ -944,7 +944,7 @@ fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: bool, q
         // Pre-check every destination so a conflict never leaves partial files.
         for label in labels.clone() {
             let path = "${target}/${label}"
-            let exists = try { std.sys.Fs.exists(path)? } catch { _ => false }
+            let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
             if exists { return rl_failure("$target already exists. Choose a new destination.") }
         }
         for i in 0u64..labels.len() {
@@ -959,10 +959,10 @@ fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: bool, q
         }
         return 0i64
     }
-    let exists = try { std.sys.Fs.exists(target.clone())? } catch { _ => false }
+    let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
     if exists { return rl_failure("$target already exists. Choose a new destination.") }
     let parent = pypoe_blood.source.parent_path(target.clone())
-    let parent_exists = try { std.sys.Fs.exists(parent.clone())? } catch { _ => false }
+    let parent_exists = try { std.sys.Fs.exists(parent.clone())? } catch { std.sys.IoError { .. } => false }
     if parent.len() > 0u64 && parent != "." && parent != "/" {
         if !parent_exists {
             try { std.sys.Fs.make_dir_all(parent.clone())? } catch {
@@ -972,7 +972,7 @@ fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: bool, q
             let parent_dir = try {
                 let st = std.sys.Fs.stat(parent.clone())?
                 st.kind is std.sys.FileKind.Dir
-            } catch { _ => false }
+            } catch { std.sys.IoError { .. } => false }
             if !parent_dir { return rl_failure("A parent is not a folder. Choose a different path.") }
         }
     }
@@ -1083,7 +1083,7 @@ fn rl_site_assets() -> Vec<SiteAsset> {
 fn rl_site_root() -> str needs { std.sys.Fs } {
     let candidates = rl_resource_candidates("pypoe/wiki/poe2/site")
     for c in candidates {
-        let ok = try { let _ = std.sys.Fs.read_text("${c}/Item.wiki")?; true } catch { _ => false }
+        let ok = try { let _ = std.sys.Fs.read_text("${c}/Item.wiki")?; true } catch { std.sys.IoError { .. } => false, std.Malformed { .. } => false }
         if ok { return c.clone() }
     }
     ""
@@ -1107,12 +1107,12 @@ fn rl_site_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio
     }
     let root = rl_site_root()
     if root.len() == 0u64 { return rl_failure("Cannot find packaged site assets.") }
-    let exists = try { std.sys.Fs.exists(folder.clone())? } catch { _ => false }
+    let exists = try { std.sys.Fs.exists(folder.clone())? } catch { std.sys.IoError { .. } => false }
     if exists {
         let nonempty = try {
             let entries = std.sys.Fs.list(folder.clone())?
             entries.len() > 0u64
-        } catch { _ => false }
+        } catch { std.sys.IoError { .. } => false }
         if nonempty { return rl_failure("Use an empty output directory: $folder") }
     } else {
         try { std.sys.Fs.make_dir_all(folder.clone())? } catch {
@@ -1123,7 +1123,8 @@ fn rl_site_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio
     let manifest = ""
     for asset in assets.clone() {
         let raw = try { std.sys.Fs.read_text("${root}/${asset.filename}")? } catch {
-            _ => return rl_failure("Cannot read packaged asset: ${asset.filename}")
+            std.sys.IoError { .. } => return rl_failure("Cannot read packaged asset: ${asset.filename}"),
+            std.Malformed { .. } => return rl_failure("Cannot read packaged asset: ${asset.filename}"),
         }
         let text = rl_trim_right(raw)
         try { std.sys.Fs.write("${folder}/${asset.filename}", std.bytes.of_str(text.clone()))? } catch {
@@ -1148,7 +1149,7 @@ fn rl_site_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio
 fn rl_build_default_patch(game_id: i64) -> str needs { std.sys.Fs } {
     let name = if game_id == 2i64 { "default-build" } else { "default-build1" }
     let chosen = data_path("data/${name}")
-    let text: Option<str> = try { Option.Some(std.sys.Fs.read_text(chosen)?) } catch { _ => Option.None }
+    let text: Option<str> = Option.Some(std.sys.Fs.read_text(chosen) ?? "")
     if text.is_some() {
         let value = text.unwrap_or("").trim()
         if value.len() > 0u64 { return value }
@@ -1165,9 +1166,9 @@ fn rl_build_verify(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdi
     req.directory = rl_value(inv.options.clone(), "--cache-dir")
     for table in rl_values(inv.options.clone(), "--table") { req.tables.push(table.clone()) }
     let root = cache_root(req.clone())
-    let has_index = try { std.sys.Fs.exists("${root}/Bundles2/_.index.bin")? } catch { _ => false }
-    let has_ggpk = try { std.sys.Fs.exists("${root}/Content.ggpk")? } catch { _ => false }
-    let has_balance = try { std.sys.Fs.exists("${root}/Data/Balance")? } catch { _ => false }
+    let has_index = try { std.sys.Fs.exists("${root}/Bundles2/_.index.bin")? } catch { std.sys.IoError { .. } => false }
+    let has_ggpk = try { std.sys.Fs.exists("${root}/Content.ggpk")? } catch { std.sys.IoError { .. } => false }
+    let has_balance = try { std.sys.Fs.exists("${root}/Data/Balance")? } catch { std.sys.IoError { .. } => false }
     if !has_index && !has_ggpk && !has_balance {
         rl_write_err("cache incomplete: ${root}\nRepair this build:\n  ${cache_command(req, false)}")
         return 1i64
@@ -1326,7 +1327,7 @@ fn rl_validate(program: str, route: str, inv: RouteInvocation) -> i64 needs { st
                 if !rl_has(opts.clone(), "--article") {
                     return rl_usage(route, "--base-revision requires --article")
                 }
-                let parsed = try { std.num.parse_i64(rev.clone())? } catch { _ => -999i64 }
+                let parsed = try { std.num.parse_i64(rev.clone())? } catch { std.Malformed { .. } => -999i64, std.Overflow { .. } => -999i64 }
                 if parsed == -999i64 {
                     return rl_usage(route, "argument --base-revision: invalid int value: '${rev}'")
                 }
@@ -1366,12 +1367,12 @@ fn rl_validate(program: str, route: str, inv: RouteInvocation) -> i64 needs { st
         if !rl_has(opts.clone(), "--sha256") { return rl_usage(route, "missing --sha256") }
         if rl_has(opts.clone(), "--limit") {
             let v = rl_value(opts.clone(), "--limit")
-            let n = try { std.num.parse_i64(v.clone())? } catch { _ => 0i64 }
+            let n = try { std.num.parse_i64(v.clone())? } catch { std.Malformed { .. } => 0i64, std.Overflow { .. } => 0i64 }
             if n <= 0i64 { return rl_usage(route, "argument --limit: invalid count") }
         }
         if rl_has(opts.clone(), "--batch-size") {
             let v = rl_value(opts.clone(), "--batch-size")
-            let n = try { std.num.parse_i64(v.clone())? } catch { _ => 0i64 }
+            let n = try { std.num.parse_i64(v.clone())? } catch { std.Malformed { .. } => 0i64, std.Overflow { .. } => 0i64 }
             if n <= 0i64 || n > 50i64 { return rl_usage(route, "argument --batch-size: invalid count") }
         }
     }
@@ -1409,7 +1410,7 @@ fn rl_validate(program: str, route: str, inv: RouteInvocation) -> i64 needs { st
     -1i64
 }
 
-pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } fails { std.sys.IoError } {
     let index = try { load_index()? } catch {
         RootError.Failure { message } => return rl_failure(message),
         RootError.Usage { route, message } => return rl_usage(route, message),
@@ -1447,7 +1448,7 @@ pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.
     let route = inv.route.clone()
     if inv.pending_duplicate.len() > 0u64 {
         let dup = inv.pending_duplicate.clone()
-        let dup_route = if dup == "--config" { let r = inv.route.clone(); if r.starts_with("config") { "config".clone() } else { r } } else { inv.route.clone() }
+        let dup_route = if dup == "--config" { let r = inv.route.clone(); if r.starts_with("config") { "config" } else { r } } else { inv.route.clone() }
         return rl_usage(dup_route, "argument ${rl_option_label(dup)}: can only be supplied once")
     }
     let offline_rc = rl_reject_offline(inv.program.clone(), route.clone(), inv.clone())
@@ -1467,112 +1468,39 @@ pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.
         return rl_build_verify(inv)
     }
     if route == "build download" {
-        return rl_failure("Network downloads are not available in the Blood build yet. Supply a local build with --cache-dir or use table --data-dir.")
+        return rl_failure("Network downloads are unavailable in this native build. Supply a local build with --cache-dir or use table --data-dir.")
     }
     if route == "tui" || route == "tui table" {
         return rl_tui(inv)
     }
-    if route == "table catalog" {
-        let folder = rl_value(inv.options.clone(), "--output-dir")
-        if folder.len() == 0u64 { return rl_usage(route, "Choose --output-dir DIR for the catalog.") }
-        return rl_failure("Table catalog export is not available in the Blood build yet.")
+    if route == "item find" || route == "item export" || route == "gem find" || route == "ascendancy export" {
+        return pypoe_blood.root.run_cli_item(inv)?
     }
-    if route == "start" {
-        let query = if inv.operands.len() > 0u64 { inv.operands[0].clone() } else { "" }
-        if query.len() == 0u64 {
-            rl_out("${pypoe_blood.root.guide_banner()}\n")
-            rl_out(pypoe_blood.root.guide_menu())
-            rl_out("\n")
-            return 0i64
-        }
-        let loaded = rl_load_uniques("")
-        if !loaded.0 { return rl_failure(loaded.2) }
-        let names = rl_unique_search(loaded.1, query.clone())
-        if names.len() == 0u64 { return rl_failure("No unique item names match \"$query\". Try a shorter search or omit it.") }
-        let out = ""
-        for name in names { out.push("${name}\n") }
-        rl_out(out)
-        return 0i64
+    if route == "mod export" || route == "passive export" || route == "mastery export" {
+        return pypoe_blood.root.run_cli_mod_passive(inv)?
     }
-    if route == "gem check" {
-        let baseline = rl_value(inv.options.clone(), "--baseline")
-        let target = rl_value(inv.options.clone(), "--output")
-        if baseline.len() > 0u64 {
-            if target.len() > 0u64 && target == baseline {
-                return rl_failure("The audit output must be separate from --baseline")
-            }
-            let old = GemBaseline {}
-            let load_err = try { load_previous(mut old, baseline.clone(), "English")? } catch {
-                std.sys.IoError { .. } => "Cannot read gem audit baseline.",
-                std.Malformed { .. } => "Invalid gem audit baseline.",
-            }
-            if load_err.len() > 0u64 { return rl_failure(load_err) }
-            if target.len() > 0u64 && target != "-" {
-                let exists = try { std.sys.Fs.exists(target.clone())? } catch { _ => false }
-                if exists { return rl_failure("$target already exists. Choose a new destination.") }
-            }
-        }
+    if route == "area export" || route == "monster export" || route == "incursion export" {
+        return pypoe_blood.root.run_cli_area_monster(inv)?
     }
-    if route == "gem check" || route == "gem inspect" || route == "gem export" || route == "gem package"
-        || route == "gem find" || route == "item find" {
-        let root = rl_value(inv.options.clone(), "--data-dir")
-        if root.len() == 0u64 {
-            let default_version = rl_build_default_patch(2i64)
-            return rl_failure("No local PoE 2 data found. Run: pypoe build download --patch $default_version\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
-        }
-        if route == "gem inspect" {
-            let id = rl_value(inv.options.clone(), "--id")
-            if id.len() == 0u64 && inv.operands.len() == 0u64 {
-                return rl_failure("pypoe gem inspect: one of the arguments NAME --id is required\nExample: pypoe gem inspect \"Ice Nova\"")
-            }
-        }
-        return rl_failure("The ${route} exporter is not available for local data in the Blood build yet.")
+    if route == "skill export" {
+        return pypoe_blood.root.run_cli_skill(inv)?
     }
-    if route == "unique find" {
-        return rl_unique(inv)
+    if route == "map export" || route == "module export" || route == "batch export" || route == "table catalog" {
+        return pypoe_blood.root.run_cli_map_module_batch(inv)
     }
-    // Remaining export/discovery/wiki/schema routes: validate common rules
-    // and report a typed limitation rather than printing placeholder output.
-    if route == "wiki login" || route == "wiki publish" || route == "wiki verify" || route == "wiki audit" || route == "wiki compare" {
-        if route == "wiki publish" {
-            if rl_value(inv.options.clone(), "--sha256").len() == 0u64 {
-                return rl_usage(route, "missing --sha256")
-            }
-        }
-        if route == "wiki compare" || route == "wiki audit" {
-            let live = rl_has(inv.options.clone(), "--live")
-            let snapshot = rl_value(inv.options.clone(), "--wiki-snapshot")
-            if live == (snapshot.len() > 0u64) {
-                return rl_usage(route, "Choose --live or --wiki-snapshot FILE.")
-            }
-        }
-        return rl_failure("The ${route} command is not implemented in the Blood build yet.")
+    if route == "gem check" || route == "gem inspect" || route == "gem export" || route == "gem package" {
+        return pypoe_blood.root.run_cli_gem(inv)?
     }
-    if route == "schema generate" {
-        let upstream = rl_has(inv.options.clone(), "--upstream")
-        let source = inv.operands.len() > 0u64
-        if upstream == source { return rl_usage(route, "Choose one of --upstream or SOURCE.") }
-        return rl_failure("Schema generation is not implemented in the Blood build yet.")
+    if route == "schema generate" || route.starts_with("wiki ") || route == "start" {
+        return pypoe_blood.root.run_cli_schema_wiki(inv)?
     }
     if route == "item" || route == "gem" {
-        // discovery with no data
         return rl_failure("No local PoE 2 data found. Run: pypoe build download --patch ${rl_build_default_patch(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
     }
     if route == "bash" || route == "zsh" || route == "fish" || route == "powershell" || route == "completion" {
         return rl_usage("", "argument COMMAND: invalid choice: '$route'")
     }
-    // Export routes with no data directory get the same missing-data guidance
-    // as Goose; routes that have no Blood adapter return a typed error.
-    let data = rl_export_needs_data(route.clone(), inv.clone())
-    if !data.0 && (route.contains(" export") || route == "item" || route == "gem") {
-        let game = rl_value(inv.options.clone(), "--game")
-        let g = if game == "1" { 1i64 } else { 2i64 }
-        if g == 1i64 {
-            return rl_failure("Provide --data-dir DIR to read local game files.")
-        }
-        return rl_failure("No local PoE 2 data found. Run: pypoe build download --patch ${rl_build_default_patch(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
-    }
-    rl_failure("The ${route} command is not implemented in the Blood build yet.")
+    rl_failure("The ${route} command is unavailable in this native build.")
 }
 
 fn print_completion(text: str) needs { std.sys.Stdio } {

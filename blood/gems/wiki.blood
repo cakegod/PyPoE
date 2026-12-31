@@ -43,8 +43,8 @@ pub fn wiki_gem(page: SkillPage) -> str {
 pub fn wiki_summary(page: SkillPage) -> str {
     let out = ""
     let multi = gem_value(page.fields.clone(), "skill_section2_text").len() > 0u64
-    let heading: u64 = 0u64
-    let has_heading = false
+    let _heading: u64 = 0u64
+    let _has_heading = false
     for key in 1u64..4u64 {
         let name_key = "skill_section${key}_name"
         let text_key = "skill_section${key}_text"

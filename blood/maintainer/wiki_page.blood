@@ -5,7 +5,7 @@ namespace pypoe_blood.maintainer
 pub fn extract_wiki_page(f: pypoe_blood.profiling.Facts, mut evidence: str, title: str,
     ns: i64, revision: i64, model: str, content: str) -> bool {
     if model == "wikitext" {
-        let is_game = ns == 0i64 || ns == 10002i64 || ns == 10004i64 || ns == 10006i64 || ns == 10012i64
+        let _is_game = ns == 0i64 || ns == 10002i64 || ns == 10004i64 || ns == 10006i64 || ns == 10012i64
         if !scan_wikitext(f, evidence, title, revision, content) { return false }
         // Code/game-page scanners live in the sibling lua_cargo and game_page
         // modules; they share this lexical pass and are wired during integration.

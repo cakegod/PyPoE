@@ -1,0 +1,116 @@
+// Ascendancy export driver, ported from goose/wiki.goose `ascendancies`.
+namespace pypoe_blood.root
+
+fn wa_version_at_least(patch: str, minimum: str) -> bool {
+    let a = patch.split(".")
+    let b = minimum.split(".")
+    let n = if a.len() > b.len() { a.len() } else { b.len() }
+    for i in 0u64..n {
+        let x = if i < a.len() { parse_version_part("${a[i]}") } else { 0i64 }
+        let y = if i < b.len() { parse_version_part("${b[i]}") } else { 0i64 }
+        if x > y { return true }
+        if x < y { return false }
+    }
+    true
+}
+
+fn parse_version_part(text: str) -> i64 {
+    let value = 0i64
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c < 48u8 || c > 57u8 { break }
+        value = value * 10i64 + (c - 48u8).to_i64()
+    }
+    value
+}
+
+fn wa_quote(value: str) -> str {
+    "''${value}''"
+}
+
+fn wa_flavour(raw: str) -> str {
+    let out = ""
+    let lines = raw.trim().split("\n")
+    for i in 0u64..lines.len() {
+        if i > 0u64 { out.push("<br>") }
+        out.push("${lines[i].trim()}")
+    }
+    wa_quote(out)
+}
+
+pub fn wa_body(lua: bool, title: str, flavour: str) -> str {
+    if lua {
+        let body = "return {\n"
+        lua_field(mut body, "name", title.clone())
+        lua_field(mut body, "flavour_text", flavour.clone())
+        body.push("}")
+        return body
+    }
+    "{{Ascendancy class\n|name = ${title}\n|flavour_text = ${flavour}\n}}"
+}
+
+pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+    if ci_opt(inv.clone(), "--game") == "1" {
+        return ci_failure("This draft requires the Python CLI.")
+    }
+    let root_opt = ci_opt(inv.clone(), "--data-dir")
+    if root_opt.len() == 0u64 {
+        return ci_failure("No local PoE 2 data found. Run: pypoe build download --patch ${ci_default_patch(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
+    }
+    let root = ci_local_path(inv.clone(), root_opt.clone())
+    let root_exists = try { std.sys.Fs.exists(root.clone())? } catch { std.sys.IoError { .. } => false }
+    if !root_exists { return ci_failure("Cannot read data directory: $root") }
+    let patch_req = ci_opt(inv.clone(), "--patch")
+    let patch = if patch_req.len() > 0u64 { patch_req.clone() } else { ci_default_patch(2i64) }
+    let lang_req = ci_opt(inv.clone(), "--language")
+    let lang = if lang_req.len() > 0u64 { language_name(lang_req.clone()) } else { "English" }
+    let loaded = ci_load(root.clone(), 2i64, patch.clone(), lang.clone(), "Ascendancy", false)
+    if !loaded.ok { return ci_failure("Cannot read Ascendancy from $root") }
+    let t = loaded.table
+    let every = ci_has(inv.options.clone(), "--all")
+    let ids = ci_vals(inv.clone(), "--id")
+    let names = inv.operands.clone()
+    let by_id = ids.len() > 0u64
+    let terms = if by_id { ids.clone() } else { names.clone() }
+    let lua = ci_opt(inv.clone(), "--format") == "lua"
+    let target_opt = ci_opt(inv.clone(), "--output")
+    let folder_opt = ci_opt(inv.clone(), "--output-dir")
+    let folder = folder_opt.len() > 0u64
+    let target = if folder { folder_opt.clone() } else if target_opt.len() > 0u64 { target_opt.clone() } else { "-" }
+
+    let drafts: Vec<CiDraft> = Vec.new<CiDraft>()
+    let found: Vec<bool> = Vec.new<bool>()
+    for _ in terms.clone() { found.push(false) }
+    let missing = ""
+    let rounds = if terms.len() > 0u64 { terms.len() } else { 1u64 }
+    for n in 0u64..rounds {
+        let before = drafts.len()
+        for i in 0i64..t.count {
+            if ci_linked(t, i, ["Disabled"]) == 1i64 { continue }
+            let id = ci_text(t, i, ["Id"])
+            let name = ci_text(t, i, ["Name"])
+            if id.len() == 0u64 || name.len() == 0u64 { continue }
+            if !every && terms.len() > 0u64 {
+                let term = if by_id { ids[n].clone() } else { names[n].clone() }
+                let actual = if by_id { id.clone() } else { name.clone() }
+                if actual != term { continue }
+            }
+            if name.starts_with("[DNT") || name.starts_with("[UNUSED") { continue }
+            let raw = ci_text(t, i, ["FlavourText"])
+            let text = raw.trim().clone()
+            if text.len() == 0u64 || text.starts_with("[DNT") || text.starts_with("[UNUSED") { continue }
+            let title = if wa_version_at_least(patch.clone(), "1.0") { name.clone() } else { id.clone() }
+            let flavour = wa_flavour(raw.clone())
+            let body = wa_body(lua, title, flavour)
+            let ext = if lua { "lua" } else { "txt" }
+            drafts.push(CiDraft { label: "ascendancy_${filename(id.clone())}.${ext}", body: body, hold: "" })
+        }
+        if !every && terms.len() > 0u64 && before == drafts.len() {
+            if missing.len() > 0u64 { missing.push(" ") }
+            missing.push(terms[n].clone())
+        }
+    }
+    if missing.len() > 0u64 { return ci_failure("Unknown ascendancy: $missing") }
+    if drafts.len() == 0u64 { return ci_failure("No matching drafts.") }
+    ci_publish(drafts, target, folder, lua, inv.quiet)
+}

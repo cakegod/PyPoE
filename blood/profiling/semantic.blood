@@ -35,18 +35,15 @@ fn sem_trim(text: str) -> str {
 
 pub fn oracle(mut out: Vec<u8>, template: str, rule: str, lo: i64, hi: i64, quality: bool) -> bool {
     out.clear()
-    let prefix = rule.clone()
     let dec: i64 = 0i64
     let per_minute = false
-    if p_starts(rule, "negate ") { prefix = p_slice(rule, 7u64, rule.len()) }
-    if p_starts(rule, "divide_by_one_hundred ") { prefix = p_slice(rule, 22u64, rule.len()); dec = 2i64 }
-    if p_starts(rule, "milliseconds_to_seconds_2dp ") { prefix = p_slice(rule, 29u64, rule.len()); dec = 2i64 }
-    if p_starts(rule, "per_minute_to_per_second ") { prefix = p_slice(rule, 23u64, rule.len()); dec = 1i64; per_minute = true }
+        if p_starts(rule, "divide_by_one_hundred ") { dec = 2i64 }
+    if p_starts(rule, "milliseconds_to_seconds_2dp ") { dec = 2i64 }
+    if p_starts(rule, "per_minute_to_per_second ") { dec = 1i64; per_minute = true }
     if template != "{0}%" && template != "{0}" { return false }
     let a = lo
     let b = hi
-    let sign = ""
-    if p_starts(rule, "negate ") { a = -a; b = -b; sign = "-" }
+    if p_starts(rule, "negate ") { a = -a; b = -b }
     if p_starts(rule, "divide_by_one_hundred ") || p_starts(rule, "milliseconds_to_seconds_2dp ") {
         // Values are hundredths: -152 -> -(1.52-2)
         let x = -a

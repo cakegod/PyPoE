@@ -31,7 +31,7 @@ pub fn explore_usage() -> str {
 }
 
 pub fn split_template(template: str) -> (str, str, bool) {
-    let at = template.find("<!--graph-->") catch { _ => return (template.clone(), "", false) }
+    let at = template.find("<!--graph-->") catch { std.NotFound { .. } => return (template.clone(), "", false) }
     (template[0..at].clone(), template[at + 12u64..].clone(), true)
 }
 

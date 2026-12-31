@@ -30,7 +30,7 @@ test "Lua literals keep bytes, nil, false and large ids exact" {
 }
 
 fn catalog_read_text(path: str) -> str needs { std.sys.Fs } {
-    let data: Vec<u8> = try { std.sys.Fs.read(path)? } catch { _ => [] }
+    let data: Vec<u8> = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => [] }
     std.text.from_utf8_lossy(data)
 }
 
@@ -40,7 +40,7 @@ test "rows split shards, deduplicate ids and record unindexed rows" {
         let root = td.path().clone()
         let none: Vec<str> = []
         let cat = Catalog {}
-        init(mut cat, root.clone(), "1.0", 196608i64, none, "")
+        init(mut cat, root, "1.0", 196608i64, none, "")
         let fields: Vec<str> = ["Id", "Text"]
         let types: Vec<str> = ["ref|string", "ref|string"]
         let flat: Vec<Cell> = [
@@ -85,7 +85,7 @@ test "zero id is indexed and is never the blank group" {
         let root = td.path().clone()
         let none: Vec<str> = []
         let cat = Catalog {}
-        init(mut cat, root.clone(), "1.0", 196608i64, none, "")
+        init(mut cat, root, "1.0", 196608i64, none, "")
         let fields: Vec<str> = ["Id"]
         let types: Vec<str> = ["int"]
         let flat: Vec<Cell> = [int_cell(0i64), nil_cell()]
@@ -106,7 +106,7 @@ test "release validation requires exhaustive outcomes and verified shards" {
         let root = td.path().clone()
         let expected: Vec<str> = ["Known", "Absent"]
         let draft = Catalog {}
-        init(mut draft, root.clone(), "1.2", 196608i64, expected, "")
+        init(mut draft, root, "1.2", 196608i64, expected, "")
         let ds = Dataset {}
         assert add_rows(mut draft, "Known", [], [], "", [], 0i64, mut ds, []) == ""
         let none = Manifest {}
@@ -164,7 +164,7 @@ test "missing table never replaces prior rows with zero rows" {
 
 test "retained shard reference fixtures match the Goose oracle" {
     provide { std.sys.Host } {
-    let raw: Vec<u8> = try { std.sys.Fs.read("../goose/release/tests/fixtures/catalog.jsonl")? } catch { _ => try { std.sys.Fs.read("../../goose/release/tests/fixtures/catalog.jsonl")? } catch { _ => [] } }
+    let raw: Vec<u8> = try { std.sys.Fs.read("../goose/release/tests/fixtures/catalog.jsonl")? } catch { std.sys.IoError { .. } => try { std.sys.Fs.read("../../goose/release/tests/fixtures/catalog.jsonl")? } catch { std.sys.IoError { .. } => [] } }
     let text = std.text.from_utf8_lossy(raw)
     let lines = text.split("\n")
     let checked = 0i64

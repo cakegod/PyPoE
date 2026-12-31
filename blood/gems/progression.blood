@@ -38,7 +38,7 @@ pub fn gem_number(text: str, decimal: bool) -> bool {
     let ok = try {
         parsed = std.num.parse_f64(text.trim())?
         true
-    } catch { _ => false }
+    } catch { std.Malformed { .. } => false }
     if !ok || !std.f64.is_finite(parsed) { return false }
     if decimal { return true }
     std.f64.floor(parsed) == parsed

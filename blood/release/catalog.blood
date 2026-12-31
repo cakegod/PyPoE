@@ -147,7 +147,7 @@ pub fn valid_digest(text: str) -> bool {
 
 /// SHA-256 hex digest, byte-identical to Goose's catalog_digest.
 fn rel_find(text: str, needle: str) -> i64 {
-    let code = try { text.find(needle)?.to_i64() + 1i64 } catch { _ => 0i64 }
+    let code = try { text.find(needle)?.to_i64() + 1i64 } catch { std.NotFound { .. } => 0i64 }
     code - 1i64
 }
 
@@ -158,8 +158,8 @@ pub fn catalog_digest(text: str) -> str {
     let out: str = ""
     for c in digest {
         let n = c.to_u64()
-        out.push_byte(hex.byte(n / 16u64))
-        out.push_byte(hex.byte(n % 16u64))
+        std.text.push_scalar(mut out, hex.byte(n / 16u64).to_u32())
+        std.text.push_scalar(mut out, hex.byte(n % 16u64).to_u32())
     }
     out
 }
@@ -178,14 +178,14 @@ pub fn lua_quote(mut out: str, text: str) {
         let c = text.byte(i)
         if c < 32u8 || c == 127u8 {
             out.push("\\")
-            out.push_byte(48u8 + c / 100u8)
-            out.push_byte(48u8 + (c / 10u8) % 10u8)
-            out.push_byte(48u8 + c % 10u8)
+            std.text.push_scalar(mut out, (48u8 + c / 100u8).to_u32())
+            std.text.push_scalar(mut out, (48u8 + (c / 10u8) % 10u8).to_u32())
+            std.text.push_scalar(mut out, (48u8 + c % 10u8).to_u32())
         } else if c == 34u8 || c == 92u8 {
-            out.push_byte(92u8)
-            out.push_byte(c)
+            std.text.push_scalar(mut out, 92u32)
+            std.text.push_scalar(mut out, c.to_u32())
         } else {
-            out.push_byte(c)
+            out.push(text[i..i + 1u64])
         }
     }
     out.push_byte(34u8)
@@ -290,7 +290,7 @@ pub fn lua_float_literal(mut out: str, value: f64) -> bool {
             out.push(sig)
         }
     } else {
-        out.push_byte(sig.byte(0u64))
+        std.text.push_scalar(mut out, sig.byte(0u64).to_u32())
         if sig.len() > 1u64 {
             out.push_byte(46u8)
             out.push("${sig[1u64..]}")
@@ -356,32 +356,32 @@ fn ensure_directory(path: str) -> bool needs { std.sys.Fs } {
     try {
         std.sys.Fs.make_dir_all(path)?
         true
-    } catch { _ => false }
+    } catch { std.sys.IoError { .. } => false }
 }
 
 fn write_bytes(path: str, data: Vec<u8>) -> bool needs { std.sys.Fs } {
     try {
         std.sys.Fs.write(path, data)?
         true
-    } catch { _ => false }
+    } catch { std.sys.IoError { .. } => false }
 }
 
 fn delete_file(path: str) -> bool needs { std.sys.Fs } {
     try {
         std.sys.Fs.remove(path)?
         true
-    } catch { _ => false }
+    } catch { std.sys.IoError { .. } => false }
 }
 
 fn read_bytes(path: str) -> (Vec<u8>, bool) needs { std.sys.Fs } {
     try {
         let data: Vec<u8> = std.sys.Fs.read(path)?
         (data, true)
-    } catch { _ => ([], false) }
+    } catch { std.sys.IoError { .. } => ([], false) }
 }
 
 fn file_exists(path: str) -> bool needs { std.sys.Fs } {
-    try { std.sys.Fs.exists(path)? } catch { _ => false }
+    std.sys.Fs.exists(path) ?? false
 }
 
 pub fn store(mut cat: Catalog, body: str, mut out: Vec<u8>) -> str needs { std.sys.Fs } {
@@ -1015,7 +1015,7 @@ fn key_end(text: str, mut key: str) -> i64 {
         at += 1u64
         if at == text.len() { return -1i64 }
         let n = text.byte(at)
-        if n == 34u8 || n == 92u8 { key.push_byte(n); at += 1u64; run = at; continue }
+        if n == 34u8 || n == 92u8 { std.text.push_scalar(mut key, n.to_u32()); at += 1u64; run = at; continue }
         if at + 3u64 > text.len() { return -1i64 }
         let value: i64 = 0i64
         for j in 0u64..3u64 {
@@ -1024,7 +1024,7 @@ fn key_end(text: str, mut key: str) -> i64 {
             value = value * 10i64 + (d.to_i64() - 48i64)
         }
         if value > 31i64 && value != 127i64 { return -1i64 }
-        key.push_byte(value.to_u8())
+        std.text.push_scalar(mut key, value.to_u8().to_u32())
         at += 3u64
         run = at
     }

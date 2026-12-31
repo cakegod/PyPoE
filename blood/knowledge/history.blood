@@ -38,7 +38,7 @@ pub fn intervals(root: str, token: str, versions: Vec<str>) needs { std.sys.Fs, 
         if !k_valid_sha256(id) { assert(false) }
         let loaded = load_generation(root, id.clone(), true)
         if loaded.2.len() != 0u64 { assert(false) }
-        let v = loaded.0
+        let _v = loaded.0
         let h = loaded.1
         if i > 0u64 && !later(game_id, patch, h.game_id, h.patch) { assert(false) }
         game_id = h.game_id

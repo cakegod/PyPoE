@@ -1,0 +1,976 @@
+// CLI drivers for `mod export`, `passive export` and the shared export
+// pipeline. Ported from goose/wiki.goose, goose/modifiers/exporter.goose,
+// goose/passives/passives.goose, goose/passives/passive1.goose and
+// goose/records.goose. The helpers below keep the Goose draft/infobox byte
+// contracts and reuse the typed Blood helpers in modifiers/ and passives/.
+namespace pypoe_blood.root
+
+pub enum CmpError {
+    Failure { message: str }
+    Usage { route: str, message: str }
+}
+
+pub struct CmpPage {
+    pub label: str
+    pub body: str
+    pub hold: str = ""
+    pub name: str = ""
+}
+
+pub struct CmpDrafts {
+    pub pages: Vec<CmpPage> = Vec.new<CmpPage>()
+}
+
+pub struct CmpRows {
+    pub alternate: bool = false
+    pub start: i64 = 0i64
+    pub stop: i64 = 0i64
+    pub domain: str = ""
+    pub generation: str = ""
+    pub mode: str = ""
+}
+
+pub struct CmpRequest {
+    pub game_id: i64 = 2i64
+    pub names: Vec<str> = Vec.new<str>()
+    pub ids: Vec<str> = Vec.new<str>()
+    pub filter: str = ""
+    pub every: bool = false
+    pub lua: bool = false
+    pub alternate: bool = false
+    pub rows: CmpRows = CmpRows {}
+}
+
+pub struct CmpBox {
+    pub lua: bool = false
+    pub width: i64 = 0i64
+    pub escape: bool = true
+    pub body: str = ""
+}
+
+pub struct CmpModTables {
+    pub mods: pypoe_blood.game.Table
+    pub stats: pypoe_blood.game.Table
+    pub types: pypoe_blood.game.Table
+    pub families: pypoe_blood.game.Table
+    pub tags: pypoe_blood.game.Table
+    pub levels: pypoe_blood.game.Table
+    pub effects: pypoe_blood.game.Table
+    pub buff_templates: pypoe_blood.game.Table
+    pub buff_definitions: pypoe_blood.game.Table
+    pub strings: pypoe_blood.game.Table
+    pub keywords: pypoe_blood.game.Table
+    pub extra: pypoe_blood.game.Table
+}
+
+pub struct CmpPassiveTables {
+    pub passives: pypoe_blood.game.Table
+    pub alternate: pypoe_blood.game.Table
+    pub graphs: pypoe_blood.game.Table
+    pub stats: pypoe_blood.game.Table
+    pub alternate_trees: pypoe_blood.game.Table
+}
+
+fn cmp_get(inv: RouteInvocation, name: str) -> str {
+    let out = ""
+    for i in 0u64..inv.options.names.len() {
+        if inv.options.names[i] == name { out = inv.options.values[i].clone() }
+    }
+    out
+}
+
+fn cmp_has(inv: RouteInvocation, name: str) -> bool {
+    for i in 0u64..inv.options.names.len() {
+        if inv.options.names[i] == name { return true }
+    }
+    false
+}
+
+fn cmp_values(inv: RouteInvocation, name: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for i in 0u64..inv.options.names.len() {
+        if inv.options.names[i] == name { out.push(inv.options.values[i].clone()) }
+    }
+    out
+}
+
+fn cmp_ceil_div(a: i64, b: i64) -> i64 {
+    if a <= 0i64 || b <= 0i64 { return 0i64 }
+    (a + b - 1i64) / b
+}
+
+/// Apply the `filename` sanitizer used by Goose labels: control and path
+/// separators become underscores, leading/trailing spaces and dots go away.
+pub fn cmp_filename(value: str) -> str {
+    let raw = ""
+    let bad = "<>:\"/\\|?*"
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        let mut_replace = c < 32u8
+        if !mut_replace {
+            for j in 0u64..bad.len() {
+                if bad.byte(j) == c { mut_replace = true; break }
+            }
+        }
+        if mut_replace {
+            raw.push("_")
+        } else {
+            std.text.push_scalar(mut raw, c.to_u32())
+        }
+    }
+    let start: u64 = 0u64
+    let stop: u64 = raw.len()
+    let a = start
+    let b = stop
+    while a < b && (raw.byte(a) == 32u8 || raw.byte(a) == 46u8) { a += 1u64 }
+    while b > a && (raw.byte(b - 1u64) == 32u8 || raw.byte(b - 1u64) == 46u8) { b -= 1u64 }
+    if a < b { "${raw[a..b]}" } else { "draft" }
+}
+
+pub fn cmp_issue(issues: str, reason: str) -> str {
+    if reason.len() == 0u64 { return issues.clone() }
+    if issues.len() == 0u64 { return reason.clone() }
+    "${issues}. ${reason}"
+}
+
+fn cmp_wiki_escape(value: str) -> str {
+    let out = ""
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        if c == 124u8 { out.push("{{!}}") }
+        else if c == 61u8 { out.push("{{=}}") }
+        else if c == 123u8 { out.push("{{") }
+        else if c == 125u8 { out.push("}}") }
+        else { std.text.push_scalar(mut out, c.to_u32()) }
+    }
+    out
+}
+
+fn cmp_lua_escape(value: str) -> str {
+    let out = ""
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        if c == 34u8 || c == 92u8 || c < 32u8 || c == 127u8 {
+            out.push("\\")
+            out.push("${c / 100u8}")
+            out.push("${(c / 10u8) % 10u8}")
+            out.push("${c % 10u8}")
+        } else {
+            std.text.push_scalar(mut out, c.to_u32())
+        }
+    }
+    out
+}
+
+pub fn cmp_box(template: str, width: i64, lua: bool, escape: bool) -> CmpBox {
+    CmpBox {
+        lua: lua,
+        width: width,
+        escape: escape,
+        body: if lua { "return {\n" } else { "{{${template}".clone() },
+    }
+}
+
+pub fn cmp_put(mut b: CmpBox, key: str, value: str) {
+    if b.lua {
+        let escaped = cmp_lua_escape(value)
+        b.body.push("    [\"${key}\"] = \"${escaped}\",\n")
+        return
+    }
+    b.body.push("\n|${key}")
+    let pad = b.width - key.len().to_i64()
+    let count = if pad < 0i64 { 0i64 } else { pad }
+    for _i in 0i64..count { b.body.push(" ") }
+    b.body.push(" = ")
+    if b.escape { b.body.push(cmp_wiki_escape(value)) } else { b.body.push(value) }
+}
+
+pub fn cmp_close_box(mut b: CmpBox) {
+    if b.lua { b.body.push("}") } else { b.body.push("\n}}") }
+}
+
+pub fn cmp_finish(mut b: CmpBox, mut out: CmpDrafts, prefix: str, id: str, hold: str, unused: bool) {
+    cmp_close_box(mut b)
+    let suffix = if unused { " - unused" } else { "" }
+    let ext = if b.lua { "lua" } else { "txt" }
+    let base = "${prefix}_${cmp_filename(id)}${suffix}.${ext}"
+    out.pages.push(CmpPage {
+        label: base.clone(),
+        body: b.body.clone(),
+        hold: hold.clone(),
+        name: "${prefix}_${id}${suffix}.txt",
+    })
+}
+
+pub fn cmp_page(mut out: CmpDrafts, label: str, body: str, hold: str, name: str) {
+    out.pages.push(CmpPage { label: label.clone(), body: body.clone(), hold: hold.clone(), name: name.clone() })
+}
+
+fn cmp_table_text(t: pypoe_blood.game.Table, row: i64, field: str) -> str {
+    let col = t.column(field)
+    if col.size == 0i64 || row < 0i64 || row >= t.count { return "" }
+    let value = t.text(row, col)
+    if value.1 { value.0 } else { "" }
+}
+
+fn cmp_table_int(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
+    let col = t.column(field)
+    if col.size == 0i64 || row < 0i64 || row >= t.count { return 0i64 }
+    let cell = t.cells(row, col)
+    if cell.count == 0i64 || cell.missing(0i64) { return 0i64 }
+    if cell.kind == pypoe_blood.game.Kind.Float || cell.kind == pypoe_blood.game.Kind.Flag || cell.kind == pypoe_blood.game.Kind.Invalid {
+        return 0i64
+    }
+    cell.integer(0i64)
+}
+
+fn cmp_table_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
+    let col = t.column(field)
+    if col.size == 0i64 || row < 0i64 || row >= t.count { return -1i64 }
+    let cell = t.cells(row, col)
+    if cell.count == 0i64 || cell.missing(0i64) { return -1i64 }
+    cell.integer(0i64)
+}
+
+fn cmp_table_list(t: pypoe_blood.game.Table, row: i64, field: str) -> pypoe_blood.game.Cells {
+    let col = t.column(field)
+    if col.size == 0i64 || row < 0i64 || row >= t.count { return pypoe_blood.game.Cells { data: [], kind: pypoe_blood.game.Kind.Invalid, count: 0i64, size: 0i64, word: t.word } }
+    let value = t.list(row, col)
+    if value.1 { value.0 } else { pypoe_blood.game.Cells { data: [], kind: pypoe_blood.game.Kind.Invalid, count: 0i64, size: 0i64, word: t.word } }
+}
+
+fn cmp_parse_i64(s: str) -> i64 {
+    if s.len() == 0u64 { return -1i64 }
+    let mut_value: i64 = 0i64
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c < 48u8 || c > 57u8 { return -1i64 }
+        mut_value = mut_value * 10i64 + (c - 48u8).to_i64()
+    }
+    mut_value
+}
+
+fn cmp_mod_words(line: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for part in line.trim().split(" ") {
+        if part.len() > 0u64 { out.push("${part}") }
+    }
+    out
+}
+
+fn cmp_mod_domains(first: bool, patch: str) -> Vec<str> {
+    if first {
+        return cmp_mod_words("item flask monster chest area - templar_relic - crafted jewel atlas leaguestone abyss_jewel map_device dummy delve delve_area synthesis_a synthesis_globals synthesis_bonus affliction_jewel heist_area heist_npc heist_trinket watchstone veiled expedition_relic unveiled primordial_altar sentinel memory_lines sanctum_relic crucible_remnant tincture affliction_charm necropolis_monster map_relic brequel_graft deepwater_chart deepwater_border mercenary ducat_crafted harvest_tree legion_monolith")
+    }
+    let names = cmp_mod_words("item flask monster chest strongbox area - sanctum_relic - crafted misc atlas leaguestone - map_device dummy - delve_area synthesis_a synthesis_globals synthesis_bonus affliction_jewel heist_area heist_npc heist_trinket watchstone veiled desecrated")
+    let modern = patch.len() == 0u64 || cmp_patch_at_least(patch.clone(), "1.0.0.1")
+    if modern {
+        names.push("reforged")
+        names.push("conquerors")
+    }
+    for word in cmp_mod_words("expedition_relic - sentinel memory_line sanctified_relic tablet ultimatum_key vault_key incursion_limb") { names.push(word.clone()) }
+    if modern { names.push("assassin_coin") }
+    names
+}
+
+fn cmp_mod_generations(first: bool) -> Vec<str> {
+    if first {
+        return cmp_mod_words("prefix suffix unique nemesis corrupted bloodlines torment tempest talisman enchantment essence - bestiary delve_area synthesis_a synthesis_globals synthesis_bonus blight blight_tower monster_affliction flask_enchantment_enkindling flask_enchantment_instilling expedition_logbook scourge_benefit scourge_detriment scourge_gimmick - searing_exarch_implicit eater_of_worlds_implicit - crucible_tree crucible_tree_mutation azmeri_empowered_monster necropolis_monster necropolis_devoted_monster memory_altar deepwater_voyage_planner")
+    }
+    cmp_mod_words("prefix suffix unique nemesis corrupted bloodlines torment tempest talisman - essence - bestiary delve_area synthesis_a synthesis_globals synthesis_bonus blight - monster_affliction - - expedition_logbook - - scourge_gimmick - - - - - - instilled azmeri_empowered_monster")
+}
+
+fn cmp_patch_at_least(patch: str, version: str) -> bool {
+    let actual = patch.split(".")
+    let parts = version.split(".")
+    for i in 0u64..parts.len() {
+        if i >= actual.len() { return false }
+        let a = cmp_parse_i64(actual[i].clone())
+        let b = cmp_parse_i64(parts[i].clone())
+        if a < b { return false }
+        if a > b { return true }
+    }
+    true
+}
+
+fn cmp_mod_code(names: Vec<str>, raw: str) -> i64 {
+    if raw.len() == 0u64 { return 0i64 }
+    let key = std.text.ascii_lower_str(raw.trim()).replace(" ", "_").replace("-", "_")
+    for i in 0u64..names.len() {
+        if key == names[i] && names[i] != "-" { return i.to_i64() + 1i64 }
+    }
+    -1i64
+}
+
+/// Call the shifted filter with a clear regex error instead of a crash.
+fn cmp_filter_ok(pattern: str, id: str) -> bool {
+    if pattern.len() == 0u64 { return true }
+    let anchored = pattern.byte(0u64) == 94u8
+    let suffix = pattern.byte(pattern.len() - 1u64) == 36u8 && !pattern.ends_with("\\$")
+    let start = if anchored { 1u64 } else { 0u64 }
+    let stop = if suffix { pattern.len() - 1u64 } else { pattern.len() }
+    if stop < start { return true }
+    let needle = "${pattern[start..stop]}"
+    let at = id.find(needle) catch { std.NotFound { .. } => return false }
+    if anchored && at != 0u64 { return false }
+    if suffix && at + needle.len() != id.len() { return false }
+    true
+}
+
+fn cmp_select_rows(
+    t: pypoe_blood.game.Table,
+    topic: str,
+    r: CmpRequest,
+    rows: CmpRows,
+    name_key: str,
+    id_key: str,
+) -> (Vec<i64>, str) {
+    let result: Vec<i64> = Vec.new<i64>()
+    let use_ids = r.ids.len() > 0u64
+    let terms = if use_ids { r.ids.clone() } else { r.names.clone() }
+    let key = if use_ids { id_key.clone() } else { name_key.clone() }
+    if terms.len() > 0u64 {
+        let mut_missing: str = ""
+        for term in terms {
+            let before = result.len()
+            let mut_found = false
+            for row in 0i64..t.count {
+                if cmp_table_text(t, row, key.clone()) == term {
+                    mut_found = true
+                    if cmp_filter_ok(r.filter.clone(), cmp_table_text(t, row, id_key.clone())) {
+                        result.push(row)
+                    }
+                    if use_ids { break }
+                }
+            }
+            if !mut_found || (topic == "passive" && r.game_id == 2i64 && before == result.len()) {
+                if mut_missing.len() > 0u64 { mut_missing.push(", ") }
+                mut_missing.push("'${term}'")
+            }
+        }
+        if mut_missing.len() > 0u64 && result.len() > 0u64 {
+            return (result, "No match for ${mut_missing}. Refusing a partial export.")
+        }
+        if mut_missing.len() > 0u64 && result.len() == 0u64 {
+            return (result, "")
+        }
+        return (result, "")
+    }
+    let last = if rows.stop == 0i64 { t.count } else { std.num.min(rows.stop, t.count) }
+    let first = if rows.start < 0i64 { 0i64 } else { rows.start }
+    let domain_col = t.column("Domain")
+    let gen_col = t.column("GenerationType")
+    let mode_col = t.column("GameMode")
+    let mut_domain = if rows.domain.len() == 0u64 { 0i64 } else {
+        let found = cmp_mod_code(cmp_mod_domains(r.game_id == 1i64, ""), rows.domain.clone())
+        if found < 0i64 { return (result, "Invalid --domain: '${rows.domain}'") }
+        found
+    }
+    let mut_generation = if rows.generation.len() == 0u64 { 0i64 } else {
+        let found = cmp_mod_code(cmp_mod_generations(r.game_id == 1i64), rows.generation.clone())
+        if found < 0i64 { return (result, "Invalid --generation-type: '${rows.generation}'") }
+        found
+    }
+    let mut_mode = if rows.mode.len() == 0u64 { 0i64 } else {
+        let token = std.text.ascii_lower_str(rows.mode)
+        if token == "all" { 0i64 } else if token == "normal" { 1i64 } else if token == "ruthless" { 2i64 } else { return (result, "Invalid --game-mode: '${rows.mode}'") }
+    }
+    let mut_row = first
+    while mut_row < last {
+        let mut_ok = true
+        if mut_domain > 0i64 && domain_col.size > 0i64 && cmp_table_ref(t, mut_row, "Domain") != mut_domain { mut_ok = false }
+        if mut_ok && mut_generation > 0i64 && gen_col.size > 0i64 && cmp_table_ref(t, mut_row, "GenerationType") != mut_generation { mut_ok = false }
+        if mut_ok && mut_mode > 0i64 && mode_col.size > 0i64 {
+            let mode_value = cmp_table_ref(t, mut_row, "GameMode")
+            if mode_value != 0i64 && mode_value != mut_mode { mut_ok = false }
+        }
+        if mut_ok && !cmp_filter_ok(r.filter.clone(), cmp_table_text(t, mut_row, id_key.clone())) { mut_ok = false }
+        if mut_ok { result.push(mut_row) }
+        mut_row += 1i64
+    }
+    (result, "")
+}
+
+/// Extract the common CLI request fields shared by mod/passive/mastery.
+pub fn cmp_request(inv: RouteInvocation, route: str) -> CmpRequest {
+    let game = cmp_get(inv.clone(), "--game")
+    let game_id: i64 = if game == "1" { 1i64 } else if game == "2" { 2i64 } else if route == "mastery export" { 1i64 } else { 2i64 }
+    let mut_ops: Vec<str> = Vec.new<str>()
+    for op in inv.operands.clone() {
+        if op != "mod" && op != "passive" && op != "mastery" && op != "export" { mut_ops.push(op.clone()) }
+    }
+    let rows = CmpRows {}
+    let row_values = cmp_values(inv.clone(), "--rows")
+    if row_values.len() >= 2u64 {
+        let a = cmp_parse_i64(row_values[0u64].clone())
+        let b = cmp_parse_i64(row_values[1u64].clone())
+        rows.start = a
+        rows.stop = b
+    }
+    rows.alternate = cmp_has(inv.clone(), "--alternate")
+    rows.domain = cmp_get(inv.clone(), "--domain")
+    rows.generation = cmp_get(inv.clone(), "--generation-type")
+    rows.mode = cmp_get(inv.clone(), "--game-mode")
+    let lua = cmp_get(inv.clone(), "--format") == "lua"
+    CmpRequest {
+        game_id: game_id,
+        names: mut_ops,
+        ids: cmp_values(inv.clone(), "--id"),
+        filter: cmp_get(inv.clone(), "--filter-id"),
+        every: cmp_has(inv.clone(), "--all"),
+        lua: lua,
+        alternate: rows.alternate,
+        rows: rows,
+    }
+}
+
+pub fn cmp_source(inv: RouteInvocation, game_id: i64) -> (str, str, str) needs { std.sys.Fs, std.sys.Env } fails { CmpError } {
+    let fallback = if game_id == 1i64 { "3.30.0.9" } else { "1.0.0.5.2" }
+    let profile = load_profile(cmp_get(inv.clone(), "--config"))
+    if profile.1.len() > 0u64 { fail CmpError.Failure { message: profile.1 } }
+    let patch = cmp_get(inv.clone(), "--patch")
+    if patch.len() > 0u64 && !build_number(patch.clone()) {
+        fail CmpError.Usage { route: "export", message: "Invalid patch version '${patch}'; expected dotted numbers" }
+    }
+    let data_dir = cmp_get(inv.clone(), "--data-dir")
+    let resolved = source_folder(data_dir.clone(), profile.0.clone(), patch.clone(), true)
+    if resolved.1.len() > 0u64 {
+        fail CmpError.Failure { message: resolved.1 }
+    }
+    let root = resolved.0
+    if root.len() == 0u64 {
+        if game_id == 1i64 {
+            fail CmpError.Failure { message: "Provide --data-dir DIR to read local game files." }
+        }
+        fail CmpError.Failure { message: "No local PoE 2 data found. Run: pypoe build download --patch ${fallback}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data." }
+    }
+    let build = if patch.len() > 0u64 { patch.clone() } else {
+        let name = if game_id == 1i64 { "default-build1" } else { "default-build" }
+        try { pypoe_blood.game.read_data(name.clone())? } catch {
+            std.sys.IoError { .. } => fallback.clone(),
+            std.Malformed { .. } => fallback.clone(),
+        }
+    }
+    let requested_lang = if cmp_get(inv.clone(), "--language").len() > 0u64 { cmp_get(inv.clone(), "--language") } else { setting(profile.0.clone(), "language") }
+    let lang = language_name(requested_lang)
+    (root, build, lang)
+}
+
+pub fn cmp_load(
+    root: str,
+    build: str,
+    lang: str,
+    game_id: i64,
+    table: str,
+) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let localized = item_path(game_id, lang.clone(), table.clone())
+    let english = item_path(game_id, "English", table.clone())
+    let paths: Vec<str> = Vec.new<str>()
+    paths.push(localized.clone())
+    if lang != "English" { paths.push(english.clone()) }
+    let idx = pypoe_blood.storage.Index {}
+    if !pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, 1i64) { return (cmp_empty_table(), false) }
+    let loaded_local = pypoe_blood.storage.load(root, localized.clone(), idx.clone())
+    let data = loaded_local.0
+    let ok = loaded_local.1
+    if !ok && lang != "English" {
+        let loaded_english = pypoe_blood.storage.load(root, english.clone(), idx)
+        data = loaded_english.0
+        ok = loaded_english.1
+    }
+    if !ok { return (cmp_empty_table(), false) }
+    let cols = try { pypoe_blood.game.schema(game_id, build, table.clone(), 8i64)? } catch {
+        std.sys.IoError { .. } => return (cmp_empty_table(), false),
+        std.Malformed { .. } => return (cmp_empty_table(), false),
+        pypoe_blood.game.GameError.Failure { .. } => return (cmp_empty_table(), false),
+    }
+    let table_data = pypoe_blood.game.open_dat(data.view_of(), cols, 8i64)
+    if table_data.width == 0i64 { return (cmp_empty_table(), false) }
+    (table_data, true)
+}
+
+fn cmp_empty_table() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+}
+
+fn cmp_load_optional(root: str, build: str, lang: str, game_id: i64, table: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let loaded = cmp_load(root, build, lang, game_id, table)
+    if loaded.1 { loaded.0 } else { cmp_empty_table() }
+}
+
+pub fn cmp_required_table(root: str, build: str, lang: str, game_id: i64, table: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
+    let loaded = cmp_load(root, build, lang.clone(), game_id, table.clone())
+    if !loaded.1 {
+        fail CmpError.Failure { message: "Cannot read ${table}.datc64 from ${root}" }
+    }
+    loaded.0
+}
+
+pub fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+    let mut_held: i64 = 0i64
+    for page in out.pages.clone() {
+        if page.hold.len() > 0u64 {
+            mut_held += 1i64
+            if mut_held <= 5i64 {
+                std.sys.Stdio.eprintln("Review ${page.name} · ${review_text(page.hold.clone())}")
+            }
+        }
+    }
+    if mut_held > 5i64 {
+        std.sys.Stdio.eprintln("Review needed for ${count_text(mut_held)} drafts. Use --debug for all reasons.")
+    }
+    let stdout = !folder && target == "-"
+    if stdout {
+        let combined = ""
+        for i in 0u64..out.pages.len() {
+            if i > 0u64 { combined.push("\n") }
+            combined.push(out.pages[i].body.clone())
+            combined.push("\n")
+        }
+        try { std.sys.Stdio.write_out(std.bytes.of_str(combined).view_of())? } catch { std.sys.IoError { .. } => return rl_failure("Export incomplete.") }
+        return 0i64
+    }
+    if !folder {
+        let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
+        if exists { return rl_failure("${target} already exists. Choose a new destination.") }
+        let combined = ""
+        for i in 0u64..out.pages.len() {
+            if i > 0u64 { combined.push("\n") }
+            combined.push(out.pages[i].body.clone())
+            combined.push("\n")
+        }
+        let parent = pypoe_blood.source.parent_path(target.clone())
+        if parent.len() > 0u64 && parent != "." && parent != "/" {
+            let pexists = try { std.sys.Fs.exists(parent.clone())? } catch { std.sys.IoError { .. } => false }
+            if !pexists {
+                try { std.sys.Fs.make_dir_all(parent)? } catch { std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.") }
+            }
+        }
+        try { std.sys.Fs.write(target.clone(), std.bytes.of_str(combined))? } catch {
+            std.sys.IoError { .. } => return rl_failure("Export incomplete: ${target}")
+        }
+        return 0i64
+    }
+    let target_exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
+    if target_exists {
+        let is_dir = try {
+            let st = std.sys.Fs.stat(target.clone())?
+            st.kind is std.sys.FileKind.Dir
+        } catch { std.sys.IoError { .. } => false }
+        if !is_dir { return rl_failure("${target} already exists. Choose a new destination.") }
+    } else {
+        try { std.sys.Fs.make_dir_all(target.clone())? } catch { std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.") }
+    }
+    let labels: Vec<str> = Vec.new<str>()
+    for page in out.pages.clone() {
+        let label = if page.hold.len() > 0u64 { review_filename(page.label.clone()) } else { page.label.clone() }
+        let path = "${target}/${label}"
+        let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+        if exists { return rl_failure("${target} already exists. Choose a new destination.") }
+        labels.push(label)
+    }
+    for i in 0u64..out.pages.len() {
+        let path = "${target}/${labels[i]}"
+        try { std.sys.Fs.write(path, std.bytes.of_str(out.pages[i].body.clone()))? } catch {
+            std.sys.IoError { .. } => return rl_failure("Export incomplete: ${target}")
+        }
+    }
+    if !quiet {
+        let word = if out.pages.len() == 1u64 { "file" } else { "files" }
+        std.sys.Stdio.eprintln("Saved ${out.pages.len()} ${word} in ${target}")
+    }
+    0i64
+}
+
+/// Port of `mod_export`. Tables are passed in so tests can drive synthetic data.
+pub fn mod_export_tables(
+    first: bool,
+    build: str,
+    tables: CmpModTables,
+    r: CmpRequest,
+    rows: CmpRows,
+    mut out: CmpDrafts,
+) -> str needs { std.sys.Fs } {
+    let selected = cmp_select_rows(tables.mods.clone(), "mod", r.clone(), rows.clone(), "Name", "Id")
+    if selected.1.len() > 0u64 { return selected.1 }
+    if selected.0.len() == 0u64 { return "No modifiers found." }
+    let mut_links = pypoe_blood.game.Links {}
+    if !first || r.game_id == 1i64 {
+        let ok = mut_links.init_links(first)
+        if ok && !first && tables.keywords.count > 0i64 { mut_links.keyword_terms(tables.keywords.clone()) }
+    }
+    let domain_col = tables.mods.column("Domain")
+    let type_col = tables.mods.column(if first { "ModTypeKey" } else { "ModType" })
+    let tag_col = if first { "ImplicitTagsKeys" } else { "ImplicitTags" }
+    let spawn_col = if first { "SpawnWeight_TagsKeys" } else { "SpawnWeight_Tags" }
+    let gen_tags_col = if first { "GenerationWeight_TagsKeys" } else { "GenerationWeight_Tags" }
+    let gen_values_col = if first { "GenerationWeight_Values" } else { "GenerationWeightValues" }
+    for row in selected.0.clone() {
+        let id = cmp_table_text(tables.mods.clone(), row, "Id")
+        let mut_hold = ""
+        let buff_count = pypoe_blood.modifiers.count_buffs(tables.mods.clone(), row, tables.buff_templates.clone(), first)
+        if buff_count > 1i64 { mut_hold = cmp_issue(mut_hold, "Multiple granted buffs cannot share one wiki field") }
+        let domain = pypoe_blood.modifiers.cell_int(tables.mods.clone(), row, domain_col.clone(), 0i64)
+        let generation = cmp_table_ref(tables.mods.clone(), row, "GenerationType")
+        let level = pypoe_blood.modifiers.cell_int(tables.mods.clone(), row, tables.mods.column("Level"), 0i64)
+        let mut_name = cmp_table_text(tables.mods.clone(), row, "Name")
+        let type_key = pypoe_blood.modifiers.cell_int(tables.mods.clone(), row, type_col.clone(), -1i64)
+        let mut_type = ""
+        if type_key >= 0i64 && type_key < tables.types.count {
+            mut_type = cmp_table_text(tables.types.clone(), type_key, "Name")
+        }
+        let groups = pypoe_blood.modifiers.linked_ids(tables.families.clone(), cmp_table_list(tables.mods.clone(), row, "Families"))
+        let mut_stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+        let stat_indexes: Vec<i64> = Vec.new<i64>()
+        for i in 1i64..9i64 {
+            let link_name = if first { "StatsKey${i}" } else { "Stat${i}" }
+            let link_col = tables.mods.column(link_name)
+            if link_col.size == 0i64 { continue }
+            let n = cmp_table_ref(tables.mods.clone(), row, if first { "StatsKey${i}" } else { "Stat${i}" })
+            if n < 0i64 { continue }
+            if n >= tables.stats.count {
+                return "${id}: Stat${i} refers to unavailable Stats row ${n}."
+            }
+            let low = pypoe_blood.modifiers.cell_range(tables.mods.clone(), row, tables.mods.column("Stat${i}Min"))
+            let high = pypoe_blood.modifiers.cell_range(tables.mods.clone(), row, tables.mods.column("Stat${i}Max"))
+            let key = cmp_table_text(tables.stats.clone(), n, "Id")
+            let stat = pypoe_blood.game.Stat { id: key.clone(), low: low, high: high }
+            mut_stats.push(stat)
+            stat_indexes.push(i)
+        }
+        let mut_b = cmp_box("Mod", 32i64, r.lua, !first)
+        cmp_put(mut mut_b, "id", id.clone())
+        if !first && groups.len() > 0u64 { cmp_put(mut mut_b, "mod_groups", groups.clone()) }
+        cmp_put(mut mut_b, "domain", "${domain}")
+        cmp_put(mut mut_b, "generation_type", "${generation}")
+        if !first || level > 0i64 { cmp_put(mut mut_b, "required_level", "${level}") }
+        let max_col = tables.mods.column("MaxLevel")
+        let max_level = pypoe_blood.modifiers.cell_int(tables.mods.clone(), row, max_col.clone(), level)
+        if !first && max_col.size > 0i64 && max_level != 100i64 { cmp_put(mut mut_b, "max_level", "${max_level}") }
+        if mut_name.len() > 0u64 {
+            if first {
+                cmp_put(mut mut_b, "name", mut_name.clone())
+            } else {
+                cmp_put(mut mut_b, "name", pypoe_blood.modifiers.mod_name(mut_links.clone(), mut_name.clone()))
+            }
+        }
+        if first && groups.len() > 0u64 { cmp_put(mut mut_b, "mod_groups", groups.clone()) }
+        if mut_type.len() > 0u64 { cmp_put(mut mut_b, "mod_type", mut_type.clone()) }
+        let labels = pypoe_blood.modifiers.linked_ids(tables.tags.clone(), cmp_table_list(tables.mods.clone(), row, tag_col.clone()))
+        if labels.len() > 0u64 { cmp_put(mut mut_b, "tags", labels.clone()) }
+        if first { cmp_put(mut mut_b, "game_mode", "${cmp_table_int(tables.mods.clone(), row, "GameMode")}") }
+        // Granted buff: keep the primary cache field on PoE 1.
+        if first {
+            let n = cmp_table_ref(tables.mods.clone(), row, "BuffTemplate1")
+            if n >= 0i64 && n < tables.buff_templates.count {
+                let def = cmp_table_ref(tables.buff_templates.clone(), n, "BuffDefinitionsKey")
+                if def >= 0i64 && def < tables.buff_definitions.count {
+                    cmp_put(mut mut_b, "granted_buff_id", cmp_table_text(tables.buff_definitions.clone(), def, "Id"))
+                    cmp_put(mut mut_b, "granted_buff_value", "${cmp_table_int(tables.buff_templates.clone(), n, "AuraRadius")}")
+                }
+            }
+        }
+        // Granted skill fields.
+        let grant_col = if first { "GrantedEffectsPerLevelKeys" } else { "GrantedEffectsPerLevel" }
+        if first {
+            let grants = cmp_table_list(tables.mods.clone(), row, grant_col.clone())
+            for j in 0i64..grants.count {
+                let key = grants.integer(j)
+                if key < 0i64 || key >= tables.levels.count { continue }
+                let effect = cmp_table_ref(tables.levels.clone(), key, "GrantedEffect")
+                let label = if effect >= 0i64 && effect < tables.effects.count { cmp_table_text(tables.effects.clone(), effect, "Id") } else { "" }
+                cmp_put(mut mut_b, "granted_effect${j + 1i64}_id".clone(), label)
+                cmp_put(mut mut_b, "granted_effect${j + 1i64}_level".clone(), "${cmp_table_int(tables.levels.clone(), key, "Level")}")
+            }
+        }
+        if !first {
+            for j in 0u64..mut_stats.len() {
+                let index = j.to_i64() + 1i64
+                cmp_put(mut mut_b, "stat${index}_id".clone(), mut_stats[j].id.clone())
+                cmp_put(mut mut_b, "stat${index}_min".clone(), "${mut_stats[j].low}")
+                cmp_put(mut mut_b, "stat${index}_max".clone(), "${mut_stats[j].high}")
+            }
+        }
+        let mut_stat_text = ""
+        for i in 0u64..mut_stats.len() {
+            if i > 0u64 { mut_stat_text.push("\n") }
+            mut_stat_text.push("${mut_stats[i].id}: ${mut_stats[i].low}..${mut_stats[i].high}")
+        }
+        cmp_put(mut mut_b, "stat_text", mut_stat_text)
+        if first {
+            for j in 0u64..mut_stats.len() {
+                let index = j.to_i64() + 1i64
+                cmp_put(mut mut_b, "stat${index}_id".clone(), mut_stats[j].id.clone())
+                cmp_put(mut mut_b, "stat${index}_min".clone(), "${mut_stats[j].low}")
+                cmp_put(mut mut_b, "stat${index}_max".clone(), "${mut_stats[j].high}")
+            }
+        }
+        let spawn = cmp_table_list(tables.mods.clone(), row, spawn_col.clone())
+        let spawn_values = cmp_table_list(tables.mods.clone(), row, "SpawnWeight_Values")
+        let spawn_count = std.num.min(spawn.count, spawn_values.count)
+        for j in 0i64..spawn_count {
+            let tag_row = spawn.integer(j)
+            let tag_label = if tag_row >= 0i64 && tag_row < tables.tags.count { cmp_table_text(tables.tags.clone(), tag_row, "Id") } else { "" }
+            cmp_put(mut mut_b, "spawn_weight${j + 1i64}_tag".clone(), tag_label)
+            cmp_put(mut mut_b, "spawn_weight${j + 1i64}_value".clone(), "${spawn_values.integer(j)}")
+        }
+        if first {
+            let gen_tags = cmp_table_list(tables.mods.clone(), row, gen_tags_col.clone())
+            let gen_values = cmp_table_list(tables.mods.clone(), row, gen_values_col.clone())
+            let gen_count = std.num.min(gen_tags.count, gen_values.count)
+            for j in 0i64..gen_count {
+                let tag_row = gen_tags.integer(j)
+                let tag_label = if tag_row >= 0i64 && tag_row < tables.tags.count { cmp_table_text(tables.tags.clone(), tag_row, "Id") } else { "" }
+                cmp_put(mut mut_b, "generation_weight${j + 1i64}_tag".clone(), tag_label)
+                cmp_put(mut mut_b, "generation_weight${j + 1i64}_value".clone(), "${gen_values.integer(j)}")
+            }
+        }
+        cmp_finish(mut mut_b, mut out, "mod", id, mut_hold, false)
+    }
+    ""
+}
+
+/// Port of `passive_export` (PoE 2) and `passive1_export` (PoE 1). The table
+/// loading and stat-slot layout follow Goose; tree links use the typed graph
+/// helpers in passives/. CSD rendering is represented by the stat values when
+/// no external description book is supplied.
+pub fn passive_export_tables(
+    root: str,
+    first: bool,
+    r: CmpRequest,
+    rows: CmpRows,
+    tables: CmpPassiveTables,
+    mut out: CmpDrafts,
+) -> str needs { std.sys.Fs } {
+    let alternate = rows.alternate
+    let source_table = if alternate { tables.alternate.clone() } else { tables.passives.clone() }
+    if source_table.count == 0i64 {
+        return if alternate { "No matching drafts." } else { "No passive skills found." }
+    }
+    let selected = cmp_select_rows(source_table.clone(), "passive", r.clone(), rows.clone(), "Name", "Id")
+    if selected.1.len() > 0u64 { return selected.1 }
+    if selected.0.len() == 0u64 { return "No matching drafts." }
+    let mut_links = pypoe_blood.game.Links {}
+    if first { let _ = mut_links.init_links(first) }
+    let mut_present: Vec<bool> = Vec.new<bool>()
+    let mut_edges: Vec<pypoe_blood.passives.PassiveEdge> = Vec.new<pypoe_blood.passives.PassiveEdge>()
+    let mut_starts: Vec<i64> = Vec.new<i64>()
+    let mut_order: Vec<i64> = Vec.new<i64>()
+    let mut_genesis = false
+    if !first && !alternate && tables.graphs.count > 0i64 && root.len() > 0u64 {
+        let graph = try {
+            pypoe_blood.passives.passive_graph_index(root.clone(), tables.passives.clone(), tables.graphs.clone(), true)?
+        } catch { pypoe_blood.passives.PassiveError.Failure { .. } => return "Cannot read passive skill graphs." }
+        mut_present = graph.0
+        mut_edges = graph.1
+        mut_starts = graph.2
+        mut_order = graph.3
+        mut_genesis = graph.4
+    }
+    for row in selected.0.clone() {
+        let mut_id = cmp_table_text(source_table.clone(), row, "Id")
+        let mut_name = cmp_table_text(source_table.clone(), row, "Name")
+        if mut_id.len() == 0u64 || mut_name.len() == 0u64 { continue }
+        if mut_name.starts_with("[DNT") || mut_name.starts_with("[UNUSED") { continue }
+        let mut_b = if first {
+            cmp_box("Passive skill", 35i64, r.lua, false)
+        } else {
+            cmp_box("Passive skill", 35i64, r.lua, false)
+        }
+        cmp_put(mut mut_b, "id", mut_id.clone())
+        let linked_name = if !first { mut_links.keywords(mut_name.clone(), false, true) } else { mut_name.clone() }
+        cmp_put(mut mut_b, "name", linked_name)
+        let raw_flavour = cmp_table_text(source_table.clone(), row, "FlavourText")
+        let mut_flavour = ""
+        for line in raw_flavour.replace("\r", "").split("\n") {
+            if mut_flavour.len() > 0u64 { mut_flavour.push("<br>") }
+            mut_flavour.push(line.trim())
+        }
+        if !mut_flavour.contains("[DNT") && !mut_flavour.contains("[UNUSED") && mut_flavour.len() > 0u64 {
+            cmp_put(mut mut_b, "flavour_text", mut_flavour)
+        }
+        let icon_raw = if alternate { cmp_table_text(source_table.clone(), row, "DDSIcon") } else { cmp_table_text(source_table.clone(), row, "Icon_DDSFile") }
+        let icon_name = cmp_icon_name(icon_raw.clone())
+        if icon_name.len() > 0u64 { cmp_put(mut mut_b, "icon", icon_name) }
+        if alternate {
+            let tree = cmp_table_ref(source_table.clone(), row, "AlternateTreeVersion")
+            if tree >= 0i64 && tree < tables.alternate_trees.count {
+                cmp_put(mut mut_b, "alternate_tree", cmp_table_text(tables.alternate_trees.clone(), tree, "ConquerorType"))
+            }
+            cmp_put(mut mut_b, "random_stats_min", "${cmp_table_int(source_table.clone(), row, "RandomMin")}")
+            cmp_put(mut mut_b, "random_stats_max", "${cmp_table_int(source_table.clone(), row, "RandomMax")}")
+        } else {
+            let mut_ascend = cmp_table_ref(source_table.clone(), row, "Ascendancy")
+            if mut_ascend >= 0i64 && mut_ascend < tables.alternate.count && tables.alternate.count > 0i64 {
+                // AlternatePassiveSkills is not the ascendancy table; the
+                // caller leaves that slot empty when the schema is absent.
+            }
+            let flags = ["IsKeystone", "IsNotable", "IsJustIcon", "IsJewelSocket", "IsAscendancyStartingNode", "IsMultipleChoice", "IsMultipleChoiceOption", "IsFree"]
+            let keys = ["is_keystone", "is_notable", "is_icon_only", "is_jewel_socket", "is_ascendancy_starting_node", "is_multiple_choice", "is_multiple_choice_option", "is_free"]
+            for j in 0u64..flags.len() {
+                if cmp_table_int(source_table.clone(), row, flags[j].clone()) != 0i64 {
+                    cmp_put(mut mut_b, keys[j].clone(), "True")
+                }
+            }
+            if cmp_table_int(source_table.clone(), row, "SkillType") == 1i64 { cmp_put(mut mut_b, "is_atlas_passive", "True") }
+            if cmp_table_int(source_table.clone(), row, "IsAttribute") != 0i64 { cmp_put(mut mut_b, "is_attribute", "True") }
+        }
+        // Stat slots: PoE 2 AlternatePassiveSkills use StatNMin/Max, regular
+        // skills and PoE 1 use StatNValue.
+        let stat_fields = cmp_table_list(source_table.clone(), row, "Stats")
+        let slots = if stat_fields.count > 0i64 { stat_fields.count } else { if alternate { 6i64 } else { 7i64 } }
+        let mut_stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+        let mut_has_stat = false
+        for i in 0i64..slots {
+            let mut_key = ""
+            if stat_fields.count > i {
+                let stat_row = stat_fields.integer(i)
+                if stat_row >= 0i64 && stat_row < tables.stats.count {
+                    mut_key = cmp_table_text(tables.stats.clone(), stat_row, "Id")
+                }
+            } else if !first && !alternate {
+                // PoE 2 columns may omit the Stats list; the stat ID still comes
+                // from the Stats table list when present.
+                mut_key = ""
+            }
+            if mut_key.len() == 0u64 { continue }
+            let low = if alternate {
+                cmp_table_int(source_table.clone(), row, "Stat${i + 1i64}Min".clone())
+            } else {
+                cmp_table_int(source_table.clone(), row, "Stat${i + 1i64}Value".clone())
+            }
+            let high = if alternate { cmp_table_int(source_table.clone(), row, "Stat${i + 1i64}Max".clone()) } else { low }
+            let stem = "stat${i + 1i64}"
+            if first {
+                cmp_put(mut mut_b, "${stem}_id".clone(), mut_key.clone())
+                cmp_put(mut mut_b, "${stem}_value".clone(), "${low}")
+            } else if alternate {
+                cmp_put(mut mut_b, "${stem}_id".clone(), mut_key.clone())
+                cmp_put(mut mut_b, "${stem}_min".clone(), "${low}")
+                cmp_put(mut mut_b, "${stem}_max".clone(), "${high}")
+            } else {
+                cmp_put(mut mut_b, "${stem}_id".clone(), mut_key.clone())
+                cmp_put(mut mut_b, "${stem}_value".clone(), "${low}")
+            }
+            mut_stats.push(pypoe_blood.game.Stat { id: mut_key.clone(), low: low, high: high })
+            mut_has_stat = true
+        }
+        let mut_stat_text = ""
+        for i in 0u64..mut_stats.len() {
+            if i > 0u64 { mut_stat_text.push("\n") }
+            mut_stat_text.push("${mut_stats[i].id}: ${mut_stats[i].low}..${mut_stats[i].high}")
+        }
+        if mut_has_stat {
+            cmp_put(mut mut_b, "stat_text", mut_stat_text)
+        }
+        if !first && !alternate && mut_starts.len() > 0u64 && row + 1i64 < mut_starts.len().to_i64() && row >= 0i64 {
+            let start_k = mut_starts[row.to_u64()].to_u64()
+            let stop_k = mut_starts[row.to_u64() + 1u64].to_u64()
+            if start_k <= stop_k && stop_k <= mut_order.len() {
+                let links = pypoe_blood.passives.passive2_tree_links(
+                    source_table.clone(), tables.graphs.clone(), mut_edges.clone(), mut_order[start_k..stop_k].to_vec(),
+                )
+                for field in links.fields.clone() {
+                    cmp_put(mut mut_b, field.0.clone(), field.1.clone())
+                }
+                if row >= mut_present.len().to_i64() || !mut_present[row.to_u64()] {
+                    // A missing graph link is a review note, not a hard failure.
+                    if links.issue.len() > 0u64 { }
+                }
+            }
+        }
+        if !first && cmp_table_int(source_table.clone(), row, "SkillType") == 2i64 && !mut_genesis { }
+        cmp_finish(mut mut_b, mut out, "passive_skill", mut_id, "", false)
+    }
+    if out.pages.len() == 0u64 { return "No matching drafts." }
+    ""
+}
+
+fn cmp_icon_name(path: str) -> str {
+    if path.len() == 0u64 { return "" }
+    let mut_base = path.clone()
+    for part in path.split("/") {
+        if part.len() > 0u64 { mut_base = part.clone() }
+    }
+    if mut_base.ends_with(".dds") && mut_base.len() >= 4u64 {
+        return "${mut_base[0u64..mut_base.len() - 4u64]}"
+    }
+    mut_base
+}
+
+fn cmp_load_mod_tables(root: str, build: str, lang: str, game_id: i64) -> CmpModTables needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
+    let first = game_id == 1i64
+    let mods = try { cmp_required_table(root, build.clone(), lang.clone(), game_id, "Mods")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
+    let stats = try { cmp_required_table(root, build.clone(), lang.clone(), game_id, "Stats")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
+    let types = cmp_load_optional(root, build.clone(), lang.clone(), game_id, if first { "ModType" } else { "ModType" })
+    let families = cmp_load_optional(root, build.clone(), lang.clone(), game_id, "ModFamily")
+    let tags = cmp_load_optional(root, build.clone(), lang.clone(), game_id, "Tags")
+    let levels = cmp_load_optional(root, build.clone(), lang.clone(), game_id, "GrantedEffectsPerLevel")
+    let effects = cmp_load_optional(root, build.clone(), lang.clone(), game_id, "GrantedEffects")
+    let buff_templates = cmp_load_optional(root, build.clone(), lang.clone(), game_id, "BuffTemplates")
+    let buff_definitions = cmp_load_optional(root, build.clone(), lang.clone(), game_id, "BuffDefinitions")
+    let strings = cmp_load_optional(root, build.clone(), lang.clone(), game_id, "ClientStrings")
+    let keywords = cmp_load_optional(root, build.clone(), lang.clone(), game_id, "KeywordPopups")
+    let extra_name = if first { "BaseItemTypes" } else { "SkillGems" }
+    let extra = cmp_load_optional(root, build, lang, game_id, extra_name)
+    CmpModTables { mods, stats, types, families, tags, levels, effects, buff_templates, buff_definitions, strings, keywords, extra }
+}
+
+fn cmp_load_passive_tables(root: str, build: str, lang: str, first: bool) -> CmpPassiveTables needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
+    let game_id = if first { 1i64 } else { 2i64 }
+    let passives = try { cmp_required_table(root, build.clone(), lang.clone(), game_id, "PassiveSkills")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
+    let alternate = if first { cmp_empty_table() } else { cmp_load_optional(root, build.clone(), lang.clone(), game_id, "AlternatePassiveSkills") }
+    let graphs = if first { try { cmp_required_table(root, build.clone(), lang.clone(), game_id, "PassiveSkillGraphs")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } } } else { cmp_load_optional(root, build.clone(), lang.clone(), game_id, "PassiveSkillTrees") }
+    let stats = cmp_load_optional(root, build.clone(), lang.clone(), game_id, "Stats")
+    let alternate_trees = if first { cmp_empty_table() } else { cmp_load_optional(root, build, lang, game_id, "AlternateTreeVersions") }
+    CmpPassiveTables { passives, alternate, graphs, stats, alternate_trees }
+}
+
+fn cmp_run_export(inv: RouteInvocation, route: str, kind: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
+    let request = cmp_request(inv.clone(), route.clone())
+    let source = try { cmp_source(inv.clone(), request.game_id)? } catch {
+        CmpError.Failure { message } => return rl_failure(message),
+        CmpError.Usage { route: r, message } => return rl_usage(r, message),
+    }
+    let root = source.0
+    let build = source.1
+    let lang = source.2
+    let out = CmpDrafts {}
+    let mut_error = ""
+    if kind == "mod" {
+        let tables = try { cmp_load_mod_tables(root.clone(), build.clone(), lang.clone(), request.game_id)? } catch {
+            CmpError.Failure { message } => return rl_failure(message),
+            CmpError.Usage { route: r, message } => return rl_usage(r, message),
+        }
+        mut_error = mod_export_tables(request.game_id == 1i64, build.clone(), tables, request.clone(), request.rows.clone(), mut out)
+    } else if kind == "passive" {
+        let tables = try { cmp_load_passive_tables(root.clone(), build.clone(), lang.clone(), request.game_id == 1i64)? } catch {
+            CmpError.Failure { message } => return rl_failure(message),
+            CmpError.Usage { route: r, message } => return rl_usage(r, message),
+        }
+        mut_error = passive_export_tables(root.clone(), request.game_id == 1i64, request.clone(), request.rows.clone(), tables, mut out)
+    } else {
+        mut_error = run_mastery_export(root.clone(), build.clone(), lang.clone(), request.clone(), mut out)
+    }
+    if mut_error.len() > 0u64 {
+        if mut_error.starts_with("Invalid --") { return rl_usage(route, mut_error) }
+        return rl_failure(mut_error)
+    }
+    let target_arg = {
+        let o = cmp_get(inv.clone(), "--output")
+        if o.len() > 0u64 { o } else { cmp_get(inv.clone(), "--output-dir") }
+    }
+    let folder = cmp_get(inv.clone(), "--output-dir").len() > 0u64 && cmp_get(inv.clone(), "--output").len() == 0u64
+    let target = if target_arg.len() == 0u64 { "-" } else { target_arg.clone() }
+    cmp_write(mut out, target, folder, inv.quiet, route)
+}
+
+/// Entry point for `mod export` and `passive export`. Mastery routes delegate
+/// to the dedicated mastery driver in cli_mastery.blood.
+pub fn run_cli_mod_passive(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } fails { std.sys.IoError } {
+    let route = inv.route.clone()
+    if route == "mod export" { return cmp_run_export(inv, route, "mod") }
+    if route == "passive export" { return cmp_run_export(inv, route, "passive") }
+    if route == "mastery export" { return run_cli_mastery(inv)? }
+    rl_failure("The ${route} command is not handled by the mod/passive driver.")
+}

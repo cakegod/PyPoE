@@ -32,7 +32,7 @@ test "investigation requests enforce bounds and validated envelopes" {
 
     let snapshots: Vec<str> = Vec.new<str>()
     snapshots.push("snapshot")
-    let rejected = ""
+    let _rejected = ""
     assert !investigate("", "", "", snapshots.clone(), requests.clone(), 0i64, 4096i64, inv_test_accept)
     assert !investigate("", "", "", snapshots.clone(), requests.clone(), 1001i64, 4096i64, inv_test_accept)
     assert !investigate("", "", "", snapshots.clone(), requests.clone(), 10i64, 1i64, inv_test_accept)

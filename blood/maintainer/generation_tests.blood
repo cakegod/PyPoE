@@ -12,13 +12,13 @@ test "generation pins sources, stores pages and seals an active selection" {
     let digest = pypoe_blood.source.sha256_bytes(std.bytes.of_str(raw).view_of())
 
     let g = ActiveGeneration {}
-    let source = GenerationSource { digest: digest.clone(), bytes: raw.len().to_i64(), rows: 2i32, format: CorpusFormat.Api, selected: 0i32 }
+    let source = GenerationSource { digest: digest, bytes: raw.len().to_i64(), rows: 2i32, format: CorpusFormat.Api, selected: 0i32 }
     assert generation_add_artifact(mut g, source.clone())
     assert !generation_add_artifact(mut g, source.clone())
     assert g.sources.len() == 1u64 && g.source_bytes == raw.len().to_i64()
     assert generation_range_ok(source.clone(), GenerationRange { offset: -1i32, length: 0i32 })
     assert !generation_range_ok(source.clone(), GenerationRange { offset: 0i32, length: 1i32 })
-    let jsonl = GenerationSource { digest: digest.clone(), bytes: raw.len().to_i64(), rows: 2i32, format: CorpusFormat.JsonLines }
+    let jsonl = GenerationSource { digest: digest, bytes: raw.len().to_i64(), rows: 2i32, format: CorpusFormat.JsonLines }
     assert generation_range_ok(jsonl.clone(), GenerationRange { offset: 0i32, length: 5i32 })
     assert !generation_range_ok(jsonl.clone(), GenerationRange { offset: 0i32, length: 999i32 })
     assert !generation_verify_source(mut g, raw, CorpusFormat.Api, "bad")

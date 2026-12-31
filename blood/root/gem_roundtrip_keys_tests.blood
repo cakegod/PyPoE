@@ -10,7 +10,7 @@ test "gem decode and pack round trip the format and level keys" {
         pypoe_blood.gems.GemField { key: "gem_stats", value: "level; slot; value; stat_id\n1; 1; 7; fire_damage" },
     ]
     let p = pypoe_blood.gems.GemProgression {}
-    assert pypoe_blood.gems.decode_gem(fields.clone(), mut p) == ""
+    assert pypoe_blood.gems.decode_gem(fields, mut p) == ""
     assert p.count == 1i64
     assert p.rows.len() == 2u64
     let out: Vec<pypoe_blood.gems.GemField> = [

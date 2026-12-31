@@ -61,6 +61,94 @@ pub fn valid_sha256(text: [u8]) -> bool {
     true
 }
 
+// ------------------------- refined boundary types --------------------------
+// Total predicates so the compiler can prove the `where` rules. Boundary APIs
+// below accept these refined values instead of unchecked text where relevant.
+
+priv fn patch_text_ok(s: str) -> bool {
+    if s.len() == 0u64 { return false }
+    let dots = 0i64
+    let digits = 0i64
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if c == 46u8 {
+            if digits == 0i64 { return false }
+            dots = dots + 1i64
+            digits = 0i64
+        } else if c >= 48u8 && c <= 57u8 {
+            digits = digits + 1i64
+        } else {
+            return false
+        }
+    }
+    dots > 0i64 && digits > 0i64
+}
+
+priv fn sha_text_ok(s: str) -> bool {
+    if s.len() != 64u64 { return false }
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if !((c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 102u8)) { return false }
+    }
+    true
+}
+
+/// Dotted numeric build/patch identifier (`1.0.0.5.2`).
+pub type PatchVersion = str where patch_text_ok(self)
+
+/// Lowercase 64-character SHA-256 hex digest.
+pub type Sha256Hex = str where sha_text_ok(self)
+
+pub fn patch_version(raw: str) -> Option<PatchVersion> {
+    if !patch_text_ok(raw) { return Option.None }
+    Option.Some(PatchVersion(raw.clone()))
+}
+
+pub fn sha256_digest(raw: str) -> Option<Sha256Hex> {
+    if !sha_text_ok(raw) { return Option.None }
+    Option.Some(Sha256Hex(raw.clone()))
+}
+
+pub fn patch_text(value: view PatchVersion) -> str {
+    value.to_owned()
+}
+
+pub fn sha256_text(value: view Sha256Hex) -> str {
+    value.to_owned()
+}
+
+pub fn valid_patch_str(raw: str) -> bool {
+    patch_text_ok(raw)
+}
+
+pub fn valid_sha256_str(raw: str) -> bool {
+    sha_text_ok(raw)
+}
+
+/// Boundary wrapper: accepts only a refined patch version.
+pub fn pinned_index_typed(root: str, patch: view PatchVersion) -> PinnedResult needs { std.sys.Fs } {
+    pinned_index(root, patch_text(patch))
+}
+
+/// Boundary wrapper: resolves a pinned build from a refined patch version.
+pub fn resolve_pinned_typed(root: str, patch: view PatchVersion, mut digest: str) -> BuildChoice needs { std.sys.Fs } {
+    resolve_pinned(root, patch_text(patch), mut digest)
+}
+
+/// Hash a file and return a refined digest only when the result is valid hex.
+pub fn file_sha256_digest(path: str) -> Option<Sha256Hex> needs { std.sys.Fs } {
+    match file_sha256_hex(path) {
+        Option.Some(raw) => sha256_digest(raw),
+        Option.None => Option.None,
+    }
+}
+
+/// Hash bytes and construct the refined digest from the canonical hex output.
+pub fn bytes_sha256_digest(text: [u8]) -> Sha256Hex {
+    let raw = sha256_hex(text)
+    Sha256Hex(raw)
+}
+
 // ------------------------------- JSON helpers -------------------------------
 
 priv fn json_get(root: std.json.Value, key: str) -> Option<std.json.Value> {
@@ -123,10 +211,10 @@ pub fn load_manifest(path: str, mut out: CacheManifest) -> bool needs { std.sys.
         std.Malformed { .. } => return false,
     };
     let root = try { std.json.Value.parse(text)? } catch { std.json.Bad { .. } => return false }
-    if !root.is_object() || !unique_json(root.clone()) { return false }
-    let patch_value = match json_get(root.clone(), "patch") { Option.Some(v) => v, Option.None => return false }
-    let files_value = match json_get(root.clone(), "files") { Option.Some(v) => v, Option.None => return false }
-    let tables_value = match json_get(root.clone(), "tables") { Option.Some(v) => v, Option.None => return false }
+    if !root.is_object() || !unique_json(root) { return false }
+    let patch_value = match json_get(root, "patch") { Option.Some(v) => v, Option.None => return false }
+    let files_value = match json_get(root, "files") { Option.Some(v) => v, Option.None => return false }
+    let tables_value = match json_get(root, "tables") { Option.Some(v) => v, Option.None => return false }
     let patch = match patch_value.as_str() { Option.Some(v) => v, Option.None => return false }
     if !valid_patch(std.bytes.of_str(patch).view_of()) { return false }
     if !files_value.is_object() || !tables_value.is_object() { return false }
@@ -136,8 +224,8 @@ pub fn load_manifest(path: str, mut out: CacheManifest) -> bool needs { std.sys.
             for i in 0..keys.len() {
                 let entry = values.get(i).clone()
                 if !entry.is_object() { continue }
-                let size_value = match json_get(entry.clone(), "size") { Option.Some(v) => v, Option.None => continue }
-                let hash_value = match json_get(entry.clone(), "sha256") { Option.Some(v) => v, Option.None => continue }
+                let size_value = match json_get(entry, "size") { Option.Some(v) => v, Option.None => continue }
+                let hash_value = match json_get(entry, "sha256") { Option.Some(v) => v, Option.None => continue }
                 let size = match size_value.as_i64() { Option.Some(v) => v, Option.None => continue }
                 let hash = match hash_value.as_str() { Option.Some(v) => v, Option.None => continue }
                 if size >= 0i64 && valid_sha256(std.bytes.of_str(hash).view_of()) {
@@ -150,13 +238,13 @@ pub fn load_manifest(path: str, mut out: CacheManifest) -> bool needs { std.sys.
     match tables_value {
         .Object { keys, values } => {
             for i in 0..keys.len() {
-                let target = match values.get(i).clone().as_str() { Option.Some(v) => v, Option.None => continue }
+                let target = match values.get(i).as_str() { Option.Some(v) => v, Option.None => continue }
                 out.tables.push(TableDigest { name: keys.get(i).clone(), target: target })
             }
         },
         _ => return false,
     }
-    match json_get(root.clone(), "partial") {
+    match json_get(root, "partial") {
         Option.Some(v) => {
             match v.as_bool() { Option.Some(b) => out.partial = b, Option.None => out.partial = false }
         },
@@ -300,7 +388,7 @@ pub fn pinned_index(root: str, patch: str) -> PinnedResult needs { std.sys.Fs } 
 pub struct PathResult { pub failed: bool = false, pub text: str = "" }
 
 pub fn cwd_path() -> str needs { std.sys.Fs } {
-    try { std.sys.Fs.resolve(".")? } catch { std.sys.IoError { .. } => "" }
+    std.sys.Fs.resolve(".") ?? ""
 }
 
 pub fn normalize_segments(path: str) -> str {

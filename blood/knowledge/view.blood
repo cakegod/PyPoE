@@ -125,8 +125,6 @@ pub fn View.stat_evidence(v: View, node: i64, table: pypoe_blood.game.Table, fir
     if kind == "Mods.dat" || kind == "PassiveSkills.dat" { return v.ranges(node, table, first) }
     if kind != "BaseItemTypes.dat" { return "" }
     let out = ""
-    let owner = v.g.owner(node)
-    let row = node - v.g.bases[owner.to_u64()]
     if kind == "BaseItemTypes.dat" {
         for edge_id in v.g.edges_at(node, false) {
             let e = v.g.edges[edge_id.to_u64()]

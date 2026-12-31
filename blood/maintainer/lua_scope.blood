@@ -36,7 +36,7 @@ fn lua_bind(mut a: LuaLocals, text: str, ts: Vec<CodeToken>, i: i64, scope: i64,
     init: CodeRange) {
     if i < 0i64 || i >= ts.len().to_i64() { return }
     a.declarations[i.to_u64()] = true
-    let name = code_raw(text.clone(), ts[i.to_u64()].clone())
+    let name = code_raw(text.clone(), ts[i.to_u64()])
     let prev = a.names.lookup(name.clone()).unwrap_or(-1i64)
     let id = a.bindings.len().to_i64()
     a.bindings.push(LuaBinding { prev: prev, scope: scope, visible: visible, name_token: i, init: init.clone() })
@@ -57,9 +57,9 @@ pub fn index_lua_locals(mut a: LuaLocals, text: str, ts: Vec<CodeToken>) {
     }
     for i in 0u64..n {
         a.owner.push(scope)
-        let t = ts[i].clone()
+        let t = ts[i]
         if t.kind != CodeTokenKind.Word { continue }
-        let name = code_raw(text.clone(), t.clone())
+        let name = code_raw(text.clone(), t)
         if name == "function" {
             let id = a.scopes.len().to_i64()
             a.scopes.push(LuaScope {
@@ -73,7 +73,7 @@ pub fn index_lua_locals(mut a: LuaLocals, text: str, ts: Vec<CodeToken>) {
                 let j = p + 1i64
                 while j < close {
                     if token_is(text.clone(), ts.clone(), j, ",") { j = j + 1i64; continue }
-                    let nt = ts[j.to_u64()].clone()
+                    let nt = ts[j.to_u64()]
                     if nt.kind == CodeTokenKind.Word
                         && (j + 1i64 >= close || token_is(text.clone(), ts.clone(), j + 1i64, ",")) {
                         lua_bind(mut a, text.clone(), ts.clone(), j, scope, close + 1i64, CodeRange { first: -1i64, end: -1i64 })
@@ -137,13 +137,13 @@ pub fn scope_contains(a: LuaLocals, outer: i64, inner: i64) -> bool {
 
 pub fn binding_at(a: LuaLocals, text: str, ts: Vec<CodeToken>, i: i64) -> i64 {
     if !a.valid || i < 0i64 || i >= ts.len().to_i64() || ts[i.to_u64()].kind != CodeTokenKind.Word { return -1i64 }
-    let name = code_raw(text, ts[i.to_u64()].clone())
+    let name = code_raw(text, ts[i.to_u64()])
     let hit = a.names.lookup(name)
     if hit.is_none() { return -1i64 }
     let id = hit.unwrap_or(-1i64)
     while id >= 0i64 {
         let b = a.bindings[id.to_u64()].clone()
-        if b.visible <= i && scope_contains(a.clone(), b.scope, a.owner[i.to_u64()].clone()) { return id }
+        if b.visible <= i && scope_contains(a.clone(), b.scope, a.owner[i.to_u64()]) { return id }
         id = b.prev
     }
     -1i64

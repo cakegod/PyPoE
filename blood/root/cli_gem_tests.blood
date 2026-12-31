@@ -1,0 +1,45 @@
+// CLI contract tests for the gem check/inspect/export/package drivers.
+namespace pypoe_blood.root
+
+fn cg_test_inv(route: str, operands: Vec<str>, names: Vec<str>, values: Vec<str>) -> RouteInvocation {
+    let inv = RouteInvocation { program: "pypoe ${route}", route: route.clone() }
+    for op in operands.clone() { inv.operands.push(op.clone()) }
+    for i in 0u64..names.len() {
+        inv.options.names.push(names[i].clone())
+        inv.options.values.push(values[i].clone())
+        inv.options.flags.push(false)
+    }
+    inv
+}
+
+test "gem check validates baseline and data location" {
+    provide { std.sys.Host } {
+        let no_data = run_cli_gem(cg_test_inv("gem check", [], [], [])) ?? -1i64
+        assert no_data == 1i64
+        let fail_change = run_cli_gem(cg_test_inv("gem check", [], ["--fail-on-change"], [""])) ?? -1i64
+        assert fail_change == 2i64
+        let unknown = run_cli_gem(cg_test_inv("gem check", [], ["--data-dir"], ["tests/fixtures/minimal_data"])) ?? -1i64
+        assert unknown == 1i64
+    }
+}
+
+test "gem export validates selector and destination" {
+    provide { std.sys.Host } {
+        assert (run_cli_gem(cg_test_inv("gem export", [], [], [])) ?? -1i64) == 2i64
+        assert (run_cli_gem(cg_test_inv("gem export", [], ["--id"], ["bad"])) ?? -1i64) == 2i64
+        assert (run_cli_gem(cg_test_inv("gem export", ["Fireball"], ["--all"], [""])) ?? -1i64) == 2i64
+        assert (run_cli_gem(cg_test_inv("gem package", ["Fireball"], [], [])) ?? -1i64) == 2i64
+        assert (run_cli_gem(cg_test_inv("gem package", ["--output-dir"], ["--all"], [""])) ?? -1i64) == 2i64
+    }
+}
+
+test "gem inspect validates article and revision options" {
+    provide { std.sys.Host } {
+        let missing = run_cli_gem(cg_test_inv("gem inspect", [], ["--data-dir"], ["tests/fixtures/minimal_data"])) ?? -1i64
+        assert missing == 2i64
+        let bad_rev = run_cli_gem(cg_test_inv("gem inspect", ["Fireball"], ["--data-dir", "--base-revision"], ["tests/fixtures/minimal_data", "0"])) ?? -1i64
+        assert bad_rev == 2i64
+        let no_article = run_cli_gem(cg_test_inv("gem inspect", ["Fireball"], ["--data-dir"], ["tests/fixtures/minimal_data"])) ?? -1i64
+        assert no_article == 1i64
+    }
+}

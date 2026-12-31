@@ -66,17 +66,17 @@ test "explicit worker rows and bad requests" {
     let lua = try { monster_parse_rows("1", "lua", ["3"])? } catch { _ => { assert false; MonsterRowsRequest {} } }
     assert lua.lua
     let rejected = false
-    try { let _ = monster_parse_rows("0", "template", ["0"])? } catch { _ => rejected = true }
+    try { let _ = monster_parse_rows("0", "template", ["0"])? } catch { MonsterError.InvalidFormat { .. } => rejected = true, MonsterError.InvalidGame { .. } => rejected = true, MonsterError.SelectionSize { .. } => rejected = true, MonsterError.InvalidRow { .. } => rejected = true, MonsterError.RowOutOfRange { .. } => rejected = true, MonsterError.MissingId { .. } => rejected = true, MonsterError.MissingField { .. } => rejected = true, MonsterError.InvalidRelation { .. } => rejected = true, MonsterError.InvalidMultiplier { .. } => rejected = true }
     assert rejected
     let bad_kind = false
-    try { let _ = monster_parse_rows("1", "xml", ["1"])? } catch { _ => bad_kind = true }
+    try { let _ = monster_parse_rows("1", "xml", ["1"])? } catch { MonsterError.InvalidFormat { .. } => bad_kind = true, MonsterError.InvalidGame { .. } => bad_kind = true, MonsterError.SelectionSize { .. } => bad_kind = true, MonsterError.InvalidRow { .. } => bad_kind = true, MonsterError.RowOutOfRange { .. } => bad_kind = true, MonsterError.MissingId { .. } => bad_kind = true, MonsterError.MissingField { .. } => bad_kind = true, MonsterError.InvalidRelation { .. } => bad_kind = true, MonsterError.InvalidMultiplier { .. } => bad_kind = true }
     assert bad_kind
     let bad_row = false
-    try { let _ = monster_parse_rows("1", "template", ["oops"])? } catch { _ => bad_row = true }
+    try { let _ = monster_parse_rows("1", "template", ["oops"])? } catch { MonsterError.InvalidFormat { .. } => bad_row = true, MonsterError.InvalidGame { .. } => bad_row = true, MonsterError.SelectionSize { .. } => bad_row = true, MonsterError.InvalidRow { .. } => bad_row = true, MonsterError.RowOutOfRange { .. } => bad_row = true, MonsterError.MissingId { .. } => bad_row = true, MonsterError.MissingField { .. } => bad_row = true, MonsterError.InvalidRelation { .. } => bad_row = true, MonsterError.InvalidMultiplier { .. } => bad_row = true }
     assert bad_row
     let too_many: Vec<str> = []
     for i in 0..251u64 { too_many.push("1") }
     let bad_count = false
-    try { let _ = monster_parse_rows("1", "template", too_many.view_of())? } catch { _ => bad_count = true }
+    try { let _ = monster_parse_rows("1", "template", too_many.view_of())? } catch { MonsterError.InvalidFormat { .. } => bad_count = true, MonsterError.InvalidGame { .. } => bad_count = true, MonsterError.SelectionSize { .. } => bad_count = true, MonsterError.InvalidRow { .. } => bad_count = true, MonsterError.RowOutOfRange { .. } => bad_count = true, MonsterError.MissingId { .. } => bad_count = true, MonsterError.MissingField { .. } => bad_count = true, MonsterError.InvalidRelation { .. } => bad_count = true, MonsterError.InvalidMultiplier { .. } => bad_count = true }
     assert bad_count
 }

@@ -29,7 +29,7 @@ test "explicit worker preserves order and duplicates" {
     let too_high = parse_mod_rows("template", ["4154"])?
     let bound_error = try { validate_mod_rows(too_high, 4154i64)?; "" } catch {
         ModError.OutOfRange { row } => "Modifier row out of range: ${row}",
-        _ => "unexpected",
+        ModError.Conflict { .. } => "unexpected", ModError.InvalidFormat { .. } => "unexpected", ModError.SelectionSize { .. } => "unexpected", ModError.InvalidRow { .. } => "unexpected",
     }
     assert bound_error == "Modifier row out of range: 4154"
 }

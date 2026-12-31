@@ -33,13 +33,13 @@ pub fn build_number(s: str) -> bool {
 }
 
 fn profile_is_source_dir(path: str) -> bool needs { std.sys.Fs } {
-    let ok1 = try { std.sys.Fs.exists("$path/Data/Balance")? } catch { _ => false }
+    let ok1 = try { std.sys.Fs.exists("$path/Data/Balance")? } catch { std.sys.IoError { .. } => false }
     if ok1 { return true }
-    try { std.sys.Fs.exists("$path/Bundles2/_.index.bin")? } catch { _ => false }
+    try { std.sys.Fs.exists("$path/Bundles2/_.index.bin")? } catch { std.sys.IoError { .. } => false }
 }
 
 fn profile_default_build() -> str needs { std.sys.Fs } {
-    try { pypoe_blood.game.read_data("default-build")? } catch { _ => "1.0.0.5.2" }
+    pypoe_blood.game.read_data("default-build") ?? "1.0.0.5.2"
 }
 
 /// Resolve the source folder for the default build. The error message is

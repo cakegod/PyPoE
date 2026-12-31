@@ -316,7 +316,7 @@ pub fn compare_item(mut j: ReportJson, article: str, revision: str, page: pypoe_
         rj_slot(mut j, "base_revision")
         j.out.push("null")
     } else {
-        rj_prop_int(mut j, "base_revision", try { std.num.parse_i64(revision)? } catch { _ => 0i64 })
+        rj_prop_int(mut j, "base_revision", try { std.num.parse_i64(revision)? } catch { std.Malformed { .. } => 0i64, std.Overflow { .. } => 0i64 })
     }
     rj_array(mut j, "field_differences")
     let a: u64 = 0u64

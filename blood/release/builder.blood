@@ -47,9 +47,9 @@ fn lowercase_arena(text: str) -> str {
     let out = ""
     for i in 0u64..text.len() {
         let c = text.byte(i)
-        if c == 92u8 { out.push_byte(47u8) }
-        else if c >= 65u8 && c <= 90u8 { out.push_byte(c + 32u8) }
-        else { out.push_byte(c) }
+        if c == 92u8 { out.push("/") }
+        else if c >= 65u8 && c <= 90u8 { std.text.push_scalar(mut out, (c + 32u8).to_u32()) }
+        else { out = "${out}${text[i..i + 1u64]}" }
     }
     out
 }
@@ -164,9 +164,9 @@ fn json_string(mut out: str, text: str) {
         else if c == 9u8 { out.push("\\t") }
         else if c < 32u8 {
             out.push("\\u00")
-            out.push_byte(hex.byte(c.to_u64() / 16u64))
-            out.push_byte(hex.byte(c.to_u64() % 16u64))
-        } else { out.push_byte(c) }
+            std.text.push_scalar(mut out, hex.byte(c.to_u64() / 16u64).to_u32())
+            std.text.push_scalar(mut out, hex.byte(c.to_u64() % 16u64).to_u32())
+        } else { out.push(text[i..i + 1u64]) }
     }
     out.push_byte(34u8)
 }
@@ -401,7 +401,11 @@ fn add_table(input: BuildInput, mut cat: Catalog, entry: TableFile, raw: Vec<u8>
 
 fn add_known_table(mut cat: Catalog, name: str, raw: Vec<u8>, entry: TableFile, input: BuildInput, mut row: JsonObj, mut ds: Dataset) -> str needs { std.sys.Fs } {
     let word: i64 = if entry.path.ends_with(".datc64") || entry.path.ends_with(".dat64") { 8i64 } else { 4i64 }
-    let columns = pypoe_blood.game.schema(2i64, input.build, name, word) catch { _ => return "ValueError: Invalid DAT layout or header" }
+    let columns = pypoe_blood.game.schema(2i64, input.build, name, word) catch {
+        std.sys.IoError { .. } => return "ValueError: Invalid DAT layout or header",
+        std.Malformed { .. } => return "ValueError: Invalid DAT layout or header",
+        pypoe_blood.game.GameError.Failure { .. } => return "ValueError: Invalid DAT layout or header",
+    }
     let table = pypoe_blood.game.open_dat(raw, columns.clone(), word)
     if table.width == 0i64 { return "ValueError: Invalid DAT layout or header" }
     let fields: Vec<str> = []
@@ -458,7 +462,7 @@ fn add_mat_table(mut cat: Catalog, name: str, raw: Vec<u8>, mut row: JsonObj, mu
     // formats::parse_mat_table is private to the formats namespace; this
     // adapter reports the neutral error until the formats port exposes it.
     let fields: Vec<str> = ["Section", "Key", "Unknown0", "Offset", "Words"]
-    let types: Vec<str> = ["uint", "ulong", "ulong", "uint", "ref|list|ushort"]
+    let _types: Vec<str> = ["uint", "ulong", "ulong", "uint", "ref|list|ushort"]
     json_prop_string(mut row, "layout", "mat_table")
     json_prop_strings(mut row, "fields", fields)
     if raw.len() < 4u64 { return "ValueError: Truncated mat_table header" }
@@ -610,14 +614,14 @@ fn read_file_bytes(path: str) -> (Vec<u8>, bool) needs { std.sys.Fs } {
     try {
         let data: Vec<u8> = std.sys.Fs.read(path)?
         (data, true)
-    } catch { _ => ([], false) }
+    } catch { std.sys.IoError { .. } => ([], false) }
 }
 
 fn write_file_bytes(path: str, text: str) -> bool needs { std.sys.Fs } {
     try {
         std.sys.write_text(path, text)?
         true
-    } catch { _ => false }
+    } catch { std.sys.IoError { .. } => false }
 }
 
 fn rollback_shards(mut cat: Catalog, before: u64) -> str needs { std.sys.Fs } {
@@ -635,7 +639,7 @@ fn delete_shard_file(path: str) -> bool needs { std.sys.Fs } {
     try {
         std.sys.Fs.remove(path)?
         true
-    } catch { _ => false }
+    } catch { std.sys.IoError { .. } => false }
 }
 
 fn issue_name(issue: CatalogIssue) -> str {
@@ -643,20 +647,19 @@ fn issue_name(issue: CatalogIssue) -> str {
 }
 
 fn layout_digest_for(patch: str) -> str needs { std.sys.Fs } {
-    try {
-        let source = pypoe_blood.game.read_data("layout-digests.tsv")?
-        let prefix = "2\t"
-        let selected_version = "-"
-        let selected = ""
-        for line in source.split("\n") {
-            if line.len() < 3u64 || !line.starts_with(prefix) || line.byte(1u64) != 9u8 { continue }
-            let parts = "${line[2u64..]}".split("\t")
-            if parts.len() < 2u64 { continue }
-            if selected_version != parts[0] {
-                selected_version = parts[0].clone()
-                selected = "${parts[1]}"
-            }
+    let source = pypoe_blood.game.read_data("layout-digests.tsv") ?? ""
+    if source.len() == 0u64 { return "" }
+    let prefix = "2\t"
+    let selected_version = "-"
+    let selected = ""
+    for line in source.split("\n") {
+        if line.len() < 3u64 || !line.starts_with(prefix) || line.byte(1u64) != 9u8 { continue }
+        let parts = "${line[2u64..]}".split("\t")
+        if parts.len() < 2u64 { continue }
+        if selected_version != parts[0] {
+            selected_version = parts[0].clone()
+            selected = "${parts[1]}"
         }
-        selected
-    } catch { _ => "" }
+    }
+    selected
 }

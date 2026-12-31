@@ -107,7 +107,7 @@ pub fn code_raw(text: str, t: CodeToken) -> str {
 
 pub fn token_is(text: str, ts: Vec<CodeToken>, i: i64, value: str) -> bool {
     if i < 0i64 || i >= ts.len().to_i64() { return false }
-    let t = ts[i.to_u64()].clone()
+    let t = ts[i.to_u64()]
     t.kind != CodeTokenKind.String && t.kind != CodeTokenKind.Opaque && code_raw(text, t) == value
 }
 
@@ -200,7 +200,7 @@ pub fn code_tokens(text: str, lua: bool, mut out: Vec<CodeToken>) {
 
 pub fn code_literal(text: str, t: CodeToken) -> str {
     if t.kind != CodeTokenKind.String { return "" }
-    let raw = code_raw(text.clone(), t.clone())
+    let raw = code_raw(text.clone(), t)
     if raw.len() < 2u64 { return "" }
     if raw.byte(0u64) == 91u8 {
         let level = code_long_open(raw.clone(), 0i64)
@@ -227,7 +227,7 @@ pub fn code_args(text: str, ts: Vec<CodeToken>, first: i64, end: i64) -> Vec<Cod
     let at = first
     let begin = first
     while at < end {
-        let t = ts[at.to_u64()].clone()
+        let t = ts[at.to_u64()]
         if token_is(text.clone(), ts.clone(), at, ",") || token_is(text.clone(), ts.clone(), at, ";") {
             if at > begin { ranges.push(CodeRange { first: begin, end: at }) }
             begin = at + 1i64
@@ -239,14 +239,14 @@ pub fn code_args(text: str, ts: Vec<CodeToken>, first: i64, end: i64) -> Vec<Cod
 }
 
 pub fn literal_expr(text: str, ts: Vec<CodeToken>, r: CodeRange) -> str {
-    if r.end == r.first + 1i64 { code_literal(text, ts[r.first.to_u64()].clone()) } else { "" }
+    if r.end == r.first + 1i64 { code_literal(text, ts[r.first.to_u64()]) } else { "" }
 }
 
 pub fn code_call(text: str, ts: Vec<CodeToken>, i: i64, lua: bool) -> Vec<CodeRange> {
     let ranges: Vec<CodeRange> = Vec.new<CodeRange>()
     if !lua { return ranges }
     if i >= ts.len().to_i64() { return ranges }
-    let t = ts[i.to_u64()].clone()
+    let t = ts[i.to_u64()]
     if token_is(text.clone(), ts.clone(), i, "(") && t.mate > i {
         return code_args(text, ts, i + 1i64, t.mate)
     }
@@ -263,7 +263,7 @@ pub fn dotted_path(text: str, ts: Vec<CodeToken>, r: CodeRange) -> str {
     let result = ""
     if r.end <= r.first { return result }
     for i in r.first..r.end {
-        let t = ts[i.to_u64()].clone()
+        let t = ts[i.to_u64()]
         if (i - r.first) % 2i64 == 0i64 {
             if t.kind != CodeTokenKind.Word { return "" }
         } else if !token_is(text.clone(), ts.clone(), i, ".") { return "" }
@@ -279,7 +279,7 @@ fn code_obj_member(text: str, ts: Vec<CodeToken>, open: i64, key: str) -> Option
     for arg in code_args(text.clone(), ts.clone(), open + 1i64, close) {
         if arg.end > arg.first + 2i64 && token_is(text.clone(), ts.clone(), arg.first + 1i64, "=")
             && ts[arg.first.to_u64()].kind == CodeTokenKind.Word
-            && code_raw(text.clone(), ts[arg.first.to_u64()].clone()) == key {
+            && code_raw(text.clone(), ts[arg.first.to_u64()]) == key {
             return Option.Some(CodeRange { first: arg.first + 2i64, end: arg.end })
         }
     }
@@ -405,14 +405,14 @@ fn scan_lua_exports(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSourc
     let module = normalize_module(s.title.clone())
     if module.len() == 0u64 { return }
     for i in 0u64..ts.len() {
-        let t = ts[i].clone()
-        if t.kind != CodeTokenKind.Word || code_raw(text.clone(), t.clone()) != "function" { continue }
+        let t = ts[i]
+        if t.kind != CodeTokenKind.Word || code_raw(text.clone(), t) != "function" { continue }
         let j = i.to_i64() + 1i64
         if j >= ts.len().to_i64() || ts[j.to_u64()].kind != CodeTokenKind.Word { continue }
         let k = j + 1i64
-        let name = code_raw(text.clone(), ts[j.to_u64()].clone())
+        let name = code_raw(text.clone(), ts[j.to_u64()])
         if k + 1i64 < ts.len().to_i64() && token_is(text.clone(), ts.clone(), k, ".") {
-            name = code_raw(text.clone(), ts[(k + 1i64).to_u64()].clone())
+            name = code_raw(text.clone(), ts[(k + 1i64).to_u64()])
             k = k + 2i64
         }
         if k < ts.len().to_i64() && token_is(text.clone(), ts.clone(), k, "(") && cidentifier(name.clone()) {
@@ -436,9 +436,9 @@ pub fn scan_code(mut f: pypoe_blood.profiling.Facts, mut evidence: str, title: s
     if lua {
         let aliases: Vec<(str, i64)> = Vec.new<(str, i64)>()
         for i in 0u64..ts.len() {
-            let t = ts[i].clone()
+            let t = ts[i]
             if t.kind != CodeTokenKind.Word { continue }
-            let value = code_raw(text.clone(), t.clone())
+            let value = code_raw(text.clone(), t)
             if token_is(text.clone(), ts.clone(), i.to_i64() - 1i64, ".") || token_is(text.clone(), ts.clone(), i.to_i64() - 1i64, ":") { continue }
             if value == "require" || value == "mw" {
                 let relation = ""
@@ -482,8 +482,8 @@ pub fn scan_code(mut f: pypoe_blood.profiling.Facts, mut evidence: str, title: s
         scan_lua_exports(mut f, mut evidence, s.clone(), text.clone(), ts.clone())
     } else {
         for i in 0u64..ts.len() {
-            let t = ts[i].clone()
-            if t.kind != CodeTokenKind.Word || code_raw(text.clone(), t.clone()) != "require" { continue }
+            let t = ts[i]
+            if t.kind != CodeTokenKind.Word || code_raw(text.clone(), t) != "require" { continue }
             if token_is(text.clone(), ts.clone(), i.to_i64() - 1i64, ".") || token_is(text.clone(), ts.clone(), i.to_i64() - 1i64, ":") { continue }
             let args = code_call(text.clone(), ts.clone(), i.to_i64() + 1i64, true)
             if args.len() > 0u64 {
@@ -501,7 +501,7 @@ pub fn scan_css(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, r
     let ts: Vec<CodeToken> = Vec.new<CodeToken>()
     code_tokens(raw.clone(), false, mut ts)
     for i in 0u64..ts.len() {
-        let t = ts[i].clone()
+        let t = ts[i]
         if t.kind == CodeTokenKind.Word {
             let name = code_raw(raw.clone(), t)
             if name.len() > 0u64 && name.len() <= 255u64 && !cdigit(name.byte(0u64)) {

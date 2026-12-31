@@ -55,7 +55,7 @@ pub fn resolve_command_ids(mut s: SkillData, commands: Vec<i64>, cleric: bool) -
     for command in commands.clone() {
         let offset = gem_table_int(s.summons, command, "command_minion_skill_index_offset")
         if offset < 0i64 { continue }
-        s.index.commands.insert(command.clone(), command)
+        s.index.commands.insert(command, command)
     }
     if cleric { s.index.cleric = commands.clone() }
     true

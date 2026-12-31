@@ -6,11 +6,11 @@ namespace pypoe_blood.bench
 test "bounded_number parses limits and rejects malformed input" {
     assert bounded_number("0", 0i64, 10i64)? == 0i64
     assert bounded_number("256", 256i64, 1024i64)? == 256i64
-    let too_small = try { bounded_number("0", 256i64, 1024i64)?; false } catch { BenchError.InvalidLimit { .. } => true, _ => false }
+    let too_small = try { bounded_number("0", 256i64, 1024i64)?; false } catch { BenchError.InvalidLimit { .. } => true, BenchError.InvalidOutput { .. } => false, BenchError.InvalidFacts { .. } => false }
     assert too_small
-    let not_num = try { bounded_number("12x", 0i64, 100i64)?; false } catch { BenchError.InvalidLimit { .. } => true, _ => false }
+    let not_num = try { bounded_number("12x", 0i64, 100i64)?; false } catch { BenchError.InvalidLimit { .. } => true, BenchError.InvalidOutput { .. } => false, BenchError.InvalidFacts { .. } => false }
     assert not_num
-    let empty = try { bounded_number("", 0i64, 100i64)?; false } catch { BenchError.InvalidLimit { .. } => true, _ => false }
+    let empty = try { bounded_number("", 0i64, 100i64)?; false } catch { BenchError.InvalidLimit { .. } => true, BenchError.InvalidOutput { .. } => false, BenchError.InvalidFacts { .. } => false }
     assert empty
     verify.property(seed: 494, trials: 120) { mut t =>
         let low = t.uint_span(0u64, 5000u64).to_i64()
@@ -72,7 +72,7 @@ test "completion marker records suffixes and byte sizes" {
     assert marker.contains("\"suffix\":\".facts.tsv\",\"bytes\":3")
     assert marker.contains("\"suffix\":\".index.bin\",\"bytes\":5")
     let empty: Vec<OutputPart> = []
-    let rejected = try { completion_marker(empty.view_of())?; false } catch { BenchError.InvalidOutput { .. } => true, _ => false }
+    let rejected = try { completion_marker(empty.view_of())?; false } catch { BenchError.InvalidOutput { .. } => true, BenchError.InvalidLimit { .. } => false, BenchError.InvalidFacts { .. } => false }
     assert rejected
 }
 
@@ -192,7 +192,7 @@ test "catalogue index, sources and article tables" {
     assert tables.len() == 1u64 && tables[0u64].rows == 3i64
     assert tables[0u64].header == "! Name"
     assert article_tables("{| class=x\n! Name\n|}\n").len() == 0u64
-    let book = Catalogue {}
+    let _book = Catalogue {}
     assert catalogue_page_status("#REDIRECT [[X]]", 1i64, "A", "A") == "redirect"
     assert catalogue_page_status("text", 0i64, "A", "A") == "unparsed"
     assert catalogue_page_status("text", 1i64, "A", "B") == "class mismatch"

@@ -163,7 +163,7 @@ pub fn proofs(v: View, program: str, withdrawal: i64) -> str {
             let edge1 = v.g.edges[e1.to_u64()]
             if edge1.rel != rel_ids[1] { continue }
             // Join: first atom's right variable equals second atom's left variable.
-            let join_left = first.b
+            let _join_left = first.b
             let join_right = third.a
             let var0 = edge0.src
             let _ = join_right

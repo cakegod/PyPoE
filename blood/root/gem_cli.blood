@@ -81,7 +81,7 @@ pub fn gem_query(g: GemArguments, route: str) -> (str, str) {
 }
 
 pub fn valid_utf8_bytes(bytes: Vec<u8>) -> bool {
-    let ok = try { let _text = std.text.from_utf8_slice(bytes.view_of())?; true } catch { _ => false }
+    let ok = try { let _text = std.text.from_utf8_slice(bytes.view_of())?; true } catch { std.Malformed { .. } => false }
     ok
 }
 

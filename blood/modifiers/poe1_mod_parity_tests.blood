@@ -16,7 +16,7 @@ test "conflicting poe1 mods fail instead of publishing partial rows" {
         ""
     } catch {
         ModError.Conflict { id, stat } => "Conflicting amounts for ${stat} in ${id}",
-        _ => "unexpected",
+        ModError.InvalidFormat { .. } => "unexpected", ModError.SelectionSize { .. } => "unexpected", ModError.InvalidRow { .. } => "unexpected", ModError.OutOfRange { .. } => "unexpected",
     }
     assert error == "Conflicting amounts for monster_dropped_item_rarity_+% in MapEndgameBossBonusRarity"
 }

@@ -10,6 +10,7 @@ Run these from the repository root.
 | `tools/blood/compare-goose.py` | Compares Python, Blood and the built Goose CLI on the same fixture; writes `docs/blood-goose-parity.md`. |
 | `tools/blood/mapping.py` | Maps every Goose `*.test.goose` suite to its Blood `*_tests.blood` file; `--check` fails on missing suites. |
 | `tools/goose-toolchain/setup-toolchain.sh` | Unpacks the prebuilt Goose v2026.6 compiler, Ubuntu dev headers and pyooz sources for direct Goose builds and tests. |
+| `docs/blood-goose-matrix.md` | Full 148-suite Goose test matrix for the built Goose binary (133 passed, 7 failed, 8 compile/link failed) with setup commands and failure classification. |
 
 Typical loop:
 

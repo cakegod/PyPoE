@@ -78,11 +78,11 @@ fn invalidation_jstr(v: Option<std.json.Value>) -> (str, bool) {
 fn invalidation_ji64(v: Option<std.json.Value>) -> (i64, bool) {
     match v {
         .Some(.Number { value }) => {
-            let n = std.num.parse_i64(value.text.clone()) catch { _ => return (0i64, false) }
+            let n = std.num.parse_i64(value.text.clone()) catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
             (n, true)
         },
         .Some(.Str { value }) => {
-            let n = std.num.parse_i64(value.clone()) catch { _ => return (0i64, false) }
+            let n = std.num.parse_i64(value.clone()) catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
             (n, true)
         },
         _ => (0i64, false)
@@ -105,7 +105,7 @@ pub fn invalidation_change_valid(change: InvalidationChange) -> bool {
     let root = try {
         std.json.decode_value_bytes(std.bytes.of_str(change.source_capture_raw.clone()).view_of(), 128u64)?
     } catch {
-        _ => return false
+        std.json.Bad { .. } => return false
     }
     if invalidation_jmember(root.clone(), "error").is_some()
         || invalidation_jmember(root.clone(), "errors").is_some()

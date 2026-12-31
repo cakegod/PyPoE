@@ -42,11 +42,11 @@ fn ids_jstr(v: Option<std.json.Value>) -> (str, bool) {
 fn ids_ji64(v: Option<std.json.Value>) -> (i64, bool) {
     match v {
         .Some(.Number { value }) => {
-            let n = std.num.parse_i64(value.text.clone()) catch { _ => return (0i64, false) }
+            let n = std.num.parse_i64(value.text.clone()) catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
             (n, true)
         },
         .Some(.Str { value }) => {
-            let n = std.num.parse_i64(value.clone()) catch { _ => return (0i64, false) }
+            let n = std.num.parse_i64(value.clone()) catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
             (n, true)
         },
         _ => (0i64, false)
@@ -107,7 +107,7 @@ pub fn identity_wiki(mut index: IdentityIndex, scope: str, artifact: str, sha256
     let root = try {
         std.json.decode_value_bytes(std.bytes.of_str(raw.clone()).view_of(), 128u64)?
     } catch {
-        _ => { index.failed = true; return false }
+        std.json.Bad { .. } => { index.failed = true; return false }
     }
     let pages: Vec<std.json.Value> = Vec.new<std.json.Value>()
     match format {
@@ -125,7 +125,7 @@ pub fn identity_wiki(mut index: IdentityIndex, scope: str, artifact: str, sha256
                 let v = try {
                     std.json.decode_value_bytes(std.bytes.of_str(line.clone()).view_of(), 128u64)?
                 } catch {
-                    _ => { index.failed = true; return false }
+                    std.json.Bad { .. } => { index.failed = true; return false }
                 }
                 pages.push(v)
             }
@@ -260,7 +260,7 @@ pub fn identity_cargo(mut index: IdentityIndex, scope: str, artifact: str, reque
     let q = try {
         std.json.decode_value_bytes(std.bytes.of_str(request.clone()).view_of(), 128u64)?
     } catch {
-        _ => {
+        std.json.Bad { .. } => {
         index.failed = true
         return false
         }
@@ -276,7 +276,6 @@ pub fn identity_cargo(mut index: IdentityIndex, scope: str, artifact: str, reque
     let q_alias_pair = qf[0].clone()
     let owner_alias = ""
     let field_alias = ""
-    let table_owner = ""
     let selected = false
     for ti in 0u64..tables.len() {
         let t = tables[ti].clone()
@@ -285,7 +284,6 @@ pub fn identity_cargo(mut index: IdentityIndex, scope: str, artifact: str, reque
             if q_alias_pair.0 == "${t.1}.${f.0}" || q_alias_pair.0 == "${t.0}.${f.0}" {
                 owner_alias = t.1.clone()
                 field_alias = f.1.clone()
-                table_owner = t.0.clone()
                 selected = true
             }
         }
@@ -294,7 +292,7 @@ pub fn identity_cargo(mut index: IdentityIndex, scope: str, artifact: str, reque
     let r = try {
         std.json.decode_value_bytes(std.bytes.of_str(response.clone()).view_of(), 128u64)?
     } catch {
-        _ => {
+        std.json.Bad { .. } => {
         index.failed = true
         return false
         }
@@ -309,7 +307,7 @@ pub fn identity_cargo(mut index: IdentityIndex, scope: str, artifact: str, reque
     let ordinal: i64 = 0i64
     for ri in 0u64..rows.1.len() {
         let row = rows.1[ri].clone()
-        let title_obj = ids_jmember(row.clone(), "title")
+        let title_obj = ids_jmember(row, "title")
         if title_obj.is_none() || !ids_jobject(title_obj.clone().unwrap_or(.Null)) {
             index.failed = true
             return false

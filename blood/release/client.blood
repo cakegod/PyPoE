@@ -7,7 +7,7 @@ namespace pypoe_blood.release
 pub fn build_client_catalog(input: BuildInput, mut out: Catalog) -> str needs { std.sys.Fs } {
     let invalid = validate_input(input)
     if invalid.len() > 0u64 { return invalid }
-    let indexed = try { std.sys.Fs.exists("${input.root}/Bundles2/_.index.bin")? } catch { _ => false }
+    let indexed = std.sys.Fs.exists("${input.root}/Bundles2/_.index.bin") ?? false
     if !indexed {
         return "An indexed PoE 2 client is required for table discovery"
     }

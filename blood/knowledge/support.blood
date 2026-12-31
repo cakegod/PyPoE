@@ -158,8 +158,8 @@ pub fn k_float_text(value: f64) -> str { "$value" }
 
 pub fn k_quote(text: str) -> str {
     let out = "\""
-    let sb: [u8] = text
-    for c in sb {
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
         if c == 34u8 { out.push("\\\"") }
         else if c == 92u8 { out.push("\\\\") }
         else if c == 10u8 { out.push("\\n") }
@@ -171,7 +171,7 @@ pub fn k_quote(text: str) -> str {
             out.push(hex[c.to_u64() / 16u64..c.to_u64() / 16u64 + 1u64])
             out.push(hex[c.to_u64() % 16u64..c.to_u64() % 16u64 + 1u64])
         } else {
-            out.push_byte(c)
+            out = "${out}${text[i..i + 1u64]}"
         }
     }
     out.push("\"")
@@ -257,7 +257,7 @@ pub fn k_print(text: str) needs { std.sys.Stdio } {
 
 pub fn k_write_stdout(text: str) needs { std.sys.Stdio } {
     let sb: [u8] = text
-    try { std.sys.Stdio.write_out(sb)? } catch { std.sys.IoError { .. } => () }
+    std.sys.Stdio.write_out(sb) ?? ()
 }
 
 pub fn k_bytes_eq(a: [u8], b: [u8]) -> bool {

@@ -28,9 +28,10 @@ pub fn asset_safe(path: str) -> bool {
 
 fn k_lower(text: str) -> str {
     let out = ""
-    let bytes: [u8] = text
-    for c in bytes {
-        if c >= 65u8 && c <= 90u8 { out.push_byte(c + 32u8) } else { out.push_byte(c) }
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c >= 65u8 && c <= 90u8 { std.text.push_scalar(mut out, (c + 32u8).to_u32()) }
+        else { out = "${out}${text[i..i + 1u64]}" }
     }
     out
 }

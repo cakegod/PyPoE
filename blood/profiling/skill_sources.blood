@@ -13,7 +13,7 @@ pub fn SkillSources.read_sources(mut g: SkillSources, mods: str, items: str) -> 
     g.edges.push_str("skill\tkind\tsource\tvia\n")
     g.kinds.clear()
     g.names.clear()
-    let seen: Vec<str> = Vec.new<str>()
+    let _seen: Vec<str> = Vec.new<str>()
     for line in mods.split("\n") {
         let t = line.trim()
         if !p_starts(t, "|granted_skill=") { continue }
@@ -24,7 +24,7 @@ pub fn SkillSources.read_sources(mut g: SkillSources, mods: str, items: str) -> 
         if comma >= 0i64 {
             for entry in value.split(",") {
                 let skill = entry.trim()
-                if skill.len() > 0u64 { g.names.push(skill.clone()); g.kinds.push("modifier".clone()) }
+                if skill.len() > 0u64 { g.names.push(skill.clone()); g.kinds.push("modifier") }
             }
         }
     }

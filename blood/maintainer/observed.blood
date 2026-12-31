@@ -25,7 +25,7 @@ fn obs_decimal(raw: str) -> i64 {
         let c = raw.byte(i)
         if c < 48u8 || c > 57u8 { return -1i64 }
     }
-    let n = std.num.parse_i64(raw.clone()) catch { _ => return -1i64 }
+    let n = std.num.parse_i64(raw.clone()) catch { std.Malformed { .. } => return -1i64, std.Overflow { .. } => return -1i64 }
     if n >= 0i64 { n } else { -1i64 }
 }
 
@@ -160,7 +160,7 @@ fn obs_jstr(v: Option<std.json.Value>) -> (str, bool) {
 fn obs_ji64(v: Option<std.json.Value>) -> (i64, bool) {
     match v {
         .Some(.Number { value }) => {
-            let n = std.num.parse_i64(value.text.clone()) catch { _ => return (0i64, false) }
+            let n = std.num.parse_i64(value.text.clone()) catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
             (n, true)
         },
         _ => (0i64, false)
@@ -194,7 +194,7 @@ pub fn observed_parse(raw: str, c: ParseCapture, mut o: ObservedSet) -> bool {
         || !std.bytes.is_valid_utf8(std.bytes.of_str(raw).view_of())
         || !observed_capture(c) { return false }
     let root = std.json.decode_value_bytes(std.bytes.of_str(raw).view_of(), 128u64) catch {
-        _ => return false
+        std.json.Bad { .. } => return false
     }
     if !obs_jobject(root) || obs_jmember(root, "error").is_some() || obs_jmember(root, "errors").is_some()
         || obs_jmember(root, "warnings").is_some() { return false }
@@ -388,7 +388,7 @@ fn obs_compare_static(mut g: ObservedComparison, c: ParseCapture, facts: str, ev
     let page = "Page:${c.title}"
     let witness = "${page}\trevision\t=\t${c.revid}"
     let required: Map<str, i64> = Map.new<str, i64>()
-    let after_facts: Map<str, i64> = Map.new<str, i64>()
+    let _after_facts: Map<str, i64> = Map.new<str, i64>()
     let fact_count: i64 = 0i64
     for line in facts.split("\n") {
         if line.len() == 0u64 { continue }

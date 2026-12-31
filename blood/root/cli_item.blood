@@ -1,0 +1,911 @@
+// CLI drivers for `item find`, `item export`, `gem find` and
+// `ascendancy export`. This ports the discovery catalogue and the item row
+// projector from goose/discovery.goose, goose/equipment.goose and
+// goose/item_*.goose for loose/extracted game data.
+namespace pypoe_blood.root
+
+pub struct CiDraft {
+    pub label: str = ""
+    pub body: str = ""
+    pub hold: str = ""
+}
+
+pub struct CiTable {
+    pub ok: bool = false
+    pub table: pypoe_blood.game.Table = pypoe_blood.game.Table {
+        data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(),
+        word: 8i64, count: 0i64, width: 0i64, base: 0i64,
+    }
+}
+
+fn ci_out(text: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.write_out(std.bytes.of_str(text).view_of()) ?? ()
+}
+
+pub fn ci_failure(message: str) -> i64 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("Error: $message")
+    1i64
+}
+
+fn ci_usage(route: str, message: str) -> i64 needs { std.sys.Stdio } {
+    let suffix = if message.ends_with(" ") { "" } else { "\n" }
+    std.sys.Stdio.eprintln("pypoe $route: $message${suffix}Try: pypoe $route --help")
+    2i64
+}
+
+pub fn ci_has(list: OptionList, name: str) -> bool {
+    for i in 0u64..list.names.len() {
+        if list.names[i] == name { return true }
+    }
+    false
+}
+
+pub fn ci_opt(inv: RouteInvocation, name: str) -> str {
+    let value = ""
+    for i in 0u64..inv.options.names.len() {
+        if inv.options.names[i] == name { value = inv.options.values[i].clone() }
+    }
+    value
+}
+
+pub fn ci_vals(inv: RouteInvocation, name: str) -> Vec<str> {
+    let values: Vec<str> = Vec.new<str>()
+    for i in 0u64..inv.options.names.len() {
+        if inv.options.names[i] == name { values.push(inv.options.values[i].clone()) }
+    }
+    values
+}
+
+pub fn ci_default_patch(game: i64) -> str needs { std.sys.Fs } {
+    let name = if game == 1i64 { "default-build1" } else { "default-build" }
+    let text = pypoe_blood.game.read_data(name.clone()) ?? ""
+    if text.len() > 0u64 { return text.trim().clone() }
+    if game == 1i64 { "3.30.0.6" } else { "1.0.0.5.2" }
+}
+
+pub fn ci_local_path(inv: RouteInvocation, value: str) -> str needs { std.sys.Env } {
+    let home = match std.sys.Env.var_non_empty("HOME") {
+        .Some(v) => v,
+        .None => "",
+    }
+    pypoe_blood.root.local_path(value.clone(), home)
+}
+
+fn ci_path_candidates(game: i64, lang: str, table: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    let primary = item_path(game, lang, table)
+    out.push("${primary}")
+    out.push("${primary}c64")
+    if game == 1i64 {
+        out.push("Data/${table}.datc64")
+        out.push("Data/${table}.dat")
+        if lang != "English" && lang.len() > 0u64 {
+            out.push("Data/${lang}/${table}.datc64")
+            out.push("Data/${lang}/${table}.dat")
+        }
+    } else {
+        out.push("Data/Balance/${table}.datc64")
+        out.push("Data/Balance/${table}.dat")
+        if lang != "English" && lang.len() > 0u64 {
+            out.push("Data/Balance/${lang}/${table}.datc64")
+            out.push("Data/Balance/${lang}/${table}.dat")
+        }
+    }
+    out
+}
+
+pub fn ci_load(root: str, game: i64, patch: str, lang: str, table: str, optional: bool) -> CiTable needs { std.sys.Fs } {
+    let candidates = ci_path_candidates(game, lang, table)
+    let word = 8i64
+    for candidate in candidates {
+        let path = "$root/$candidate"
+        let exists = try { std.sys.Fs.exists(path.clone())? } catch { std.sys.IoError { .. } => false }
+        if !exists { continue }
+        let bytes = try { std.sys.Fs.read(path.clone())? } catch { std.sys.IoError { .. } => continue }
+        if bytes.len() == 0u64 { continue }
+        let columns = try { pypoe_blood.game.schema(game, patch.clone(), table.clone(), word)? } catch {
+            std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
+            std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
+            pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
+        }
+        if columns.len() == 0u64 { continue }
+        let opened = pypoe_blood.game.open_dat(bytes.view_of(), columns, word)
+        if opened.width == 0i64 || opened.count < 0i64 { continue }
+        return CiTable { ok: true, table: opened }
+    }
+    CiTable { ok: false }
+}
+
+fn ci_col(t: pypoe_blood.game.Table, name: str) -> pypoe_blood.game.Column {
+    for c in t.columns {
+        if c.name == name { return c.clone() }
+    }
+    pypoe_blood.game.Column {
+        name: "", encoding: "", offset: 0i64, size: 0i64, element: 0i64,
+        kind: pypoe_blood.game.Kind.Invalid, many: false,
+    }
+}
+
+fn ci_linked(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> i64 {
+    for name in names {
+        let col = ci_col(t, name.clone())
+        if col.kind == pypoe_blood.game.Kind.Invalid { continue }
+        let xs = t.cells(row, col)
+        if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
+        return xs.integer(0i64)
+    }
+    -1i64
+}
+
+fn ci_text(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> str {
+    for name in names {
+        let col = ci_col(t, name.clone())
+        if col.kind == pypoe_blood.game.Kind.Invalid { continue }
+        let pair = t.text(row, col)
+        if pair.1 { return pair.0 }
+    }
+    ""
+}
+
+fn ci_list(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> (pypoe_blood.game.Cells, bool) {
+    for name in names {
+        let col = ci_col(t, name.clone())
+        if col.kind == pypoe_blood.game.Kind.Invalid { continue }
+        let pair = t.list(row, col)
+        if pair.1 { return pair }
+    }
+    (pypoe_blood.game.Cells {
+        data: Vec.new<u8>(), kind: pypoe_blood.game.Kind.Invalid,
+        count: 0i64, size: 0i64, word: t.word,
+    }, false)
+}
+
+fn ci_has_col(t: pypoe_blood.game.Table, name: str) -> bool {
+    for c in t.columns {
+        if c.name == name { return true }
+    }
+    false
+}
+
+/// Read the checked-in tab-separated exclusion/name rules. Each rule yields
+/// (kind, class_or_id, pattern_or_flag).
+pub struct CiRule {
+    pub kind: str = ""
+    pub a: str = ""
+    pub b: str = ""
+}
+
+pub fn ci_rules(file_name: str) -> Vec<CiRule> needs { std.sys.Fs } {
+    let out: Vec<CiRule> = Vec.new<CiRule>()
+    let text = pypoe_blood.game.read_data(file_name) ?? ""
+    for line in text.split("\n") {
+        if line.len() == 0u64 { continue }
+        let fields = line.split("\t")
+        if fields.len() == 2u64 {
+            out.push(CiRule { kind: "${fields[0]}", a: "${fields[1]}", b: "" })
+        } else if fields.len() >= 3u64 {
+            out.push(CiRule { kind: "${fields[0]}", a: "${fields[1]}", b: "${fields[2]}" })
+        }
+    }
+    out
+}
+
+pub fn ci_pattern_matches(pattern: str, text: str) -> bool {
+    let filter = try { item_filter(pattern.clone(), "--filter")? } catch {
+        RootError.Usage { .. } => return false,
+        RootError.Failure { .. } => return false,
+    }
+    accepts(filter, text.clone())
+}
+
+pub fn ci_excluded(rules: Vec<CiRule>, kind: str, id: str, equipment: bool, first: bool) -> bool {
+    let target_kind = if first { "poe1-excluded.tsv" } else { "item-rules.tsv" }
+    let _ = target_kind
+    let folded_id = folded(id.clone(), 0i64)
+    for rule in rules {
+        if rule.kind == "class" && rule.a == kind { return true }
+        if rule.kind == "id" && rule.a == id { return true }
+        if rule.kind == "pattern" && rule.a == kind {
+            if ci_pattern_matches(rule.b.clone(), folded_id.clone()) { return true }
+        }
+    }
+    if equipment && folded_id.contains("verisium")
+        && id != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9" { return true }
+    kind.ends_with("_OLD")
+}
+
+pub struct CiFound { pub row: i64 = -1i64, pub name: str = "" }
+pub struct CiEffectFound { pub row: i64 = -1i64, pub name: str = "" }
+
+pub struct CiSelectResult {
+    pub available: Vec<bool> = Vec.new<bool>()
+    pub aliases: Vec<CiEffectFound> = Vec.new<CiEffectFound>()
+    pub alias_names: Vec<str> = Vec.new<str>()
+}
+
+fn ci_selectable(root: str, game: i64, patch: str, lang: str, count: i64, gem: bool) -> CiSelectResult needs { std.sys.Fs } {
+    let aliases: Vec<CiEffectFound> = Vec.new<CiEffectFound>()
+    let alias_names: Vec<str> = Vec.new<str>()
+    let available: Vec<bool> = Vec.new<bool>()
+    for _ in 0i64..count { available.push(false) }
+    let table_name = if gem { "SkillGems" } else { "QuestItems" }
+    let loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), table_name.clone(), true)
+    if !loaded.ok { return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names } }
+    let rows = loaded.table
+    if rows.count == 0i64 { return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names } }
+    let item = ci_linked(rows, 0i64, ["BaseItemType"])
+    let _ = item
+    if !gem {
+        for i in 0i64..rows.count {
+            let item = ci_linked(rows, i, ["BaseItemType"])
+            if item >= 0i64 && item < count { available[item.to_u64()] = true }
+        }
+        return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names }
+    }
+    let effects_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "GemEffects", true)
+    if !effects_loaded.ok { return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names } }
+    let effects = effects_loaded.table
+    for i in 0i64..rows.count {
+        let item = ci_linked(rows, i, ["BaseItemType"])
+        if item < 0i64 || item >= count { continue }
+        let variants = ci_list(rows, i, ["GemEffects"])
+        if !variants.1 { continue }
+        for j in 0i64..variants.0.count {
+            let v = variants.0.integer(j)
+            if v < 0i64 || v >= effects.count { continue }
+            if ci_linked(effects, v, ["GrantedEffect"]) < 0i64 { continue }
+            let raw_name = ci_text(effects, v, ["Name"])
+            if raw_name.contains("[DNT") { continue }
+            available[item.to_u64()] = true
+            if raw_name.len() > 0u64 {
+                alias_names.push(pypoe_blood.gems.gem_name(raw_name.clone()))
+                let stored = pypoe_blood.gems.gem_name(raw_name.clone())
+                aliases.push(CiEffectFound { row: item, name: stored })
+            }
+        }
+    }
+    CiSelectResult { available: available, aliases: aliases, alias_names: alias_names }
+}
+
+pub struct CiCatalog {
+    pub names: Vec<str> = Vec.new<str>()
+    pub choices: Vec<Choice> = Vec.new<Choice>()
+    pub error: str = ""
+}
+
+fn ci_offer(mut names: Vec<str>, mut keys: Vec<str>, mut items: Vec<CiFound>,
+    mut counts: Map<str, i64>, i: i64, text: str, gem: bool) {
+    let label = if gem { pypoe_blood.gems.gem_name(text.clone()) } else { text.trim().clone() }
+    if label.len() == 0u64 { return }
+    let key = folded(label.clone(), 0i64)
+    if keys.contains(key.clone()) { return }
+    keys.push(key.clone())
+    let current = match counts.lookup_str(key.clone()) {
+        .Some(v) => v,
+        .None => 0i64,
+    }
+    counts.insert(key.clone(), current + 1i64)
+    names.push(label.clone())
+    items.push(CiFound { row: i, name: label })
+}
+
+fn ci_catalogue(root: str, game: i64, patch: str, lang: str, base: pypoe_blood.game.Table,
+    classes: pypoe_blood.game.Table, gem: bool) -> CiCatalog needs { std.sys.Fs } {
+    let names: Vec<str> = Vec.new<str>()
+    let keys: Vec<str> = Vec.new<str>()
+    let items: Vec<CiFound> = Vec.new<CiFound>()
+    let counts: Map<str, i64> = Map.new<str, i64>()
+    let select_result = ci_selectable(root.clone(), game, patch.clone(), lang.clone(), base.count, gem)
+    let available = select_result.available
+    let found_aliases = select_result.aliases
+    let rules = ci_rules(if game == 1i64 { "poe1-excluded.tsv" } else { "item-rules.tsv" })
+    let gem_rules = ci_rules("item-rules.tsv")
+    let first = game == 1i64
+    for i in 0i64..base.count {
+        let class_idx = ci_linked(base, i, ["ItemClass", "ItemClassesKey"])
+        if class_idx < 0i64 || class_idx >= classes.count { continue }
+        let kind = ci_text(classes, class_idx, ["Id"])
+        if gem {
+            let mut_uncut = false
+            let mut_listed = false
+            for rule in gem_rules {
+                if rule.kind == "gem" && rule.a == kind { mut_listed = true }
+                if rule.kind == "uncut" && rule.a == kind { mut_listed = true; mut_uncut = true }
+            }
+            if !mut_listed { continue }
+            if !mut_uncut && !available[i.to_u64()] { continue }
+        } else {
+            if kind == "QuestItem" && !available[i.to_u64()] { continue }
+            let id = ci_text(base, i, ["Id"])
+            let equipment = ci_linked(base, i, ["ModDomain"]) == 1i64
+            if ci_excluded(rules.clone(), kind.clone(), id.clone(), equipment, first) { continue }
+        }
+        let raw = ci_text(base, i, ["Name"])
+        if raw.len() == 0u64 || raw.contains("[DNT") || raw.contains("[UNUSED") { continue }
+        let label = if gem { pypoe_blood.gems.gem_name(raw.clone()) } else { raw.trim().clone() }
+        if label.len() == 0u64 || !local_label_ok(label.clone()) { continue }
+        ci_offer(mut names, mut keys, mut items, mut counts, i, raw.clone(), gem)
+        if gem {
+            for alias in found_aliases.clone() {
+                if alias.row == i {
+                    ci_offer(mut names, mut keys, mut items, mut counts, i, alias.name.clone(), true)
+                }
+            }
+        }
+    }
+    let choices: Vec<Choice> = Vec.new<Choice>()
+    let seen: Vec<str> = Vec.new<str>()
+    for item in items.clone() {
+        let base_key = folded(item.name.clone(), 0i64)
+        let count = match counts.lookup_str(base_key.clone()) {
+            .Some(v) => v,
+            .None => 0i64,
+        }
+        let name = item.name.clone()
+        if count > 1i64 && !gem {
+            let id = ci_text(base, item.row, ["Id"])
+            let kind = ci_text(classes, ci_linked(base, item.row, ["ItemClass", "ItemClassesKey"]), ["Id"])
+            let level = ci_linked(base, item.row, ["DropLevel"])
+            let suffix = ""
+            let _ = id
+            if kind.len() > 0u64 { suffix = kind.clone() }
+            if level > 0i64 { suffix = "${suffix} ${level}" }
+            name = "${name} (${suffix})"
+        }
+        let search_key = folded(name.clone(), 0i64)
+        if seen.contains(search_key.clone()) { continue }
+        seen.push(search_key.clone())
+        choices.push(Choice { name: name.clone(), target: choices.len().to_i64(), key: search_key })
+    }
+    // names arena used by the original port is represented by choices; keep
+    // the plain label list for callers that print all choices.
+    let labels: Vec<str> = Vec.new<str>()
+    for choice in choices.clone() { labels.push(choice.name.clone()) }
+    CiCatalog { names: labels, choices: choices, error: "" }
+}
+
+fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+    let root_opt = ci_opt(inv.clone(), "--data-dir")
+    let root = if root_opt.len() > 0u64 { ci_local_path(inv.clone(), root_opt.clone()) } else { "" }
+    if root.len() == 0u64 {
+        if resource == "gem" {
+            return ci_failure("No local PoE 2 data found. Run: pypoe build download --patch ${ci_default_patch(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
+        }
+        return ci_failure("Provide --data-dir DIR to read local game files.")
+    }
+    let root_exists = try { std.sys.Fs.exists(root.clone())? } catch { std.sys.IoError { .. } => false }
+    if !root_exists { return ci_failure("Cannot read data directory: $root") }
+    let requested_patch = ci_opt(inv.clone(), "--patch")
+    let game = if requested_patch.len() > 0u64 && !requested_patch.contains("1") { 2i64 } else { 2i64 }
+    let patch = if requested_patch.len() > 0u64 { requested_patch.clone() } else { ci_default_patch(game) }
+    let lang_req = ci_opt(inv.clone(), "--language")
+    let lang = if lang_req.len() > 0u64 { language_name(lang_req.clone()) } else { "English" }
+    let classes_loaded = ci_load(root.clone(), 2i64, patch.clone(), lang.clone(), "ItemClasses", false)
+    if !classes_loaded.ok { return ci_failure("Cannot read ItemClasses from $root") }
+    let base_loaded = ci_load(root.clone(), 2i64, patch.clone(), lang.clone(), "BaseItemTypes", false)
+    if !base_loaded.ok { return ci_failure("Cannot read BaseItemTypes from $root") }
+    let catalog = ci_catalogue(root.clone(), 2i64, patch.clone(), lang.clone(), base_loaded.table, classes_loaded.table, resource == "gem")
+    if catalog.choices.len() == 0u64 {
+        return ci_failure("No ${resource} names available.")
+    }
+    let query = if inv.operands.len() > 0u64 { inv.operands[0].clone() } else { "" }
+    let hits = search(catalog.choices.clone(), catalog.choices.len().to_i64(), query.clone(), false)
+    let out = ""
+    for hit in hits {
+        if hit.index >= 0i64 && hit.index.to_u64() < catalog.choices.len() {
+            out.push(catalog.choices[hit.index.to_u64()].name.clone())
+            out.push("\n")
+        }
+    }
+    ci_out(out)
+    0i64
+}
+
+pub fn ci_num(value: i64, scale: i64) -> str {
+    let out = ""
+    if value < 0i64 { out.push("-") }
+    let n = if value < 0i64 { -value } else { value }
+    out.push("${n / scale}")
+    if n % scale != 0i64 { out.push(".") }
+    let place = scale
+    while n % place != 0i64 {
+        place /= 10i64
+        out.push_scalar((48i64 + n / place % 10i64).to_u32())
+    }
+    out
+}
+
+fn ci_add_field(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: str) {
+    if value.len() == 0u64 && key != "movement_speed" && key != "block" { return }
+    for i in 0u64..fields.len() {
+        if fields[i].key == key {
+            fields[i].value = value.clone()
+            return
+        }
+    }
+    fields.push(pypoe_blood.gems.GemField { key: "${key}", value: "${value}" })
+}
+
+fn ci_add_number(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: i64, scale: i64) {
+    if value < 0i64 { return }
+    if value == 0i64 && key != "movement_speed" && key != "block" { return }
+    ci_add_field(mut fields, key.clone(), ci_num(value, scale))
+}
+
+fn ci_weapon_number(t: pypoe_blood.game.Table, row: i64, field: i64) -> i64 {
+    let col_name = if field == 0i64 { "DamageMin" } else if field == 1i64 { "DamageMax" } else { "Speed" }
+    let value = ci_linked(t, row, [col_name.clone()])
+    if value < 0i64 { return -1i64 }
+    if field == 2i64 && value > 0i64 { return (100000i64 + value / 2i64) / value }
+    value
+}
+
+pub fn ci_render_item(fields: Vec<pypoe_blood.gems.GemField>, first: bool, lua: bool) -> str {
+    let body = if lua { "return {\n" } else { "{{Item" }
+    let ordered = first || lua
+    if ordered {
+        for field in fields {
+            if lua { lua_field(mut body, field.key.clone(), field.value.clone()) }
+            else {
+                body.push("\n|")
+                body.push(field.key.clone())
+                if first {
+                    let pad = field.key.len()
+                    if pad < 39u64 {
+                        for _ in pad..39u64 { body.push(" ") }
+                    }
+                }
+                body.push(" = ")
+                body.push(field.value.clone())
+            }
+        }
+    } else {
+        // PoE 2 wikitext keeps field order but pads keys to the same column.
+        for field in fields {
+            body.push("\n|")
+            body.push(field.key.clone())
+            let pad = field.key.len()
+            if pad < 39u64 {
+                for _ in pad..39u64 { body.push(" ") }
+            }
+            body.push(" = ")
+            body.push(field.value.clone())
+        }
+    }
+    if lua { body.push("}") } else { body.push("\n}}") }
+    body
+}
+
+pub fn ci_publish(drafts: Vec<CiDraft>, target: str, folder: bool, lua: bool, quiet: bool) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+    if drafts.len() == 0u64 { return ci_failure("No matching drafts.") }
+    if lua && !folder && drafts.len() > 1u64 {
+        return ci_failure("This export produces multiple Lua modules. Use --output-dir DIR.")
+    }
+    let combined = ""
+    for i in 0u64..drafts.len() {
+        let d = drafts[i]
+        if d.hold.len() > 0u64 {
+            // Review notes are printed once, in the same compact form as Goose.
+            ci_out("")
+            std.sys.Stdio.eprintln("Review ${draft_review_escape(d.body.clone())} · ${draft_review_escape(d.hold.clone())}")
+        }
+        if i > 0u64 { combined.push("\n") }
+        combined.push(d.body.clone())
+        combined.push("\n")
+    }
+    let stdout = !folder && target == "-"
+    if stdout {
+        ci_out(combined)
+        return 0i64
+    }
+    if folder {
+        let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
+        if exists { return ci_failure("$target already exists. Choose a new destination.") }
+        try { std.sys.Fs.make_dir_all(target.clone())? } catch {
+            std.sys.IoError { .. } => return ci_failure("A parent is not a folder. Choose a different path.")
+        }
+        for d in drafts.clone() {
+            let label = if d.hold.len() > 0u64 { review_filename(d.label.clone()) } else { d.label.clone() }
+            let path = "${target}/${label}"
+            try { std.sys.Fs.write(path, std.bytes.of_str(d.body.clone()))? } catch {
+                std.sys.IoError { .. } => return ci_failure("Export incomplete: $target")
+            }
+        }
+        if !quiet {
+            let word = if drafts.len() == 1u64 { "file" } else { "files" }
+            std.sys.Stdio.eprintln("Saved ${drafts.len()} ${word} in ${target}")
+        }
+        return 0i64
+    }
+    let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
+    if exists { return ci_failure("$target already exists. Choose a new destination.") }
+    let parent = pypoe_blood.source.parent_path(target.clone())
+    if parent.len() > 0u64 && parent != "." && parent != "/" {
+        let parent_exists = try { std.sys.Fs.exists(parent.clone())? } catch { std.sys.IoError { .. } => false }
+        if !parent_exists {
+            try { std.sys.Fs.make_dir_all(parent.clone())? } catch {
+                std.sys.IoError { .. } => return ci_failure("A parent is not a folder. Choose a different path.")
+            }
+        }
+    }
+    try { std.sys.Fs.write(target.clone(), std.bytes.of_str(combined))? } catch {
+        std.sys.IoError { .. } => return ci_failure("Export incomplete: $target")
+    }
+    if !quiet { std.sys.Stdio.eprintln("Saved to ${target}") }
+    0i64
+}
+
+fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+    let root_opt = ci_opt(inv.clone(), "--data-dir")
+    if root_opt.len() == 0u64 {
+        let game = if ci_opt(inv.clone(), "--game") == "1" { 1i64 } else { 2i64 }
+        if game == 1i64 { return ci_failure("Provide --data-dir DIR to read local game files.") }
+        return ci_failure("No local PoE 2 data found. Run: pypoe build download --patch ${ci_default_patch(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
+    }
+    let root = ci_local_path(inv.clone(), root_opt.clone())
+    let game = if ci_opt(inv.clone(), "--game") == "1" { 1i64 } else { 2i64 }
+    let first = game == 1i64
+    let patch_req = ci_opt(inv.clone(), "--patch")
+    let patch = if patch_req.len() > 0u64 { patch_req.clone() } else { ci_default_patch(game) }
+    let lang_req = ci_opt(inv.clone(), "--language")
+    let lang = if lang_req.len() > 0u64 { language_name(lang_req.clone()) } else { "English" }
+    let fmt = ci_opt(inv.clone(), "--format")
+    let lua = fmt == "lua"
+    let every = ci_has(inv.options.clone(), "--all")
+    let target_opt = ci_opt(inv.clone(), "--output")
+    let folder_opt = ci_opt(inv.clone(), "--output-dir")
+    let folder = folder_opt.len() > 0u64
+    let target = if folder { folder_opt.clone() } else if target_opt.len() > 0u64 { target_opt.clone() } else { "-" }
+
+    let base_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "BaseItemTypes", false)
+    if !base_loaded.ok { return ci_failure("Cannot read BaseItemTypes from $root") }
+    let classes_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "ItemClasses", false)
+    if !classes_loaded.ok { return ci_failure("Cannot read ItemClasses from $root") }
+    let base = base_loaded.table
+    let classes = classes_loaded.table
+
+    let req_name = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" }
+    let req_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), req_name.clone(), true)
+    let weapon_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "WeaponTypes", true)
+    let shield_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "ShieldTypes", true)
+    let armour_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "ArmourTypes", true)
+    let flasks_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "Flasks", true)
+    let charges_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "ComponentCharges", true)
+    let flavour_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "FlavourText", true)
+    let tags_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "Tags", true)
+    let visual_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "ItemVisualIdentity", true)
+    let mods_loaded = ci_load(root.clone(), game, patch.clone(), "English", "Mods", true)
+    let client_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), "ClientStrings", true)
+    let english_base = if lang != "English" && lang.len() > 0u64 {
+        ci_load(root.clone(), game, patch.clone(), "English", "BaseItemTypes", true)
+    } else { CiTable { ok: false } }
+
+    let names = inv.operands.clone()
+    let ids = ci_vals(inv.clone(), "--id")
+    let class_terms = ci_vals(inv.clone(), "--class")
+    let class_ids = ci_vals(inv.clone(), "--class-id")
+    let filter_name_raw = ci_opt(inv.clone(), "--filter-name")
+    let filter_id_raw = ci_opt(inv.clone(), "--filter-id")
+    let name_filter = try { item_filter(filter_name_raw.clone(), "--filter-name")? } catch {
+        RootError.Usage { route: r, message } => return ci_usage(r, message),
+        RootError.Failure { message } => return ci_failure(message),
+    }
+    let id_filter = try { item_filter(filter_id_raw.clone(), "--filter-id")? } catch {
+        RootError.Usage { route: r, message } => return ci_usage(r, message),
+        RootError.Failure { message } => return ci_failure(message),
+    }
+    let rules = ci_rules(if first { "poe1-excluded.tsv" } else { "item-rules.tsv" })
+
+    let allowed: Vec<bool> = Vec.new<bool>()
+    let by_class = class_terms.len() + class_ids.len() > 0u64
+    for _ in 0i64..classes.count { allowed.push(!by_class) }
+    for term in class_terms.clone() {
+        let mut_found = false
+        for i in 0i64..classes.count {
+            if ci_text(classes, i, ["Name"]) == term {
+                if i >= 0i64 && i.to_u64() < allowed.len() { allowed[i.to_u64()] = true }
+                mut_found = true
+            }
+        }
+        if !mut_found { return ci_failure("Unknown item class: $term") }
+    }
+    for term in class_ids.clone() {
+        let mut_found = false
+        for i in 0i64..classes.count {
+            if ci_text(classes, i, ["Id"]) == term {
+                if i >= 0i64 && i.to_u64() < allowed.len() { allowed[i.to_u64()] = true }
+                mut_found = true
+            }
+        }
+        if !mut_found { return ci_failure("Unknown item class: $term") }
+    }
+
+    // Component row maps by base item row.
+    let req_rows = Map.new<i64, i64>()
+    let weapon_rows = Map.new<i64, i64>()
+    let shield_rows = Map.new<i64, i64>()
+    let armour_rows = Map.new<i64, i64>()
+    let flask_rows = Map.new<i64, i64>()
+    if req_loaded.ok {
+        let t = req_loaded.table
+        for r in 0i64..t.count {
+            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
+            let row = if first {
+                let idref = t.text(r, ci_col(t, "BaseItemTypesKey"))
+                if idref.1 {
+                    let found = false
+                    let out = 0i64
+                    for b in 0i64..base.count {
+                        if ci_text(base, b, ["Id"]) == idref.0 { found = true; break }
+                    }
+                    if found { out } else { -1i64 }
+                } else { ref }
+            } else { ref }
+            if row >= 0i64 && row < base.count && !req_rows.contains(row) { req_rows.insert(row, r) }
+        }
+    }
+    if weapon_loaded.ok {
+        let t = weapon_loaded.table
+        for r in 0i64..t.count {
+            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
+            if ref >= 0i64 && ref < base.count { weapon_rows.insert(ref, r) }
+        }
+    }
+    if shield_loaded.ok {
+        let t = shield_loaded.table
+        for r in 0i64..t.count {
+            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
+            if ref >= 0i64 && ref < base.count && !shield_rows.contains(ref) { shield_rows.insert(ref, r) }
+        }
+    }
+    if armour_loaded.ok {
+        let t = armour_loaded.table
+        for r in 0i64..t.count {
+            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
+            if ref >= 0i64 && ref < base.count && !armour_rows.contains(ref) { armour_rows.insert(ref, r) }
+        }
+    }
+    if flasks_loaded.ok {
+        let t = flasks_loaded.table
+        for r in 0i64..t.count {
+            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
+            if ref >= 0i64 && ref < base.count { flask_rows.insert(ref, r) }
+        }
+    }
+    let _ = charges_loaded.ok
+
+    let drafts: Vec<CiDraft> = Vec.new<CiDraft>()
+    let found_terms: Vec<bool> = Vec.new<bool>()
+    for _ in names.clone() { found_terms.push(false) }
+    for i in 0i64..base.count {
+        if i >= base.count { continue }
+        let class_idx = ci_linked(base, i, ["ItemClass", "ItemClassesKey"])
+        if class_idx < 0i64 || class_idx >= classes.count { continue }
+        if !allowed[class_idx.to_u64()] { continue }
+        let name = ci_text(base, i, ["Name"])
+        if name.len() == 0u64 || name.contains("[DNT") || name.contains("[UNUSED") { continue }
+        let id = ci_text(base, i, ["Id"])
+        if id.len() == 0u64 { continue }
+        let kind = ci_text(classes, class_idx, ["Id"])
+        let equipment = ci_linked(base, i, ["ModDomain"]) == 1i64
+        if ci_excluded(rules.clone(), kind.clone(), id.clone(), equipment && !first, first) { continue }
+        if !accepts(name_filter.clone(), name.clone()) { continue }
+        if !accepts(id_filter.clone(), id.clone()) { continue }
+        if names.len() > 0u64 && ids.len() == 0u64 {
+            let matched = names.clone().contains(name.clone())
+            if !matched {
+                // ids are not terms; only names match
+                continue
+            }
+        }
+        if ids.len() > 0u64 && names.len() == 0u64 {
+            if !ids.clone().contains(id.clone()) { continue }
+        }
+        if names.len() > 0u64 && ids.len() > 0u64 {
+            if !names.clone().contains(name.clone()) && !ids.clone().contains(id.clone()) { continue }
+        }
+        if names.len() == 0u64 && ids.len() == 0u64 && !every {
+            let any_sel = filter_name_raw.len() > 0u64 || filter_id_raw.len() > 0u64 || by_class
+            if !any_sel { continue }
+        }
+        for n in 0u64..names.len() {
+            if names[n].clone() == name.clone() || names[n].clone() == id.clone() { found_terms[n] = true }
+        }
+        let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+        if first || lua { ci_add_field(mut fields, "rarity_id", "normal") }
+        ci_add_field(mut fields, "name", name.clone())
+        let class_out = if !first && kind == "AtlasCurrency" { "MapFragment" } else { kind.clone() }
+        ci_add_field(mut fields, "class_id", class_out)
+        if !first && !lua { ci_add_field(mut fields, "rarity_id", "normal") }
+        if !first && !lua { ci_add_field(mut fields, "metadata_id", id.clone()) }
+        ci_add_number(mut fields, "size_x", ci_linked(base, i, ["Width"]), 1i64)
+        ci_add_number(mut fields, "size_y", ci_linked(base, i, ["Height"]), 1i64)
+        // Tags
+        if tags_loaded.ok {
+            let tags = tags_loaded.table
+            let refs = ci_list(base, i, if first { ["TagsKeys"] } else { ["Tags"] })
+            let labels = ""
+            if refs.1 {
+                for k in 0i64..refs.0.count {
+                    let ref = refs.0.integer(k)
+                    if ref >= 0i64 && ref < tags.count {
+                        comma(mut labels, ci_text(tags, ref, ["Id"]))
+                    }
+                }
+            }
+            if labels.len() > 0u64 { ci_add_field(mut fields, "tags", labels) }
+        }
+        // Description / help text from ClientStrings for PoE 1 style definitions
+        if client_loaded.ok {
+            let clients = client_loaded.table
+            let help_id = ci_linked(base, i, ["HelpTextKey"])
+            let _ = help_id
+            let raw_help = ci_text(base, i, ["Description"])
+            let _ = raw_help
+            let _ = clients
+        }
+        let level = ci_linked(base, i, ["DropLevel"])
+        if kind != "InstanceLocalItem" { ci_add_number(mut fields, "drop_level", level, 1i64) }
+        let req_row = match req_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
+        if req_row >= 0i64 && req_loaded.ok {
+            let t = req_loaded.table
+            let str_req = ci_linked(t, req_row, ["ReqStr"])
+            let dex_req = ci_linked(t, req_row, ["ReqDex"])
+            let int_req = ci_linked(t, req_row, ["ReqInt"])
+            ci_add_number(mut fields, "required_strength", str_req, 1i64)
+            ci_add_number(mut fields, "required_dexterity", dex_req, 1i64)
+            ci_add_number(mut fields, "required_intelligence", int_req, 1i64)
+        }
+        let armour_row = match armour_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
+        let has_components = armour_row >= 0i64 || weapon_rows.contains(i) || shield_rows.contains(i) || flask_rows.contains(i) || req_row >= 0i64
+        if has_components || (!first && (kind == "Amulet" || kind == "Ring" || kind == "Belt" || kind == "Quiver" || kind == "Wand" || kind == "Staff" || kind == "TrapTool" || kind == "Sceptre")) {
+            ci_add_number(mut fields, "required_level", level, 1i64)
+        }
+        if armour_row >= 0i64 && armour_loaded.ok {
+            let t = armour_loaded.table
+            let suffix_min = if first { "Min" } else { "" }
+            let armour_min_col = "Armour${suffix_min}"
+            let armour_max_col = if first { "ArmourMax" } else { "Armour" }
+            let ev_min_col = "Evasion${suffix_min}"
+            let ev_max_col = if first { "EvasionMax" } else { "Evasion" }
+            let es_min_col = "EnergyShield${suffix_min}"
+            let es_max_col = if first { "EnergyShieldMax" } else { "EnergyShield" }
+            ci_add_number(mut fields, (if first { "armour_min" } else { "armour" }).clone(), ci_linked(t, armour_row, [armour_min_col]), 1i64)
+            if first { ci_add_number(mut fields, (if first { "armour_min" } else { "armour" }).clone(), ci_linked(t, armour_row, ["Armour"]), 1i64) }
+            if first { ci_add_number(mut fields, "armour_max", ci_linked(t, armour_row, [armour_max_col]), 1i64) }
+            else { ci_add_number(mut fields, "armour", ci_linked(t, armour_row, [armour_max_col]), 1i64) }
+            ci_add_number(mut fields, "evasion_min", ci_linked(t, armour_row, [ev_min_col]), 1i64)
+            if first { ci_add_number(mut fields, "evasion_max", ci_linked(t, armour_row, [ev_max_col]), 1i64) }
+            else { ci_add_number(mut fields, "evasion", ci_linked(t, armour_row, [ev_max_col]), 1i64) }
+            ci_add_number(mut fields, "energy_shield_min", ci_linked(t, armour_row, [es_min_col]), 1i64)
+            if first { ci_add_number(mut fields, "energy_shield_max", ci_linked(t, armour_row, [es_max_col]), 1i64) }
+            else { ci_add_number(mut fields, "energy_shield", ci_linked(t, armour_row, [es_max_col]), 1i64) }
+            let ms = ci_linked(t, armour_row, ["IncreasedMovementSpeed"])
+            ci_add_number(mut fields, "movement_speed", ms, if first { 1i64 } else { 100i64 })
+        }
+        let shield_row = match shield_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
+        if shield_row >= 0i64 && shield_loaded.ok {
+            let t = shield_loaded.table
+            let block = ci_linked(t, shield_row, ["Block"])
+            ci_add_number(mut fields, "block", block, 1i64)
+        }
+        let weapon_row = match weapon_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
+        if weapon_row >= 0i64 && weapon_loaded.ok {
+            let t = weapon_loaded.table
+            let speed = ci_weapon_number(t, weapon_row, 2i64)
+            let crit = ci_linked(t, weapon_row, if first { ["Critical"] } else { ["CritChance"] })
+            if lua || first { ci_add_number(mut fields, "critical_strike_chance", crit, 100i64) }
+            if speed > 0i64 { ci_add_number(mut fields, "attack_speed", speed, 100i64) }
+            if !lua && !first { ci_add_number(mut fields, "critical_strike_chance", crit, 100i64) }
+            let low = ci_weapon_number(t, weapon_row, 0i64)
+            let high = ci_weapon_number(t, weapon_row, 1i64)
+            let reach = ci_linked(t, weapon_row, ["RangeMax"])
+            if first {
+                if low >= 0i64 { ci_add_field(mut fields, "physical_damage_min", "${low}") }
+                if high >= 0i64 { ci_add_field(mut fields, "physical_damage_max", "${high}") }
+            } else {
+                if lua { ci_add_number(mut fields, "physical_damage_min", low, 1i64) }
+                ci_add_number(mut fields, "physical_damage_max", high, 1i64)
+                if !lua { ci_add_number(mut fields, "physical_damage_min", low, 1i64) }
+            }
+            if lua { ci_add_number(mut fields, "weapon_range", reach, 10i64) }
+            if !first {
+                let reload = ci_linked(t, weapon_row, ["ReloadTime"])
+                ci_add_number(mut fields, "reload_time", reload, 1000i64)
+            }
+            if !lua { ci_add_number(mut fields, "weapon_range", reach, 10i64) }
+        }
+        let flask_row = match flask_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
+        if flask_row >= 0i64 && flasks_loaded.ok {
+            let t = flasks_loaded.table
+            let duration = ci_linked(t, flask_row, ["RecoveryTime"])
+            ci_add_number(mut fields, "flask_duration", duration, 10i64)
+            let max_charges = ci_linked(t, flask_row, ["MaxCharges"])
+            let per_charge = ci_linked(t, flask_row, ["PerCharge"])
+            let _ = max_charges
+            let _ = per_charge
+            let life = ci_linked(t, flask_row, ["LifePerUse"])
+            let mana = ci_linked(t, flask_row, ["ManaPerUse"])
+            ci_add_number(mut fields, "flask_life", life, 1i64)
+            ci_add_number(mut fields, "flask_mana", mana, 1i64)
+        }
+        if visual_loaded.ok {
+            let t = visual_loaded.table
+            let visual = ci_linked(base, i, if first { ["ItemVisualIdentity"] } else { ["ItemVisualIdentity"] })
+            if visual >= 0i64 && visual < t.count {
+                let path = ci_text(t, visual, ["DDSFile"])
+                if path.len() > 0u64 {
+                    let icon_name = path
+                    let last = path.rfind("/") catch { std.NotFound { .. } => u64.MAX }
+                    let _ = last
+                    let basename = ci_basename(icon_name.clone())
+                    if basename.len() > 0u64 { ci_add_field(mut fields, "inventory_icon", basename) }
+                }
+            }
+        }
+        if english_base.ok {
+            let eb = english_base.table
+            if i < eb.count {
+                let en_id = ci_text(eb, i, ["Id"])
+                if en_id == id {
+                    let en_name = ci_text(eb, i, ["Name"])
+                    if en_name.len() > 0u64 && en_name != name {
+                        ci_add_field(mut fields, "inventory_icon", en_name)
+                    }
+                }
+            }
+        }
+        if flavour_loaded.ok {
+            let fref = ci_linked(base, i, if first { ["FlavourTextKey"] } else { ["FlavourText"] })
+            if fref >= 0i64 && fref < flavour_loaded.table.count {
+                let raw = ci_text(flavour_loaded.table, fref, ["Text"])
+                if raw.len() > 0u64 {
+                    let flav = if first { item1_lines(raw.clone()) } else { raw.replace("\r", "").replace("\n", "<br>") }
+                    ci_add_field(mut fields, "flavour_text", flav)
+                }
+            }
+        }
+        if mods_loaded.ok {
+            let mods = mods_loaded.table
+            let refs = ci_list(base, i, if first { ["Implicit_ModsKeys"] } else { ["Implicit_Mods"] })
+            if refs.1 {
+                for j in 0i64..refs.0.count {
+                    let mr = refs.0.integer(j)
+                    if mr >= 0i64 && mr < mods.count {
+                        let text = ci_text(mods, mr, ["Id"])
+                        if text.len() > 0u64 { ci_add_field(mut fields, "implicit${j + 1i64}".clone(), text) }
+                    }
+                }
+            }
+        }
+
+        let hold = ""
+        let body = ci_render_item(fields.clone(), first, lua)
+        let stem = "item_${filename(name.clone())}"
+        let ext = if lua { "lua" } else { "txt" }
+        let mut_label = "${stem}.${ext}"
+        drafts.push(CiDraft { label: mut_label, body: body, hold: hold })
+    }
+    if names.len() > 0u64 {
+        for n in 0u64..names.len() {
+            if !found_terms[n] { return ci_failure("Unknown item: ${names[n]}") }
+        }
+    }
+    if drafts.len() == 0u64 { return ci_failure("No matching drafts.") }
+    ci_publish(drafts, target, folder, lua, inv.quiet)
+}
+
+fn ci_basename(path: str) -> str {
+    let slash: u64 = 0u64
+    for i in 0u64..path.len() { if path.byte(i) == 47u8 { slash = i + 1u64 } }
+    "${path[slash..]}"
+}
+
+pub fn run_cli_item(inv: pypoe_blood.root.RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let route = inv.route.clone()
+    if route == "item find" { return ci_run_discover(inv.clone(), "item") }
+    if route == "gem find" { return ci_run_discover(inv.clone(), "gem") }
+    if route == "item export" { return ci_run_item_export(inv.clone()) }
+    if route == "ascendancy export" { return run_cli_ascendancy(inv.clone()) }
+    ci_failure("Unsupported item route: $route")
+}

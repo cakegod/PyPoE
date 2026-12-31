@@ -41,12 +41,12 @@ fn settings_local_path(value: str) -> str {
 }
 
 fn settings_is_dir(path: str) -> bool needs { std.sys.Fs } {
-    let ok = try { std.sys.Fs.exists(path)? } catch { _ => false }
+    let ok = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
     if !ok { return false }
     try {
         let st = std.sys.Fs.stat(path)?
         st.kind is std.sys.FileKind.Dir
-    } catch { _ => false }
+    } catch { std.sys.IoError { .. } => false }
 }
 
 /// Normalize and validate one preference value.
@@ -216,6 +216,53 @@ pub fn setting(profile: Profile, key: str) -> str {
         if prefs[i].key == key && i < profile.saved.len() { return "${profile.saved[i].value}" }
     }
     ""
+}
+
+// ------------------------- refined boundary types --------------------------
+// Preference keys are identifier-shaped text. Constructors only build a
+// SettingKey after the total predicate succeeds.
+
+priv fn setting_key_rule(s: str) -> bool {
+    if s.len() == 0u64 { return false }
+    let first = s.byte(0u64)
+    let first_ok = (first >= 65u8 && first <= 90u8) || (first >= 97u8 && first <= 122u8) || first == 95u8
+    if !first_ok { return false }
+    for i in 1..s.len() {
+        let c = s.byte(i)
+        let letter = (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
+        if !letter && !(c >= 48u8 && c <= 57u8) && c != 95u8 { return false }
+    }
+    true
+}
+
+/// Identifier-shaped preference key.
+pub type SettingKey = str where setting_key_rule(self)
+
+pub fn setting_key(raw: str) -> Option<SettingKey> {
+    if !setting_key_rule(raw) { return Option.None }
+    Option.Some(SettingKey(raw.clone()))
+}
+
+pub fn setting_key_text(key: view SettingKey) -> str {
+    key.to_owned()
+}
+
+pub fn known_setting_key(key: view SettingKey) -> bool {
+    let name = setting_key_text(key)
+    for pref in preferences() {
+        if pref.key == name { return true }
+    }
+    false
+}
+
+/// Boundary wrapper: read a setting through a refined key.
+pub fn setting_typed(profile: Profile, key: view SettingKey) -> str {
+    setting(profile, setting_key_text(key))
+}
+
+/// Boundary wrapper: write a setting through a refined key.
+pub fn write_setting_typed(mut out: str, key: view SettingKey, value: str, comment: str) -> (str, bool) {
+    write_setting(mut out, setting_key_text(key), value, comment)
 }
 
 pub fn write_setting(mut out: str, key: str, value: str, comment: str) -> (str, bool) {

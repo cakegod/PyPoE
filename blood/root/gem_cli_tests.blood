@@ -69,7 +69,7 @@ test "equivalent_static compares unique stat pairs in any order" {
         pypoe_blood.gems.GemField { key: "static_stat2_id", value: "x" },
         pypoe_blood.gems.GemField { key: "static_stat2_value", value: "10" },
     ]
-    assert equivalent_static(a.clone(), b.clone())
+    assert equivalent_static(a.clone(), b)
     let c: Vec<pypoe_blood.gems.GemField> = [
         pypoe_blood.gems.GemField { key: "static_stat1_id", value: "x" },
         pypoe_blood.gems.GemField { key: "static_stat1_value", value: "11" },
@@ -136,7 +136,7 @@ test "gem_check_result reports summary and exit status" {
     let batch = GemBatch {}
     let client = GemBuild { root: "root", build: "4.0.0", lang: "English", digest: "" }
     let out = ""
-    let code = gem_check_result(batch.clone(), client.clone(), GemCheckOptions {}, "", mut out)
+    let code = gem_check_result(batch.clone(), client, GemCheckOptions {}, "", mut out)
     assert code == 0i64
     assert out.starts_with("PoE 2 4.0.0 · 0 gems · 0 checked · 0 internal · 0 to review · 0 errors")
     let opts = GemCheckOptions { fail_change: true, baseline: "old.json" }
@@ -148,7 +148,7 @@ test "gem selector rules reject conflicting flags" {
     let g = GemArguments {}
     let route = "gem export"
     let first = g.clone()
-    assert choose_gem(mut first, route, GemSelector.All.clone()) == ""
+    assert choose_gem(mut first, route, GemSelector.All) == ""
     let named = g.clone()
     assert choose_gem(mut named, route, GemSelector.Name { value: "Fireball" }) == ""
     let conflict_arg = named.clone()

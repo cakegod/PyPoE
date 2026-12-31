@@ -67,7 +67,7 @@ pub fn append_quality(mut p: GemProgression, values: Vec<pypoe_blood.game.Stat>)
             if !found { breaks.push(at) }
         }
         p.rows.push(GemRow { table: "gem_quality_stats", group: 1, slot: i.to_i64() + 1i64,
-            key: stat_id.clone(), value: "${stat_high}" })
+            key: stat_id, value: "${stat_high}" })
     }
     let text = ""
     if breaks.len() > 0u64 {

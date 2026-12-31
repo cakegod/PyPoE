@@ -1,0 +1,99 @@
+// Contract tests for the item/gem/ascendancy CLI drivers.
+namespace pypoe_blood.root
+
+test "item and gem discovery helpers match Goose rule contracts" {
+    provide { std.sys.Host } {
+    let rules = ci_rules("item-rules.tsv")
+    assert rules.len() > 0u64
+    assert ci_excluded(rules.clone(), "QuestItem", "Metadata/Items/QuestItems/Test", false, false) == false
+    // A class listed in the exclusion table is never offered.
+    let excluded_class = rules.clone()
+    let first_rule = excluded_class[0u64]
+    if first_rule.kind == "class" {
+        assert ci_excluded(rules.clone(), first_rule.a.clone(), "Metadata/Items/Test", false, false)
+    }
+    assert ci_pattern_matches("^item", "bow") == false
+    assert ci_pattern_matches("bow", "crude bow")
+    assert ci_pattern_matches("^crude", "crude bow")
+    assert ci_num(1234i64, 100i64) == "12.34"
+    assert ci_num(5i64, 1i64) == "5"
+    assert ci_default_patch(2i64).contains(".")
+    }
+}
+
+test "item export renders wikitext and lua infoboxes" {
+    let fields: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "rarity_id", value: "normal" },
+        pypoe_blood.gems.GemField { key: "name", value: "Crude Bow" },
+        pypoe_blood.gems.GemField { key: "class_id", value: "Bow" },
+    ]
+    let wiki = ci_render_item(fields.clone(), true, false)
+    assert wiki.starts_with("{{Item")
+    assert wiki.contains("\n|rarity_id")
+    assert wiki.contains(" = normal")
+    assert wiki.contains("\n|name")
+    assert wiki.contains(" = Crude Bow")
+    assert wiki.ends_with("\n}}")
+    let lua = ci_render_item(fields.clone(), false, true)
+    assert lua.starts_with("return {\n")
+    assert lua.contains("[\"name\"] = \"Crude Bow\"")
+    assert lua.ends_with("}")
+}
+
+test "ascendancy bodies follow the wiki and lua templates" {
+    let body = wa_body(false, "Deadeye", "''A marksman''")
+    assert body == "{{Ascendancy class\n|name = Deadeye\n|flavour_text = ''A marksman''\n}}"
+    let lua = wa_body(true, "Deadeye", "''A marksman''")
+    assert lua.starts_with("return {\n")
+    assert lua.contains("[\"name\"] = \"Deadeye\"")
+    assert lua.contains("[\"flavour_text\"] = \"''A marksman''\"")
+}
+
+test "item and gem routes validate local data and arguments" {
+    provide { std.sys.Host } {
+        let inv = RouteInvocation { program: "pypoe", route: "item find" }
+        assert (run_cli_item(inv.clone()) ?? -1i64) == 1i64
+        let gem_inv = RouteInvocation { program: "pypoe", route: "gem find" }
+        assert (run_cli_item(gem_inv.clone()) ?? -1i64) == 1i64
+        let export_inv = RouteInvocation { program: "pypoe", route: "item export" }
+        assert (run_cli_item(export_inv.clone()) ?? -1i64) == 1i64
+        let opts = OptionList { names: ["--game"], values: ["1"], flags: [false] }
+        let ascend_one = RouteInvocation {
+            program: "pypoe", route: "ascendancy export", options: opts,
+        }
+        assert (run_cli_item(ascend_one) ?? -1i64) == 1i64
+        let unknown = RouteInvocation { program: "pypoe", route: "item bogus" }
+        assert (run_cli_item(unknown) ?? -1i64) == 1i64
+        // The minimal fixture has ItemClasses only, so item discovery reports
+        // the missing BaseItemTypes table instead of inventing names.
+        let opts2 = OptionList {
+            names: ["--data-dir"], values: ["../tests/fixtures/minimal_data"], flags: [false],
+        }
+        let find = RouteInvocation {
+            program: "pypoe", route: "item find", options: opts2,
+        }
+        assert (run_cli_item(find) ?? -1i64) == 1i64
+        let ascend_missing = RouteInvocation { program: "pypoe", route: "ascendancy export" }
+        assert (run_cli_item(ascend_missing) ?? -1i64) == 1i64
+    }
+}
+
+test "route option helpers read canonical options" {
+    let opts = OptionList {
+        names: ["--data-dir", "--id", "--id"],
+        values: ["/tmp/data", "A", "B"],
+        flags: [false, false, false],
+    }
+    let inv = RouteInvocation { program: "pypoe", route: "item export", options: opts }
+    assert ci_has(inv.options.clone(), "--data-dir")
+    assert !ci_has(inv.options.clone(), "--all")
+    assert ci_opt(inv.clone(), "--data-dir") == "/tmp/data"
+    let ids = ci_vals(inv.clone(), "--id")
+    assert ids.len() == 2u64 && ids[0u64] == "A" && ids[1u64] == "B"
+    let unused = verify.property(seed: 515u64, trials: 50u64) { mut t =>
+        let n = t.uint_span(1u64, 5000u64).to_i64()
+        let rendered = ci_num(n, 100i64)
+        rendered.contains(".")
+    }
+    let _ = unused
+}

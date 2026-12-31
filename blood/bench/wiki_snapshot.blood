@@ -88,7 +88,7 @@ fn snapshot_page(node: std.json.Value, mut out: Vec<SnapshotPage>) -> bool {
 /// list, and a top-level `pages` list. Returns false on malformed JSON.
 pub fn parse_wiki_snapshot(text: str) -> (Vec<SnapshotPage>, bool) {
     let pages: Vec<SnapshotPage> = Vec.new<SnapshotPage>()
-    let root = std.json.Value.parse(text) catch { _ => return (pages, false) }
+    let root = std.json.Value.parse(text) catch { std.json.Bad { .. } => return (pages, false) }
     let holder: std.json.Value = match root.get_view("query") {
         .Some(query) => query.to_owned(),
         .None => root.clone(),

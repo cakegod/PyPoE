@@ -19,7 +19,7 @@ pub struct GemBaseline {
 
 pub fn gr_json_parse(text: str) -> (std.json.Value, str) {
     let value = std.json.decode_value_bytes(std.bytes.of_str(text).view_of(), 128u64) catch {
-        _ => return (.Null, "Invalid JSON")
+        std.json.Bad { .. } => return (.Null, "Invalid JSON")
     }
     (value, "")
 }
@@ -48,7 +48,7 @@ pub fn gr_jstr(v: std.json.Value) -> (str, bool) {
 pub fn gr_ji64(v: std.json.Value) -> (i64, bool) {
     match v {
         .Number { value } => {
-            let n = try { std.num.parse_i64(value.text.clone())? } catch { _ => return (0i64, false) }
+            let n = try { std.num.parse_i64(value.text.clone())? } catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
             (n, true)
         },
         _ => (0i64, false),

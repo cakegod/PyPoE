@@ -34,7 +34,7 @@ test "dependency entities, lexical roles and bounded frontier validation" {
     assert !dependency_query_scope(DependencyQuery { entity: "Page:A", first_line: 10i64, last_line: 1i64 })
     assert !dependency_query_scope(DependencyQuery { entity: "Page:A", content_sha256: "short" })
     let edge = DependencyEdge { src: "Page:A", role: "transcludes", target: "Template:B", line: 2i32, kind: DependencyKind.Candidate }
-    assert dependency_candidate_literal(edge.clone())
+    assert dependency_candidate_literal(edge)
     assert !dependency_candidate_literal(DependencyEdge { src: "Page:A", role: "transcludes", target: "Template:B", line: 0i32, kind: DependencyKind.Candidate })
     assert !dependency_candidate_literal(DependencyEdge { src: "Page:A", role: "transcludes", target: "Template:B", line: 2i32, kind: DependencyKind.Direct })
 

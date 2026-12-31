@@ -1,0 +1,134 @@
+// Contract tests for the map/module/batch/catalog CLI drivers.
+namespace pypoe_blood.root
+
+fn cmbt_u16(mut out: Vec<u8>, value: i64) {
+    out.push((value & 0xffi64).to_u8())
+    out.push(((value >> 8i64) & 0xffi64).to_u8())
+}
+
+fn cmbt_u32(mut out: Vec<u8>, value: i64) {
+    out.push((value & 0xffi64).to_u8())
+    out.push(((value >> 8i64) & 0xffi64).to_u8())
+    out.push(((value >> 16i64) & 0xffi64).to_u8())
+    out.push(((value >> 24i64) & 0xffi64).to_u8())
+}
+
+fn cmbt_u64(mut out: Vec<u8>, value: i64) {
+    for i in 0u64..8u64 { out.push(((value >> (8i64 * i.to_i64())) & 0xffi64).to_u8()) }
+}
+
+fn cmbt_string_table(description: str, rows: Vec<Vec<str>>) -> pypoe_blood.game.Table fails { pypoe_blood.game.GameError } {
+    let word = 8i64
+    let cols = pypoe_blood.game.layout(description, word, "")?
+    let tail: Vec<u8> = Vec.new<u8>()
+    for _i in 0u64..8u64 { tail.push(0xbbu8) }
+    let offsets: Vec<Vec<i64>> = Vec.new<Vec<i64>>()
+    for row in rows {
+        let row_offsets: Vec<i64> = Vec.new<i64>()
+        for value in row {
+            while tail.len() % 2u64 != 0u64 { tail.push(0u8) }
+            let at = tail.len()
+            row_offsets.push(at.to_i64())
+            let encoded = pypoe_blood.formats.encode_utf16le(value.clone(), false)
+            tail.push_bytes(encoded.view_of())
+            cmbt_u16(mut tail, 0i64)
+            cmbt_u16(mut tail, 0i64)
+        }
+        offsets.push(row_offsets)
+    }
+    let raw: Vec<u8> = Vec.new<u8>()
+    cmbt_u32(mut raw, offsets.len().to_i64())
+    for r in 0u64..offsets.len() {
+        for k in 0u64..offsets[r].len() { cmbt_u64(mut raw, offsets[r][k]) }
+    }
+    raw.push_bytes(tail.view_of())
+    pypoe_blood.game.open_dat(raw, cols, word)
+}
+
+fn cmbt_map_series() -> pypoe_blood.game.Table fails { pypoe_blood.game.GameError } {
+    let description = "Id:ref|string Name:ref|string BaseIcon_DDSFile:ref|string Infected_DDSFile:ref|string Shaper_DDSFile:ref|string Elder_DDSFile:ref|string Drawn_DDSFile:ref|string Delirious_DDSFile:ref|string UberBlight_DDSFile:ref|string Purple_DDSFile:ref|string Memory_DDSFile:ref|string UberMemory_DDSFile:ref|string Mirage_DDSFile:ref|string"
+    let row_a: Vec<str> = ["Map", "Standard"]
+    let row_b: Vec<str> = ["Map2", "Hard Mode"]
+    for _i in 0u64..11u64 { row_a.push(""); row_b.push("") }
+    cmbt_string_table(description, [row_a, row_b])?
+}
+
+test "map catalogue page has one row per series" {
+    let series = cmbt_map_series()?
+    let page = cmb_map_catalogue_page(series)
+    assert page.label == "map_series.lua"
+    assert page.route == "Module:Atlas/map series"
+    assert page.body.contains("{")
+    assert page.body.contains("id = \"Map\"")
+    assert page.body.contains("name = \"Standard\"")
+    assert page.body.contains("id = \"Map2\"")
+    assert page.body.contains("ordinal = 2")
+}
+
+test "map export --kind series reads a loose dat and writes the catalogue" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let raw = cmbt_map_series()?
+        let td = std.test.TempDir.with_prefix("bloodmapcli")?
+        let root = td.path().clone()
+        std.sys.Fs.make_dir_all("${root}/Data") ?? ()
+        // Round-trip through the same raw layout used by the loader.
+        std.sys.Fs.write("${root}/Data/MapSeries.datc64", raw.data.clone()) ?? ()
+        let names: Vec<str> = ["--kind", "--data-dir", "--patch"]
+        let values: Vec<str> = ["series", root.clone(), "3.30.0.9"]
+        let flags: Vec<bool> = [false, false, false]
+        let inv = RouteInvocation {
+            program: "pypoe map export",
+            route: "map export",
+            operands: Vec.new<str>(),
+            options: OptionList { names: names, values: values, flags: flags },
+            quiet: true,
+        }
+        let rc = run_cli_map_module_batch(inv)
+        assert rc == 0i64
+        td.close() ?? ()
+    }
+}
+
+test "batch writer frames pages and records manifest" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodbatchcli")?
+        let dir = td.path().clone()
+        std.sys.Fs.make_dir_all(dir.clone()) ?? ()
+        let job = CmbBatch { directory: dir.clone(), offset: 0i64 }
+        let add_a = try { cmb_batch_add(mut job, "Map:Beach", "{{Map}}", "", false)?; true } catch { RootError.Failure { .. } => false, RootError.Usage { .. } => false }
+        let add_b = try { cmb_batch_add(mut job, "Area:Test", "{{Area}}", "Review", false)?; true } catch { RootError.Failure { .. } => false, RootError.Usage { .. } => false }
+        assert add_a && add_b
+        assert job.pages == 2i64
+        assert job.held == 1i64
+        // First frame: 4-byte little-endian title length 9, title, 4-byte body length 7, body.
+        assert job.stream[0u64] == 9u8
+        assert job.stream[4u64] == 77u8
+        assert job.stream[13u64] == 7u8
+        assert job.manifest.contains("\"title\": \"Map:Beach\"")
+        assert job.manifest.contains("\"review\": \"Review\"")
+        let first = std.sys.Fs.exists("${dir}/00001_Map_Beach.wiki") ?? false
+        assert first
+        td.close() ?? ()
+    }
+}
+
+test "table catalog refuses an existing destination" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("bloodcatcli")?
+        let root = td.path().clone()
+        let target = "${root}/catalog".clone()
+        std.sys.Fs.make_dir_all(target.clone()) ?? ()
+        let names: Vec<str> = ["--data-dir", "--output-dir"]
+        let values: Vec<str> = [root.clone(), target.clone()]
+        let flags: Vec<bool> = [false, false]
+        let inv = RouteInvocation {
+            program: "pypoe table catalog",
+            route: "table catalog",
+            operands: Vec.new<str>(),
+            options: OptionList { names: names, values: values, flags: flags },
+            quiet: true,
+        }
+        assert run_cli_map_module_batch(inv) == 1i64
+        td.close() ?? ()
+    }
+}

@@ -38,7 +38,7 @@ pub struct CommandIndex {
 /// Resolve a bundled data file from the executable directory first, then cwd.
 pub fn data_path(name: str) -> str needs { std.sys.Fs } {
     let candidates: Vec<str> = Vec.new<str>()
-    let exe = try { std.sys.Fs.read_link("/proc/self/exe")? } catch { _ => "" }
+    let exe = std.sys.Fs.read_link("/proc/self/exe") ?? ""
     if exe.len() > 0u64 {
         let dir = pypoe_blood.source.parent_path(exe)
         candidates.push("${dir}/${name}")
@@ -50,7 +50,7 @@ pub fn data_path(name: str) -> str needs { std.sys.Fs } {
     candidates.push(name.clone())
     candidates.push("blood/${name}")
     for c in candidates {
-        let ok = try { std.sys.Fs.exists(c.clone())? } catch { _ => false }
+        let ok = try { std.sys.Fs.exists(c.clone())? } catch { std.sys.IoError { .. } => false }
         if ok { return c.clone() }
     }
     name.clone()
@@ -110,11 +110,7 @@ pub fn load_index() -> CommandIndex needs { std.sys.Fs } fails { RootError } {
 fn command_slice(index: CommandIndex, first: i64, last: i64) -> str {
     if first < 0i64 || last < first || last.to_u64() > index.blob.len() { return "" }
     let bytes = index.blob[first.to_u64()..last.to_u64()]
-    try {
-        std.text.from_utf8_slice(bytes)?
-    } catch {
-        std.Malformed { .. } => ""
-    }
+    std.text.from_utf8_slice(bytes) ?? ""
 }
 
 pub fn command_info(index: CommandIndex, program: str) -> Command fails { RootError } {
@@ -264,12 +260,12 @@ pub fn check_directory(command: Command, option: str, value: str) -> Option<Root
         let program = command.program.clone()
         return Option.Some(usage_error(program, "argument $option: expected a directory, not stdout"))
     }
-    let exists = try { std.sys.Fs.exists(value)? } catch { _ => false }
+    let exists = try { std.sys.Fs.exists(value)? } catch { std.sys.IoError { .. } => false }
     if exists {
         let is_dir = try {
             let st = std.sys.Fs.stat(value)?
             st.kind is std.sys.FileKind.Dir
-        } catch { _ => false }
+        } catch { std.sys.IoError { .. } => false }
         if !is_dir {
             let program = command.program.clone()
         return Option.Some(usage_error(program, "argument $option: expected a directory, found a file: $value"))

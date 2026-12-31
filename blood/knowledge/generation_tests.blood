@@ -35,7 +35,7 @@ fn edges_equal(a: Vec<Edge>, b: Vec<Edge>) -> bool {
 }
 
 fn clean_dir(path: str) needs { std.sys.Fs } {
-    try { std.sys.Fs.remove_tree(path)? } catch { std.sys.IoError { .. } => () }
+    std.sys.Fs.remove_tree(path) ?? ()
     assert k_make_dir(path)
 }
 

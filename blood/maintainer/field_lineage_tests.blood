@@ -6,12 +6,12 @@ test "lineage artifacts bind pinned bytes and native paths" {
     let sha = pypoe_blood.source.sha256_hex_str(raw)
     let a = LineageArtifact { table: "BaseItemTypes", logical_path: "Data/Balance/BaseItemTypes.datc64",
         sha256: sha.clone(), raw: raw.clone() }
-    assert lineage_artifact(a.clone(), "English")
+    assert lineage_artifact(a, "English")
     assert lineage_artifact(LineageArtifact { table: "BaseItemTypes", logical_path: "Data/BaseItemTypes.dat", sha256: sha.clone(), raw: raw.clone() }, "English")
     assert lineage_artifact(LineageArtifact { table: "BaseItemTypes", logical_path: "Data/Balance/German/BaseItemTypes.datc64", sha256: sha.clone(), raw: raw.clone() }, "German")
     assert !lineage_artifact(LineageArtifact { table: "BaseItemTypes", logical_path: "Data/Balance/German/BaseItemTypes.datc64", sha256: sha.clone(), raw: raw.clone() }, "English")
     assert !lineage_artifact(LineageArtifact { table: "", logical_path: "Data/BaseItemTypes.dat", sha256: sha.clone(), raw: raw.clone() }, "English")
-    assert !lineage_artifact(LineageArtifact { table: "BaseItemTypes", logical_path: "Data/BaseItemTypes.dat", sha256: sha.clone(), raw: "tampered".clone() }, "English")
+    assert !lineage_artifact(LineageArtifact { table: "BaseItemTypes", logical_path: "Data/BaseItemTypes.dat", sha256: sha.clone(), raw: "tampered" }, "English")
     assert !lineage_artifact(LineageArtifact { table: "BaseItemTypes", logical_path: "Data/BaseItemTypes.txt", sha256: sha.clone(), raw: raw.clone() }, "English")
 
     assert lineage_ref(10i64, 0i64) == 0i64

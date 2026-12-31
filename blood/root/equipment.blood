@@ -132,9 +132,9 @@ fn parse_definition(text: str) -> Definition {
 }
 
 fn read_definition(path: str) -> Option<Definition> needs { std.sys.Fs } {
-    let exists = try { std.sys.Fs.exists(path)? } catch { _ => false }
+    let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
     if !exists { return Option.None }
-    let raw = try { std.sys.Fs.read(path)? } catch { _ => return Option.None }
+    let raw = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => return Option.None }
     if raw.len() < 2u64 || raw.len() % 2u64 != 0u64 { return Option.None }
     let text = match decode_utf16le(raw) {
         .Some(value) => value,

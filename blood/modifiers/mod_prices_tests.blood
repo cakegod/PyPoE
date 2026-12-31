@@ -19,7 +19,7 @@ fn mp_write_u64(mut out: Vec<u8>, value: i64) {
 fn mp_text_table(description: str, rows: Vec<Vec<str>>) -> pypoe_blood.game.Table fails { pypoe_blood.game.GameError } {
     let word: i64 = 8i64
     let cols = pypoe_blood.game.layout(description, word, "")?
-    let width = cols.len().to_i64() * word
+    let _width = cols.len().to_i64() * word
     let count = rows.len().to_i64()
     let tail: Vec<u8> = Vec.new<u8>()
     for _i in 0u64..8u64 { tail.push(0xbbu8) }

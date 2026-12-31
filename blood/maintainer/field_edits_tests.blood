@@ -38,7 +38,7 @@ test "field spans replace exact scalar values and guard numeric edits" {
 
     let old = field_value(args.clone(), text, "physical_damage_min")
     let fresh = FieldValue { value: "12", present: true }
-    assert field_guard("item", "physical_damage_min", old.clone(), fresh.clone()) == ""
+    assert field_guard("item", "physical_damage_min", old.clone(), fresh) == ""
     assert field_guard("item", "physical_damage_min", old.clone(), old.clone()) == "field is unchanged"
     assert field_guard("item", "physical_damage_min", old.clone(), FieldValue {}) == "field insertion or deletion requires review"
     assert field_guard("item", "physical_damage_min", old.clone(), FieldValue { value: "x", present: true }) == "non-numeric or unsupported scalar spelling"

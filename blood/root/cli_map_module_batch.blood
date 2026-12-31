@@ -389,16 +389,32 @@ fn cmb_promote_stage(stage: str, target: str) -> bool needs { std.sys.Fs } {
     let entries = try { std.sys.Fs.list(stage)? } catch {
         std.sys.IoError { .. } => return false
     }
-    for e in entries {
-        let from = "${stage}/${e.name}"
+    // Preflight every destination so a collision cannot leave a half-promoted
+    // batch. Existing output files are never removed or replaced.
+    for e in entries.clone() {
         let to = "${target}/${e.name}"
         let exists = try { std.sys.Fs.exists(to)? } catch {
             std.sys.IoError { .. } => return false
         }
         if exists { return false }
+    }
+    let moved: Vec<str> = Vec.new<str>()
+    for e in entries {
+        let from = "${stage}/${e.name}"
+        let to = "${target}/${e.name}"
         try { std.sys.Fs.rename(from, to)? } catch {
-            std.sys.IoError { .. } => return false
+            std.sys.IoError { .. } => {
+                // Roll back files already moved so the family stays staged.
+                for name in moved {
+                    let restored = try { std.sys.Fs.rename("${target}/${name}", "${stage}/${name}")?; true } catch {
+                        std.sys.IoError { .. } => false
+                    }
+                    let _ = restored
+                }
+                return false
+            }
         }
+        moved.push(e.name.clone())
     }
     try { std.sys.Fs.remove_tree(stage)? } catch {
         std.sys.IoError { .. } => return false
@@ -456,6 +472,95 @@ priv fn cmb_batch_line(name: str, pages: i64, created: i64, updated: i64, blocke
     "${name}  ${pages}  ${new_col}  ${upd_col}  ${blocked}  ${failures}${suffix}\n"
 }
 
+// In-process batch worker. Each family gets a private stage directory and a
+// task boundary; the worker commits complete families atomically and rejects
+// failed families without touching the target. Deterministic queue order is
+// family order, and a failed promotion propagates as a typed outcome.
+pub struct BatchTask {
+    pub index: i64 = 0i64
+    pub name: str = ""
+    pub stage: str = ""
+    pub job: CmbBatch = CmbBatch {}
+}
+
+pub enum BatchWorkerOutcome {
+    Promoted { job: CmbBatch }
+    Rejected { job: CmbBatch, message: str }
+    Failed { message: str }
+}
+
+pub struct BatchWorker {
+    pub target: str = ""
+    pub next_index: i64 = 0i64
+    pub total_pages: i64 = 0i64
+    pub completed: i64 = 0i64
+    pub failed: i64 = 0i64
+}
+
+pub fn cmb_worker_new(target: str) -> BatchWorker {
+    BatchWorker { target: target.clone() }
+}
+
+pub fn cmb_worker_begin(mut worker: BatchWorker, name: str) -> BatchTask needs { std.sys.Fs } fails { RootError } {
+    let index = worker.next_index
+    worker.next_index += 1i64
+    let stage = if worker.target.len() > 0u64 { "${worker.target}/.job-${index}" } else { "" }
+    if worker.target.len() > 0u64 {
+        try { std.sys.Fs.make_dir_all(stage)? } catch {
+            std.sys.IoError { .. } => fail RootError.Failure { message: "Cannot stage native batch family." }
+        }
+    }
+    BatchTask {
+        index: index, name: name.clone(), stage: stage.clone(),
+        job: CmbBatch { directory: stage, offset: worker.total_pages },
+    }
+}
+
+@derive(Copy)
+pub struct BatchWorkerFlags {
+    pub game_id: i64 = 2i64
+    pub has_titles: bool = false
+    pub supported: bool = true
+}
+
+pub fn cmb_worker_commit(
+    mut worker: BatchWorker,
+    move task: BatchTask,
+    flags: BatchWorkerFlags,
+    titles: Map<str, bool>,
+    pages: Vec<BatchDraft>,
+    skipped: i64,
+    err: str,
+) -> BatchWorkerOutcome needs { std.sys.Fs } fails { RootError } {
+    let mut_job = task.job
+    let failure = err.clone()
+    if failure.len() == 0u64 && (pages.len() > 0u64 || flags.supported) {
+        mut_job.skipped += skipped
+        for page in pages.clone() {
+            try { cmb_batch_add_full(mut mut_job, flags.game_id, flags.has_titles, titles, page.title, page.body, page.hold, page.local)? } catch {
+                RootError.Failure { message } => { failure = message }
+                RootError.Usage { message, .. } => { failure = message }
+            }
+            if failure.len() > 0u64 { break }
+        }
+    }
+    if failure.len() > 0u64 || (pages.len() == 0u64 && !flags.supported) {
+        worker.failed += 1i64
+        if task.stage.len() > 0u64 {
+            try { std.sys.Fs.remove_tree(task.stage)? } catch {
+                std.sys.IoError { .. } => fail RootError.Failure { message: "Cannot clean up native batch staging." }
+            }
+        }
+        return BatchWorkerOutcome.Rejected { job: mut_job, message: failure.clone() }
+    }
+    if task.stage.len() > 0u64 && !cmb_promote_stage(task.stage, worker.target) {
+        return BatchWorkerOutcome.Failed { message: "Cannot finalize native batch files." }
+    }
+    worker.total_pages += mut_job.pages
+    worker.completed += 1i64
+    BatchWorkerOutcome.Promoted { job: mut_job }
+}
+
 fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let root = cs_opt(inv, "--data-dir")
     let lang = cs_opt(inv, "--language")
@@ -493,7 +598,6 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
     let families = batch_families(game_id)
     let results = ""
     let failures: i64 = 0i64
-    let supported: i64 = 0i64
     let fail_fast = cs_has(inv, "--fail-fast")
     let quiet = inv.quiet || cs_has(inv, "--quiet")
     let stopped = false
@@ -501,13 +605,15 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
     let notes = ""
     let all_manifest = ""
     let all_stream: Vec<u8> = Vec.new<u8>()
-    let total_pages: i64 = 0i64
     let total_failures: i64 = 0i64
+    let worker = cmb_worker_new(target)
     rl_out("PoE ${game_id} builder summary\nBuilder  Pages  New  Update  Blocked  Failures\n")
     for i in 0u64..families.len() {
         let name = families[i].clone()
         let started = std.perf.now_ns()
         let fam_pages: Vec<BatchDraft> = Vec.new<BatchDraft>()
+        let skipped: i64 = 0i64
+        let supported: i64 = 0i64
         let err = ""
         if stopped {
             let elapsed = cmb_elapsed_text(std.perf.now_ns() - started)
@@ -518,13 +624,10 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
             complete = false
             continue
         }
-        let stage = if target.len() > 0u64 { "${target}/.job-${i}" } else { "" }
-        if target.len() > 0u64 {
-            try { std.sys.Fs.make_dir_all(stage)? } catch {
-                std.sys.IoError { .. } => return rl_failure("Cannot stage native batch family.")
-            }
+        let task = try { cmb_worker_begin(mut worker, name)? } catch {
+            RootError.Failure { message } => return rl_failure(message)
+            RootError.Usage { message, .. } => return rl_failure(message)
         }
-        let mut_job = CmbBatch { directory: stage.clone(), offset: total_pages }
         if !quiet { std.sys.Stdio.eprintln("[${i + 1u64}/${families.len()}] Building ${name}…") }
         if name == "map-series" || name == "atlas-nodes" {
             if game_id == 1i64 {
@@ -559,53 +662,43 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
             }
             if err.len() == 0u64 {
                 for page in projected.0 { fam_pages.push(page.clone()) }
-                mut_job.skipped += projected.1
+                skipped = projected.1
                 supported += 1i64
             }
         }
-        if err.len() == 0u64 && (fam_pages.len() > 0u64 || supported > 0i64) {
-            for page in fam_pages.clone() {
-                try { cmb_batch_add_full(mut mut_job, game_id, has_titles, titles, page.title, page.body, page.hold, page.local)? } catch {
-                    RootError.Failure { message } => { err = message }
-                    RootError.Usage { message, .. } => { err = message }
+        let outcome = try { cmb_worker_commit(mut worker, move task, BatchWorkerFlags { game_id: game_id, has_titles: has_titles, supported: supported > 0i64 }, titles, fam_pages, skipped, err)? } catch {
+            RootError.Failure { message } => return rl_failure(message)
+            RootError.Usage { message, .. } => return rl_failure(message)
+        }
+        match outcome {
+            .Promoted { job } => {
+                all_manifest.push(job.manifest)
+                all_stream.push_bytes(job.stream.view_of())
+                if job.blocked > 0i64 || job.failures > 0i64 || job.local > 0i64 || job.held > 0i64 || job.skipped > 0i64 {
+                    complete = false
                 }
-            }
-        }
-        let fam_job = mut_job
-        if err.len() > 0u64 || (fam_pages.len() == 0u64 && supported == 0i64) {
-            failures += 1i64
-            total_failures += 1i64
-            complete = false
-            if fail_fast { stopped = true }
-            if target.len() > 0u64 {
-                try { std.sys.Fs.remove_tree(stage)? } catch {
-                    std.sys.IoError { .. } => return rl_failure("Cannot clean up native batch staging.")
+                if job.local + job.held + job.skipped > 0i64 {
+                    notes.push("${name}: ${job.local} local only, ${job.held} held, ${job.skipped} skipped\n")
                 }
-            }
-            let elapsed = cmb_elapsed_text(std.perf.now_ns() - started)
-            if results.len() > 0u64 { results.push(",") }
-            results.push(cmb_batch_job_json(name, cmb_batch_counts_json(fam_job, true), elapsed, false))
-            rl_out(cmb_batch_line(name, 0i64, 0i64, 0i64, 0i64, 1i64, has_titles, false))
-            continue
+                let elapsed = cmb_elapsed_text(std.perf.now_ns() - started)
+                if results.len() > 0u64 { results.push(",") }
+                results.push(cmb_batch_job_json(name, cmb_batch_counts_json(job, false), elapsed, false))
+                rl_out(cmb_batch_line(name, job.pages, job.created, job.updated, job.blocked, job.failures, has_titles, false))
+            },
+            .Rejected { job, message: _message } => {
+                failures += 1i64
+                total_failures += 1i64
+                complete = false
+                if fail_fast { stopped = true }
+                let elapsed = cmb_elapsed_text(std.perf.now_ns() - started)
+                if results.len() > 0u64 { results.push(",") }
+                results.push(cmb_batch_job_json(name, cmb_batch_counts_json(job, true), elapsed, false))
+                rl_out(cmb_batch_line(name, 0i64, 0i64, 0i64, 0i64, 1i64, has_titles, false))
+            },
+            .Failed { message } => return rl_failure(message),
         }
-        if target.len() > 0u64 {
-            if !cmb_promote_stage(stage, target) { return rl_failure("Cannot finalize native batch files.") }
-        }
-        all_manifest.push(fam_job.manifest)
-        all_stream.push_bytes(fam_job.stream.view_of())
-        total_pages += fam_job.pages
-        if fam_job.blocked > 0i64 || fam_job.failures > 0i64 || fam_job.local > 0i64 || fam_job.held > 0i64 || fam_job.skipped > 0i64 {
-            complete = false
-        }
-        if fam_job.local + fam_job.held + fam_job.skipped > 0i64 {
-            notes.push("${name}: ${fam_job.local} local only, ${fam_job.held} held, ${fam_job.skipped} skipped\n")
-        }
-        let elapsed = cmb_elapsed_text(std.perf.now_ns() - started)
-        if results.len() > 0u64 { results.push(",") }
-        results.push(cmb_batch_job_json(name, cmb_batch_counts_json(fam_job, false), elapsed, false))
-        rl_out(cmb_batch_line(name, fam_job.pages, fam_job.created, fam_job.updated, fam_job.blocked, fam_job.failures, has_titles, false))
     }
-    rl_out("TOTAL  ${total_pages} pages, ${total_failures} failures\n")
+    rl_out("TOTAL  ${worker.total_pages} pages, ${total_failures} failures\n")
     if notes.len() > 0u64 { rl_out(notes) }
     if game_id == 2i64 { rl_out("For PoE 2 gems use pypoe gem export --all --output-dir gems.\n") }
     if !has_titles { rl_out("Created and updated are '-' because no --wiki-titles snapshot was supplied.\n") }
@@ -622,7 +715,7 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
             std.sys.IoError { .. } => return rl_failure("Cannot write batch report.")
         }
         let digest = pypoe_blood.source.sha256_hex(all_stream.view_of())
-        rl_out("${if failures > 0i64 { "INCOMPLETE" } else { "WROTE" }} ${total_pages} pages STREAM_BYTES ${all_stream.len()} SHA256 $digest in $target\n")
+        rl_out("${if failures > 0i64 { "INCOMPLETE" } else { "WROTE" }} ${worker.total_pages} pages STREAM_BYTES ${all_stream.len()} SHA256 $digest in $target\n")
     }
     if failures > 0i64 { return 1i64 }
     0i64

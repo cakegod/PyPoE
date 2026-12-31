@@ -289,6 +289,7 @@ test "gem routes execute real catalogue checks, exports and inspection" {
         let td = std.test.TempDir.with_prefix("blood-gem-routes")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
+        assert gpt_write("${root}/manifest.json", pypoe_blood.formats.encode_utf16le("{}\n", false))
         let audit_path = td.join("audit.json") ?? ""
         let rc_check = pypoe_blood.root.run_routes([
             "pypoe", "gem", "check", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
@@ -315,6 +316,7 @@ test "gem routes execute real catalogue checks, exports and inspection" {
         let inspect = std.sys.Fs.read_text(inspect_path) ?? ""
         assert inspect.contains("\"report_version\"")
         assert inspect.contains("BaseItemTypes")
+        assert inspect.contains("\"fetch_manifest_sha256\": \"")
         td.close_quiet()
     }
 }
@@ -385,6 +387,7 @@ test "gem package writes drafts, manifest and decoded artwork" {
         let digest = "0000000000000000000000000000000000000000000000000000000000000000"
         let client = pypoe_blood.root.GemBuild { root: root.clone(), build: "1.0.0.5.2", lang: "English", digest: digest.clone() }
         let (code, err) = pypoe_blood.root.gem_package_bundle(client, "Fireball", "", target, pypoe_blood.root.GemPackageOptions { quiet: true, download: false })
+        assert err == ""
         assert code == 0i64
         assert err.len() == 0u64
         let manifest = std.sys.Fs.read_text("${target}/manifest.json") ?? ""
@@ -467,6 +470,95 @@ test "gem projection renders CSD stat sections and quality text" {
         assert body.contains("stat_text")
         assert body.contains("Deals 1500 Fire Damage")
         assert body.contains("quality_type1_stat_text")
+        td.close_quiet()
+    }
+}
+
+test "gem command resolution maps minion actions and source archive" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let td = std.test.TempDir.with_prefix("blood-gem-commands")?
+        let root = td.path().clone()
+        assert gpt_build_fixture(root)
+        let p = "1.0.0.5.2"
+        let stats: Vec<Vec<(str, GptValue)>> = [
+            [("Id", GptValue.Str("base_fire_damage")), ("IsPublic", GptValue.Int(1i64))],
+            [("Id", GptValue.Str("is_commandable_skill")), ("IsPublic", GptValue.Int(1i64))],
+            [("Id", GptValue.Str("command_minion_skill_index_offset")), ("IsPublic", GptValue.Int(1i64))],
+        ]
+        let minion_types: Vec<Vec<(str, GptValue)>> = [[
+            ("Id", GptValue.Str("CommandSkeletalReaversPlayer")),
+        ]]
+        let monsters: Vec<Vec<(str, GptValue)>> = [[
+            ("Id", GptValue.Str("Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonReaverPlayerSummoned")),
+            ("GrantedEffects", GptValue.List([2i64])),
+        ]]
+        let effects: Vec<Vec<(str, GptValue)>> = [[
+            ("Id", GptValue.Str("Fireball")),
+            ("Name", GptValue.Str("Fireball")),
+            ("GrantedEffect", GptValue.Int(1i64)),
+            ("IsSupport", GptValue.Int(0i64)),
+        ]]
+        let granted: Vec<Vec<(str, GptValue)>> = [
+            [("Id", GptValue.Str("FireballPlayer")), ("ActiveSkill", GptValue.Int(0i64)), ("StatSet", GptValue.Int(0i64)), ("IsSupport", GptValue.Int(0i64))],
+            [("Id", GptValue.Str("CommandTestPlayer")), ("ActiveSkill", GptValue.Int(1i64)), ("StatSet", GptValue.Int(1i64)), ("IsSupport", GptValue.Int(0i64))],
+            [("Id", GptValue.Str("CommandActionPlayer")), ("ActiveSkill", GptValue.Int(2i64)), ("StatSet", GptValue.Int(2i64)), ("IsSupport", GptValue.Int(0i64))],
+        ]
+        let active: Vec<Vec<(str, GptValue)>> = [
+            [("Id", GptValue.Str("FireballPlayer")), ("StatDescription", GptValue.Str("gem_stat_descriptions.csd")), ("WeaponRequirements", GptValue.Int(0i64))],
+            [("Id", GptValue.Str("command_minion")), ("StatDescription", GptValue.Str("gem_stat_descriptions.csd")), ("WeaponRequirements", GptValue.Int(0i64))],
+            [("Id", GptValue.Str("CommandActionPlayer")), ("StatDescription", GptValue.Str("gem_stat_descriptions.csd")), ("WeaponRequirements", GptValue.Int(0i64))],
+        ]
+        let sets: Vec<Vec<(str, GptValue)>> = [
+            [("Id", GptValue.Str("Fireball")), ("Label", GptValue.Int(0i64))],
+            [("Id", GptValue.Str("CommandSet")), ("ConstantStats", GptValue.List([2i64])), ("ConstantStatsValues", GptValue.List([0i64]))],
+            [("Id", GptValue.Str("ActionSet")), ("ConstantStats", GptValue.List([1i64])), ("ConstantStatsValues", GptValue.List([1i64]))],
+        ]
+        assert gpt_table(root, p, "Stats", stats)
+        assert gpt_table(root, p, "MinionType", minion_types)
+        assert gpt_table(root, p, "MonsterVarieties", monsters)
+        assert gpt_table(root, p, "GemEffects", effects)
+        assert gpt_table(root, p, "GrantedEffects", granted)
+        assert gpt_table(root, p, "ActiveSkills", active)
+        assert gpt_table(root, p, "GrantedEffectStatSets", sets)
+        let load_err = ""
+        let (data, loaded) = gem_load_client(root, p, "English", mut load_err, false)
+        assert loaded && load_err == ""
+        let skills = gem_skill_data(data, SkillIndex {})
+        assert is_command(skills, 1i64)
+        assert gem_table_text(skills.summons, 0i64, "Id") == "CommandSkeletalReaversPlayer"
+        assert gem_table_ref(skills.effects, 1i64, "MinionType") == 0i64
+        let monster_effects = gem_table_list(skills.monsters, 0i64, "GrantedEffects")
+        assert monster_effects.1 && monster_effects.0.count == 1i64
+        let command_stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+        let command_ignored: Vec<str> = Vec.new<str>()
+        let command_err = ""
+        let command_evidence = StatEvidence {}
+        assert base_stat_rows(skills.sets, skills.index.stats, 1i64, mut command_stats, mut command_ignored, mut command_err, mut command_evidence, false)
+        assert skill_value(command_stats, "command_minion_skill_index_offset") == 0i64
+        assert base_stat_rows(skills.sets, skills.index.stats, 2i64, mut command_stats, mut command_ignored, mut command_err, mut command_evidence, false)
+        assert skill_value(command_stats, "is_commandable_skill") == 1i64
+        let monster_index = pypoe_blood.game.RowIndex {}
+        assert pypoe_blood.game.row_index_build(mut monster_index, skills.monsters, skills.monsters.column("Id"))
+        assert pypoe_blood.game.row_index_lookup_name(monster_index, "Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonReaverPlayerSummoned") == 0i64
+        let res_err = ""
+        assert resolve_command_ids(mut skills, mut res_err, [1i64], false)
+        assert res_err == ""
+        assert skills.index.commands.len() == 1u64
+        assert command_target(skills, 1i64) == 2i64
+        let pick = GemChoice { base: 0i64, gem: 0i64, variant: 0i64, effect: 1i64, issue: "" }
+        let captured = capture_gem_source(data, pick)
+        assert captured.1 == ""
+        assert captured.0.commands.len() == 1u64
+        assert captured.0.commands[0u64].command.row == 1i64
+        assert captured.0.commands[0u64].action.row == 2i64
+        let unresolved = false
+        for diag in captured.0.diagnostics {
+            match diag {
+                ArchiveDiagnostic.Command { row } => { let _ = row; unresolved = true },
+                _ => {},
+            }
+        }
+        assert !unresolved
         td.close_quiet()
     }
 }

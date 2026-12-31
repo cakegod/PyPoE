@@ -359,6 +359,36 @@ fn sw_capture_effect(mut state: SwState, effect_row: i64) needs { std.sys.Fs } {
     }
 }
 
+fn sw_command_effects(mut state: SwState, effects: Vec<i64>) -> Vec<i64> needs { std.sys.Fs } {
+    let out: Vec<i64> = Vec.new<i64>()
+    for effect in effects.clone() { out.push(effect) }
+    let commands: Vec<i64> = Vec.new<i64>()
+    for effect in effects.clone() {
+        if gem_table_ref(gem_table(state.data, "GrantedEffects"), effect, "ActiveSkill") < 0i64 { continue }
+        let s = gem_skill_data(state.data, SkillIndex {})
+        if is_command(s, effect) { commands.push(effect) }
+    }
+    if commands.len() == 0u64 { return out }
+    let s = gem_skill_data(state.data, SkillIndex {})
+    let mut_err = ""
+    if !resolve_command_ids(mut s, mut mut_err, commands, false) {
+        if mut_err.len() > 0u64 { state.err = mut_err.clone() }
+        return out
+    }
+    for id in commands.clone() {
+        let target = command_target(s, id)
+        let command_ref = sw_ref(state, "GrantedEffects", id)
+        if target < 0i64 {
+            state.archive.diagnostics.push(ArchiveDiagnostic.Command { row: command_ref })
+            continue
+        }
+        let action = sw_ref(state, "GrantedEffects", target)
+        state.archive.commands.push(ArchiveCommand { action: action, command: command_ref })
+        out.push(target)
+    }
+    out
+}
+
 fn sw_capture_skill(mut state: SwState, skill_row: i64) needs { std.sys.Fs } {
     for xp in sw_related_rows(state, "SkillGems", skill_row, "ItemExperienceType") {
         sw_capture(mut state, "ItemExperienceTypes", xp)
@@ -392,7 +422,9 @@ fn sw_capture_skill(mut state: SwState, skill_row: i64) needs { std.sys.Fs } {
         for effect in sw_related_rows(state, "GemEffects", variant, "AdditionalGrantedEffects") {
             effects.push(effect)
         }
-        for effect in effects.clone() { sw_capture_effect(mut state, effect) }
+        let resolved_effects: Vec<i64> = sw_command_effects(mut state, effects)
+        if state.err.len() > 0u64 { return }
+        for effect in resolved_effects { sw_capture_effect(mut state, effect) }
     }
 }
 

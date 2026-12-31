@@ -137,7 +137,7 @@ pub fn rl_validate(program: str, route: str, inv: RouteInvocation) -> i64 needs 
             }
         }
     }
-    if route == "skill export" && rl_has(opts, "--gem") {
+    if route == "skill export" && game_id != 1i64 && rl_has(opts, "--gem") {
         return rl_usage(route, "For a PoE 2 gem, use 'pypoe gem export NAME'")
     }
     if route == "gem check" && rl_has(opts, "--fail-on-change") && !rl_has(opts, "--baseline") {

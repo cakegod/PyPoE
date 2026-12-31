@@ -91,6 +91,50 @@ test "MagickWand fallback decodes raw DDS and rejects invalid PNG destinations" 
     }
 }
 
+test "DDS alias chain and brotli payload resolve for PNG artwork" {
+    provide { std.sys.Host, TextureCodec } {
+        let root = "/tmp/pypoe_blood_dds_resolve"
+        try { std.sys.Fs.make_dir_all("${root}/Art")? } catch { std.sys.IoError { .. } => { assert false } }
+        let bc7 = std.sys.Fs.read("../goose/tests/fixtures/artwork/bc7.dds")?
+        let ref_tex = Texture {}
+        assert decode_dds(mut ref_tex, bc7.view_of()) == ""
+        let compressed: [u8] = [
+            0xa4u8, 0x00u8, 0x00u8, 0x00u8, 0x1bu8, 0xa3u8, 0x00u8, 0xf8u8, 0x9fu8, 0x07u8, 0x76u8, 0x2cu8,
+            0x98u8, 0x0eu8, 0x06u8, 0x19u8, 0xd9u8, 0x7bu8, 0xf1u8, 0x90u8, 0xbbu8, 0x7fu8, 0xadu8, 0xdbu8,
+            0xd2u8, 0x03u8, 0x8cu8, 0x30u8, 0xb8u8, 0x79u8, 0x18u8, 0x47u8, 0x14u8, 0xe3u8, 0xffu8, 0x05u8,
+            0xc3u8, 0x97u8, 0x20u8, 0x31u8, 0x53u8, 0xf9u8, 0x09u8, 0xfau8, 0xdfu8, 0x52u8, 0x74u8, 0x34u8,
+            0xd4u8, 0x55u8, 0x0au8, 0x00u8, 0x04u8, 0x26u8, 0x54u8, 0x2du8, 0x46u8, 0x12u8, 0x08u8, 0xa4u8,
+            0xedu8, 0x44u8, 0xa0u8, 0x4eu8, 0xe0u8, 0xe4u8, 0x2eu8, 0x3au8, 0xa0u8, 0x01u8, 0xbeu8, 0xfdu8,
+            0xedu8, 0xb7u8, 0x00u8,
+        ]
+        let payload: Vec<u8> = Vec.new<u8>()
+        payload.push_bytes(compressed)
+        std.sys.Fs.write("${root}/Art/icon.dds", payload)?
+        std.sys.Fs.write("${root}/Art/alias.dds", std.bytes.of_str("*Art/icon.dds"))?
+        let resolved = resolve_dds_root(root, "Art/alias.dds")
+        assert resolved.1 == ""
+        assert resolved.0.len() == bc7.len()
+        assert resolved.0.view_of() == bc7.view_of()
+        let atlas = artwork_png_source(PngSource { root: root.clone(), path: "Art/alias.dds", mode: "atlas", label: "atlas.dds" })
+        assert atlas.1 == "" && atlas.0.w == 78i64 && atlas.0.h == 78i64
+        let png = artwork_png_source(PngSource { root: root.clone(), path: "Art/alias.dds", mode: "flask1", label: "icon.dds" })
+        assert png.1 == ""
+        assert png.0.w == 78i64 && png.0.h == 156i64
+        let item = artwork_png_source(PngSource { root: root.clone(), path: "Art/alias.dds", mode: "item1", label: "item.dds" })
+        assert item.1 == "" && item.0.w == 4i64 && item.0.h == 4i64
+        let plain = artwork_png_source(PngSource { root: root.clone(), path: "Art/alias.dds", mode: "", label: "icon.dds" })
+        assert plain.1 == "" && plain.0.w == 4i64 && plain.0.h == 4i64
+        assert plain.0.rgba.view_of() == ref_tex.rgba.view_of()
+        std.sys.Fs.write("${root}/Art/a.dds", std.bytes.of_str("*Art/b.dds"))?
+        std.sys.Fs.write("${root}/Art/b.dds", std.bytes.of_str("*Art/a.dds"))?
+        assert resolve_dds_root(root, "Art/a.dds").1 == "Cyclic DDS alias: Art/a.dds"
+        assert resolve_dds_root(root, "../x.dds").1 == "Invalid DDS path."
+        assert resolve_dds_root(root, "Art/missing.dds").1 == "Cannot read Art/missing.dds"
+        std.sys.Fs.write("${root}/Art/bad.dds", std.bytes.of_str("nope"))?
+        assert resolve_dds_root(root, "Art/bad.dds").1 == "Invalid brotli DDS: Art/bad.dds"
+    }
+}
+
 test "artwork_png applies atlas crop, flask composition and item limits" {
     provide { std.sys.Host, TextureCodec } {
         let bc7 = std.sys.Fs.read("../goose/tests/fixtures/artwork/bc7.dds")?

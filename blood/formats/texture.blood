@@ -187,6 +187,78 @@ pub fn art_flask(src: Texture, width: i64, height: i64) -> Texture {
     out
 }
 
+fn dds_safe_path(path: str) -> bool {
+    if path.len() == 0u64 { return false }
+    for i in 0u64..path.len() {
+        let c = path.byte(i)
+        if c == 92u8 || c == 0u8 { return false }
+    }
+    for part in path.split("/") {
+        if part.len() == 0u64 || part == "." || part == ".." { return false }
+    }
+    true
+}
+
+fn dds_alias_text(raw: [u8]) -> str {
+    let out = ""
+    for i in 1u64..raw.len() { std.text.push_scalar(mut out, raw[i].to_u32()) }
+    out
+}
+
+fn dds_brotli_expand(raw: [u8], path: str) -> (Vec<u8>, str) {
+    let empty: Vec<u8> = Vec.new<u8>()
+    if raw.len() < 4u64 { return (empty, "Invalid brotli DDS: ${path}") }
+    let size = dds_u32le(raw, 0i64).to_i64()
+    if size <= 0i64 || size > 268435456i64 { return (empty, "Invalid brotli DDS: ${path}") }
+    let decoded: Vec<u8> = try {
+        brotli.decompress(raw[4u64..raw.len()], size.to_u64())?
+    } catch {
+        brotli.Error.Truncated | brotli.Error.InvalidStream | brotli.Error.OutputTooLarge | brotli.Error.TrailingGarbage => return (empty, "Invalid brotli DDS: ${path}")
+    }
+    if decoded.len() != size.to_u64() || !dds_bytes_eq(decoded.view_of(), 0u64, "DDS ", 0u64, 4u64) {
+        return (empty, "Invalid brotli DDS: ${path}")
+    }
+    (decoded, "")
+}
+
+/// Follow Goose's DDS alias chain and Brotli payload, reading through `load`.
+/// The callback gets a safe path relative to the artwork source and returns
+/// `(bytes, found)`. MD5 mode must hash the original source bytes instead.
+pub fn resolve_dds(path: str, load: (str) -> (Vec<u8>, bool)) -> (Vec<u8>, str) {
+    let current = path.clone()
+    let seen: Vec<str> = Vec.new<str>()
+    for _depth in 0i64..64i64 {
+        if !dds_safe_path(current) { return (Vec.new<u8>(), "Invalid DDS path.") }
+        for prior in seen.clone() {
+            if prior == current { return (Vec.new<u8>(), "Cyclic DDS alias: ${current}") }
+        }
+        seen.push(current.clone())
+        let loaded = load(current.clone())
+        if !loaded.1 { return (Vec.new<u8>(), "Cannot read ${current}") }
+        let raw = loaded.0
+        if raw.len() > 0u64 && raw[0u64] == 42u8 {
+            current = dds_alias_text(raw.view_of())
+            continue
+        }
+        if dds_bytes_eq(raw.view_of(), 0u64, "DDS ", 0u64, 4u64) { return (raw, "") }
+        return dds_brotli_expand(raw.view_of(), current)
+    }
+    (Vec.new<u8>(), "Too many DDS aliases.")
+}
+
+priv fn dds_read_loose(root: str, path: str) -> (Vec<u8>, bool) needs { std.sys.Fs } {
+    let target = if root.len() > 0u64 { "${root}/${path}" } else { path.clone() }
+    let exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
+    if !exists { return (Vec.new<u8>(), false) }
+    let raw = try { std.sys.Fs.read(target)? } catch { std.sys.IoError { .. } => return (Vec.new<u8>(), false) }
+    (raw, true)
+}
+
+/// Resolve an alias or Brotli-compressed DDS from a loose extracted data root.
+pub fn resolve_dds_root(root: str, path: str) -> (Vec<u8>, str) needs { std.sys.Fs } {
+    resolve_dds(path, { candidate => dds_read_loose(root, candidate) })
+}
+
 /// Decode DDS and apply the Goose artwork mode. `body` is the source path used
 /// in error messages and `label` is the output filename used for resizing errors.
 pub fn artwork_png(raw: [u8], mode: str, label: str, body: str) -> (Texture, str) needs { TextureCodec } {
@@ -207,4 +279,18 @@ pub fn artwork_png(raw: [u8], mode: str, label: str, body: str) -> (Texture, str
         return (tex, "Native PNG composition is not supported for ${label}; use dds or md5sum.")
     }
     (tex, "")
+}
+
+pub struct PngSource {
+    pub root: str = ""
+    pub path: str = ""
+    pub mode: str = ""
+    pub label: str = ""
+}
+
+/// Resolve alias/Brotli source bytes from a loose root, then compose PNG.
+pub fn artwork_png_source(src: PngSource) -> (Texture, str) needs { std.sys.Fs, TextureCodec } {
+    let resolved = resolve_dds_root(src.root, src.path)
+    if resolved.1.len() > 0u64 { return (Texture {}, resolved.1) }
+    artwork_png(resolved.0.view_of(), src.mode, src.label, src.path)
 }

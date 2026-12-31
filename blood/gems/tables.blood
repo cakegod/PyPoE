@@ -351,6 +351,7 @@ pub fn gem_load_client(root: str, build: str, lang: str, mut err: str, inspect: 
     if !inspect {
         if !gem_load_tables(plan, mut d, GemUse.Skill, mut err) { return (d, false) }
         if !gem_load_tables(plan, mut d, GemUse.Support, mut err) { return (d, false) }
+        if !gem_load_tables(plan, mut d, GemUse.Command, mut err) { return (d, false) }
     }
     (d, err.len() == 0u64)
 }

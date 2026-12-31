@@ -266,6 +266,10 @@ pub fn gem_package_bundle(client: GemBuild, query: str, effect: str, target: str
     if sel_err.len() > 0u64 { return (1i64, sel_err) }
     if choices.len() == 0u64 { return (1i64, "No matching PoE 2 gem: ${pypoe_blood.gems.gem_repr(query)}") }
     let skills = pypoe_blood.gems.gem_skill_data(data, pypoe_blood.gems.SkillIndex {})
+    let command_err = ""
+    if !pypoe_blood.gems.prepare_command_skills(mut skills, choices, mut command_err) {
+        return (1i64, command_err.clone())
+    }
     let visual_pair = pg_visual_table(client)
     let visual = visual_pair.0.clone()
     if !visual_pair.1 { return (1i64, "Invalid or unavailable ItemVisualIdentity reference.") }

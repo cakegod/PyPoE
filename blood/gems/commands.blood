@@ -36,6 +36,18 @@ pub fn command_action(actions: Vec<i64>, offset: i64, enabled: Vec<i64>) -> i64 
     -1i64
 }
 
+fn command_stat(s: SkillData, effect: i64, key: str, mut err: str) -> i64 {
+    let set = gem_table_ref(s.effects, effect, "StatSet")
+    if set < 0i64 { return 0i64 }
+    let stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+    let ignored: Vec<str> = Vec.new<str>()
+    let evidence = StatEvidence {}
+    if !base_stat_rows(s.sets, s.index.stats, set, mut stats, mut ignored, mut err, mut evidence, false) {
+        return 0i64
+    }
+    skill_value(stats, key)
+}
+
 pub fn action_levels(page_owner: i64, axis: GemAxis, first: i64, mut gaps: Vec<SectionGap>) -> Vec<i64> {
     let keys: Vec<i64> = []
     let start: i64 = if gem_axis_get(axis, first) >= 0i64 && first <= 20i64 { first } else { 1i64 }
@@ -51,14 +63,113 @@ pub fn action_levels(page_owner: i64, axis: GemAxis, first: i64, mut gaps: Vec<S
     keys
 }
 
-pub fn resolve_command_ids(mut s: SkillData, commands: Vec<i64>, cleric: bool) -> bool {
-    for command in commands.clone() {
-        let offset = gem_table_int(s.summons, command, "command_minion_skill_index_offset")
-        if offset < 0i64 { continue }
-        s.index.commands.insert(command, command)
+fn command_effect_row(effects: pypoe_blood.game.Table, name: str) -> i64 {
+    for i in 0i64..effects.count {
+        if gem_table_text(effects, i, "Id") == name { return i }
     }
-    if cleric { s.index.cleric = commands.clone() }
+    -1i64
+}
+
+pub fn resolve_command_ids(mut s: SkillData, mut err: str, commands: Vec<i64>, cleric: bool) -> bool
+    needs { std.sys.Fs } {
+    if commands.len() == 0u64 && !cleric { return true }
+    let types = s.summons
+    let monsters = s.monsters
+    let index = pypoe_blood.game.RowIndex {}
+    if monsters.count > 0i64
+        && !pypoe_blood.game.row_index_build(mut index, monsters, monsters.column("Id")) {
+        err.push("Invalid monster identifiers.")
+        return false
+    }
+    if cleric {
+        let row = pypoe_blood.game.row_index_lookup_name(index,
+            "Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonClericPlayerSummoned_")
+        let actions = gem_table_list(monsters, row, "GrantedEffects")
+        if actions.1 {
+            for name in ["ResurrectSkeletonClericMinion", "HealSkeletonClericMinion"] {
+                for j in 0i64..actions.0.count {
+                    if actions.0.missing(j) { continue }
+                    let action = actions.0.integer(j)
+                    if gem_table_text(s.effects, action, "Id") == name {
+                        s.index.cleric.push(action)
+                        break
+                    }
+                }
+            }
+        }
+    }
+    let summons = try { pypoe_blood.game.read_data("summons.tsv")? } catch {
+        std.sys.IoError { .. } => return false
+        std.Malformed { .. } => return false
+    }
+    for command in commands.clone() {
+        let offset = command_stat(s, command, "command_minion_skill_index_offset", mut err)
+        if err.len() > 0u64 { return false }
+        if offset < 0i64 { continue }
+        let kind = gem_table_text(types, gem_table_ref(s.effects, command, "MinionType"), "Id")
+        if kind == "MercenaryCompanion" {
+            let ids: Vec<str> = ["LeapSlamSquire", "ShieldWallSquire", "WarcrySquire"]
+            if offset >= ids.len().to_i64() { continue }
+            let found = command_effect_row(s.effects, ids[offset.to_u64()].clone())
+            if found >= 0i64 {
+                let enabled = command_stat(s, found, "is_commandable_skill", mut err)
+                if err.len() > 0u64 { return false }
+                if enabled != 0i64 { s.index.commands.insert(command, found) }
+            }
+        } else {
+            let id = gem_table_text(s.effects, command, "Id")
+            let key = if kind.len() > 0u64 { kind.clone() } else { id.clone() }
+            for line in summons.split("\n") {
+                let parts = line.split("\t")
+                if parts.len() < 2u64 || parts[0u64] != key { continue }
+                let row = pypoe_blood.game.row_index_lookup_name(index, parts[1u64].clone())
+                if row < 0i64 { break }
+                let refs = gem_table_list(monsters, row, "GrantedEffects")
+                if !refs.1 {
+                    err.push("Invalid minion actions for ${id}")
+                    return false
+                }
+                let actions: Vec<i64> = Vec.new<i64>()
+                let enabled: Vec<i64> = Vec.filled(s.effects.count.to_u64(), 0i64)
+                for j in 0i64..refs.0.count {
+                    if refs.0.missing(j) { continue }
+                    let action = refs.0.integer(j)
+                    actions.push(action)
+                    let ok = command_stat(s, action, "is_commandable_skill", mut err)
+                    if err.len() > 0u64 { return false }
+                    if action >= 0i64 && action < enabled.len().to_i64() {
+                        enabled[action.to_u64()] = if ok != 0i64 { 1i64 } else { 0i64 }
+                    }
+                }
+                let target = command_action(actions, offset, enabled)
+                if target >= 0i64 { s.index.commands.insert(command, target) }
+                break
+            }
+        }
+        if err.len() > 0u64 { return false }
+    }
     true
+}
+
+/// Resolve command effects for the selected gem variants before projection.
+pub fn prepare_command_skills(mut s: SkillData, choices: Vec<GemChoice>, mut err: str) -> bool
+    needs { std.sys.Fs } {
+    let commands: Vec<i64> = Vec.new<i64>()
+    let cleric = false
+    for pick in choices.clone() {
+        if pick.effect < 0i64 { continue }
+        if gem_table_text(s.effects, pick.effect, "Id") == "SummonSkeletalClericsPlayer" { cleric = true }
+        if is_command(s, pick.effect) && !commands.contains(pick.effect) { commands.push(pick.effect) }
+        let more = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
+        if more.1 {
+            for j in 0i64..more.0.count {
+                if more.0.missing(j) { continue }
+                let effect = more.0.integer(j)
+                if is_command(s, effect) && !commands.contains(effect) { commands.push(effect) }
+            }
+        }
+    }
+    resolve_command_ids(mut s, mut err, commands, cleric)
 }
 
 /// Build the skill index used by projection from the loaded gem tables.

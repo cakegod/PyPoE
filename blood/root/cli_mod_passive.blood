@@ -165,14 +165,8 @@ pub fn cmp_finish(mut b: CmpBox, mut out: CmpDrafts, prefix: str, id: str, hold:
 }
 
 fn cmp_parse_i64(s: str) -> i64 {
-    if s.len() == 0u64 { return -1i64 }
-    let mut_value: i64 = 0i64
-    for i in 0u64..s.len() {
-        let c = s.byte(i)
-        if c < 48u8 || c > 57u8 { return -1i64 }
-        mut_value = mut_value * 10i64 + (c - 48u8).to_i64()
-    }
-    mut_value
+    let parsed = cs_parse_i64(s)
+    if parsed.1 { parsed.0 } else { -1i64 }
 }
 
 fn cmp_mod_words(line: str) -> Vec<str> {
@@ -372,50 +366,8 @@ pub fn cmp_source(inv: RouteInvocation, game_id: i64) -> (str, str, str) needs {
     (root, build, lang)
 }
 
-pub fn cmp_load(
-    root: str,
-    build: str,
-    lang: str,
-    game_id: i64,
-    table: str,
-) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let localized = item_path(game_id, lang, table)
-    let english = item_path(game_id, "English", table)
-    let paths: Vec<str> = Vec.new<str>()
-    paths.push(localized.clone())
-    if lang != "English" { paths.push(english.clone()) }
-    let idx = pypoe_blood.storage.Index {}
-    if !pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, 1i64) { return (cmp_empty_table(), false) }
-    let loaded_local = pypoe_blood.storage.load(root, localized, idx)
-    let data = loaded_local.0
-    let ok = loaded_local.1
-    if !ok && lang != "English" {
-        let loaded_english = pypoe_blood.storage.load(root, english, idx)
-        data = loaded_english.0
-        ok = loaded_english.1
-    }
-    if !ok { return (cmp_empty_table(), false) }
-    let cols = try { pypoe_blood.game.schema(game_id, build, table, 8i64)? } catch {
-        std.sys.IoError { .. } => return (cmp_empty_table(), false),
-        std.Malformed { .. } => return (cmp_empty_table(), false),
-        pypoe_blood.game.GameError.Failure { .. } => return (cmp_empty_table(), false),
-    }
-    let table_data = pypoe_blood.game.open_dat(data.view_of(), cols, 8i64)
-    if table_data.width == 0i64 { return (cmp_empty_table(), false) }
-    (table_data, true)
-}
-
-fn cmp_empty_table() -> pypoe_blood.game.Table {
-    pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
-}
-
-fn cmp_load_optional(root: str, build: str, lang: str, game_id: i64, table: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let loaded = cmp_load(root, build, lang, game_id, table)
-    if loaded.1 { loaded.0 } else { cmp_empty_table() }
-}
-
 pub fn cmp_required_table(root: str, build: str, lang: str, game_id: i64, table: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
-    let loaded = cmp_load(root, build, lang, game_id, table)
+    let loaded = cs_open_bulk(root, game_id, build, lang, table)
     if !loaded.1 {
         fail CmpError.Failure { message: "Cannot read ${table}.datc64 from ${root}" }
     }
@@ -423,58 +375,21 @@ pub fn cmp_required_table(root: str, build: str, lang: str, game_id: i64, table:
 }
 
 priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.formats.TextureCodec } {
-    let mut_held: i64 = 0i64
+    let _ = route
+    let pages: Vec<CsBulkPage> = Vec.new<CsBulkPage>()
     for page in out.pages.clone() {
-        if page.hold.len() > 0u64 {
-            mut_held += 1i64
-            if mut_held <= 5i64 {
-                std.sys.Stdio.eprintln("Review ${page.name} · ${review_text(page.hold)}")
-            }
-        }
+        pages.push(CsBulkPage { label: page.label.clone(), body: page.body.clone(), hold: page.hold.clone(), name: page.name.clone() })
     }
-    if mut_held > 5i64 {
-        std.sys.Stdio.eprintln("Review needed for ${count_text(mut_held)} drafts. Use --debug for all reasons.")
-    }
-    let publish: Vec<CsOutPage> = Vec.new<CsOutPage>()
-    for page in out.pages.clone() {
-        let label = if page.hold.len() > 0u64 { review_filename(page.label) } else { page.label.clone() }
-        publish.push(CsOutPage { label: label, body: page.body.clone() })
-    }
-    let rc = cs_publish_pages(publish, target, folder, quiet, true)
+    let rc = cs_publish_bulk(pages, CsPublishOptions { target: target.clone(), folder: folder, quiet: quiet, review_mode: 1i64 })
     if rc != 0i64 { return rc }
-    if folder && !quiet && mut_held > 0i64 {
-        std.sys.Stdio.eprintln("Check the ${count_text(mut_held)} files marked 'review' for incomplete data.")
-    }
     if out.images_dir.len() > 0u64 {
-        let img_exists = try { std.sys.Fs.exists(out.images_dir)? } catch { std.sys.IoError { .. } => false }
-        if img_exists { return rl_failure("${out.images_dir} already exists. Choose a new destination.") }
-        try { std.sys.Fs.make_dir_all(out.images_dir)? } catch { std.sys.IoError { .. } => return rl_failure("Cannot create artwork directory: ${out.images_dir}") }
+        let artworks: Vec<CsArtwork> = Vec.new<CsArtwork>()
         for image in out.art.clone() {
-            let source = if out.root.len() > 0u64 { "${out.root}/${image.body}" } else { image.body.clone() }
-            let raw = try { std.sys.Fs.read(source)? } catch { std.sys.IoError { .. } => return rl_failure("Cannot read artwork: ${image.body}") }
-            let base = "${image.label[0u64..image.label.len() - 4u64]}"
-            let dest = "${out.images_dir}/${base}.${out.image_format}"
-            if out.image_format == "md5sum" {
-                let digest = artwork_md5_bytes(raw.view_of())
-                try { std.sys.Fs.write(dest, std.bytes.of_str(digest))? } catch { std.sys.IoError { .. } => return rl_failure("Cannot write artwork checksum: ${base}") }
-            } else if out.image_format == "dds" {
-                try { std.sys.Fs.write(dest, raw)? } catch { std.sys.IoError { .. } => return rl_failure("Cannot write DDS: ${base}") }
-            } else if out.image_format == "png" {
-                let transformed = pypoe_blood.formats.artwork_png(raw.view_of(), "", image.label, image.body)
-                if transformed.1.len() > 0u64 { return rl_failure(transformed.1) }
-                let saved = pypoe_blood.formats.write_png(transformed.0, dest)
-                if saved.len() > 0u64 { return rl_failure("${saved}: ${base}") }
-            } else {
-                return rl_failure("Unsupported artwork format.")
-            }
+            artworks.push(CsArtwork { path: image.body.clone(), label: image.label.clone(), mode: "" })
         }
-        if !quiet {
-            let count = out.art.len().to_i64()
-            let word = if count == 1i64 { "file" } else { "files" }
-            std.sys.Stdio.eprintln("Saved ${count} ${word} in ${out.images_dir}")
-        }
+        let artwork_error = cs_export_artworks(out.root, artworks, CsArtworkOptions { images_dir: out.images_dir.clone(), format: out.image_format.clone(), allow_alias: false, read_prefix: "artwork: ", quiet: quiet })
+        if artwork_error.len() > 0u64 { return rl_failure(artwork_error) }
     }
-    0i64
     0i64
 }
 
@@ -888,27 +803,27 @@ fn cmp_load_mod_tables(root: str, build: str, lang: str, game_id: i64) -> CmpMod
     let first = game_id == 1i64
     let mods = try { cmp_required_table(root, build, lang, game_id, "Mods")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
     let stats = try { cmp_required_table(root, build, lang, game_id, "Stats")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
-    let types = cmp_load_optional(root, build.clone(), lang.clone(), game_id, if first { "ModType" } else { "ModType" })
-    let families = cmp_load_optional(root, build, lang, game_id, "ModFamily")
-    let tags = cmp_load_optional(root, build, lang, game_id, "Tags")
-    let levels = cmp_load_optional(root, build, lang, game_id, "GrantedEffectsPerLevel")
-    let effects = cmp_load_optional(root, build, lang, game_id, "GrantedEffects")
-    let buff_templates = cmp_load_optional(root, build, lang, game_id, "BuffTemplates")
-    let buff_definitions = cmp_load_optional(root, build, lang, game_id, "BuffDefinitions")
-    let strings = cmp_load_optional(root, build, lang, game_id, "ClientStrings")
-    let keywords = cmp_load_optional(root, build, lang, game_id, "KeywordPopups")
+    let types = cs_bulk_optional(root, build, lang, game_id, "ModType")
+    let families = cs_bulk_optional(root, build, lang, game_id, "ModFamily")
+    let tags = cs_bulk_optional(root, build, lang, game_id, "Tags")
+    let levels = cs_bulk_optional(root, build, lang, game_id, "GrantedEffectsPerLevel")
+    let effects = cs_bulk_optional(root, build, lang, game_id, "GrantedEffects")
+    let buff_templates = cs_bulk_optional(root, build, lang, game_id, "BuffTemplates")
+    let buff_definitions = cs_bulk_optional(root, build, lang, game_id, "BuffDefinitions")
+    let strings = cs_bulk_optional(root, build, lang, game_id, "ClientStrings")
+    let keywords = cs_bulk_optional(root, build, lang, game_id, "KeywordPopups")
     let extra_name = if first { "BaseItemTypes" } else { "SkillGems" }
-    let extra = cmp_load_optional(root, build, lang, game_id, extra_name)
+    let extra = cs_bulk_optional(root, build, lang, game_id, extra_name)
     CmpModTables { mods, stats, types, families, tags, levels, effects, buff_templates, buff_definitions, strings, keywords, extra }
 }
 
 fn cmp_load_passive_tables(root: str, build: str, lang: str, first: bool) -> CmpPassiveTables needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
     let game_id = if first { 1i64 } else { 2i64 }
     let passives = try { cmp_required_table(root, build, lang, game_id, "PassiveSkills")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
-    let alternate = if first { cmp_empty_table() } else { cmp_load_optional(root, build, lang, game_id, "AlternatePassiveSkills") }
-    let graphs = if first { try { cmp_required_table(root, build, lang, game_id, "PassiveSkillGraphs")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } } } else { cmp_load_optional(root, build, lang, game_id, "PassiveSkillTrees") }
-    let stats = cmp_load_optional(root, build, lang, game_id, "Stats")
-    let alternate_trees = if first { cmp_empty_table() } else { cmp_load_optional(root, build, lang, game_id, "AlternateTreeVersions") }
+    let alternate = if first { cs_empty_table() } else { cs_bulk_optional(root, build, lang, game_id, "AlternatePassiveSkills") }
+    let graphs = if first { try { cmp_required_table(root, build, lang, game_id, "PassiveSkillGraphs")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } } } else { cs_bulk_optional(root, build, lang, game_id, "PassiveSkillTrees") }
+    let stats = cs_bulk_optional(root, build, lang, game_id, "Stats")
+    let alternate_trees = if first { cs_empty_table() } else { cs_bulk_optional(root, build, lang, game_id, "AlternateTreeVersions") }
     CmpPassiveTables { passives, alternate, graphs, stats, alternate_trees }
 }
 

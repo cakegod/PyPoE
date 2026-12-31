@@ -90,5 +90,11 @@ pub fn gem_inspect_client(client: GemBuild, query: str, article_review: str,
     let pick = choices[0u64].clone()
     let captured = pypoe_blood.gems.capture_gem_source(data, pick)
     if captured.1.len() > 0u64 { return ("", captured.1.clone()) }
-    gem_inspect(client, captured.0, article_review, manifest_sha, legacy)
+    let manifest = "${client.root}/manifest.json"
+    let manifest_digest = if manifest_sha.len() > 0u64 { manifest_sha.clone() }
+        else if cs_exists(manifest) {
+            let hit = pypoe_blood.source.file_sha256_hex(manifest)
+            if hit.is_some() { hit.unwrap_or("") } else { "" }
+        } else { "" }
+    gem_inspect(client, captured.0, article_review, manifest_digest, legacy)
 }

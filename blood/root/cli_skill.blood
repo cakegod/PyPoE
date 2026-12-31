@@ -449,6 +449,31 @@ pub fn sk_skill1_pages_at(
 
 // ------------------------------ CLI driver --------------------------------
 
+/// PoE 2 `skill export` is independent effects only: rows referenced by a
+/// GemEffects entry must go through `gem export`. Explicit selection fails
+/// loudly instead of emitting a gem draft that looks standalone.
+pub fn sk_filter_gem_backed(
+    effects: pypoe_blood.game.Table,
+    gem_effects: pypoe_blood.game.Table,
+    chosen: Vec<i64>,
+    exact: bool,
+) -> (Vec<i64>, str) {
+    let kept: Vec<i64> = Vec.new<i64>()
+    let _ = effects
+    if gem_effects.count == 0i64 { return (chosen.clone(), "") }
+    let backed: Vec<i64> = Vec.new<i64>()
+    for g in 0i64..gem_effects.count {
+        let target = cs_ref_at(gem_effects, g, "GrantedEffect")
+        if target >= 0i64 && !backed.contains(target) { backed.push(target) }
+    }
+    for row in chosen.clone() {
+        if backed.contains(row) {
+            if exact { return (Vec.new<i64>(), "For PoE 2 gems, use 'pypoe gem export NAME' instead.") }
+        } else { kept.push(row) }
+    }
+    (kept, "")
+}
+
 fn sk_select_effects(
     effects: pypoe_blood.game.Table,
     active: pypoe_blood.game.Table,
@@ -529,7 +554,7 @@ fn sk_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pyp
     let game_id = if game == "1" { 1i64 } else { 2i64 }
     let gems = cs_vals(inv, "--gem")
     if game_id == 2i64 && gems.len() > 0u64 {
-        return rl_usage(route, "For a PoE 2 gem, use 'pypoe gem export NAME'")
+        return rl_usage(route, "For PoE 2 gems, use 'pypoe gem export NAME' instead")
     }
     let root = cs_opt(inv, "--data-dir")
     if root.len() == 0u64 {
@@ -563,22 +588,10 @@ fn sk_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pyp
     if selected.1.len() > 0u64 { return rl_failure(selected.1) }
     let chosen_effects = selected.0.clone()
     if game_id == 2i64 && tables.len() > 10u64 && tables[10u64].count > 0i64 {
-        let effects_tbl = tables[0u64].clone()
-        let gem_fx = tables[10u64].clone()
-        let backed: Vec<i64> = Vec.new<i64>()
-        for g in 0i64..gem_fx.count {
-            let target = cs_ref_at(gem_fx, g, "GrantedEffect")
-            if target >= 0i64 && !backed.contains(target) { backed.push(target) }
-        }
         let exact = cs_vals(inv, "--id").len() > 0u64 || inv.operands.len() > 0u64 || gems.len() > 0u64
-        let kept: Vec<i64> = Vec.new<i64>()
-        let _ = effects_tbl
-        for row in chosen_effects.clone() {
-            if backed.contains(row) {
-                if exact { return rl_failure("For a PoE 2 gem, use 'pypoe gem export NAME'.") }
-            } else { kept.push(row) }
-        }
-        chosen_effects = kept
+        let filtered = sk_filter_gem_backed(tables[0u64].clone(), tables[10u64].clone(), chosen_effects, exact)
+        if filtered.1.len() > 0u64 { return rl_failure(filtered.1) }
+        chosen_effects = filtered.0
     }
     let lua = cs_opt(inv, "--format") == "lua"
     let pages = sk_skill1_pages_at(tables, chosen_effects, lua, root, language)

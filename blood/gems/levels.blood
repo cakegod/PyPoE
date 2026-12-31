@@ -49,6 +49,7 @@ pub struct SkillData {
     pub client: GemData = GemData {}
     pub index: SkillIndex = SkillIndex {}
     pub summons: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub monsters: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
     pub skills: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
     pub variants: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
     pub effects: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
@@ -71,6 +72,7 @@ pub fn gem_skill_data(d: GemData, idx: SkillIndex) -> SkillData {
     let chosen = if idx.stats.len() == 0u64 { gem_build_index(d) } else { idx }
     SkillData { client: d.clone(), index: chosen.clone(),
         summons: gem_table(d, "MinionType"),
+        monsters: gem_table(d, "MonsterVarieties"),
         skills: gem_table(d, "SkillGems"),
         variants: gem_table(d, "GemEffects"),
         effects: gem_table(d, "GrantedEffects"),

@@ -143,6 +143,10 @@ priv fn project_catalogue(mut batch: GemBatch, client: GemBuild, keep_drafts: bo
     let (_skipped, err) = select_gems(data, "", "", mut choices, false)
     if err.len() > 0u64 { return err }
     let skills = pypoe_blood.gems.gem_skill_data(data, pypoe_blood.gems.SkillIndex {})
+    let command_err = ""
+    if !pypoe_blood.gems.prepare_command_skills(mut skills, choices, mut command_err) {
+        return command_err.clone()
+    }
     let mut_index: i64 = 0i64
     while mut_index < choices.len().to_i64() {
         let choice = choices[mut_index.to_u64()].clone()
@@ -271,6 +275,10 @@ pub fn gem_export(client: GemBuild, query: str, effect: str, quiet: bool) -> (i6
     let page = pypoe_blood.gems.SkillPage {}
     let mut_batch = GemBatch {}
     let skills = pypoe_blood.gems.gem_skill_data(data, pypoe_blood.gems.SkillIndex {})
+    let command_err = ""
+    if !pypoe_blood.gems.prepare_command_skills(mut skills, choices, mut command_err) {
+        return (1i64, command_err.clone())
+    }
     let record = gr_project_variant(mut mut_batch, skills, choices[0].clone(), mut page)
     if record.status == "error" { return (1i64, record.reasons.clone()) }
     if !quiet && record.reasons.len() > 0u64 {

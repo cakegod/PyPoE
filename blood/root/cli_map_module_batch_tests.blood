@@ -224,3 +224,123 @@ test "module export rejects unsupported game topics and module families return t
     assert err9.contains("Mercenaries need")
     }
 }
+
+test "batch worker promotes complete families in order" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodbatchworker")?
+        let target = "${td.path().clone()}/out"
+        std.sys.Fs.make_dir_all(target) ?? ()
+        let worker = cmb_worker_new(target)
+        let titles: Map<str, bool> = Map.new<str, bool>()
+        let task_one = cmb_worker_begin(mut worker, "maps") ?? BatchTask {}
+        assert task_one.index == 0i64
+        assert task_one.job.offset == 0i64
+        let pages_one: Vec<BatchDraft> = [
+            BatchDraft { title: "Map:One", body: "{{Map}}", hold: "", local: false },
+            BatchDraft { title: "Map:Two", body: "{{Map2}}", hold: "", local: false },
+        ]
+        let outcome_one = cmb_worker_commit(mut worker, move task_one, BatchWorkerFlags { supported: true }, titles, pages_one, 0i64, "") ?? BatchWorkerOutcome.Failed { message: "unexpected" }
+        match outcome_one {
+            .Promoted { job } => {
+                assert job.pages == 2i64
+                assert job.created == 0i64
+            },
+            .Rejected { .. } => assert false,
+            .Failed { .. } => assert false,
+        }
+        assert worker.completed == 1i64
+        assert worker.total_pages == 2i64
+        let task_two = cmb_worker_begin(mut worker, "areas") ?? BatchTask {}
+        assert task_two.index == 1i64
+        assert task_two.job.offset == 2i64
+        let pages_two: Vec<BatchDraft> = [
+            BatchDraft { title: "Area:Three", body: "{{Area}}", hold: "Review", local: false },
+        ]
+        let outcome_two = cmb_worker_commit(mut worker, move task_two, BatchWorkerFlags { supported: true }, titles, pages_two, 1i64, "") ?? BatchWorkerOutcome.Failed { message: "unexpected" }
+        match outcome_two {
+            .Promoted { job } => {
+                assert job.pages == 1i64
+                assert job.held == 1i64
+                assert job.skipped == 1i64
+            },
+            .Rejected { .. } => assert false,
+            .Failed { .. } => assert false,
+        }
+        assert worker.completed == 2i64
+        assert worker.total_pages == 3i64
+        assert std.sys.Fs.exists("${target}/00001_Map_One.wiki") ?? false
+        assert std.sys.Fs.exists("${target}/00002_Map_Two.wiki") ?? false
+        assert std.sys.Fs.exists("${target}/00003_Area_Three.wiki") ?? false
+        assert !(std.sys.Fs.exists("${target}/.job-0") ?? true)
+        assert !(std.sys.Fs.exists("${target}/.job-1") ?? true)
+        let manifest = std.sys.Fs.read_text("${target}/00003_Area_Three.wiki") ?? ""
+        assert manifest == "{{Area}}"
+        td.close_quiet()
+    }
+}
+
+test "batch worker rejects failed tasks and keeps the queue offset" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodbatchreject")?
+        let target = "${td.path().clone()}/out"
+        std.sys.Fs.make_dir_all(target) ?? ()
+        let worker = cmb_worker_new(target)
+        let titles: Map<str, bool> = Map.new<str, bool>()
+        let task_bad = cmb_worker_begin(mut worker, "broken") ?? BatchTask {}
+        let rejected = cmb_worker_commit(mut worker, move task_bad, BatchWorkerFlags { supported: false }, titles, Vec.new<BatchDraft>(), 0i64, "No projection") ?? BatchWorkerOutcome.Failed { message: "unexpected" }
+        match rejected {
+            .Promoted { .. } => assert false,
+            .Rejected { job, message } => {
+                assert job.pages == 0i64
+                assert message == "No projection"
+            },
+            .Failed { .. } => assert false,
+        }
+        assert worker.failed == 1i64
+        assert worker.total_pages == 0i64
+        assert !(std.sys.Fs.exists("${target}/.job-0") ?? true)
+        let task_good = cmb_worker_begin(mut worker, "maps") ?? BatchTask {}
+        assert task_good.index == 1i64
+        assert task_good.job.offset == 0i64
+        let pages: Vec<BatchDraft> = [BatchDraft { title: "Map:Good", body: "ok", hold: "", local: false }]
+        let promoted = cmb_worker_commit(mut worker, move task_good, BatchWorkerFlags { supported: true }, titles, pages, 0i64, "") ?? BatchWorkerOutcome.Failed { message: "unexpected" }
+        match promoted {
+            .Promoted { job } => assert job.pages == 1i64,
+            .Rejected { .. } => assert false,
+            .Failed { .. } => assert false,
+        }
+        assert worker.completed == 1i64
+        assert worker.total_pages == 1i64
+        assert std.sys.Fs.exists("${target}/00001_Map_Good.wiki") ?? false
+        td.close_quiet()
+    }
+}
+
+test "batch worker promotion collision is atomic and preserves existing files" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodbatchatomic")?
+        let target = "${td.path().clone()}/out"
+        std.sys.Fs.make_dir_all(target) ?? ()
+        // Existing destination for the second page must block the whole family.
+        std.sys.Fs.write("${target}/00002_Map_Two.wiki", std.bytes.of_str("old")) ?? ()
+        let worker = cmb_worker_new(target)
+        let task = cmb_worker_begin(mut worker, "maps") ?? BatchTask {}
+        let titles: Map<str, bool> = Map.new<str, bool>()
+        let pages: Vec<BatchDraft> = [
+            BatchDraft { title: "Map:One", body: "new one", hold: "", local: false },
+            BatchDraft { title: "Map:Two", body: "new two", hold: "", local: false },
+        ]
+        let outcome = cmb_worker_commit(mut worker, move task, BatchWorkerFlags { supported: true }, titles, pages, 0i64, "") ?? BatchWorkerOutcome.Failed { message: "unexpected" }
+        match outcome {
+            .Promoted { .. } => assert false,
+            .Rejected { .. } => assert false,
+            .Failed { message } => assert message == "Cannot finalize native batch files.",
+        }
+        assert !(std.sys.Fs.exists("${target}/00001_Map_One.wiki") ?? true)
+        let kept = std.sys.Fs.read_text("${target}/00002_Map_Two.wiki") ?? ""
+        assert kept == "old"
+        assert worker.total_pages == 0i64
+        assert std.sys.Fs.exists("${target}/.job-0/00001_Map_One.wiki") ?? false
+        td.close_quiet()
+    }
+}

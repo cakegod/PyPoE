@@ -165,6 +165,130 @@ pub fn cs_load_optional(
     cs_load_table(root, build, lang, game_id, name) ?? cs_empty_table()
 }
 
+/// Candidate paths for bulk item/mod/passive drivers on loose extracted data.
+/// Localized paths come first, then the English paths as fallback.
+pub fn cs_path_candidates(game_id: i64, lang: str, table: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    let primary = item_path(game_id, lang, table)
+    out.push("${primary}")
+    out.push("${primary}c64")
+    if game_id == 1i64 {
+        out.push("Data/${table}.datc64")
+        out.push("Data/${table}.dat")
+        if lang != "English" && lang.len() > 0u64 {
+            out.push("Data/${lang}/${table}.datc64")
+            out.push("Data/${lang}/${table}.dat")
+        }
+    } else {
+        out.push("Data/Balance/${table}.datc64")
+        out.push("Data/Balance/${table}.dat")
+        if lang != "English" && lang.len() > 0u64 {
+            out.push("Data/Balance/${lang}/${table}.datc64")
+            out.push("Data/Balance/${lang}/${table}.dat")
+        }
+    }
+    out
+}
+
+/// Single shared bulk table loader: tries the candidate paths through the
+/// storage index (bundles, archive and loose disk), then decodes with the
+/// build schema. Returns an empty table and false when no candidate decodes.
+pub fn cs_open_bulk(
+    root: str,
+    game_id: i64,
+    patch: str,
+    lang: str,
+    table: str,
+) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let candidates = cs_path_candidates(game_id, lang, table)
+    let idx = pypoe_blood.storage.Index {}
+    if !pypoe_blood.storage.index_data(root, candidates.view_of(), mut idx, 1i64) {
+        return (cs_empty_table(), false)
+    }
+    for candidate in candidates.clone() {
+        let loaded = pypoe_blood.storage.load(root, candidate, idx)
+        if !loaded.1 || loaded.0.len() == 0u64 { continue }
+        let decoded = cs_decode_bulk(game_id, patch, table, loaded.0.view_of())
+        if decoded.1 { return decoded }
+    }
+    (cs_empty_table(), false)
+}
+
+/// Shared schema lookup and DAT decode for a bulk table candidate.
+pub fn cs_decode_bulk(game_id: i64, patch: str, table: str, raw_bytes: [u8]) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs } {
+    let columns = try { pypoe_blood.game.schema(game_id, patch, table, 8i64)? } catch {
+        std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
+        std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
+        pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
+    }
+    if columns.len() == 0u64 { return (cs_empty_table(), false) }
+    let opened = pypoe_blood.game.open_dat(raw_bytes, columns, 8i64)
+    if opened.width == 0i64 || opened.count < 0i64 { return (cs_empty_table(), false) }
+    (opened, true)
+}
+
+pub fn cs_bulk_optional(
+    root: str,
+    build: str,
+    lang: str,
+    game_id: i64,
+    table: str,
+) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let loaded = cs_open_bulk(root, game_id, build, lang, table)
+    if loaded.1 { loaded.0 } else { cs_empty_table() }
+}
+
+pub fn cs_column(t: pypoe_blood.game.Table, name: str) -> pypoe_blood.game.Column {
+    for c in t.columns {
+        if c.name == name { return c.clone() }
+    }
+    pypoe_blood.game.Column {
+        name: "", encoding: "", offset: 0i64, size: 0i64, element: 0i64,
+        kind: pypoe_blood.game.Kind.Invalid, many: false,
+    }
+}
+
+pub fn cs_linked_value(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> i64 {
+    for name in names {
+        let col = cs_column(t, name)
+        if col.kind == pypoe_blood.game.Kind.Invalid { continue }
+        let xs = t.cells(row, col)
+        if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
+        return xs.integer(0i64)
+    }
+    -1i64
+}
+
+pub fn cs_text_values(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> str {
+    for name in names {
+        let col = cs_column(t, name)
+        if col.kind == pypoe_blood.game.Kind.Invalid { continue }
+        let pair = t.text(row, col)
+        if pair.1 { return pair.0 }
+    }
+    ""
+}
+
+pub fn cs_list_values(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> (pypoe_blood.game.Cells, bool) {
+    for name in names {
+        let col = cs_column(t, name)
+        if col.kind == pypoe_blood.game.Kind.Invalid { continue }
+        let pair = t.list(row, col)
+        if pair.1 { return pair }
+    }
+    (pypoe_blood.game.Cells {
+        data: Vec.new<u8>(), kind: pypoe_blood.game.Kind.Invalid,
+        count: 0i64, size: 0i64, word: t.word,
+    }, false)
+}
+
+pub fn cs_column_exists(t: pypoe_blood.game.Table, name: str) -> bool {
+    for c in t.columns {
+        if c.name == name { return true }
+    }
+    false
+}
+
 // ---------------------------- table access --------------------------------
 
 pub fn cs_text_at(t: pypoe_blood.game.Table, row: i64, name: str) -> (str, bool) {
@@ -340,6 +464,122 @@ priv fn cs_publish_pages(
     }
     if !quiet { rl_write_err("Saved to ${target}") }
     0i64
+}
+
+/// Shared draft publication for bulk item/mod/passive drivers. `review_mode`
+/// 0 is the item review line; 1 is the mod/passive review summary.
+pub struct CsBulkPage {
+    pub label: str = ""
+    pub body: str = ""
+    pub hold: str = ""
+    pub name: str = ""
+}
+
+pub struct CsPublishOptions {
+    pub target: str = ""
+    pub folder: bool = false
+    pub quiet: bool = false
+    pub review_mode: i64 = 0i64
+}
+
+pub fn cs_publish_bulk(pages: Vec<CsBulkPage>, options: CsPublishOptions) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+    let held: i64 = 0i64
+    if options.review_mode == 0i64 {
+        for page in pages.clone() {
+            if page.hold.len() > 0u64 {
+                held += 1i64
+                std.sys.Stdio.eprintln("Review ${draft_review_escape(page.body)} · ${draft_review_escape(page.hold)}")
+            }
+        }
+    } else {
+        for page in pages.clone() {
+            if page.hold.len() > 0u64 {
+                held += 1i64
+                if held <= 5i64 { std.sys.Stdio.eprintln("Review ${page.name} · ${review_text(page.hold)}") }
+            }
+        }
+        if held > 5i64 {
+            std.sys.Stdio.eprintln("Review needed for ${count_text(held)} drafts. Use --debug for all reasons.")
+        }
+    }
+    let publish: Vec<CsOutPage> = Vec.new<CsOutPage>()
+    for page in pages {
+        let label = if page.hold.len() > 0u64 { review_filename(page.label) } else { page.label.clone() }
+        publish.push(CsOutPage { label: label, body: page.body.clone() })
+    }
+    let rc = cs_publish_pages(publish, options.target, options.folder, options.quiet, options.review_mode == 1i64)
+    if rc != 0i64 { return rc }
+    if options.review_mode == 1i64 && options.folder && !options.quiet && held > 0i64 {
+        std.sys.Stdio.eprintln("Check the ${count_text(held)} files marked 'review' for incomplete data.")
+    }
+    0i64
+}
+
+/// Shared artwork export, checksum and PNG conversion path for bulk drivers.
+pub struct CsArtwork {
+    pub path: str = ""
+    pub label: str = ""
+    pub mode: str = ""
+}
+
+pub struct CsArtworkOptions {
+    pub images_dir: str = ""
+    pub format: str = "dds"
+    pub allow_alias: bool = false
+    pub read_prefix: str = ""
+    pub quiet: bool = false
+}
+
+pub fn cs_export_artworks(root: str, images: Vec<CsArtwork>, options: CsArtworkOptions) -> str needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.formats.TextureCodec } {
+    if cs_exists(options.images_dir) { return "${options.images_dir} already exists. Choose a new destination." }
+    try { std.sys.Fs.make_dir_all(options.images_dir)? } catch {
+        std.sys.IoError { .. } => return "Cannot create artwork directory: ${options.images_dir}"
+    }
+    let _ = options.allow_alias
+    for image in images.clone() {
+        let source = if root.len() > 0u64 { "${root}/${image.path}" } else { image.path.clone() }
+        let label = image.label.clone()
+        let base = "${label[0u64..label.len() - 4u64]}"
+        let dest = "${options.images_dir}/${base}.${options.format}"
+        if options.format == "md5sum" {
+            let exists = try { std.sys.Fs.exists(source)? } catch { std.sys.IoError { .. } => false }
+            if !exists { return "Cannot read ${options.read_prefix}${image.path}" }
+            let original = try { std.sys.Fs.read(source)? } catch {
+                std.sys.IoError { .. } => return "Cannot read ${options.read_prefix}${image.path}"
+            }
+            let digest = artwork_md5_bytes(original.view_of())
+            try { std.sys.Fs.write(dest, std.bytes.of_str(digest))? } catch {
+                std.sys.IoError { .. } => return "Cannot write artwork checksum: ${base}"
+            }
+            continue
+        }
+        if options.format != "dds" && options.format != "png" { return "Unsupported artwork format." }
+        let resolved = pypoe_blood.formats.resolve_dds_root(root, image.path)
+        if resolved.1.len() > 0u64 {
+            if resolved.1.starts_with("Cannot read ") {
+                let missing = resolved.1[13u64..]
+                return "Cannot read ${options.read_prefix}${missing}"
+            }
+            return resolved.1
+        }
+        let raw = resolved.0
+        if options.format == "dds" {
+            try { std.sys.Fs.write(dest, raw)? } catch {
+                std.sys.IoError { .. } => return "Cannot write DDS: ${base}"
+            }
+            continue
+        }
+        let transformed = pypoe_blood.formats.artwork_png(raw.view_of(), image.mode, label, image.path)
+        if transformed.1.len() > 0u64 { return transformed.1 }
+        let saved = pypoe_blood.formats.write_png(transformed.0, dest)
+        if saved.len() > 0u64 { return "${saved}: ${base}" }
+    }
+    if !options.quiet {
+        let count = images.len().to_i64()
+        let word = if count == 1i64 { "file" } else { "files" }
+        std.sys.Stdio.eprintln("Saved ${count} ${word} in ${options.images_dir}")
+    }
+    ""
 }
 
 // ------------------------- names, messages, labels -------------------------

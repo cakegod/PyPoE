@@ -96,6 +96,35 @@ pub fn gem_resources_for(s: SkillData, pick: GemChoice, root: str, lang: str, fi
                 if l2.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = l2.1.clone() }
             }
         }
+        // Command actions and cleric skills also carry their own CSD files.
+        if is_command(s, pick.effect) {
+            let target = command_target(s, pick.effect)
+            if target >= 0i64 {
+                let path = skill_path(s, target)
+                let loaded = gem_csd_load(mut book, root, path, lang, true)
+                if loaded.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = loaded.1.clone() }
+            }
+        }
+        let extra_actions = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
+        if extra_actions.1 {
+            for i in 0i64..extra_actions.0.count {
+                if extra_actions.0.missing(i) { continue }
+                let effect = extra_actions.0.integer(i)
+                if is_command(s, effect) {
+                    let target = command_target(s, effect)
+                    if target >= 0i64 {
+                        let path = skill_path(s, target)
+                        let loaded = gem_csd_load(mut book, root, path, lang, true)
+                        if loaded.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = loaded.1.clone() }
+                    }
+                }
+            }
+        }
+        for action in s.index.cleric.clone() {
+            let path = skill_path(s, action)
+            let loaded = gem_csd_load(mut book, root, path, lang, true)
+            if loaded.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = loaded.1.clone() }
+        }
         // Shared fallbacks used by quality and meta gems.
         let _ = gem_csd_load(mut book, root, "Data/StatDescriptions/gem_stat_descriptions.csd", lang, true)
         let _ = gem_csd_load(mut book, root, "Data/StatDescriptions/meta_gem_stat_descriptions.csd", lang, true)

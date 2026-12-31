@@ -383,10 +383,11 @@ test "non-finite numbers" {
     bad_rows,
     0,
   )
+  let list_out = StringBuilder()
   let list_message = write_error(() => {
     ignore(
       @pypoe_moonbit.write_tables(
-        _ => (),
+        s => list_out.write_string(s),
         [list_table],
         @pypoe_moonbit.JsonOptions::new(compact=true),
       ),
@@ -395,6 +396,9 @@ test "non-finite numbers" {
   assert_eq(
     list_message, "List.dat: row 513, column Values contains a non-finite number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR to preserve these values.",
   )
+  // Python writes the batch comma before encoding fails, so the partial
+  // output from a second-batch failure ends with the comma.
+  assert_true(list_out.to_string().has_suffix("[[511.0]],"))
 }
 
 ///|
@@ -416,6 +420,105 @@ test "spec validation" {
       )
     }),
     "Duplicate field \"Id\"",
+  )
+  assert_eq(
+    spec_error(() => {
+      ignore(
+        @pypoe_moonbit.Table::new(
+          "Name.dat",
+          [@pypoe_moonbit.Field::new("", int_type)],
+          [],
+          [],
+          0,
+        ),
+      )
+    }),
+    "Every field in a table definition must have a name.",
+  )
+  assert_eq(
+    spec_error(() => {
+      ignore(
+        @pypoe_moonbit.Table::new(
+          "Name.dat",
+          [field],
+          [
+            @pypoe_moonbit.VirtualField::new(
+              "",
+              ["Id"],
+              @pypoe_moonbit.VirtualMode::Alias,
+            ),
+          ],
+          [],
+          0,
+        ),
+      )
+    }),
+    "Every field in a table definition must have a name.",
+  )
+  assert_eq(
+    spec_error(() => {
+      ignore(
+        @pypoe_moonbit.Table::new(
+          "Clash.dat",
+          [field],
+          [
+            @pypoe_moonbit.VirtualField::new(
+              "Id",
+              ["Id"],
+              @pypoe_moonbit.VirtualMode::Alias,
+            ),
+          ],
+          [],
+          0,
+        ),
+      )
+    }),
+    "Clash.dat->virtual_fields->Id duplicates a physical field",
+  )
+  assert_eq(
+    spec_error(() => {
+      ignore(
+        @pypoe_moonbit.Table::new(
+          "Cycle.dat",
+          [field],
+          [
+            @pypoe_moonbit.VirtualField::new(
+              "Self",
+              ["Self"],
+              @pypoe_moonbit.VirtualMode::Alias,
+            ),
+          ],
+          [],
+          0,
+        ),
+      )
+    }),
+    "Cycle.dat: virtual field cycle Self -> Self",
+  )
+  assert_eq(
+    spec_error(() => {
+      ignore(
+        @pypoe_moonbit.Table::new(
+          "Cycle.dat",
+          [field],
+          [
+            @pypoe_moonbit.VirtualField::new(
+              "A",
+              ["B"],
+              @pypoe_moonbit.VirtualMode::Alias,
+            ),
+            @pypoe_moonbit.VirtualField::new(
+              "B",
+              ["A"],
+              @pypoe_moonbit.VirtualMode::Alias,
+            ),
+          ],
+          [],
+          0,
+        ),
+      )
+    }),
+    "Cycle.dat: virtual field cycle A -> B -> A",
   )
   let empty_virt = @pypoe_moonbit.VirtualField::new(
     "Bad",
@@ -512,7 +615,7 @@ test "spec validation" {
     }),
     "Range.dat: row 0, column Byte has an invalid cell",
   )
-  // A virtual field may reference an earlier virtual field.
+  // Virtual references are declaration-order independent; only cycles fail.
   let valid = @pypoe_moonbit.Table::new(
     "Valid.dat",
     [field],
@@ -527,11 +630,41 @@ test "spec validation" {
         ["Alias", "Id"],
         @pypoe_moonbit.VirtualMode::Group,
       ),
+      @pypoe_moonbit.VirtualField::new(
+        "First",
+        ["Second"],
+        @pypoe_moonbit.VirtualMode::Alias,
+      ),
+      @pypoe_moonbit.VirtualField::new(
+        "Second",
+        ["Id"],
+        @pypoe_moonbit.VirtualMode::Alias,
+      ),
     ],
     [],
     0,
   )
   assert_eq(valid.name, "Valid.dat")
+}
+
+///|
+/// Table construction copies caller-owned rows and nested list cells.
+test "table copies mutable inputs" {
+  let field = @pypoe_moonbit.Field::new(
+    "Values",
+    @pypoe_moonbit.FieldType::parse("ref|list|ref|string").unwrap(),
+  )
+  let list = [@pypoe_moonbit.Cell::CText("before")]
+  let row = @pypoe_moonbit.Row::new([@pypoe_moonbit.Cell::CList(list)])
+  let rows = [row]
+  let table = @pypoe_moonbit.Table::new("Copy.dat", [field], [], rows, 0)
+  list[0] = @pypoe_moonbit.Cell::CText("after")
+  rows[0] = @pypoe_moonbit.Row::new([@pypoe_moonbit.Cell::CNull])
+  let out = render(
+    [table],
+    @pypoe_moonbit.JsonOptions::new(compact=true, objects=true),
+  )
+  assert_true(out.contains("\"Values\":[\"before\"]"))
 }
 
 ///|

@@ -10,11 +10,13 @@ pub fn write_tables((String) -> Unit, Array[Table], JsonOptions) -> Int32 raise 
 
 // Errors
 pub(all) suberror SpecError {
-  UnknownFieldType(String)
+  EmptyFieldName
   DuplicateField(String)
   DuplicateVirtualField(String)
+  PhysicalVirtualClash(String, String)
   EmptyVirtualField(String)
   UnknownVirtualField(String, String)
+  VirtualCycle(String, String)
   RowWidth(String, Int32, Int32, Int32)
   InvalidCell(String, Int32, String)
 }
@@ -110,10 +112,8 @@ pub(all) enum Scalar {
 
 pub struct Table {
   name : String
-  fields : Array[Field]
-  virtual_fields : Array[VirtualField]
-  rows : Array[Row]
   record_length : Int32
+  // private fields
 }
 pub fn Table::new(String, Array[Field], Array[VirtualField], Array[Row], Int32) -> Self raise SpecError
 

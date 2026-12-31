@@ -36,7 +36,7 @@ fn quit(message: u8[:]) -> bool {
 
 fn main() {
     let argv = args();
-    if argv.len < 6 { quit("usage: goose_bench write <dat> <header> <virtual> <variant> <name>"); }
+    if argv.len < 6 { quit("usage: goose_bench <dat> <header> <virtual> <variant> <name>"); }
     var data: u8[>..] = [];
     if !read_file(argv[1], data) { quit("cannot read dat"); }
     var header: u8[>..] = [];

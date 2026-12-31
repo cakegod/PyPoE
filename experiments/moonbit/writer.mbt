@@ -268,6 +268,10 @@ fn write_rows(
     } else {
       total
     }
+    if wrote {
+      write(",")
+    }
+    wrote = true
     for row_index = start; row_index < end; row_index = row_index + 1 {
       let row = table.rows[row_index]
       for column, cell in row.cells {
@@ -288,10 +292,6 @@ fn write_rows(
       }
       body = body.replace_all(old="\n", new="\n        ")
     }
-    if wrote {
-      write(",")
-    }
-    wrote = true
     write(body)
     start = end
   }
@@ -305,8 +305,9 @@ fn write_rows(
 ///|
 /// Write a JSON array of tables, streaming through `write`.
 ///
-/// The output matches Python's `pypoe.table_export.json.write_tables`
-/// byte for byte for the same options and rows.
+/// The output matches Python's `pypoe.table_export.json.write_tables` byte
+/// for byte for the same options and finite rows; a non-finite failure leaves
+/// the same partial output and error message as Python.
 ///
 /// ```mbt check
 /// test {

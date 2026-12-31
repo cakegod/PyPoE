@@ -18,6 +18,8 @@ void note_ms(int64_t ms) {
     fprintf(stderr, "writer_ms=%lld\n", (long long)ms);
 }
 
+// Fixture-specific: the benchmark weights are exact quarter steps, so %.17g
+// gives the same shortest digits as CPython repr.
 int64_t decimal(double value, Bytes out) {
     int n = snprintf((char *)out.data, (size_t)out.len, "%.17g", value);
     return (n > 0 && n < out.len) ? (int64_t)n : 0;

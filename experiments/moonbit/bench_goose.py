@@ -22,7 +22,7 @@ _REPO = Path(__file__).resolve().parents[2]
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 
-from pypoe.game.schemas.fields import Field, TableSpec, VirtualField
+from pypoe.game.schemas.fields import Field, VirtualField
 
 WORD = 8
 
@@ -58,7 +58,7 @@ def build_dat(rows_count: int) -> bytes:
     return struct.pack("<I", rows_count) + bytes(rows) + b"\xbb" * 8 + bytes(tail)
 
 
-def field_header(fields, virtuals, variant: int, name: str, record_length: int):
+def field_header(fields, virtuals, variant: int):
     by_name = variant % 4 >= 2
     ascii_only = variant % 2 == 1
     compact = variant < 4
@@ -113,14 +113,11 @@ def main() -> int:
     variant = int(sys.argv[3])
     outdir = Path(sys.argv[4])
     outdir.mkdir(parents=True, exist_ok=True)
-    name = f"Rows{rows}.dat"
     fields, virtuals = make_spec()
-    TableSpec(fields, virtuals)
-    header, virtual_header = field_header(fields, virtuals, variant, name, 42)
+    header, virtual_header = field_header(fields, virtuals, variant)
     (outdir / "data.dat").write_bytes(build_dat(rows))
     (outdir / "header.json").write_bytes(header)
     (outdir / "virtual_header.json").write_bytes(virtual_header)
-    (outdir / "name.txt").write_text(name, encoding="utf-8")
     print(f"rows={rows} variant={variant} outdir={outdir}")
     return 0
 

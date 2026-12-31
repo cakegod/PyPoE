@@ -52,19 +52,6 @@ fn layout(description: u8[:], word: i64, table: u8[:] = "") -> Column[>..] {
     return columns;
 }
 
-fn at_least(patch: u8[:], version: u8[:]) -> bool {
-    if version.len == 0 { return true; }
-    let actual = split(patch, '.');
-    for part, i in split(version, '.') {
-        if i >= actual.len { return false; }
-        let a, valid = parse_int(actual[i]);
-        let b, ok = parse_int(part);
-        if !valid || !ok || a < b { return false; }
-        if a > b { return true; }
-    }
-    return true;
-}
-
 // A zero width denotes a failed open, not an empty but well-formed table.
 fn open_dat(data: u8[:], columns: Column[:], word: i64) -> Table {
     let table, error = checked_dat(data, columns, word);
@@ -91,11 +78,6 @@ fn checked_dat(data: u8[:], columns: Column[:], word: i64, allow_trailing: bool 
         base += extra;
     }
     return Table { data, columns, word, n, width, base }, 0;
-}
-
-fn column(t: Table&, name: u8[:]) -> Column {
-    for c in t.columns { if c.name == name { return c; } }
-    return Column { "", "", 0, 0, 0, Kind.Invalid, false };
 }
 
 fn pointer(data: u8[:], pos: i64, word: i64) -> i64 {
@@ -153,12 +135,6 @@ fn integer(xs: Cells&, i: i64) -> i64 {
     return pointer(xs.data, pos, xs.word);
 }
 
-fn missing(xs: Cells&, i: i64) -> bool {
-    if i < 0 || i >= xs.count { return true; }
-    if xs.size < 4 || xs.kind == Kind.Float { return false; }
-    return missing_integer(xs.kind, integer(xs, i));
-}
-
 fn missing_integer(kind: Kind, n: i64) -> bool {
     return (kind == Kind.Signed && n == -16843010) || n == 0xfefefefe || n == -0x101010101010102 || n == 0xffffffff;
 }
@@ -204,24 +180,5 @@ fn string_at(t: Table&, off: i64) -> u8[>..], bool {
     if off < 8 || off > t.data.len - t.base { return str(""), false; }
     var pos = t.base + off;
     return utf16(t.data, pos, true);
-}
-
-fn text(t: Table&, row: i64, c: Column) -> u8[>..], bool {
-    let value = cells(t, row, c);
-    if c.many || value.kind != Kind.Text { return str(""), false; }
-    return string_at(t, value.integer(0));
-}
-
-fn valid(t: Table&, row: i64, c: Column) -> bool {
-    if !c.many && c.kind == Kind.Text { let v, ok = text(t, row, c); return ok; }
-    if c.many {
-        let values, ok = list(t, row, c);
-        if !ok { return false; }
-        if values.kind == Kind.Text {
-            for i in values.count { let v, readable = string_at(t, values.integer(i)); if !readable { return false; } }
-        }
-        return true;
-    }
-    return cells(t, row, c).count == 1;
 }
 

@@ -214,11 +214,13 @@ pub fn Row::new(cells : Array[Cell]) -> Row {
 ///|
 /// Boundary-check failures for the spec model.
 pub(all) suberror SpecError {
-  UnknownFieldType(String)
+  EmptyFieldName
   DuplicateField(String)
   DuplicateVirtualField(String)
+  PhysicalVirtualClash(String, String)
   EmptyVirtualField(String)
   UnknownVirtualField(String, String)
+  VirtualCycle(String, String)
   RowWidth(String, Int32, Int32, Int32)
   InvalidCell(String, Int32, String)
 }
@@ -227,12 +229,15 @@ pub(all) suberror SpecError {
 /// Human-readable diagnostics for specification failures.
 pub fn SpecError::message(self : SpecError) -> String {
   match self {
-    UnknownFieldType(text) => "Unknown DAT field type \"" + text + "\""
+    EmptyFieldName => "Every field in a table definition must have a name."
     DuplicateField(name) => "Duplicate field \"" + name + "\""
     DuplicateVirtualField(name) => "Duplicate virtual field \"" + name + "\""
+    PhysicalVirtualClash(table, name) =>
+      table + "->virtual_fields->" + name + " duplicates a physical field"
     EmptyVirtualField(name) => "Virtual field \"" + name + "\" has no inputs"
     UnknownVirtualField(virt, key) =>
       "Virtual field \"" + virt + "\" references unknown field \"" + key + "\""
+    VirtualCycle(table, path) => table + ": virtual field cycle " + path
     RowWidth(table, row, expected, got) =>
       table +
       ": row " +
@@ -306,17 +311,146 @@ fn Cell::matches_type(self : Cell, field_type : FieldType) -> Bool {
 
 ///|
 /// A table bound to its spec and rows.
+///
+/// The arrays are private and copied by `Table::new`, so the validated
+/// invariants cannot drift after construction.
 pub struct Table {
   name : String
-  fields : Array[Field]
-  virtual_fields : Array[VirtualField]
-  rows : Array[Row]
+  priv fields : Array[Field]
+  priv virtual_fields : Array[VirtualField]
+  priv rows : Array[Row]
   record_length : Int32
 }
 
 ///|
-/// Build a table and check the cheap spec invariants:
-/// unique names, valid virt references, row widths and cell ranges.
+fn clone_cell(cell : Cell) -> Cell {
+  match cell {
+    CList(values) => {
+      let items : Array[Cell] = []
+      for value in values {
+        items.push(clone_cell(value))
+      }
+      CList(items)
+    }
+    _ => cell
+  }
+}
+
+///|
+fn clone_row(row : Row) -> Row {
+  let cells : Array[Cell] = []
+  for cell in row.cells {
+    cells.push(clone_cell(cell))
+  }
+  Row::new(cells)
+}
+
+///|
+fn clone_virtual(field : VirtualField) -> VirtualField {
+  let names : Array[String] = []
+  for name in field.fields {
+    names.push(name)
+  }
+  VirtualField::new(field.name, names, field.mode)
+}
+
+///|
+/// Reject virtual field cycles (including self references).
+fn check_virtual_cycles(
+  table_name : String,
+  virtual_fields : Array[VirtualField],
+) -> Unit raise SpecError {
+  let count = virtual_fields.length()
+  let deps : Array[Array[Int32]] = []
+  for i = 0; i < count; i = i + 1 {
+    let row : Array[Int32] = []
+    for key in virtual_fields[i].fields {
+      for j = 0; j < count; j = j + 1 {
+        if virtual_fields[j].name == key {
+          let mut seen = false
+          for existing in row {
+            if existing == j {
+              seen = true
+            }
+          }
+          if !seen {
+            row.push(j)
+          }
+        }
+      }
+    }
+    deps.push(row)
+  }
+  let indegree : Array[Int32] = []
+  for row in deps {
+    indegree.push(row.length())
+  }
+  let queue : Array[Int32] = []
+  for i = 0; i < count; i = i + 1 {
+    if indegree[i] == 0 {
+      queue.push(i)
+    }
+  }
+  let mut processed = 0
+  let mut head = 0
+  while head < queue.length() {
+    let done = queue[head]
+    head = head + 1
+    processed = processed + 1
+    for i = 0; i < count; i = i + 1 {
+      for dep in deps[i] {
+        if dep == done {
+          indegree[i] = indegree[i] - 1
+          if indegree[i] == 0 {
+            queue.push(i)
+          }
+        }
+      }
+    }
+  }
+  if processed < count {
+    let mut start = 0
+    while start < count && indegree[start] == 0 {
+      start = start + 1
+    }
+    let visited : Array[Int32] = []
+    let mut current = start
+    while true {
+      let mut position = -1
+      for index, node in visited {
+        if node == current {
+          position = index
+        }
+      }
+      if position >= 0 {
+        let path = StringBuilder()
+        for index = position; index < visited.length(); index = index + 1 {
+          if index > position {
+            path.write_string(" -> ")
+          }
+          path.write_string(virtual_fields[visited[index]].name)
+        }
+        path.write_string(" -> ")
+        path.write_string(virtual_fields[current].name)
+        raise VirtualCycle(table_name, path.to_string())
+      }
+      visited.push(current)
+      let mut next = current
+      let mut found = false
+      for dep in deps[current] {
+        if !found && indegree[dep] > 0 {
+          next = dep
+          found = true
+        }
+      }
+      current = next
+    }
+  }
+}
+
+///|
+/// Build a table and check the cheap spec invariants: unique names, valid
+/// virt references and acyclic virtual fields, row widths and cell ranges.
 ///
 /// ```mbt check
 /// test {
@@ -342,21 +476,31 @@ pub fn Table::new(
   rows : Array[Row],
   record_length : Int32,
 ) -> Table raise SpecError {
-  for i, field in fields {
-    for j, other in fields {
-      if i < j && field.name == other.name {
+  let owned_fields : Array[Field] = []
+  for field in fields {
+    if field.name.length() == 0 {
+      raise EmptyFieldName
+    }
+    for other in owned_fields {
+      if other.name == field.name {
         raise DuplicateField(field.name)
       }
     }
+    owned_fields.push(field)
   }
-  let all_names : Array[String] = []
-  for field in fields {
-    all_names.push(field.name)
-  }
-  for i, virt in virtual_fields {
-    for j, other in virtual_fields {
-      if i < j && virt.name == other.name {
+  let owned_virtuals : Array[VirtualField] = []
+  for virt in virtual_fields {
+    if virt.name.length() == 0 {
+      raise EmptyFieldName
+    }
+    for other in owned_virtuals {
+      if other.name == virt.name {
         raise DuplicateVirtualField(virt.name)
+      }
+    }
+    for field in owned_fields {
+      if field.name == virt.name {
+        raise PhysicalVirtualClash(name, virt.name)
       }
     }
     if virt.fields.length() == 0 {
@@ -364,8 +508,8 @@ pub fn Table::new(
     }
     for key in virt.fields {
       let mut known = false
-      for candidate in all_names {
-        if candidate == key {
+      for field in owned_fields {
+        if field.name == key {
           known = true
         }
       }
@@ -378,18 +522,27 @@ pub fn Table::new(
         raise UnknownVirtualField(virt.name, key)
       }
     }
-    all_names.push(virt.name)
+    owned_virtuals.push(clone_virtual(virt))
   }
+  check_virtual_cycles(name, owned_virtuals)
+  let owned_rows : Array[Row] = []
   for row_index, row in rows {
-    if row.cells.length() != fields.length() {
-      raise RowWidth(name, row_index, fields.length(), row.cells.length())
+    if row.cells.length() != owned_fields.length() {
+      raise RowWidth(name, row_index, owned_fields.length(), row.cells.length())
     }
     for column, cell in row.cells {
-      let field = fields[column]
+      let field = owned_fields[column]
       if !cell.matches_type(field.field_type) {
         raise InvalidCell(name, row_index, field.name)
       }
     }
+    owned_rows.push(clone_row(row))
   }
-  { name, fields, virtual_fields, rows, record_length, }
+  {
+    name,
+    fields: owned_fields,
+    virtual_fields: owned_virtuals,
+    rows: owned_rows,
+    record_length,
+  }
 }

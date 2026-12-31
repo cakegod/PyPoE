@@ -250,14 +250,15 @@ pub fn index_data_scan(root: str, paths: [str], mut idx: Index, preferred: i64, 
     idx.seed = storage_u64le(directory.view_of(), 4i64)
     let wanted = Vec.filled(65536u64, false)
     let left = 0i64
-    for name in paths {
+    for pi in 0..paths.len() {
+        let name = paths[pi]
         let h = key(name, idx.seed)
         wanted[(h & 65535u64)] = true
         match index_get(idx, h) {
             .Some(_) => continue,
             .None => (),
         }
-        let primary = preferred < 0i64
+        let primary = preferred < 0i64 || pi.to_i64() < preferred
         if primary { left = left + 1i64 }
         idx.entries.insert(h, Entry { bundle: -1i64, offset: 0i64, size: 0i64, primary })
     }

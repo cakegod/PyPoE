@@ -1,0 +1,56 @@
+// Goose suite: goose/maintainer/tests/maintainer_field_edits.test.goose
+namespace pypoe_blood.maintainer
+
+test "field spans replace exact scalar values and guard numeric edits" {
+    assert field_kind("gem") == "Gem:"
+    assert field_kind("mod") == "Modifier:"
+    assert field_kind("passive") == "Passive:"
+    assert field_kind("item") == "Item:"
+    assert field_box("mod") == .Modifier
+    assert field_box("passive") == .Passive
+    assert field_box("gem") == .Item
+    assert field_entity_key("item", "Metadata/Items/Bows/Bow")
+    assert !field_entity_key("item", "not a path")
+    assert field_entity_key("gem", "Metadata/Items/Gem#FireballPlayer")
+    assert !field_entity_key("gem", "Metadata/Items/Gem")
+
+    let text = "{{Item\n| name = Driftwood Bow\n| physical_damage_min = 10\n}}"
+    let args = FieldArgs {}
+    assert field_args(text, "item", mut args, false)
+    let name = field_value(args.clone(), text, "name")
+    assert name.present && name.value == "Driftwood Bow"
+    let damage = field_value(args.clone(), text, "physical_damage_min")
+    assert damage.present && damage.value == "10"
+    assert field_equal(name.clone(), field_value(args.clone(), text, "name"))
+    assert !field_equal(name.clone(), damage.clone())
+    assert field_equal(FieldValue {}, FieldValue {})
+    assert !field_equal(name.clone(), FieldValue {})
+    assert field_same(args.clone(), text, args.clone(), text, args.clone(), text, "name")
+    assert !field_same(args.clone(), text, args.clone(), text, args.clone(), text, "missing")
+    assert field_identity("item", "Metadata/Items/Bows/Bow", text)
+
+    assert field_numeric("10", true, true)
+    assert field_numeric("-2.5", true, true)
+    assert !field_numeric("-2.5", true, false)
+    assert !field_numeric("1.", true, true)
+    assert !field_numeric("1.1234567", true, true)
+    assert !field_numeric("1e3", true, true)
+
+    let old = field_value(args.clone(), text, "physical_damage_min")
+    let fresh = FieldValue { value: "12", present: true }
+    assert field_guard("item", "physical_damage_min", old.clone(), fresh.clone()) == ""
+    assert field_guard("item", "physical_damage_min", old.clone(), old.clone()) == "field is unchanged"
+    assert field_guard("item", "physical_damage_min", old.clone(), FieldValue {}) == "field insertion or deletion requires review"
+    assert field_guard("item", "physical_damage_min", old.clone(), FieldValue { value: "x", present: true }) == "non-numeric or unsupported scalar spelling"
+    let encoded = field_json_value("physical_damage_min", old.clone(), DraftPosition {})
+    assert encoded.contains("\"physical_damage_min\":{\"value\":\"10\"")
+    assert field_json_value("missing", FieldValue {}, DraftPosition {}) == "\"missing\":null"
+    let footer = field_footer(FieldCoverage { records: 1i64, eligible: 1i64, proposals: 1i64 })
+    assert footer.contains("\"changed_records\":1")
+    assert footer.contains("\"eligible_replacements\":1")
+    let snapshots: Vec<str> = Vec.new<str>()
+    snapshots.push("snapshot")
+    assert plan_field_edits("item", "{}", "{}", snapshots.clone(), 10i64, 4096i64).is_none()
+    assert plan_field_edits("bad", "{}", "{}", snapshots.clone(), 10i64, 4096i64).is_none()
+    assert plan_field_edits("item", "{}", "{}", Vec.new<str>(), 10i64, 4096i64).is_none()
+}

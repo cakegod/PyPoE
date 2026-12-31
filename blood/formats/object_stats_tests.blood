@@ -1,3 +1,4 @@
+// Goose suite: goose/formats/tests/keyvalues.test.goose (object_stats_effective)
 namespace pypoe_blood.object_stats
 
 test "object stats effective inherited scalars" {

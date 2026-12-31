@@ -1,3 +1,4 @@
+// Goose suite: goose/storage/tests/storage.test.goose
 namespace pypoe_blood.storage
 
 fn st_push_u32(mut out: Vec<u8>, value: u32) {
@@ -220,4 +221,19 @@ test "storage directory stream collects relevant paths" {
     assert !collect_directory(mut bounded, items.view_of())
     let bytes_bounded = DirectoryScan { game_id: 1i64, bytes: 134217728i64 }
     assert !collect_directory(mut bytes_bounded, items.view_of())
+}
+
+test "storage unpack decodes Ooz block and rejects bad sizes" {
+    provide { StorageCodec } {
+        let packed: Vec<u8> = [0x4cu8, 6u8, 97u8, 98u8, 99u8]
+        let decoded = unpack(packed.view_of(), 3i64)
+        assert decoded.1
+        assert decoded.0.len() == 3u64
+        assert (std.text.from_utf8(decoded.0) ?? "") == "abc"
+        assert !unpack(packed.view_of(), 0x7fffffff).1
+        let empty: Vec<u8> = []
+        assert !unpack(empty.view_of(), 1i64).1
+        let truncated: Vec<u8> = [0x4cu8]
+        assert !unpack(truncated.view_of(), 1i64).1
+    }
 }

@@ -1,0 +1,55 @@
+// Goose suite: goose/maintainer/tests/maintainer_index_cache.test.goose
+namespace pypoe_blood.maintainer
+
+test "index cache manifest round trips records and rejects corruption" {
+    assert index_key_valid("enwiki")
+    assert !index_key_valid("")
+    assert !index_key_valid("bad\tkey")
+    assert index_magic == "PMIDXV3\n"
+
+    let names: Vec<u8> = Vec.new<u8>()
+    names.push_bytes(std.bytes.of_str("Item").view_of())
+    names.push_bytes(std.bytes.of_str("wikitext").view_of())
+    let content: Vec<u8> = Vec.filled(32u64, 7u8)
+    let proof: Vec<u8> = Vec.filled(32u64, 9u8)
+    let record = IndexRecord { pageid: 10i64, revision: 2i64, ns: 0i64, bytes: 4i64, lines: 1i64,
+        offset: 0i64, length: 4i64, title_at: 0i64, title_len: 4i64, model_at: 4i64, model_len: 8i64,
+        content: content.clone(), proof: proof.clone() }
+    let build = IndexBuild { names: names.clone(), key: "enwiki", evidence: "data" }
+    build.records.push(record)
+    build.titles.insert("Item", 0i64)
+    build.revisions.insert(2i64, true)
+    build.ids.insert(10i64, true)
+    assert index_identity("Item", 0i64, 10i64, 2i64, "wikitext")
+    assert !index_identity("Item", 0i64, -1i64, 2i64, "wikitext")
+    assert index_title_build(build.clone(), build.records[0u64]) == "Item"
+    assert index_model_build(build.clone(), build.records[0u64]) == "wikitext"
+    assert index_unique_build(build.clone(), "Other", 11i64, 3i64)
+    assert !index_unique_build(build.clone(), "Item", 11i64, 3i64)
+    assert !index_unique_build(build.clone(), "Other", 10i64, 2i64)
+
+    let manifest = index_cache_manifest_bytes(build.clone(), "enwiki")
+    assert manifest.len() > 0u64
+    let bytes = manifest.view_of()
+    let cache = IndexCache {}
+    assert index_cache_read_table(mut cache, bytes, "enwiki")
+    assert cache.records.len() == 1u64 && cache.evidence_bytes == 4i64
+    assert cache.key == "enwiki" && cache.records[0u64].pageid == 10i64
+    assert index_title(cache.clone(), cache.records[0u64]) == "Item"
+    assert index_model(cache.clone(), cache.records[0u64]) == "wikitext"
+    assert index_title_build(build.clone(), cache.records[0u64]) == "Item"
+    assert index_model_build(build.clone(), cache.records[0u64]) == "wikitext"
+    // A cache accepts one manifest only, and wrong keys / tampering fail.
+    assert !index_cache_read_table(mut cache, bytes, "enwiki")
+    let wrong = IndexCache {}
+    assert !index_cache_read_table(mut wrong, bytes, "other")
+    let bad = IndexCache {}
+    let manifest2 = index_cache_manifest_bytes(build.clone(), "enwiki")
+    let tmp: Vec<u8> = Vec.new<u8>()
+    tmp.push_bytes(manifest2.view_of()[0u64..manifest2.len() - 1u64])
+    tmp.push(manifest2[manifest2.len() - 1u64] ^ 1u8)
+    assert !index_cache_read_table(mut bad, tmp.view_of(), "enwiki")
+    let empty_build = IndexBuild { key: "enwiki", evidence: "data" }
+    assert index_cache_manifest_bytes(empty_build, "enwiki").len() == 0u64
+    assert index_cache_manifest_bytes(build, "other").len() == 0u64
+}

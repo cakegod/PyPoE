@@ -1,3 +1,4 @@
+// Goose suite: goose/formats/tests/keyvalues.test.goose
 namespace pypoe_blood.keyvalues
 
 fn rules() -> KvRules {

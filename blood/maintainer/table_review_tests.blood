@@ -1,0 +1,26 @@
+// Goose suite: goose/maintainer/tests/maintainer_table_review.test.goose
+namespace pypoe_blood.maintainer
+
+test "table review parses literal rows and rejects structural holds" {
+    let text = "{|\n! Name !! Value\n|-\n| [[Herb|Leaf]] || 1\n|-\n| Beta || 2\n|}\n"
+    let table = ReviewTable {}
+    assert parse_review_table(text, 0i64, "Item", "Name", mut table)
+    assert table.header.len() == 2u64
+    assert table.rows.len() == 2u64
+    assert table.cells.len() == 4u64
+    assert table.cells[1u64].text == "1"
+    let bad = ReviewTable {}
+    assert !parse_review_table("{|\n|-\n| rowspan=2 | x\n|}", 0i64, "Item", "Name", mut bad)
+}
+
+test "table review labels and comparison modes map to stable names" {
+    assert review_label("Item name") == ("Item name", true)
+    assert !review_label("").1
+    assert !review_label("[DNT] Hidden").1
+    assert review_compare(ReviewCell { text: "a" }, ReviewCell { text: "b" }) == "different"
+    assert resolved_compare(ReviewCell { text: "A" }, "a", false, "declared_lookup") == ResolvedComparison.LabelEqual
+    assert resolved_compare(ReviewCell {}, "", false, "literal") == ResolvedComparison.Absent
+    assert resolved_comparison_name(ResolvedComparison.LabelEqual) == "label_equal"
+    assert resolved_comparison_name(ResolvedComparison.ByteDifferent) == "byte_different"
+    assert review_lines("a\nb\n")[0u64] == 0i32
+}

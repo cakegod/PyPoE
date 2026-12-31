@@ -1,0 +1,48 @@
+// Goose suite: goose/maintainer/tests/maintainer_task_retrieval.test.goose
+namespace pypoe_blood.maintainer
+
+test "task requirement validation enforces steps, anchors and limits" {
+    let steps: Vec<TaskStep> = Vec.new<TaskStep>()
+    steps.push(TaskStep { relation: "uses template", target: "Page:T", origin: TaskOrigin.Wiki, verified_direct: true })
+    steps.push(TaskStep { relation: "Value", target: "=12" })
+    let req = TaskRequirement { name: "req", anchor: "Page:A", steps: steps.clone(), limit: 5i64 }
+    assert task_valid(req)
+    let empty: Vec<TaskStep> = Vec.new<TaskStep>()
+    assert !task_valid(TaskRequirement { name: "req", anchor: "Page:A", steps: empty, limit: 5i64 })
+    assert !task_valid(TaskRequirement { name: "req", anchor: "Page:A", steps: steps.clone(), limit: 0i64 })
+    assert !task_valid(TaskRequirement { name: "req", anchor: "Page:A", steps: steps.clone(), limit: 500i64 })
+    assert !task_valid(TaskRequirement { name: "", anchor: "Page:A", steps: steps.clone(), limit: 5i64 })
+    assert !task_valid(TaskRequirement { name: "req", anchor: "Item:", steps: steps.clone(), limit: 5i64 })
+    let bad_steps: Vec<TaskStep> = Vec.new<TaskStep>()
+    bad_steps.push(TaskStep { relation: "uses template", target: "=", origin: TaskOrigin.Wiki, verified_direct: true })
+    assert !task_valid(TaskRequirement { name: "req", anchor: "Page:A", steps: bad_steps, limit: 5i64 })
+}
+
+test "task path keys and edge origin gates follow citation rules" {
+    let facts: Vec<i32> = Vec.new<i32>()
+    facts.push(2i32)
+    facts.push(7i32)
+    let path = TaskPath { node: 3i32, facts: facts, reverse: 1u8, wiki: 0u8 }
+    assert task_path_key(path) == "3:2:7"
+    let step = TaskStep { relation: "uses template", target: "Page:T", origin: TaskOrigin.Game }
+    let ix = Retrieval {}
+    ix.origins.push(1u8)
+    ix.citation_of.push(0i32)
+    let slots: Vec<Citations> = Vec.new<Citations>()
+    slots.push(Citations { direct: 0i32 })
+    ix.citations = slots
+    let (allowed, wiki) = task_edge_allowed(ix, 0i32, step)
+    assert allowed && !wiki
+    assert task_edge_allowed(Retrieval {}, 0i32, step) == (false, false)
+    let wiki_step = TaskStep {
+        relation: "transcludes", target: "Page:T", origin: TaskOrigin.Wiki, verified_direct: true,
+    }
+    assert task_edge_allowed(ix, 0i32, wiki_step) == (false, false)
+    let wiki_ix = Retrieval {}
+    wiki_ix.origins.push(3u8)
+    wiki_ix.citation_of.push(0i32)
+    let ws: Vec<Citations> = Vec.new<Citations>()
+    ws.push(Citations { direct: 1i32, confidence: 0u8, revision_status: 0u8 })
+    wiki_ix.citations = ws
+    assert task_edge_allowed(wiki_ix, 0i32, wiki_step) == (true, true)
+}

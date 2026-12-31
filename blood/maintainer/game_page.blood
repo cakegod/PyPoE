@@ -19,20 +19,14 @@ pub struct GameScan {
 }
 
 fn gp_lower(s: str) -> str {
-    let out = ""
+    let lower: str = ""
     for i in 0u64..s.len() {
         let c = s.byte(i)
-        if c >= 'A' && c <= 'Z' { out = "${out} " }
-        out = "${out}${s[i..i + 1u64]}"
-    }
-    let lower: str = ""
-    for i in 0u64..out.len() {
-        let c = out.byte(i)
         if c >= 'A' && c <= 'Z' {
             let b = c + 32u8
             let piece = try { std.text.from_utf8([b])? } catch { _ => "" }
             lower = "${lower}${piece}"
-        } else { lower = "${lower}${out[i..i + 1u64]}" }
+        } else { lower = "${lower}${s[i..i + 1u64]}" }
     }
     lower
 }

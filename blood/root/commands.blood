@@ -35,9 +35,31 @@ pub struct CommandIndex {
     pub blob: Vec<u8>
 }
 
+/// Resolve a bundled data file from the executable directory first, then cwd.
+pub fn data_path(name: str) -> str needs { std.sys.Fs } {
+    let candidates: Vec<str> = Vec.new<str>()
+    let exe = try { std.sys.Fs.read_link("/proc/self/exe")? } catch { _ => "" }
+    if exe.len() > 0u64 {
+        let dir = pypoe_blood.source.parent_path(exe)
+        candidates.push("${dir}/${name}")
+        candidates.push("${dir}/../${name}")
+        candidates.push("${dir}/../blood/${name}")
+        candidates.push("${dir}/../../${name}")
+        candidates.push("${dir}/../../blood/${name}")
+    }
+    candidates.push(name.clone())
+    candidates.push("blood/${name}")
+    for c in candidates {
+        let ok = try { std.sys.Fs.exists(c.clone())? } catch { _ => false }
+        if ok { return c.clone() }
+    }
+    name.clone()
+}
+
 fn index_text(path: str) -> str needs { std.sys.Fs } fails { RootError } {
+    let chosen = data_path(path.clone())
     try {
-        std.sys.Fs.read_text(path)?
+        std.sys.Fs.read_text(chosen)?
     } catch {
         std.sys.IoError { .. } => {
             fail RootError.Failure { message: "Cannot read command index: $path" }
@@ -49,8 +71,9 @@ fn index_text(path: str) -> str needs { std.sys.Fs } fails { RootError } {
 }
 
 fn index_bytes(path: str) -> Vec<u8> needs { std.sys.Fs } fails { RootError } {
+    let chosen = data_path(path.clone())
     try {
-        std.sys.Fs.read(path)?
+        std.sys.Fs.read(chosen)?
     } catch {
         std.sys.IoError { .. } => {
             fail RootError.Failure { message: "Cannot read command help text: $path" }

@@ -1,0 +1,39 @@
+// Goose suite: goose/maintainer/tests/maintainer_official_tree.test.goose
+namespace pypoe_blood.maintainer
+
+test "official tree revision and numeric ids follow strict validation" {
+    assert official_tree_revision("0123456789abcdef0123456789abcdef01234567")
+    assert !official_tree_revision("0000000000000000000000000000000000000000")
+    assert !official_tree_revision("0123456789ABCDEF0123456789abcdef01234567")
+    assert !official_tree_revision("short")
+    assert official_tree_id("42") == 42i64
+    assert official_tree_id("4294967295") == 4294967295i64
+    assert official_tree_id("4294967296") == -1i64
+    assert official_tree_id("01") == -1i64
+    assert official_tree_id("-1") == -1i64
+}
+
+test "official tree rows use escaped seven field tsv" {
+    let row = OfficialRow {
+        locator: "nodes/1", entity: "TreeNode:1", relation: "stats",
+        value: "=Yes", detail: "raw", certainty: "raw", text: "Yes",
+    }
+    assert official_row_tsv(row) == "0\tnodes/1\tTreeNode:1\tstats\t=Yes\traw\traw\n"
+    let escaped = OfficialRow {
+        locator: "a\tb", entity: "TreeNode:2", relation: "stats",
+        value: "=Line1\nLine2", detail: "d\\e", certainty: "raw",
+    }
+    assert official_row_tsv(escaped) == "0\ta\\tb\tTreeNode:2\tstats\t=Line1\\nLine2\td\\\\e\traw\n"
+}
+
+test "official tree capture rejects a mismatched digest without output" {
+    let cap = OfficialTreeCapture {
+        revision: "0123456789abcdef0123456789abcdef01234567",
+        sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+    }
+    let manifest = "sentinel"
+    let rows = "sentinel"
+    assert !with_official_tree(cap, "{}", { (s: str, r: str) -> () => { rows = "${s}${r}" } })
+    assert manifest == "sentinel"
+    assert rows == "sentinel"
+}

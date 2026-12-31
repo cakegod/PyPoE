@@ -89,7 +89,7 @@ pub fn field_args(text: str, topic: str, mut args: FieldArgs, draft: bool) -> bo
     if scan.redirect || scan.held || scan.unresolved.len() > 0u64 { return false }
     if scan.box != field_box(topic) { return false }
     if draft && mt_find(text, "{{") != Option.Some(0u64) { return false }
-    let offset = 0i64
+    let cursor: u64 = 1u64
     for i in 0u64..scan.params.len() {
         let param = scan.params[i]
         let key = param.key.clone()
@@ -100,16 +100,24 @@ pub fn field_args(text: str, topic: str, mut args: FieldArgs, draft: bool) -> bo
                 return false
             }
         }
-        // Locate the exact value spelling after `key =`.
-        let needle = "${key}"
-        let key_at = mt_find(text, needle)
-        let start = match key_at { Option.Some(v) => (v + key.len()).to_i64(), Option.None => offset }
-        let eq_at = mt_find(text, "=")
-        let value_start = match eq_at { Option.Some(v) => v.to_i64() + 1i64, Option.None => start }
-        let end = start + param.value.len().to_i64()
+        // Locate this argument's key at or after the previous argument.
+        let rel = text[cursor..].find(key.clone()) catch { std.NotFound { .. } => return false }
+        let key_at = cursor + rel
+        let mut_pos = key_at + key.len()
+        while mut_pos < text.len() && (text.byte(mut_pos) == ' ' || text.byte(mut_pos) == '\t') { mut_pos += 1u64 }
+        if mut_pos >= text.len() || text.byte(mut_pos) != '=' { return false }
+        mut_pos += 1u64
+        while mut_pos < text.len() && (text.byte(mut_pos) == ' ' || text.byte(mut_pos) == '\t') { mut_pos += 1u64 }
+        let value_start = mut_pos.to_i64()
+        let value_end = value_start + param.value.len().to_i64()
+        if value_end > text.len().to_i64() { return false }
+        let key_at_i = key_at.to_i64()
+        let key_end_i = key_at_i + key.len().to_i64()
         if args.ranges.contains(key) { return false }
-        args.ranges.insert(key.clone(), FieldRange { start: value_start, end: end, line: param.line })
+        let _ = key_end_i
+        args.ranges.insert(key.clone(), FieldRange { start: value_start, end: value_end, line: param.line })
         args.names.push(key)
+        cursor = value_end.to_u64()
     }
     args.names.len() == scan.params.len()
 }

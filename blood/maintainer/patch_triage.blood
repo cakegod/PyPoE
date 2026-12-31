@@ -84,10 +84,14 @@ pub fn plan_triage(capture: TriageCapture, old_facts: str, new_facts: str, wiki_
     for i in 0u64..old_rows.len() {
         if old_rows[i].len() > 0u64 { old_seen.insert(old_rows[i].clone(), true) }
     }
+    let new_seen: Map<str, bool> = Map.new<str, bool>()
+    for i in 0u64..new_rows.len() {
+        if new_rows[i].len() > 0u64 { new_seen.insert(new_rows[i].clone(), true) }
+    }
     let removed = 0i64
     let added = 0i64
     for i in 0u64..old_rows.len() {
-        if old_rows[i].len() > 0u64 && old_seen.lookup(old_rows[i].clone()).is_none() { removed = removed + 1i64 }
+        if old_rows[i].len() > 0u64 && new_seen.lookup(old_rows[i].clone()).is_none() { removed = removed + 1i64 }
     }
     for i in 0u64..new_rows.len() {
         if new_rows[i].len() > 0u64 && old_seen.lookup(new_rows[i].clone()).is_none() { added = added + 1i64 }

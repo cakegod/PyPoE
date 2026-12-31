@@ -1,0 +1,43 @@
+// Goose suite: goose/maintainer/tests/maintainer_investigate.test.goose
+namespace pypoe_blood.maintainer
+
+fn inv_test_accept(text: str) -> bool {
+    text.starts_with("{\"schema\":\"maintainer.investigation.v1\"")
+        && text.contains("\"status\":\"validated\"")
+}
+
+test "investigation requests enforce bounds and validated envelopes" {
+    let requests: Vec<InvestigationQuery> = Vec.new<InvestigationQuery>()
+    assert !investigation_requests_valid(requests.clone())
+    requests.push(InvestigationQuery { query: "Page:A | links", limit: 10i64 })
+    assert investigation_requests_valid(requests.clone())
+    let too_many: Vec<InvestigationQuery> = Vec.new<InvestigationQuery>()
+    for _ in 0..33u64 { too_many.push(InvestigationQuery { limit: 1i64 }) }
+    assert !investigation_requests_valid(too_many)
+    let bad_limit: Vec<InvestigationQuery> = Vec.new<InvestigationQuery>()
+    bad_limit.push(InvestigationQuery { limit: -1i64 })
+    assert !investigation_requests_valid(bad_limit)
+    let huge: Vec<InvestigationQuery> = Vec.new<InvestigationQuery>()
+    let long = ""
+    for _ in 0..33000u64 { long.push("x") }
+    huge.push(InvestigationQuery { query: long, limit: 1i64 })
+    assert !investigation_requests_valid(huge)
+    assert investigation_max_queries == 32i64
+    assert investigation_max_rows == 1000i64
+
+    let hit = PassageHit { row: "row", page: "Page:A", revision: 3i64, line: 5i64 }
+    let fact = investigation_fact(hit, 7i64, 1i64, SourceStatus.Present)
+    assert fact.contains("\"id\":7") && fact.contains("\"page\":\"Page:A\"")
+    assert fact.contains("\"line\":5") && fact.contains("\"status\":\"matched_source\"")
+
+    let snapshots: Vec<str> = Vec.new<str>()
+    snapshots.push("snapshot")
+    let rejected = ""
+    assert !investigate("", "", "", snapshots.clone(), requests.clone(), 0i64, 4096i64, inv_test_accept)
+    assert !investigate("", "", "", snapshots.clone(), requests.clone(), 1001i64, 4096i64, inv_test_accept)
+    assert !investigate("", "", "", snapshots.clone(), requests.clone(), 10i64, 1i64, inv_test_accept)
+    assert investigate("Page:A\tname\t=Alpha\n", "", "", snapshots.clone(), requests.clone(), 10i64, 4096i64, inv_test_accept)
+    assert investigate_with("Page:A\tname\t=Alpha\n", "", "", snapshots, requests, 10i64, 4096i64, inv_test_accept)
+    let empty: Vec<InvestigationQuery> = Vec.new<InvestigationQuery>()
+    assert !investigate("", "", "", Vec.new<str>(), empty, 10i64, 4096i64, inv_test_accept)
+}

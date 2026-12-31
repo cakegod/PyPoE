@@ -1,0 +1,49 @@
+// Goose suite: goose/maintainer/tests/maintainer_coverage.test.goose
+namespace pypoe_blood.maintainer
+
+test "coverage identities, bounded review queue and replay bindings" {
+    assert coverage_identity_ns(0i32, 0i32)
+    assert coverage_identity_ns(1i32, 10000i32)
+    assert !coverage_identity_ns(1i32, 10001i32)
+    assert !coverage_identity_ns(2i32, 0i32)
+
+    let a = CoverageReview { subject: "Stat:one", reason: "missing", priority: 1i32 }
+    let b = CoverageReview { subject: "Stat:two", reason: "missing", priority: 1i32 }
+    let urgent = CoverageReview { subject: "Stat:three", reason: "conflict", priority: 0i32 }
+    assert coverage_review_less(urgent.clone(), a.clone())
+    assert coverage_review_less(a.clone(), b.clone())
+    assert !coverage_review_less(a.clone(), a.clone())
+    let reviews: Vec<CoverageReview> = Vec.new<CoverageReview>()
+    assert coverage_add(mut reviews, a.clone(), 1i64, 2i64)
+    assert coverage_add(mut reviews, b.clone(), 2i64, 2i64)
+    assert !coverage_add(mut reviews, urgent.clone(), 2i64, 2i64)
+    assert !coverage_add(mut reviews, urgent.clone(), 1000001i64, 2i64)
+    assert reviews.len() == 2u64
+
+    assert coverage_inputs("fact\trow\n", "")
+    assert !coverage_inputs("", "only-three\tcolumns\there\n")
+    let evidence = "a\tb\tc\td\te\tf\tg\n"
+    assert coverage_inputs("", evidence)
+
+    let c = Corpus {}
+    let page = CorpusPage { id: 1i64, revision: 2i64, latest: 2i64, ns: 0i32, batch: 0i32,
+        ordinal: 0i32, bytes: 4i32, lines: 1i32, title: "Item", model: "wikitext" }
+    corpus_store(mut c, page, "Item", "wikitext", 0i32)
+    c.batches.push(CorpusBatch { bytes: 4i64, first: 0i32, count: 1i32 })
+    let binding = coverage_corpus_binding(c)
+    assert binding != [0u8; 32]
+    let v = CoverageVerification {}
+    assert init_coverage_verification(mut v, c.clone(), "fact\n", evidence.clone())
+    assert v.ready && v.active_generation == false
+    assert coverage_binding_ok(v, binding, "fact\n", evidence.clone())
+    assert !coverage_binding_ok(v, binding, "other\n", evidence.clone())
+    assert coverage_replay_page(v, c.clone(), 0i32, "text").status == .Unsupported
+    assert coverage_replay_page(v, c.clone(), 9i32, "text").status == .ExtractionFailed
+    assert !coverage_inputs("", "bad\n")
+    // The bounded audit reports its explicit hold instead of claiming completeness.
+    let report = coverage_audit(c.clone(), "", "fact\n", evidence.clone(), 10i64).unwrap_or("")
+    assert report.contains("\"complete\":false")
+    assert report.contains("full_fact_join_not_wired")
+    assert coverage_audit(c, "", "", "", -1i64).is_none()
+    assert coverage_audit(c, "", "", "", 10001i64).is_none()
+}

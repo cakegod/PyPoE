@@ -5,11 +5,18 @@ Package {
     deps: [Dep { name: "brotli", source: .Blood }]
     test_deps: [Dep { name: "verify", source: .Blood }]
     ffi: Ffi {
-        symbols: ["selection_regex_*", "pypoe_decode_block", "pypoe_unpack_texture", "pypoe_save_texture_png"]
+        symbols: [
+            "selection_regex_*",
+            "pypoe_decode_block",
+            "pypoe_unpack_texture",
+            "pypoe_save_texture_png",
+            "pypoe_tables_*",
+            "pypoe_parquet_*",
+        ]
         linux: Link {
             c_sources: ["selection/regex.c", "ffi/texture_codec.c"]
             c_flags: ["-std=c11", "-Wall", "-Wextra"]
-            libs: ["pcre2-8", "pypoe_codec", "brotlidec", "stdc++"]
+            libs: ["pcre2-8", "pypoe_codec", "pypoe_tables", "brotlidec", "stdc++", "dl"]
             lib_dirs: ["ffi/lib"]
         }
     }

@@ -63,6 +63,38 @@ if [[ ! -s "$root/blood/ffi/lib/libpypoe_codec.a" ]]; then
         "$ffi/obj/pypoe_codec.o" "$ffi/obj/kraken.o" "$ffi/obj/lzna.o" "$ffi/obj/bitknit.o"
 fi
 
+# Apache Arrow/Parquet 16.1.0 (noble) and runtime dependencies for real
+# Parquet export. Everything is unpacked under .cache/blood-ffi/arrow.
+arrow="$root/.cache/blood-ffi/arrow"
+arrow_sys="$arrow/sysroot"
+if [[ ! -f "$arrow_sys/usr/include/arrow/api.h" || ! -e "$arrow_sys/usr/lib/x86_64-linux-gnu/libarrow.so.1601" ]]; then
+    mkdir -p "$arrow/debs" "$arrow/udebs" "$arrow_sys"
+    for p in libarrow-dev_16.1.0-1_amd64.deb libarrow1600_16.1.0-1_amd64.deb libparquet-dev_16.1.0-1_amd64.deb libparquet1600_16.1.0-1_amd64.deb; do
+        [ -f "$arrow/debs/$p" ] || curl -qfsSL "https://apache.jfrog.io/artifactory/arrow/ubuntu/pool/noble/main/a/apache-arrow/$p" -o "$arrow/debs/$p"
+        dpkg-deb -x "$arrow/debs/$p" "$arrow_sys"
+    done
+    L="$arrow/apt/lists"; C="$arrow/apt/cache"
+    mkdir -p "$L/partial" "$C/archives/partial"
+    apt-get -o "Dir::State::lists=$L" -o "Dir::Cache=$C" update >/dev/null 2>&1 || true
+    for p in libthrift-0.19.0t64 libre2-10 libutf8proc3 libabsl20220623t64 libprotobuf32t64 libsnappy1v5 libcares2 libgrpc++1.51t64 libgrpc29t64; do
+        (cd "$arrow/udebs" && apt-get -o "Dir::State::lists=$L" -o "Dir::Cache=$C" download "$p" >/dev/null 2>&1 || true)
+    done
+    for deb in "$arrow"/udebs/*.deb; do [ -f "$deb" ] && dpkg-deb -x "$deb" "$arrow_sys"; done
+fi
+
+if [[ ! -s "$root/blood/ffi/lib/libpypoe_tables.a" || ! -s "$root/blood/ffi/lib/pypoe_parquet.so" || "$root/blood/ffi/table_io.cpp" -nt "$root/blood/ffi/lib/libpypoe_tables.a" ]]; then
+    mkdir -p "$ffi/obj"
+    arrow_lib="$arrow_sys/usr/lib/x86_64-linux-gnu"
+    g++ -std=c++20 -O2 -fPIC -I "$arrow_sys/usr/include" -DPYPOE_ARROW_WRITER \
+        -shared "$root/blood/ffi/table_io.cpp" \
+        "$arrow_lib/libparquet.so.1601" "$arrow_lib/libarrow.so.1601" \
+        -Wl,--disable-new-dtags -Wl,-rpath,"$arrow_lib" -o "$root/blood/ffi/lib/pypoe_parquet.so"
+    g++ -std=c++20 -O2 -fPIC \
+        -DPYPOE_PARQUET_PLUGIN="\"$root/blood/ffi/lib/pypoe_parquet.so\"" \
+        -c "$root/blood/ffi/table_io.cpp" -o "$ffi/obj/table_io.o"
+    ar rcs "$root/blood/ffi/lib/libpypoe_tables.a" "$ffi/obj/table_io.o"
+fi
+
 mkdir -p "$root/tools/blood"
 cat > "$root/tools/blood/clang" <<EOF
 #!/bin/sh
@@ -71,10 +103,11 @@ cat > "$root/tools/blood/clang" <<EOF
 d="$cache/toolchain"
 s="$ffi/sysroot"
 g="$root/.cache/goose-toolchain/sysroot"
-export CPATH="\$s/usr/include:\$s/usr/include/x86_64-linux-gnu:\$g/usr/include:\$g/usr/include/x86_64-linux-gnu\${CPATH:+:\$CPATH}"
+a="$arrow_sys"
+export CPATH="\$s/usr/include:\$s/usr/include/x86_64-linux-gnu:\$g/usr/include:\$g/usr/include/x86_64-linux-gnu:\$a/usr/include\${CPATH:+:\$CPATH}"
 export C_INCLUDE_PATH="\$CPATH"
-export LIBRARY_PATH="\$s/usr/lib/x86_64-linux-gnu:\$g/usr/lib/x86_64-linux-gnu\${LIBRARY_PATH:+:\$LIBRARY_PATH}"
-export LD_LIBRARY_PATH="\$d/usr/lib/x86_64-linux-gnu:\$s/usr/lib/x86_64-linux-gnu\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+export LIBRARY_PATH="\$s/usr/lib/x86_64-linux-gnu:\$g/usr/lib/x86_64-linux-gnu:\$a/usr/lib/x86_64-linux-gnu\${LIBRARY_PATH:+:\$LIBRARY_PATH}"
+export LD_LIBRARY_PATH="\$d/usr/lib/x86_64-linux-gnu:\$s/usr/lib/x86_64-linux-gnu:\$a/usr/lib/x86_64-linux-gnu\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
 exec "\$d/usr/lib/llvm-18/bin/clang" "\$@"
 EOF
 cat > "$root/tools/blood/blood" <<EOF
@@ -84,9 +117,10 @@ d="$cache"
 export BLOOD_CC="$root/tools/blood/clang"
 s="$ffi/sysroot"
 g="$root/.cache/goose-toolchain/sysroot"
-export CPATH="\$s/usr/include:\$s/usr/include/x86_64-linux-gnu:\$g/usr/include:\$g/usr/include/x86_64-linux-gnu\${CPATH:+:\$CPATH}"
-export LIBRARY_PATH="\$s/usr/lib/x86_64-linux-gnu:\$g/usr/lib/x86_64-linux-gnu\${LIBRARY_PATH:+:\$LIBRARY_PATH}"
-export LD_LIBRARY_PATH="\$s/usr/lib/x86_64-linux-gnu\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+a="$arrow_sys"
+export CPATH="\$s/usr/include:\$s/usr/include/x86_64-linux-gnu:\$g/usr/include:\$g/usr/include/x86_64-linux-gnu:\$a/usr/include\${CPATH:+:\$CPATH}"
+export LIBRARY_PATH="\$s/usr/lib/x86_64-linux-gnu:\$g/usr/lib/x86_64-linux-gnu:\$a/usr/lib/x86_64-linux-gnu\${LIBRARY_PATH:+:\$LIBRARY_PATH}"
+export LD_LIBRARY_PATH="\$s/usr/lib/x86_64-linux-gnu:\$a/usr/lib/x86_64-linux-gnu\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
 export MAGICK_HOME="\$s/usr"
 export MAGICK_CONFIGURE_PATH="\$s/etc/ImageMagick-6"
 export MAGICK_CODER_MODULE_PATH="\$s/usr/lib/x86_64-linux-gnu/ImageMagick-6.9.12/modules-Q16/coders"

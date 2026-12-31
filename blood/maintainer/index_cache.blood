@@ -217,7 +217,7 @@ pub fn index_cache_read_table(mut c: IndexCache, manifest: [u8], key: str) -> bo
     true
 }
 
-pub fn index_cache_manifest(build: IndexBuild, key: str, mut out: str) -> bool {
+pub fn index_cache_manifest(build: IndexBuild, key: str, mut out: Vec<u8>) -> bool {
     if !index_key_valid(key.clone()) || build.key != key || build.records.len() == 0u64
         || build.evidence.len().to_i64() <= 0i64 || build.evidence.len().to_i64() > index_max { return false }
     let needed = 24i64 + key.len().to_i64() + build.records.len().to_i64() * index_record_bytes
@@ -247,12 +247,12 @@ pub fn index_cache_manifest(build: IndexBuild, key: str, mut out: str) -> bool {
     }
     let digest = pypoe_blood.source.sha256_bytes(raw.view_of())
     raw.push_bytes(digest[0..32u64])
-    for i in 0u64..raw.len() { out.push_scalar(raw[i].to_u32()) }
+    out.push_bytes(raw.view_of())
     true
 }
 
-pub fn index_cache_manifest_text(build: IndexBuild, key: str) -> str {
-    let out = ""
-    if !index_cache_manifest(build, key, mut out) { return "" }
+pub fn index_cache_manifest_bytes(build: IndexBuild, key: str) -> Vec<u8> {
+    let out: Vec<u8> = Vec.new<u8>()
+    if !index_cache_manifest(build, key, mut out) { return Vec.new<u8>() }
     out
 }

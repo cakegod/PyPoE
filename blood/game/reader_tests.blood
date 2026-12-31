@@ -1,3 +1,4 @@
+// Goose suite: goose/game/tests/readers.test.goose
 namespace pypoe_blood.reader
 
 fn push_u16(mut out: Vec<u8>, value: i64) {

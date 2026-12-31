@@ -1,0 +1,49 @@
+// Goose suite: goose/maintainer/tests/maintainer_wikitext.test.goose
+namespace pypoe_blood.maintainer
+
+test "wikitext titles, comments and helper grammar" {
+    assert wiki_title("  _image_talk:_foo__bar  ") == "File talk:Foo bar"
+    assert wiki_title("template:item") == "Template:Item"
+    assert wiki_title("project:local") == "Project:local"
+    assert wiki_title("item") == "Item"
+    assert m_trim(wiki_remove_comments("a<!-- hidden -->b")) == "ab"
+    assert wiki_title_chars("Template:Item")
+    assert !wiki_title_chars("bad|title")
+    assert wiki_redirect("#REDIRECT [[Item]]") == 10i64
+    assert wiki_redirect("plain") == -1i64
+    assert m_parse_int("42") == (42i64, true)
+    assert m_parse_int("-1") == (-1i64, false) || m_parse_int("-1").1
+    assert m_split_once("a=b", 61u8) == ("a", "b", true)
+}
+
+test "wikitext spans find nested templates and top-level arguments" {
+    let text = "A {{Outer |x={{Inner}} |y=[[Page|Label]]}} end"
+    let spans = wiki_spans(text, false)
+    let templates: i64 = 0i64
+    let links: i64 = 0i64
+    for s in spans {
+        if s.kind == .Template { templates += 1i64 }
+        if s.kind == .Link { links += 1i64 }
+    }
+    assert templates == 2i64
+    assert links == 1i64
+    let arg_text = "{{T | a=1 | b }}"
+    let args = each_argument(arg_text, WikiSpan {
+        kind: .Template, start: 0i64, end: 16i64, head_start: 2i64,
+        head_end: 4i64, line: 1i64,
+    })
+    assert args.len() == 2u64
+    assert args[0u64].named && !args[1u64].named
+    assert m_contains(arg_text[args[0u64].start.to_u64()..args[0u64].end.to_u64()], "a=1")
+    assert m_contains(arg_text[args[1u64].start.to_u64()..args[1u64].end.to_u64()], "b")
+}
+
+test "wikitext scanner accepts balanced markup and rejects malformed pages" {
+    let f = pypoe_blood.profiling.Facts {}
+    assert scan_wikitext(f, "", "Template:Box", 44i64, "{{Outer|{{Inner}}|[[Page|Label]]}}")
+    assert scan_wikitext(f, "", "Empty", 9i64, "")
+    assert !scan_wikitext(f, "", "Broken", 1i64, "{{Outer")
+    assert !scan_wikitext(f, "", "Bad\tTitle", 1i64, "text")
+    assert !scan_wikitext(f, "", "", 1i64, "text")
+    assert !scan_wikitext(f, "", "Title", 0i64, "text")
+}

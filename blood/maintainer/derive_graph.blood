@@ -22,17 +22,17 @@ pub struct DeriveGraph {
     pub incoming: Vec<i32> = []
 }
 
-fn dg_add(mut g: DeriveGraph, src: i32, dst: i32, step: i32) {
-    let fi = g.forward[src.to_u64()].to_i64() - 1i64
-    let bi = g.backward[dst.to_u64()].to_i64() - 1i64
-    g.forward[src.to_u64()] = fi.to_i32()
-    g.backward[dst.to_u64()] = bi.to_i32()
+fn dg_put(mut g: DeriveGraph, mut outc: Vec<i32>, mut inc: Vec<i32>, src: i32, dst: i32, step: i32) {
+    let fi = outc[src.to_u64()].to_i64()
+    outc[src.to_u64()] = (fi + 1i64).to_i32()
     g.outgoing[fi.to_u64()] = step
+    let bi = inc[dst.to_u64()].to_i64()
+    inc[dst.to_u64()] = (bi + 1i64).to_i32()
     g.incoming[bi.to_u64()] = step
 }
 
-// Builds CSR offsets by counting, then filling from the end. Returns None for
-// invalid vertices, negative witnesses, or a budget overflow.
+// Builds CSR offsets by counting, then filling through cursor copies. Returns
+// None for invalid vertices, negative witnesses, or a budget overflow.
 pub fn with_derive_graph(nodes: i64, move arcs: Vec<DeriveArc>, mode: DeriveMode, budget: DeriveBudget) -> Option<DeriveGraph> {
     if nodes < 0i64 || nodes > 1000000i64 || nodes > budget.nodes { return Option.None }
     if arcs.len().to_i64() > 4000000i64 || arcs.len().to_i64() > budget.arcs { return Option.None }
@@ -59,19 +59,16 @@ pub fn with_derive_graph(nodes: i64, move arcs: Vec<DeriveArc>, mode: DeriveMode
     let count = g.forward[node_count]
     g.outgoing = Vec.filled(count.to_u64(), 0i32)
     g.incoming = Vec.filled(count.to_u64(), 0i32)
-    for rev in 0u64..arcs.len() {
-        let j = arcs.len() - 1u64 - rev
+    let out_cursor = g.forward.clone()
+    let in_cursor = g.backward.clone()
+    for j in 0u64..arcs.len() {
         let a = arcs[j]
         let step = (j + 1u64).to_i32()
-        if mode == DeriveMode.Undirected && a.src != a.dst { dg_add(mut g, a.dst, a.src, -step) }
-        dg_add(mut g, a.src, a.dst, step)
+        dg_put(mut g, mut out_cursor, mut in_cursor, a.src, a.dst, step)
+        if mode == DeriveMode.Undirected && a.src != a.dst {
+            dg_put(mut g, mut out_cursor, mut in_cursor, a.dst, a.src, 0i32 - step)
+        }
     }
-    for i in 0u64..node_count {
-        g.forward[i] = g.forward[i + 1u64]
-        g.backward[i] = g.backward[i + 1u64]
-    }
-    g.forward[node_count] = count
-    g.backward[node_count] = count
     Option.Some(g)
 }
 

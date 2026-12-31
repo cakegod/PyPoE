@@ -1,0 +1,36 @@
+// Goose suite: goose/maintainer/tests/maintainer_raw_lineage.test.goose
+namespace pypoe_blood.maintainer
+
+test "raw lineage keys rows and evidence columns follow the contract" {
+    let kinds: Vec<str> = ["Quest", "Area"]
+    assert raw_lineage_row(kinds[..], 0i64, 3i64) == "QuestRow:3"
+    assert raw_lineage_row(kinds[..], 1i64, 7i64) == "AreaRow:7"
+    assert raw_lineage_key(2i64, 5i64) == 2000005i64
+    let out = ""
+    assert raw_lineage_emit(mut out, 0i64, "0/Name", "QuestRow:0", "Name", "\"Alpha\"")
+    assert out == "0\t0/Name\tQuestRow:0\tName\t\"Alpha\"\t\traw\n"
+    let custom = ""
+    assert raw_lineage_emit(mut custom, 4i64, "0/Connections/0", "AreaRow:0", "Connections", "2",
+        "raw_value=2", "derived_exact_slot")
+    assert custom == "4\t0/Connections/0\tAreaRow:0\tConnections\t2\traw_value=2\tderived_exact_slot\n"
+}
+
+test "raw lineage input validation rejects mismatched captures" {
+    let capture = WorldLineageCapture {
+        build: "1.0.0", layout_sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        language: "English",
+    }
+    let inputs: Vec<PassiveTopologyInput> = Vec.new<PassiveTopologyInput>()
+    let names: Vec<str> = Vec.new<str>()
+    let kinds: Vec<str> = Vec.new<str>()
+    let spec = RawLineageSpec {
+        names: names, kinds: kinds, references: Vec.new<WorldReference>(),
+        fields: Vec.new<WorldField>(), identities: Vec.new<i64>(),
+        pairs: Vec.new<RawLineagePair>(), sparse_from: 0i64,
+    }
+    assert !with_raw_lineage(capture, inputs[..], spec)
+    assert raw_lineage_ref(pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 0i64, count: 0i64, width: 0i64, base: 0i64 }, 0i64, pypoe_blood.game.Column {
+        name: "", encoding: "", offset: 0i64, size: 0i64, element: 0i64,
+        kind: pypoe_blood.game.Kind.Invalid, many: false,
+    }, 1i64) == -1i64
+}

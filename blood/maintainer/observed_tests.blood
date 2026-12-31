@@ -1,0 +1,56 @@
+// Goose suite: goose/maintainer/tests/maintainer_observed.test.goose
+namespace pypoe_blood.maintainer
+
+fn observed_test_capture() -> ParseCapture {
+    ParseCapture {
+        title: "Alpha", ns: 0i64, pageid: 1i64, revid: 42i64,
+        captured_at: "2026-01-01T00:00:00Z",
+        sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+        site: "https://www.poe2wiki.net",
+    }
+}
+
+test "observed validation accepts a pinned capture and rejects bad timestamps" {
+    let c = observed_test_capture()
+    assert obs_ts_valid("2026-01-01T00:00:00Z")
+    assert obs_ts_valid("2024-02-29T23:59:59Z")
+    assert !obs_ts_valid("2025-02-29T00:00:00Z")
+    assert !obs_ts_valid("2026-02-30T00:00:00Z")
+    assert observed_digest(c.sha256)
+    assert !observed_digest("XYZ")
+    assert observed_capture(c)
+    assert observed_rl("Module_1.js")
+    assert !observed_rl("..")
+}
+
+test "observed parse records templates, links and coverage" {
+    let c = observed_test_capture()
+    let raw = "{\"parse\":{\"title\":\"Alpha\",\"pageid\":1,\"revid\":42,\"ns\":0,\"templates\":[{\"ns\":10,\"title\":\"Template:Item\",\"exists\":true}],\"links\":[{\"ns\":0,\"title\":\"Beta\"}]}}"
+    let o = ObservedSet {}
+    assert observed_parse(raw, c, mut o)
+    assert o.rows.len() == 2u64
+    assert o.rows[0u64].target == "Page:Template:Item"
+    assert o.rows[0u64].state == ObservedExistence.Exists
+    assert o.rows[1u64].target == "Page:Beta"
+    assert o.coverage[0u64].provided && o.coverage[0u64].listed == 1i64
+    assert response_status(o) == "no_reported_warning"
+    let obs = ""
+    let cov = ""
+    observed_rows(c, o, mut obs, mut cov)
+    assert obs.starts_with(observed_header)
+    assert m_contains(obs, "\ttemplates\tPage:Template:Item\texists\t1\n")
+    assert m_contains(cov, "\ttemplates\tprovided\t1\t1\tno_reported_warning\t")
+}
+
+test "observed parse rejects mismatched identity and error envelopes" {
+    let c = observed_test_capture()
+    let o = ObservedSet {}
+    assert !observed_parse("{\"parse\":{\"title\":\"Other\",\"pageid\":1,\"revid\":42}}", c, mut o)
+    assert !observed_parse("{\"error\":{\"code\":\"bad\"}}", c, mut o)
+    assert !observed_parse("not json", c, mut o)
+    let good = "{\"parse\":{\"title\":\"Alpha\",\"pageid\":1,\"revid\":42,\"ns\":0,\"parsewarnings\":[\"warn\"]}}"
+    let warned = ObservedSet {}
+    assert observed_parse(good, c, mut warned)
+    assert warned.warned
+    assert response_status(warned) == "warned"
+}

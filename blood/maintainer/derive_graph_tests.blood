@@ -1,0 +1,46 @@
+// Goose suite: goose/maintainer/tests/maintainer_derive_graph.test.goose
+namespace pypoe_blood.maintainer
+
+test "rooted diamond graph has two shortest paths and stable predecessors" {
+    let arcs: Vec<DeriveArc> = Vec.new<DeriveArc>()
+    arcs.push(DeriveArc { src: 0i32, dst: 1i32, witness: 0i32 })
+    arcs.push(DeriveArc { src: 0i32, dst: 2i32, witness: 1i32 })
+    arcs.push(DeriveArc { src: 1i32, dst: 3i32, witness: 2i32 })
+    arcs.push(DeriveArc { src: 2i32, dst: 3i32, witness: 3i32 })
+    let graph = with_derive_graph(4i64, arcs.clone(), DeriveMode.Directed, DeriveBudget {}).unwrap_or(DeriveGraph {})
+    assert derive_node_count(graph) == 4i64
+    let forward_arc = derive_arc(graph, 1i32)
+    assert forward_arc.src == 0i32 && forward_arc.dst == 1i32 && forward_arc.witness == 0i32
+    let reverse_arc = derive_arc(graph, -1i32)
+    assert reverse_arc.src == 1i32 && reverse_arc.dst == 0i32 && reverse_arc.witness == 0i32
+    let roots: Vec<i32> = Vec.new<i32>()
+    roots.push(0i32)
+    let paths = derive_rooted(graph.clone(), roots.clone()).unwrap_or(DerivedPaths {})
+    assert paths.states[0u64].distance == 0i32
+    assert paths.states[1u64].distance == 1i32 && paths.states[2u64].distance == 1i32
+    assert paths.states[3u64].distance == 2i32
+    assert paths.states[3u64].paths == 2u8
+    assert derive_predecessors(graph.clone(), paths.clone(), 3i32).len() == 2u64
+    let marks: Vec<bool> = Vec.new<bool>()
+    marks.push(false)
+    marks.push(true)
+    marks.push(false)
+    marks.push(false)
+    let marked = derive_marked(graph.clone(), paths.clone(), marks).unwrap_or(Vec.new<DerivedMark>())
+    assert marked[1u64].candidate == -1i32 && marked[1u64].count == 0u8 && marked[1u64].unmarked
+    assert marked[3u64].count == 1u8 && marked[3u64].candidate == 1i32 && marked[3u64].unmarked
+    // Unknown roots, invalid vertices and tight budgets are rejected.
+    let bad_roots: Vec<i32> = Vec.new<i32>()
+    bad_roots.push(9i32)
+    assert derive_rooted(graph, bad_roots).is_none()
+    assert with_derive_graph(4i64, arcs.clone(), DeriveMode.Directed, DeriveBudget { nodes: 2i64 }).is_none()
+    assert with_derive_graph(4i64, arcs, DeriveMode.Directed, DeriveBudget { arcs: 2i64 }).is_none()
+    let invalid: Vec<DeriveArc> = Vec.new<DeriveArc>()
+    invalid.push(DeriveArc { src: 4i32, dst: 0i32, witness: 0i32 })
+    assert with_derive_graph(4i64, invalid, DeriveMode.Directed, DeriveBudget {}).is_none()
+    assert derive_predicate_valid(LineagePredicate { relation: "tree", value: "1" }, false)
+    assert !derive_predicate_valid(LineagePredicate {}, false)
+    assert derive_predicate_valid(LineagePredicate {}, true)
+    assert derive_matches(LineagePredicate { relation: "tree", value: "1" }, "tree", "1")
+    assert !derive_matches(LineagePredicate { relation: "tree", value: "1" }, "tree", "2")
+}

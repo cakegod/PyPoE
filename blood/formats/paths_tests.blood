@@ -1,3 +1,4 @@
+// Goose suite: goose/formats/tests/table_paths.test.goose
 namespace pypoe_blood.formats
 
 test "windows separators resolve like client paths" {
@@ -73,5 +74,39 @@ test "exact paths never fall back to a bare name" {
         assert two.len() == 1u64
         assert one[0u64] == cs
         assert two[0u64] == cs
+    }
+}
+
+test "unlocalized fallback and localized corruption match Goose" {
+    for suffix in [".dat", ".dat64", ".datc64"] {
+        let path = "Data/Balance/TestSpec${suffix}"
+        let tried: Vec<str> = Vec.new<str>()
+        let found = find_table("TestSpec.dat", 2i64, "French", -1i64, mut tried, { p => p == path })
+        assert found == path
+        assert tried[0u64] == "Data/Balance/French/TestSpec.datc64"
+        let word: i64 = if table_is_64bit(path) { 8i64 } else { 4i64 }
+        let columns = pypoe_blood.game.checked_layout("Value:int", word, "").0
+        let raw = [1u8, 0u8, 0u8, 0u8, 42u8, 0u8, 0u8, 0u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8]
+        let table = pypoe_blood.game.open_dat(raw, columns, word)
+        assert table.count == 1i64
+        assert table.cells(0i64, columns[0u64].clone()).integer(0i64) == 42i64
+    }
+    let columns = pypoe_blood.game.checked_layout("Value:int", 8i64, "").0
+    let empty: Vec<u8> = [0u8, 0u8, 0u8, 0u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8]
+    let corrupt: Vec<u8> = [0u8, 0u8, 0u8, 0u8, 98u8, 97u8, 100u8, 32u8, 104u8, 101u8, 97u8, 100u8, 101u8, 114u8]
+    for lang in ["English", "French"] {
+        let tried: Vec<str> = Vec.new<str>()
+        let found = find_table("TestSpec.dat64", 1i64, lang, -1i64, mut tried, { p => p == "Data/French/TestSpec.datc64" || p == "Data/TestSpec.datc64" })
+        let data: Vec<u8> = if found == "Data/French/TestSpec.datc64" { corrupt.clone() } else { empty.clone() }
+        let table = pypoe_blood.game.open_dat(data.view_of(), columns, 8i64)
+        if lang == "French" {
+            assert found == "Data/French/TestSpec.datc64"
+            assert table.base == 0i64
+        } else {
+            assert table_key(found) == "TestSpec.dat"
+            assert table.count == 0i64
+            assert table.data.len() == 12u64
+            assert table.base == 4i64
+        }
     }
 }

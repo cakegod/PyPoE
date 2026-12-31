@@ -1,0 +1,25 @@
+// Goose suite: goose/maintainer/tests/maintainer_quest_authored.test.goose
+namespace pypoe_blood.maintainer
+
+test "quest authored field names parse numbered reward keys" {
+    assert quest_authored_key("quest_reward1_type") == (1i64, "type")
+    assert quest_authored_key("quest_reward256_notes") == (256i64, "notes")
+    assert quest_authored_key("quest_reward10_item_level") == (10i64, "item_level")
+    assert quest_authored_key("quest_reward0_type") == (-1i64, "")
+    assert quest_authored_key("quest_reward01_type") == (-1i64, "")
+    assert quest_authored_key("quest_reward1_unknown") == (-1i64, "")
+    assert quest_authored_key("other") == (0i64, "")
+}
+
+test "quest authored page emits a held review row for unproven rewards" {
+    let index = QuestReviewIndex { ready: true }
+    let out = quest_authored_header.clone()
+    let content = "{{Item\n|metadata_id=Metadata/Items/Test\n|quest_reward1_type=quest\n|quest_reward1_quest=Quest display\n}}"
+    assert quest_authored_page(index, "Test", 0i64, 1i64, 1i64, 1i64, "wikitext", content, mut out)
+    assert m_contains(out, "Test\t1\t1\t")
+    assert m_contains(out, "held_unproven_item_field_ranges")
+    let bad = ""
+    assert !quest_authored_page(index, "", 0i64, 1i64, 1i64, 1i64, "wikitext", content, mut bad)
+    assert bad == ""
+    assert !quest_authored_page(QuestReviewIndex {}, "Test", 0i64, 1i64, 1i64, 1i64, "wikitext", content, mut bad)
+}

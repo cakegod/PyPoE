@@ -1,0 +1,45 @@
+// Goose suite: goose/maintainer/tests/maintainer_generation.test.goose
+namespace pypoe_blood.maintainer
+
+test "generation pins sources, stores pages and seals an active selection" {
+    assert generation_empty(ActiveGeneration {})
+    assert generation_slot(2i64, 3i64) == 4000003i64
+    let raw = "raw source bytes"
+    let sha = pypoe_blood.source.sha256_hex_str(raw)
+    let pin = generation_pin(raw, sha)
+    assert pin.pinned
+    assert !generation_pin(raw, "bad").pinned
+    let digest = pypoe_blood.source.sha256_bytes(std.bytes.of_str(raw).view_of())
+
+    let g = ActiveGeneration {}
+    let source = GenerationSource { digest: digest.clone(), bytes: raw.len().to_i64(), rows: 2i32, format: CorpusFormat.Api, selected: 0i32 }
+    assert generation_add_artifact(mut g, source.clone())
+    assert !generation_add_artifact(mut g, source.clone())
+    assert g.sources.len() == 1u64 && g.source_bytes == raw.len().to_i64()
+    assert generation_range_ok(source.clone(), GenerationRange { offset: -1i32, length: 0i32 })
+    assert !generation_range_ok(source.clone(), GenerationRange { offset: 0i32, length: 1i32 })
+    let jsonl = GenerationSource { digest: digest.clone(), bytes: raw.len().to_i64(), rows: 2i32, format: CorpusFormat.JsonLines }
+    assert generation_range_ok(jsonl.clone(), GenerationRange { offset: 0i32, length: 5i32 })
+    assert !generation_range_ok(jsonl.clone(), GenerationRange { offset: 0i32, length: 999i32 })
+    assert !generation_verify_source(mut g, raw, CorpusFormat.Api, "bad")
+
+    let page = CorpusPage { id: 1i64, revision: 2i64, latest: 2i64, ns: 0i32, ordinal: 0i32, bytes: 4i32, lines: 1i32,
+        title: "Item", model: "wikitext" }
+    let r = GenerationRange { offset: -1i32, length: 0i32 }
+    assert generation_store(mut g, page.clone(), "Item", "wikitext", 0i32, r.clone())
+    assert !generation_store(mut g, page.clone(), "Item", "wikitext", 0i32, r.clone())
+    assert !generation_store(mut g, page.clone(), "Item", "wikitext", 1i32, r.clone())
+    assert !generation_store(mut g, page.clone(), "Item", "", 0i32, r)
+    assert g.active.pages.len() == 1u64 && g.sources[0u64].selected == 1i32
+    assert generation_manifest(g.clone()).is_none()
+    assert generation_seal(mut g)
+    assert g.ready && !g.failed
+    let manifest = generation_manifest(g.clone()).unwrap_or("")
+    assert manifest.contains("\"format\":\"maintainer.generation.v1\"")
+    assert manifest.contains("\"pages\":1")
+    let loaded = ActiveGeneration {}
+    assert !generation_load_manifest(mut loaded, "not a manifest")
+    assert !generation_add_source(g.clone(), raw, CorpusFormat.Api, sha.clone())
+    assert generation_replay_source(g.clone(), raw, CorpusFormat.Api, sha.clone()) == -1i64
+    assert !generation_apply(g.clone(), g.clone(), raw, sha, ActiveGeneration {})
+}

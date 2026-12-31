@@ -123,7 +123,8 @@ pub fn draft_identity(topic: str, id: str, f: DraftFields) -> str {
         let cls = draft_field(f, "class_id")
         let gem_class = cls == "Active Skill Gem" || cls == "Meta Skill Gem" || cls == "Support Skill Gem"
         let rarity = draft_field(f, "rarity_id")
-        if !dp_id_token(id) || !draft_scalar(cls) || !(rarity.len() == 0u64 || rarity == "normal") {
+        if !game_metadata(id.clone()) || !draft_scalar(cls) || !(rarity.len() == 0u64 || rarity == "normal")
+            || game_legacy_metadata(id.clone()) {
             return ""
         }
         if gem_class != (topic == "gem") { return "" }
@@ -131,12 +132,13 @@ pub fn draft_identity(topic: str, id: str, f: DraftFields) -> str {
         if topic == "gem" {
             let variant = draft_field(f, "gem_effect_id")
             let skill = draft_field(f, "skill_id")
-            if !dp_id_token(variant) || !dp_id_token(skill) { return "" }
+            if !game_id_token(variant, false) || !game_id_token(skill, false)
+                || game_internal_effect(skill, draft_field(f, "gem_description")) { return "" }
             return "${id}#${variant}"
         }
         return id.clone()
     }
-    if dp_id_token(id) { id.clone() } else { "" }
+    if game_id_token(id, false) { id.clone() } else { "" }
 }
 
 pub fn draft_project_field(key: str, value: str) -> bool {

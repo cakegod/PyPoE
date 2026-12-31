@@ -404,7 +404,7 @@ pub fn export_data(
     language: str,
     build: str,
     folder: bool,
-) -> ExportData needs { std.sys.Fs } fails { TableError } {
+) -> ExportData needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
     if every == (args.len() > 0u64) {
         fail TableError.Usage { route: "table export", message: "Give one or more table names, or use --all" }
     }
@@ -415,13 +415,28 @@ pub fn export_data(
         fail TableError.Usage { route: "table export", message: "Use --output-dir for Parquet and --output for JSON" }
     }
     if opts.parquet {
-        fail TableError.Usage { route: "table export", message: "Parquet export is not ported to Blood" }
+        fail TableError.Usage { route: "table export", message: "Parquet export requires a target directory" }
     }
     if build.len() > 0u64 && !build_number(build) {
         fail TableError.Failure { message: "Invalid patch version." }
     }
     let specs = catalog_specs(opts.game_id, build)?
     let requests = select_requests(specs, args, every)?
+    let primary: Vec<str> = []
+    let alternatives: Vec<str> = []
+    for req in requests {
+        let list = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
+        for i in 0..list.len() {
+            if i == 0u64 { primary.push(list[i].clone()) } else { alternatives.push(list[i].clone()) }
+        }
+    }
+    let all_paths: Vec<str> = []
+    for path in primary { all_paths.push(path.clone()) }
+    for path in alternatives { all_paths.push(path.clone()) }
+    let idx = pypoe_blood.storage.Index {}
+    if !pypoe_blood.storage.index_data(root, all_paths.view_of(), mut idx, requests.len().to_i64()) {
+        fail TableError.Failure { message: "Could not read the bundle index." }
+    }
     let json_opts = JsonOptions {
         compact: opts.compact,
         ascii: opts.ascii_only,
@@ -435,17 +450,12 @@ pub fn export_data(
         let candidates = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
         let found = false
         for path in candidates {
-            let file = "$root/$path"
-            let present = try { std.sys.Fs.exists(file)? } catch { std.sys.IoError { .. } => false }
-            if !present { continue }
-            let data = try {
-                std.sys.Fs.read(file)?
-            } catch {
-                std.sys.IoError { .. } => fail TableError.Failure { message: "Cannot read $path." }
-            }
+            let loaded = pypoe_blood.storage.load(root, path.clone(), idx)
+            let data = loaded.0
+            if !loaded.1 { continue }
             let word = if path.ends_with(".dat") { 4i64 } else { 8i64 }
             let columns = columns_for(req.spec, word)?
-            let table = pypoe_blood.game.open_dat(data, columns, word)
+            let table = pypoe_blood.game.open_dat(data.view_of(), columns, word)
             if table.width == 0i64 {
                 fail TableError.Failure { message: "Cannot decode $path: unexpected DAT layout." }
             }
@@ -492,4 +502,225 @@ pub fn export_data(
 
 fn put_bytes(mut b: std.bytes.Bytes, s: str) {
     for i in 0..s.len() { b.push_byte(s.byte(i)) }
+}
+
+/// Real Parquet export through the Arrow C ABI (Goose write_parquet contract).
+fn write_parquet(table: pypoe_blood.game.Table, name: str) needs { ParquetCodec } fails { TableError } {
+    let schema = ""
+    for i in 0..table.columns.len() {
+        let c = table.columns[i].clone()
+        if c.name == "_rowid" { fail TableError.Failure { message: "_rowid is reserved in Parquet exports." } }
+        schema = "${schema}${c.name}:${c.encoding}\n"
+    }
+    let stem = if name.ends_with(".dat") && name.len() > 4u64 {
+        name[0u64..name.len() - 4u64]
+    } else {
+        name
+    }
+    let file_name = "${stem}.parquet"
+    let file_bytes = std.bytes.of_str(file_name)
+    let schema_bytes = std.bytes.of_str(schema)
+    if ParquetCodec.open(file_bytes.view_of(), schema_bytes.view_of(), table.word) != 1 {
+        fail TableError.Failure { message: "Could not write Parquet data." }
+    }
+    let empty: Vec<u8> = []
+    let ev_row = std.bytes.of_str("row")
+    let ev_list = std.bytes.of_str("list")
+    let ev_value = std.bytes.of_str("value")
+    let ev_null = std.bytes.of_str("null")
+    let ev_close = std.bytes.of_str("close")
+    let start: i64 = 0i64
+    while start < table.count {
+        let count = if table.count - start < 16384i64 { table.count - start } else { 16384i64 }
+        for _ in 0..count {
+            if ParquetCodec.event(ev_row.view_of(), 0i64, empty.view_of(), 0i64, 0.0) != 1 {
+                fail TableError.Failure { message: "Could not write Parquet data." }
+            }
+        }
+        for i in 0..table.columns.len() {
+            let c = table.columns[i].clone()
+            if !c.many && c.kind != pypoe_blood.game.Kind.Text && c.kind != pypoe_blood.game.Kind.Float {
+                let values: Vec<i64> = Vec.new<i64>()
+                let valid: Vec<u8> = Vec.new<u8>()
+                for n in 0..count {
+                    let cell = table.cells(start + n, c)
+                    values.push(cell.integer(0i64))
+                    valid.push(if cell.missing(0i64) { 0u8 } else { 1u8 })
+                }
+                if ParquetCodec.integers(i.to_i64(), values.view_of(), valid.view_of()) != 1 {
+                    fail TableError.Failure { message: "Could not write Parquet integer column." }
+                }
+                continue
+            }
+            for n in 0..count {
+                let row = start + n
+                let cells = if c.many {
+                    let cell_pair = table.list(row, c)
+                    if !cell_pair.1 {
+                        fail TableError.Failure { message: "Cannot decode ${name}: invalid list at row $row, column ${c.name}" }
+                    }
+                    if ParquetCodec.event(ev_list.view_of(), i.to_i64(), empty.view_of(), 0i64, 0.0) != 1 {
+                        fail TableError.Failure { message: "Could not write Parquet data." }
+                    }
+                    cell_pair.0
+                } else {
+                    table.cells(row, c)
+                }
+                for j in 0..cells.count {
+                    if cells.kind == pypoe_blood.game.Kind.Text {
+                        let text_pair = table.string_at(cells.integer(j))
+                        if !text_pair.1 {
+                            fail TableError.Failure { message: "Cannot decode ${name}: invalid string at row $row, column ${c.name}" }
+                        }
+                        let text_bytes = std.bytes.of_str(text_pair.0)
+                        if ParquetCodec.event(ev_value.view_of(), i.to_i64(), text_bytes.view_of(), 0i64, 0.0) != 1 {
+                            fail TableError.Failure { message: "Could not write Parquet data." }
+                        }
+                    } else if cells.missing(j) {
+                        if ParquetCodec.event(ev_null.view_of(), i.to_i64(), empty.view_of(), 0i64, 0.0) != 1 {
+                            fail TableError.Failure { message: "Could not write Parquet data." }
+                        }
+                    } else if cells.kind == pypoe_blood.game.Kind.Float {
+                        let number_pair = cells.number(j)
+                        if !number_pair.1 { fail TableError.Failure { message: "Invalid float." } }
+                        if ParquetCodec.event(ev_value.view_of(), i.to_i64(), empty.view_of(), 0i64, number_pair.0) != 1 {
+                            fail TableError.Failure { message: "Could not write Parquet data." }
+                        }
+                    } else {
+                        if ParquetCodec.event(ev_value.view_of(), i.to_i64(), empty.view_of(), cells.integer(j), 0.0) != 1 {
+                            fail TableError.Failure { message: "Could not write Parquet data." }
+                        }
+                    }
+                }
+            }
+        }
+        start = start + count
+    }
+    if ParquetCodec.event(ev_close.view_of(), 0i64, empty.view_of(), 0i64, 0.0) != 1 {
+        fail TableError.Failure { message: "Could not write Parquet data." }
+    }
+}
+
+fn table_not_found(req: Request, opts: TableOptions, root: str, language: str) fails { TableError } {
+    let candidates = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
+    let message = "Table \"${req.path}\" not found. Looked for: "
+    let msg = std.bytes.Bytes.new()
+    put_bytes(mut msg, message)
+    for index in 0..candidates.len() {
+        if index > 0u64 { msg.push_byte(44u8); msg.push_byte(32u8) }
+        put_bytes(mut msg, candidates[index])
+    }
+    put_bytes(mut msg, ". (root: ")
+    put_bytes(mut msg, root)
+    msg.push_byte(41u8)
+    let text = std.text.from_utf8(msg.into_vec()) catch { std.Malformed { .. } => "Table not found." }
+    fail TableError.Failure { message: text }
+}
+
+/// Full `table export` command: bundle/GGPK indexed reads, shadow checks,
+/// staged JSON output or real Parquet files in a staged directory.
+pub fn export_command(
+    opts: TableOptions,
+    args: Vec<str>,
+    every: bool,
+    root: str,
+    language: str,
+    build: str,
+    target: str,
+    folder: bool,
+    quiet: bool,
+) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo } fails { TableError } {
+    if every == (args.len() > 0u64) {
+        fail TableError.Usage { route: "table export", message: "Give one or more table names, or use --all" }
+    }
+    if opts.parquet && (opts.compact || opts.lengths || opts.objects || opts.ascii_only || opts.virtual) {
+        fail TableError.Usage { route: "table export", message: "JSON output options cannot be used with Parquet" }
+    }
+    if opts.parquet != folder {
+        fail TableError.Usage { route: "table export", message: "Use --output-dir for Parquet and --output for JSON" }
+    }
+    if build.len() > 0u64 && !build_number(build) {
+        fail TableError.Failure { message: "Invalid patch version." }
+    }
+    let specs = catalog_specs(opts.game_id, build)?
+    let requests = select_requests(specs, args, every)?
+    let printing = target == "-" && !folder
+    let target_bytes = std.bytes.of_str(target.clone())
+    let directory: i32 = if folder { 1i32 } else { 0i32 }
+    if !printing {
+        let protect = Vec.new<str>()
+        protect.push("Content.ggpk")
+        protect.push("manifest.json")
+        protect.push("Bundles2/_.index.bin")
+        for p in protect {
+            let source_bytes = std.bytes.of_str("${root}/${p}")
+            if TableIo.shadow(target_bytes.view_of(), source_bytes.view_of(), directory) != 0 {
+                fail TableError.Failure { message: "Output would shadow game data at ${p}. Choose a separate destination." }
+            }
+        }
+        for req in requests {
+            for p in pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true) {
+                let source_bytes = std.bytes.of_str("${root}/${p}")
+                if TableIo.shadow(target_bytes.view_of(), source_bytes.view_of(), directory) != 0 {
+                    fail TableError.Failure { message: "Output would shadow game data at ${p}. Choose a separate destination." }
+                }
+            }
+        }
+    }
+    if TableIo.begin(target_bytes.view_of(), directory) == 0 {
+        fail TableError.Failure { message: "Cannot stage table output." }
+    }
+    if !folder {
+        let data = export_data(opts, args, every, root, language, build, false)?
+        if TableIo.emit(data.bytes.view_of()) == 0 {
+            fail TableError.Failure { message: "Could not publish $target" }
+        }
+        if TableIo.finish() == 0 {
+            fail TableError.Failure { message: "Could not publish $target" }
+        }
+        return data.count
+    }
+    let primary: Vec<str> = []
+    let alternatives: Vec<str> = []
+    for req in requests {
+        let list = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
+        for i in 0..list.len() {
+            if i == 0u64 { primary.push(list[i].clone()) } else { alternatives.push(list[i].clone()) }
+        }
+    }
+    let all_paths: Vec<str> = []
+    for path in primary { all_paths.push(path.clone()) }
+    for path in alternatives { all_paths.push(path.clone()) }
+    let idx = pypoe_blood.storage.Index {}
+    if !pypoe_blood.storage.index_data(root, all_paths.view_of(), mut idx, requests.len().to_i64()) {
+        fail TableError.Failure { message: "Could not read the bundle index." }
+    }
+    let count: i64 = 0i64
+    for req in requests {
+        let candidates = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
+        let found = false
+        for path in candidates {
+            let loaded = pypoe_blood.storage.load(root, path.clone(), idx)
+            let data = loaded.0
+            if !loaded.1 { continue }
+            let word = if path.ends_with(".dat") { 4i64 } else { 8i64 }
+            let columns = columns_for(req.spec, word)?
+            let table = pypoe_blood.game.open_dat(data.view_of(), columns, word)
+            if table.width == 0i64 {
+                fail TableError.Failure { message: "Cannot decode $path: unexpected DAT layout." }
+            }
+            write_parquet(table, req.spec.name)?
+            count = count + 1i64
+            found = true
+            break
+        }
+        if !found && !every { table_not_found(req, opts, root, language)? }
+    }
+    if count == 0i64 {
+        fail TableError.Failure { message: "No tables found in $root. Check the selected game and data directory." }
+    }
+    if TableIo.finish() == 0 {
+        fail TableError.Failure { message: "Could not publish $target" }
+    }
+    count
 }

@@ -70,7 +70,12 @@ fn normalize_module(s: str) -> str {
     if !code_safe(s.clone()) { return "" }
     let a = s.trim()
     if !a.starts_with("Module:") || a.len() == 7u64 { return "" }
-    a
+    let out = ""
+    for i in 0u64..a.len() {
+        let c = a.byte(i)
+        out.push_scalar(if c == 95u8 { 32u32 } else { c.to_u32() })
+    }
+    out
 }
 
 fn normalize_json_data(s: str) -> str {
@@ -245,9 +250,11 @@ pub fn code_call(text: str, ts: Vec<CodeToken>, i: i64, lua: bool) -> Vec<CodeRa
     if token_is(text.clone(), ts.clone(), i, "(") && t.mate > i {
         return code_args(text, ts, i + 1i64, t.mate)
     }
-    if t.kind == CodeTokenKind.String && i + 1i64 < ts.len().to_i64() {
-        let next = ts[(i + 1i64).to_u64()].clone()
-        if next.line == t.line { ranges.push(CodeRange { first: i, end: i + 1i64 }) }
+    if t.kind == CodeTokenKind.String {
+        let same_line = i + 1i64 < ts.len().to_i64() && ts[(i + 1i64).to_u64()].line == t.line
+        if !same_line || !(token_is(text.clone(), ts.clone(), i + 1i64, "..") || token_is(text.clone(), ts.clone(), i + 1i64, ".")) {
+            ranges.push(CodeRange { first: i, end: i + 1i64 })
+        }
     }
     ranges
 }

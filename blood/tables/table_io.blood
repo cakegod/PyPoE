@@ -1,0 +1,19 @@
+namespace pypoe_blood.tables
+
+/// POSIX table staging from goose/tables/table_io.cpp: stage output next to
+/// the destination, publish only after validation, and never replace a target.
+pub extern service TableIo {
+    fn shadow(target: [u8], source: [u8], directory: i32) -> i32 = "pypoe_tables_shadow"
+    fn begin(target: [u8], directory: i32) -> i32 = "pypoe_tables_begin"
+    fn emit(part: [u8]) -> i32 = "pypoe_tables_emit"
+    fn finish() -> i32 = "pypoe_tables_finish"
+    fn staging_path(mut out: [u8]) -> i64 = "pypoe_tables_staging_path"
+}
+
+/// Real Arrow Parquet writer from goose/tables/parquet.cpp. Opens one table,
+/// accepts row/list/value/close events, and fills integer columns in batches.
+pub extern service ParquetCodec {
+    fn open(name: [u8], schema: [u8], word: i64) -> i32 = "pypoe_parquet_open"
+    fn event(op: [u8], column: i64, data: [u8], value: i64, number: f64) -> i32 = "pypoe_parquet_event"
+    fn integers(column: i64, values: [i64], valid: [u8]) -> i32 = "pypoe_parquet_integers"
+}

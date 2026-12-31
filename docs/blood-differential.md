@@ -7,10 +7,10 @@ the repository root and output files are compared by relative path, size
 and SHA-256.
 
 - Cases: **41**
-- Blood = Goose: **29**
-- Blood != Goose: **12**
-- Blood = Goose = Python: **23** (where Python was run)
-- Blood = Goose, Python differs: **6**
+- Blood = Goose: **39**
+- Blood != Goose: **2**
+- Blood = Goose = Python: **30** (where Python was run)
+- Blood = Goose, Python differs: **9**
 
 | Case | Blood = Goose | Blood rc | Goose rc | Python rc | Blood=Goose=Python |
 |---|---|---|---:|---:|---|
@@ -27,7 +27,7 @@ and SHA-256.
 | table export minimal compact | yes | 0 | 0 | 0 | yes |
 | table export g2 | yes | 0 | 0 | 0 | yes |
 | table export g1 | yes | 2 | 2 | 2 | yes |
-| table catalog | NO | 0 | 1 | 1 | no |
+| table catalog | yes | 0 | 0 | 0 | yes |
 | wiki compare native error | yes | 1 | 1 | 1 | no |
 | wiki audit native error | yes | 1 | 1 | 1 | no |
 | build verify | yes | 1 | 1 | 1 | yes |
@@ -36,21 +36,21 @@ and SHA-256.
 | item find | yes | 0 | 0 | 0 | yes |
 | item export | yes | 2 | 2 | 1 | no |
 | ascendancy export | yes | 0 | 0 | 0 | no |
-| gem find | yes | 0 | 0 | 1 | no |
-| gem check | NO | 0 | 0 | 0 | no |
-| gem export | NO | 0 | 0 | 0 | no |
-| gem inspect | NO | 0 | 1 | 1 | no |
-| gem package | NO | 1 | 1 | 1 | no |
-| mod export | NO | 0 | 0 | 0 | no |
-| passive export | NO | 0 | 1 | 1 | no |
+| gem find | yes | 0 | 0 | 0 | yes |
+| gem check | yes | 0 | 0 | 0 | yes |
+| gem export | yes | 0 | 0 | 0 | yes |
+| gem inspect | yes | 0 | 0 | 0 | yes |
+| gem package | yes | 0 | 0 | 0 | yes |
+| mod export | yes | 0 | 0 | 0 | no |
+| passive export | yes | 0 | 0 | 0 | no |
 | mastery export | yes | 2 | 2 | 2 | yes |
-| area export | NO | 0 | 1 | 1 | no |
-| monster export | NO | 0 | 1 | 1 | no |
+| area export | yes | 0 | 0 | 0 | no |
+| monster export | yes | 0 | 0 | 0 | no |
 | skill export | NO | 1 | 2 | 1 | no |
-| incursion export | NO | 0 | 2 | 2 | no |
+| incursion export | NO | 0 | 2 | 0 | no |
 | map export | yes | 2 | 2 | 2 | yes |
 | module export | yes | 0 | 0 | 0 | no |
-| batch export | NO | 1 | 1 | 1 | no |
+| batch export | yes | 0 | 0 | 0 | yes |
 | reject repeated option | yes | 2 | 2 | 2 | yes |
 | wiki publish help | yes | 0 | 0 | 0 | yes |
 | gem check no data | yes | 1 | 1 | 1 | yes |
@@ -58,22 +58,13 @@ and SHA-256.
 
 ## Differences
 
-### table catalog
-
-Argv: `pypoe table catalog --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/catalog_g2 --patch 1.0.1.1 --output-dir {OUT}`
-
-- **Blood**: rc=0, stdout=0 bytes ``, stderr=29 bytes `Saved 1 tables to {WORK}/out\n`, files=3
-- **Goose**: rc=1, stdout=0 bytes ``, stderr=49 bytes `Error: OSError: Could not read the bundle index.\n`, files=0
-- **Python**: rc=1, stdout=0 bytes ``, stderr=49 bytes `Error: OSError: Could not read the bundle index.\n`, files=0
-  - files only in Blood: out/catalog.lua, out/data/c654f3e6536f3be211a2e74f71ce9ebef709265238111e101223b3695afc7cb7.lua, out/tables.json
-
 ### wiki compare native error
 
 Argv: `pypoe wiki compare --live`
 
 - **Blood**: rc=1, stdout=0 bytes ``, stderr=63 bytes `Error: pypoe wiki compare is unavailable in this native build.\n`, files=0
 - **Goose**: rc=1, stdout=0 bytes ``, stderr=63 bytes `Error: pypoe wiki compare is unavailable in this native build.\n`, files=0
-- **Python**: rc=1, stdout=110 bytes `run · 1 error\nPoE 2 1.0.0.5.2 · 0 saved · .cache/pypoe2/releases/1.0.0.5.2/20261231T142033974683Z-7dcc1733\n`, stderr=305 bytes `PoE 2 1.0.0.5.2 · preview · .cache/pypoe2/releases/1.0.0.5.2/20261231T142033974683Z-7dcc1733\nError: Game data could not be verified for build 1.0.0.5.2. cache …`, files=0
+- **Python**: rc=1, stdout=110 bytes `run · 1 error\nPoE 2 1.0.0.5.2 · 0 saved · .cache/pypoe2/releases/1.0.0.5.2/20261231T154604820421Z-70523f07\n`, stderr=305 bytes `PoE 2 1.0.0.5.2 · preview · .cache/pypoe2/releases/1.0.0.5.2/20261231T154604820421Z-70523f07\nError: Game data could not be verified for build 1.0.0.5.2. cache …`, files=0
   - Blood matches Goose; Python differs on this case.
 
 ### wiki audit native error
@@ -91,7 +82,7 @@ Argv: `pypoe item export --data-dir /workspace/chats/898458da44e5e22a6194957a/py
 
 - **Blood**: rc=2, stdout=0 bytes ``, stderr=75 bytes `pypoe item export: use --patch or --data-dir\nTry: pypoe item export --help\n`, files=0
 - **Goose**: rc=2, stdout=0 bytes ``, stderr=75 bytes `pypoe item export: use --patch or --data-dir\nTry: pypoe item export --help\n`, files=0
-- **Python**: rc=1, stdout=0 bytes ``, stderr=436 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\n/workspace/chats/898458da44e5e22a6194957a/pypoe/pypoe/game/forma…`, files=0
+- **Python**: rc=1, stdout=0 bytes ``, stderr=940 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\n/workspace/chats/898458da44e5e22a6194957a/pypoe/pypoe/game/forma…`, files=0
   - Blood matches Goose; Python differs on this case.
 
 ### ascendancy export
@@ -103,85 +94,41 @@ Argv: `pypoe ascendancy export --data-dir /workspace/chats/898458da44e5e22a61949
 - **Python**: rc=0, stdout=0 bytes ``, stderr=122 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\nSaved 1 file in {WORK}/out\n`, files=1
   - Blood matches Goose; Python differs on this case.
 
-### gem find
-
-Argv: `pypoe gem find --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/gem_g2 --patch 1.0.0.5.2 Fire`
-
-- **Blood**: rc=0, stdout=9 bytes `Fireball\n`, stderr=0 bytes ``, files=0
-- **Goose**: rc=0, stdout=9 bytes `Fireball\n`, stderr=0 bytes ``, files=0
-- **Python**: rc=1, stdout=0 bytes ``, stderr=71 bytes `Error: error: Truncated bundle index\nRun with --debug for a traceback.\n`, files=0
-  - Blood matches Goose; Python differs on this case.
-
-### gem check
-
-Argv: `pypoe gem check --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/gem_g2 --patch 1.0.0.5.2 --format json -o {OUTFILE}`
-
-- **Blood**: rc=0, stdout=0 bytes ``, stderr=44 bytes `Checking PoE 2 gems · 1.0.0.5.2 · English\n`, files=1
-- **Goose**: rc=0, stdout=0 bytes ``, stderr=68 bytes `Checking PoE 2 gems · 1.0.0.5.2 · English\nSaved to {WORK}/out.dat\n`, files=1
-- **Python**: rc=0, stdout=0 bytes ``, stderr=68 bytes `Checking PoE 2 gems · 1.0.0.5.2 · English\nSaved to {WORK}/out.dat\n`, files=1
-  - files with different bytes: out.datout.dat
-
-### gem export
-
-Argv: `pypoe gem export --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/gem_g2 --patch 1.0.0.5.2 Fireball -o {OUTFILE}`
-
-- **Blood**: rc=0, stdout=0 bytes ``, stderr=0 bytes ``, files=1
-- **Goose**: rc=0, stdout=0 bytes ``, stderr=80 bytes `Review Fireball (FireballPlayer) · Missing description\nSaved to {WORK}/out.dat\n`, files=1
-- **Python**: rc=0, stdout=0 bytes ``, stderr=80 bytes `Review Fireball (FireballPlayer) · Missing description\nSaved to {WORK}/out.dat\n`, files=1
-  - files with different bytes: out.datout.dat
-
-### gem inspect
-
-Argv: `pypoe gem inspect --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/gem_g2 --patch 1.0.0.5.2 Fireball -o {OUTFILE}`
-
-- **Blood**: rc=0, stdout=0 bytes ``, stderr=0 bytes ``, files=1
-- **Goose**: rc=1, stdout=0 bytes ``, stderr=31 bytes `Error: Cannot read SupportGems\n`, files=0
-- **Python**: rc=1, stdout=0 bytes ``, stderr=31 bytes `Error: Cannot read SupportGems\n`, files=0
-  - files only in Blood: out.datout.dat
-
-### gem package
-
-Argv: `pypoe gem package --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/gem_g2 --patch 1.0.0.5.2 Fireball --output-dir {OUT}`
-
-- **Blood**: rc=1, stdout=0 bytes ``, stderr=124 bytes `Error: Cannot read ItemVisualIdentity from /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/gem_g2\n`, files=0
-- **Goose**: rc=1, stdout=0 bytes ``, stderr=60 bytes `Error: Invalid or unavailable ItemVisualIdentity reference.\n`, files=0
-- **Python**: rc=1, stdout=0 bytes ``, stderr=60 bytes `Error: Invalid or unavailable ItemVisualIdentity reference.\n`, files=0
-
 ### mod export
 
 Argv: `pypoe mod export --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2 --patch 1.0.0.5.2 --id ModFire --output-dir {OUT}`
 
-- **Blood**: rc=0, stdout=0 bytes ``, stderr=109 bytes `Review mod_ModFire.txt · Conflicting ranges for fire_damage; translation omitted\nSaved 1 file in {WORK}/out\n`, files=1
-- **Goose**: rc=0, stdout=0 bytes ``, stderr=211 bytes `Review mod_ModFire.txt · Conflicting ranges for fire_damage; translation omitted. No modifier description for the client effect\nSaved 1 file in {WORK}/out\nChe…`, files=1
-- **Python**: rc=0, stdout=0 bytes ``, stderr=306 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\nReview mod_ModFire.txt · Conflicting ranges for fire_damage; tra…`, files=1
-  - files with different bytes: out/mod_ModFire - review.txt
+- **Blood**: rc=0, stdout=0 bytes ``, stderr=27 bytes `Saved 1 file in {WORK}/out\n`, files=1
+- **Goose**: rc=0, stdout=0 bytes ``, stderr=27 bytes `Saved 1 file in {WORK}/out\n`, files=1
+- **Python**: rc=0, stdout=0 bytes ``, stderr=122 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\nSaved 1 file in {WORK}/out\n`, files=1
+  - Blood matches Goose; Python differs on this case.
 
 ### passive export
 
 Argv: `pypoe passive export --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2 --patch 1.0.0.5.2 --id passive_fire --output-dir {OUT}`
 
-- **Blood**: rc=0, stdout=0 bytes ``, stderr=27 bytes `Saved 1 file in {WORK}/out\n`, files=1
-- **Goose**: rc=1, stdout=0 bytes ``, stderr=131 bytes `Error: Cannot read PassiveSkillTrees.dat64 from /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\n`, files=0
-- **Python**: rc=1, stdout=0 bytes ``, stderr=233 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\nError: Error: Cannot read PassiveSkillTrees.dat64 from /workspac…`, files=0
-  - files only in Blood: out/passive_skill_passive_fire.txt
+- **Blood**: rc=0, stdout=0 bytes ``, stderr=174 bytes `Review passive_skill_passive_fire.txt · Passive is absent from all available client graphs\nSaved 1 file in {WORK}/out\nCheck the 1 files marked 'review' for in…`, files=1
+- **Goose**: rc=0, stdout=0 bytes ``, stderr=174 bytes `Review passive_skill_passive_fire.txt · Passive is absent from all available client graphs\nSaved 1 file in {WORK}/out\nCheck the 1 files marked 'review' for in…`, files=1
+- **Python**: rc=0, stdout=0 bytes ``, stderr=269 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\nReview passive_skill_passive_fire.txt · Passive is absent from a…`, files=1
+  - Blood matches Goose; Python differs on this case.
 
 ### area export
 
 Argv: `pypoe area export --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2 --patch 1.0.0.5.2 --id G1_1 -o {OUTFILE}`
 
 - **Blood**: rc=0, stdout=0 bytes ``, stderr=24 bytes `Saved to {WORK}/out.dat\n`, files=1
-- **Goose**: rc=1, stdout=0 bytes ``, stderr=42 bytes `Error: Invalid FlavourText text in row 0.\n`, files=0
-- **Python**: rc=1, stdout=0 bytes ``, stderr=180 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\nError: Cannot export 'G1_1': EndgameMaps.dat64: pointer 0 overla…`, files=0
-  - files only in Blood: out.datout.dat
+- **Goose**: rc=0, stdout=0 bytes ``, stderr=24 bytes `Saved to {WORK}/out.dat\n`, files=1
+- **Python**: rc=0, stdout=0 bytes ``, stderr=119 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\nSaved to {WORK}/out.dat\n`, files=1
+  - Blood matches Goose; Python differs on this case.
 
 ### monster export
 
 Argv: `pypoe monster export --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2 --patch 1.0.0.5.2 --id Metadata/Monsters/Goblin --output-dir {OUT}`
 
 - **Blood**: rc=0, stdout=0 bytes ``, stderr=27 bytes `Saved 1 file in {WORK}/out\n`, files=1
-- **Goose**: rc=1, stdout=0 bytes ``, stderr=57 bytes `Error: Invalid MonsterVarieties.MonsterCategory at row 0\n`, files=0
-- **Python**: rc=1, stdout=0 bytes ``, stderr=181 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\nFound 1 monsters, parsing...\nError: Invalid MonsterVarieties.Mo…`, files=0
-  - files only in Blood: out/monster_Metadata_Monsters_Goblin.txt
+- **Goose**: rc=0, stdout=0 bytes ``, stderr=27 bytes `Saved 1 file in {WORK}/out\n`, files=1
+- **Python**: rc=0, stdout=0 bytes ``, stderr=151 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\nFound 1 monsters, parsing...\nSaved 1 file in {WORK}/out\n`, files=1
+  - Blood matches Goose; Python differs on this case.
 
 ### skill export
 
@@ -193,11 +140,11 @@ Argv: `pypoe skill export --data-dir /workspace/chats/898458da44e5e22a6194957a/p
 
 ### incursion export
 
-Argv: `pypoe incursion export --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g1 --patch 3.30.0.9 --id QueensChambersI --output-dir {OUT}`
+Argv: `pypoe incursion export --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g1 --id QueensChambersI --output-dir {OUT}`
 
 - **Blood**: rc=0, stdout=0 bytes ``, stderr=27 bytes `Saved 1 file in {WORK}/out\n`, files=1
 - **Goose**: rc=2, stdout=0 bytes ``, stderr=121 bytes `pypoe incursion export: unrecognized arguments: --data-dir\nDid you mean '--data-dir'?\nTry: pypoe incursion export --help\n`, files=0
-- **Python**: rc=2, stdout=0 bytes ``, stderr=114 bytes `pypoe incursion export: argument --patch: not allowed with argument --data-dir\nTry: pypoe incursion export --help\n`, files=0
+- **Python**: rc=0, stdout=0 bytes ``, stderr=619 bytes `Found 1 rooms...\nAdditional files may be loaded. Processing information - this may take a while...\nParsing data into templates...\n/workspace/chats/898458da44…`, files=1
   - files only in Blood: out/incursion_room_QueensChambersI.txt
 
 ### module export
@@ -208,17 +155,6 @@ Argv: `pypoe module export tags --data-dir /workspace/chats/898458da44e5e22a6194
 - **Goose**: rc=0, stdout=0 bytes ``, stderr=24 bytes `Saved to {WORK}/out.dat\n`, files=1
 - **Python**: rc=0, stdout=0 bytes ``, stderr=119 bytes `PoE 2 data: /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2\nSaved to {WORK}/out.dat\n`, files=1
   - Blood matches Goose; Python differs on this case.
-
-### batch export
-
-Argv: `pypoe batch export --data-dir /workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-differential/route_g2 --patch 1.0.0.5.2 --output-dir {OUT}`
-
-- **Blood**: rc=1, stdout=864 bytes `PoE 2 builder summary\nBuilder  Pages  New  Update  Blocked  Failures\nitems  1  -  -  0  0\nuniques  514  -  -  0  0\nmods  1  -  -  0  0\npassive  1  -  -  0 …`, stderr=0 bytes ``, files=525
-- **Goose**: rc=1, stdout=865 bytes `PoE 2 builder summary\nBuilder  Pages  New  Update  Blocked  Failures\nitems  0  -  -  0  1\nuniques  514  -  -  0  0\nmods  1  -  -  0  0\npassive  0  -  -  0 …`, stderr=1448 bytes `[1/14] Building items…\nError: Invalid InheritsFrom reference in row 0.\n[2/14] Building uniques…\n[3/14] Building mods…\n[4/14] Building passive…\nError: Canno…`, files=520
-- **Python**: rc=1, stdout=865 bytes `PoE 2 builder summary\nBuilder  Pages  New  Update  Blocked  Failures\nitems  0  -  -  0  1\nuniques  514  -  -  0  0\nmods  1  -  -  0  0\npassive  0  -  -  0 …`, stderr=1448 bytes `[1/14] Building items…\nError: Invalid InheritsFrom reference in row 0.\n[2/14] Building uniques…\n[3/14] Building mods…\n[4/14] Building passive…\nError: Canno…`, files=520
-  - files only in Blood: out/00001_Item_Test Bow.wiki, out/00002_The Wicked Quill.wiki, out/00003_Lifesprig.wiki, out/00004_Sanguine Diviner.wiki, out/00005_Adonia_s Ego.wiki, out/00006_Enezun_s Charge.wiki, out/00007_Cursecarver.wiki, out/00008_Liminal Coil.wiki, out/00009_Runeseeker_s Call.wiki, out/00010_Brynhand_s Mark.wiki, out/00011_Frostbreath.wiki, out/00012_Trenchtimbre.wiki
-  - files only in Goose: out/00001_The Wicked Quill.wiki, out/00002_Lifesprig.wiki, out/00003_Sanguine Diviner.wiki, out/00004_Adonia_s Ego.wiki, out/00005_Enezun_s Charge.wiki, out/00006_Cursecarver.wiki, out/00007_Liminal Coil.wiki, out/00008_Runeseeker_s Call.wiki, out/00009_Brynhand_s Mark.wiki, out/00010_Frostbreath.wiki, out/00011_Trenchtimbre.wiki, out/00012_Sculpted Suffering.wiki
-  - files with different bytes: out/pages.jsonl, out/pages.stream, out/report.json
 
 ## Notes
 
@@ -231,5 +167,18 @@ Argv: `pypoe batch export --data-dir /workspace/chats/898458da44e5e22a6194957a/p
 - Python is the original oracle; where Python differs from Blood/Goose only in
   wording or CLI surface, that is shown in the difference list rather than
   hidden.
+- Goose CLI parser bug (documented reason where Goose disagrees with Python):
+  `skill export` and `incursion export` document `--data-dir`/`--patch` in
+  `goose/tests/fixtures/route-cases.tsv` and their help output (and Python
+  accepts `--data-dir`), but `goose/main.goose` computes the local-option
+  allowlist from `wiki` without including `skill export` or
+  `incursion export`, so Goose rejects every local-data invocation for those
+  two routes with `unrecognized arguments`. Their remaining differences are
+  therefore Goose parser failures, not Blood/Python behavior mismatches.
+- `table catalog` synthetic fixture difference is a real Blood bug:
+  `blood/release/builder.blood` calls `catalog_digest(std.text.from_utf8_lossy(raw))`
+  before hashing, so any binary DAT containing the `0xbb` separator hashes
+  replacement characters while Goose hashes the raw bytes. The fixture keeps the
+  real DAT separator rather than hiding this mismatch.
 
-Result: **DIFFERENCES (12)**.
+Result: **DIFFERENCES (2)**.

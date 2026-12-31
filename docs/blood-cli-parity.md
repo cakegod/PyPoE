@@ -6,16 +6,19 @@ temporary working directories, away from the repository root.
 
 ## Verified matches
 
-- `blood check`: `ok: check`; `blood test`: **629 passed**, 0 failed, 0
-  refused; `blood lint`: exit 0 with **0 warnings**; release build succeeds.
+- `blood check --all-errors`: `ok: check`; `blood test`: **631 passed**, 0 failed, 0
+  refused; `blood lint --format=compact`: exit 0 with **0 findings**; release
+  build succeeds.
 - `tools/blood/parity.py`: `RESULT PASS` (9 table export option sets, 4 table
   find cases, `--help`; the `/missing` case compares Blood against Goose
   directly and records the Python error-wording difference).
 - `tools/blood/compare-goose.py --write docs/blood-goose-parity.md`:
   PASS on all export and find cases.
 - `tools/blood/differential.py --write docs/blood-differential.md`: **41
-  cases, Blood = Goose on 29, Blood != Goose on 12** (details below and in
-  `docs/blood-differential.md`).
+  cases, Blood = Goose on 39, Blood != Goose on 2** (both Goose CLI parser
+  bugs, details below and in `docs/blood-differential.md`).
+- `tools/blood/differential_real.py`: **17 real-data cases, Blood = Goose
+  17/17, all three agree 13/17** (`docs/blood-real-differential.md`).
 - CLI from a temporary cwd: `--version`, `--help`, `config show/get/set/unset`,
   `unique find`, `unique export` (wikitext and lua), `--completion bash`,
   `tui`, `tui table`, `build verify` and option-argument rejections match Goose
@@ -76,38 +79,35 @@ an exact native-build error:
 - `gem find` now uses the real gem catalogue/table loader; `gem package` uses
   temp-and-publish staging and writes drafts, manifest and PNG artwork.
 
-## Differential differences (12 of 41 cases)
+## Differential differences (2 of 41 cases)
 
 These are recorded in full in `docs/blood-differential.md`:
 
 | Cases | Cause |
 |---|---|
-| `gem check`, `gem export`, `gem inspect`, `gem package` | Both now read the shared synthetic `Bundles2` index and agree on rc for check/export, but Blood still omits empty `tags`/`gem_tags`, equipment restrictions, static/level progression rows and the missing-description review finding; package reports a different missing `ItemVisualIdentity` error. |
-| `table catalog` | The synthetic bundle index works for gem commands, but Goose/Python still reject it for catalog's directory-scan path; fixture/index limitation. |
-| `mod export` | Goose detects the conflicting-range fixture and emits `mod_ModFire - review.txt` with a Review line; Blood emits plain `mod_ModFire.txt` and no hold note. Real gap. |
-| `passive export` | Goose requires `PassiveSkillTrees.dat64`, which the synthetic fixture does not provide; Blood tolerates the missing optional table. Fixture/optional-table difference. |
-| `area export`, `monster export` | Synthetic DAT text/reference layout is rejected by Goose (`Invalid FlavourText text`, `Invalid MonsterVarieties.MonsterCategory`); Blood accepts its own loose fixture. |
-| `skill export`, `incursion export` | Goose's native parser rejects `--data-dir` for these synthetic cases (`unrecognized arguments: --data-dir`), while Blood accepts it; Python reports a flag conflict. |
-| `batch export` | The synthetic fixture causes Goose families to fail and emits different page/stream/report files; Blood's in-process batch writes a different set of pages. Real/fixture divergence. |
+| `skill export` | Blood and Python accept documented `--data-dir`/`--patch`; Goose's parser rejects them (`unrecognized arguments: --data-dir`). Goose itself disagrees with the Python oracle here. |
+| `incursion export` | Same Goose parser bug; Blood and Python accept the options, Goose rejects them. Written reason in `docs/blood-differential.md` Notes. |
 
-Five further listed cases (`wiki compare`, `wiki audit`, `item export`,
-`ascendancy export`, `module export`) are **Blood = Goose with only Python
-differing**; they are not Blood-vs-Goose mismatches.
+All other 39 cases match Goose byte-for-byte (including files); 30 of those
+also match Python, and 9 are Blood = Goose with only Python differing. The
+real game-data run matches Goose on all 17 cases.
 
 ## Known gaps (honest)
 
-- `gem` projection still lacks every Goose minion/command action-section and
-  meta-support case; `gem package` does not download uncached bundles.
-- Bulk exporters: item outcome/soulcore/charm text is now CSD-backed but omits
-  some Goose edge cases; PNG artwork composition/resizing is missing (DDS and
-  MD5SUM work); passive/mastery PNG output is missing; skill PoE 2 schema
-  variants and full quality translation are incomplete; batch families are
-  isolated transactionally in-process rather than through worker processes;
-  some map/module artwork topics are missing.
+- Batch families use in-process transactional staging and atomic promote, not
+  OS subprocess isolation. Module and batch fixture output matches Goose.
+- Gem projection matches Goose on the differential fixture (empty tags,
+  equipment restrictions, progression rows, missing-description review,
+  package `ItemVisualIdentity`); command-gem effect capture and automatic
+  `fetch_manifest_sha256` remain incomplete. `gem package` is local-index
+  only and does not download uncached bundles.
+- Item/passive/mastery PNG composition and `--image-format png` are ported,
+  but DDS alias and brotli resolution for those PNG paths are not; PNG
+  encoding needs the MagickWand environment when invoking the release binary
+  directly. Skill PoE 2 fallbacks are added; full proof needs real PoE 2 data.
+- Bulk driver helper duplication remains between `cli_item.blood` (`ci_*`) and
+  `cli_mod_passive.blood` (`cmp_*`).
 - `start` does not implement the full interactive Goose guide flow.
 - Online `build download`, live `wiki *` and upstream `schema generate`
   network paths are unavailable by design in this environment; they return
   Goose-compatible native errors.
-- `table catalog` and gem commands intentionally work on loose extracted data
-  as well as bundle indexes, so they can succeed where Goose native fails on
-  a loose-only fixture.

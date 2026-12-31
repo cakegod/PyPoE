@@ -7,11 +7,11 @@ what is shared infrastructure inherited from `refactor/goose`, and what remains 
 
 ## Summary
 
-- Tools and scripts: **195 files** total: **73 non-vendor** and **122 vendored**.
-  - Blood-specific tooling: **10 files** under `tools/blood/`.
+- Tools and scripts: **198 files** total: **76 non-vendor** and **122 vendored**.
+  - Blood-specific tooling: **13 files** under `tools/blood/`.
   - Shared/inherited non-vendor tooling: **63 files**.
   - Vendored Goose lint tree: **122 files** under `tools/vendor/`.
-- Documentation: **33 files** total: **6 Blood-specific docs** and **27 inherited Goose/Python docs/assets**.
+- Documentation: **35 files** total: **8 Blood-specific docs** and **27 inherited Goose/Python docs/assets**.
 - **Rewritten for Blood**: the compiler wrappers, rootless toolchain setup, FFI build, CI/check gate,
   table/CLI parity scripts, Goose-vs-Blood test mapping, and all `docs/blood-*` evidence/report files.
 - **Shared as-is**: Goose compiler/test/analyzer wrappers, authoritative Goose/Python source and fixtures,
@@ -31,6 +31,8 @@ what is shared infrastructure inherited from `refactor/goose`, and what remains 
 | `tools/blood/ci.sh` | Blood CI gate (check/test/lint/build/mapping/parity/all); added to mirror Goose CI entry points. |
 | `tools/blood/clang` | Pinned Clang/lld 18 wrapper with private sysroot and FFI paths. |
 | `tools/blood/compare-goose.py` | Python/Blood/Goose fixture output comparison; writes docs/blood-goose-parity.md. |
+| `tools/blood/differential.py` | 41-case Blood/Goose/Python synthetic differential runner; writes docs/blood-differential.md (39/41 Blood=Goose). |
+| `tools/blood/differential_real.py` | 17-case real-game-data differential runner on PoE 1 ItemClasses.datc64; writes docs/blood-real-differential.md (17/17 Blood=Goose). |
 | `tools/blood/mapping.py` | Maps all 148 Goose test suites to Blood test files; --check fails on missing suites. |
 | `tools/blood/parity.py` | Blood vs Python vs Goose table export/find parity cases. |
 | `tools/blood/setup-toolchain.sh` | Rootless setup of Blood, Clang/lld, ImageMagick/pyooz/Arrow and FFI libraries; regenerates wrappers. |
@@ -109,9 +111,11 @@ what is shared infrastructure inherited from `refactor/goose`, and what remains 
 | File | Disposition | Notes |
 |---|---|---|
 | `docs/blood-cli-parity.md` | Blood-specific (new) | CLI parity evidence and known differences; Blood-specific. |
+| `docs/blood-differential.md` | Blood-specific (new) | Generated 41-case Blood vs Goose vs Python differential evidence (39/41 Blood=Goose). |
 | `docs/blood-goose-matrix.md` | Blood-specific (new) | Goose self-matrix (Goose suites against Goose), not Blood differential parity. |
 | `docs/blood-goose-parity.md` | Blood-specific (new) | Generated Python/Blood/Goose table parity evidence. |
 | `docs/blood-port-report.md` | Blood-specific (new) | Main Blood port report and verification block. |
+| `docs/blood-real-differential.md` | Blood-specific (new) | Generated 17-case real game-data differential evidence on PoE 1 ItemClasses.datc64. |
 | `docs/blood-test-mapping.md` | Blood-specific (new) | Generated 148-row Goose-suite to Blood-test mapping. |
 | `docs/blood-tools-parity.md` | Blood-specific (new) | This inventory. |
 | `docs/guides/export.md` | Shared inherited doc | Inherited Goose/Python user or maintainer guide; describes the shared CLI/workflow and was not rewritten for Blood internals. |

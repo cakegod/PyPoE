@@ -117,8 +117,8 @@ pub fn plan_recent_changes(window: ChangeWindow, batches: [ChangeBatch], limit: 
         if terminal || b.raw.len() == 0u64 || b.raw.len() > 67108864u64 || total > 536870912i64 { return false }
         if b.request_continue != continuation || b.request_rccontinue != rccontinue { return false }
         if !pypoe_blood.source.valid_utf8(std.bytes.of_str(b.raw).view_of()) { return false }
-        continuation = b.request_continue
-        rccontinue = b.request_rccontinue
+        continuation = b.request_continue.clone()
+        rccontinue = b.request_rccontinue.clone()
         if b.request_continue.len() > 0u64 || b.request_rccontinue.len() > 0u64 {
             if b.request_continue.len() > 4096u64 || b.request_rccontinue.len() > 4096u64 { return false }
         } else { terminal = true }

@@ -11,7 +11,7 @@ test "item exclusions cover classes, ids, old suffixes and patterns" {
     assert excluded_item("StackableCurrency", "Metadata/Items/Currency/Shard", false, classes, no_ids, false)
     let ids: Vec<str> = ["Metadata/Items/Rings/Hidden"]
     assert excluded_item("Ring", "Metadata/Items/Rings/Hidden", false, no_classes, ids, false)
-    assert excluded_item("Ring", "Metadata/Items/Rings/TwoStone1_OLD", false, no_classes, no_ids, false)
+    assert excluded_item("Ring_OLD", "Metadata/Items/Rings/TwoStone1", false, no_classes, no_ids, false)
     assert excluded_item("Ring", "Metadata/Items/Rings/TwoStone1", false, no_classes, no_ids, true)
     let verisium: Vec<str> = Vec.new<str>()
     assert excluded_item("Body Armour", "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium1", true, no_classes, verisium, false)

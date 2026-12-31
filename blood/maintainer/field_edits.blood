@@ -92,7 +92,7 @@ pub fn field_args(text: str, topic: str, mut args: FieldArgs, draft: bool) -> bo
     let offset = 0i64
     for i in 0u64..scan.params.len() {
         let param = scan.params[i]
-        let key = param.key
+        let key = param.key.clone()
         if key.len() == 0u64 { return false }
         for j in 0u64..key.len() {
             let c = key.byte(j)
@@ -108,7 +108,7 @@ pub fn field_args(text: str, topic: str, mut args: FieldArgs, draft: bool) -> bo
         let value_start = match eq_at { Option.Some(v) => v.to_i64() + 1i64, Option.None => start }
         let end = start + param.value.len().to_i64()
         if args.ranges.contains(key) { return false }
-        args.ranges.insert(key, FieldRange { start: value_start, end: end, line: param.line })
+        args.ranges.insert(key.clone(), FieldRange { start: value_start, end: end, line: param.line })
         args.names.push(key)
     }
     args.names.len() == scan.params.len()

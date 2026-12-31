@@ -32,9 +32,9 @@ test "validation parses config documents and reports line errors" {
 test "validation writes preferred keys with comments and preserves other keys" {
     let out = ""
     let (written, ok) = write_setting(mut out, "language", "German", " # keep")
-    assert ok && written.contains("language = \"German\"") && written.contains("# keep")
+    assert ok && written.contains("language = German") && written.contains("# keep")
     let (second, ok2) = write_setting(mut written, "theme", "contrast", "")
-    assert ok2 && second.contains("language = \"German\"") && second.contains("theme = \"contrast\"")
+    assert ok2 && second.contains("language = German") && second.contains("theme = contrast")
 }
 
 test "validation command metadata exposes table options and schema route" {
@@ -44,7 +44,8 @@ test "validation command metadata exposes table options and schema route" {
         assert command_word(root.children, "schema")
         assert command_word(root.children, "config")
         let table = subcommand(index, root, "table")?
-        let rule = option_rule(table, "--table")
+        let export_cmd = subcommand(index, table, "export")?
+        let rule = option_rule(export_cmd, "--format")
         assert rule.found
     }
 }

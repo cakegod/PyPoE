@@ -39,5 +39,5 @@ test "workflows settings profiles and batch pages keep deterministic titles" {
     assert batch_filename(1i64, "Widowhail") == "00001_Widowhail.wiki"
     let out = ""
     let (written, ok) = write_setting(mut out, "language", "German", "")
-    assert ok && written.contains("language = \"German\"")
+    assert ok && written.contains("language = German")
 }

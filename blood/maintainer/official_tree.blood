@@ -162,7 +162,7 @@ pub fn official_row_tsv(r: OfficialRow) -> str {
 }
 
 fn off_emit(mut st: OffState, loc: str, entity: str, relation: str, value: str, detail: str,
-    certainty: str, decoded: str, on_row: fn(OfficialRow) -> bool) -> bool {
+    certainty: str, decoded: str, on_row: |OfficialRow| -> bool) -> bool {
     let size = loc.len().to_i64() + entity.len().to_i64() + relation.len().to_i64()
         + value.len().to_i64() + detail.len().to_i64() + certainty.len().to_i64() + 16i64
     if st.bytes > official_tree_output_max - size { return false }
@@ -176,7 +176,7 @@ fn off_emit(mut st: OffState, loc: str, entity: str, relation: str, value: str, 
 }
 
 fn off_json_text(mut st: OffState, loc: str, entity: str, key: str, n: Option<std.json.Value>,
-    on_row: fn(OfficialRow) -> bool) -> bool {
+    on_row: |OfficialRow| -> bool) -> bool {
     match n {
         .None => true,
         .Some(.Null) => off_emit(mut st, loc, entity, key, "=null", "null_text", "unresolved", "", on_row),
@@ -191,7 +191,7 @@ fn off_json_text(mut st: OffState, loc: str, entity: str, key: str, n: Option<st
 }
 
 fn off_refer(mut st: OffState, ids: Map<i64, i64>, loc: str, entity: str, relation: str,
-    id: i64, expect: i64, on_row: fn(OfficialRow) -> bool) -> bool {
+    id: i64, expect: i64, on_row: |OfficialRow| -> bool) -> bool {
     let bits = ids.lookup(id).unwrap_or(0i64)
     let kind = if expect == 0i64 { bits } else { bits & expect }
     if kind == 1i64 || kind == 2i64 {
@@ -213,7 +213,7 @@ fn off_valid_id(id: str) -> bool {
 }
 
 fn off_owner(mut st: OffState, owners: Map<str, bool>, loc: str, entity: str, relation: str,
-    field: Option<std.json.Value>, on_row: fn(OfficialRow) -> bool) -> bool {
+    field: Option<std.json.Value>, on_row: |OfficialRow| -> bool) -> bool {
     let (id, present) = off_str(field)
     if !present || !off_valid_id(id.clone()) { return false }
     if owners.lookup(id.clone()).is_some() {
@@ -223,7 +223,7 @@ fn off_owner(mut st: OffState, owners: Map<str, bool>, loc: str, entity: str, re
     }
 }
 
-pub fn visit_official_tree(c: OfficialTreeCapture, raw: str, mut manifest: str, on_row: fn(OfficialRow) -> bool) -> bool {
+pub fn visit_official_tree(c: OfficialTreeCapture, raw: str, mut manifest: str, on_row: |OfficialRow| -> bool) -> bool {
     if raw.len() == 0u64 || raw.len().to_i64() > official_tree_max
         || !official_tree_revision(c.revision)
         || !pypoe_blood.source.valid_sha256(std.bytes.of_str(c.sha256).view_of())
@@ -356,7 +356,7 @@ pub fn visit_official_tree(c: OfficialTreeCapture, raw: str, mut manifest: str, 
     true
 }
 
-pub fn with_official_tree(c: OfficialTreeCapture, raw: str, on_done: fn(str, str) -> ()) -> bool {
+pub fn with_official_tree(c: OfficialTreeCapture, raw: str, on_done: |str, str| -> ()) -> bool {
     let manifest = ""
     let rows = topology_rows_header
     let ok = visit_official_tree(c, raw, mut manifest, { (r: OfficialRow) -> bool => {

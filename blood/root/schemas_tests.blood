@@ -33,8 +33,8 @@ test "schema rule text parses kinds, enums and aliases" {
     assert rules.kinds.lookup("int").unwrap_or("") == "int32"
     assert rules.enums.lookup("Col\tA").unwrap_or("") == "B"
     assert rules.aliases.len() == 1u64
-    assert rules.aliases[0u64].table == "Other.dat" && rules.aliases[0u64].name == "X"
-    assert rules.aliases[0u64].deps == "y"
+    assert rules.aliases[0u64].table == "Foo.dat" && rules.aliases[0u64].name == "Bar"
+    assert rules.aliases[0u64].deps == "dep1\tdep2"
 }
 
 test "schema used names ignore identifiers embedded in longer names" {

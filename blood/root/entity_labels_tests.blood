@@ -5,18 +5,7 @@ test "dense entity labels follow table row order and missing cells are empty" {
     let checked = pypoe_blood.game.checked_layout("Id:ref|string CastTime:int", 8i64, "")
     assert checked.1 == ""
     let columns = checked.0
-    let raw: Vec<u8> = Vec.new<u8>()
-    ra_put_u32(mut raw, 3u32)
-    // Row 0 and row 1 point to the same string at offset 48; row 2 is invalid.
-    ra_pointer(mut raw, 8i64, 48i64)
-    ra_put_i32(mut raw, 123i64)
-    ra_pointer(mut raw, 8i64, 48i64)
-    ra_put_i32(mut raw, 0i64)
-    ra_pointer(mut raw, 8i64, 100000i64)
-    ra_put_i32(mut raw, 1i64)
-    for _ in 0i64..8i64 { raw.push(0xbbu8) }
-    ra_put_u16(mut raw, 65i64)
-    for _ in 0i64..6i64 { raw.push(0u8) }
+    let raw: Vec<u8> = [3u8, 0u8, 0u8, 0u8, 8u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 123u8, 0u8, 0u8, 0u8, 8u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 254u8, 254u8, 254u8, 254u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 1u8, 0u8, 0u8, 0u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 65u8, 0u8, 0u8, 0u8, 0u8, 0u8]
     let table = pypoe_blood.game.open_dat(raw.view_of(), columns, 8i64)
     assert table.count == 3i64
     let names = pypoe_blood.bench.entity_labels(table, "Id")

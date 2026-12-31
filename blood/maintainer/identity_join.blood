@@ -213,7 +213,7 @@ pub fn identity_add(mut index: IdentityIndex, src: i64, key: str, record: str, l
     true
 }
 
-pub fn identity_records(index: IdentityIndex, scope: str, key: str, on_record: fn(i64) -> ()) -> bool {
+pub fn identity_records(index: IdentityIndex, scope: str, key: str, on_record: |i64| -> ()) -> bool {
     if index.failed || index.scopes.lookup(scope).is_none() || !id_key_valid(key) { return false }
     let hit = index.by_identity.lookup(key)
     match hit {
@@ -245,7 +245,7 @@ pub fn identity_lookup(index: IdentityIndex, scope: str, key: str) -> IdentityMa
     }
 }
 
-pub fn identity_evidence(index: IdentityIndex, record: i64, on_occurrence: fn(IdentityOccurrence) -> ()) -> bool {
+pub fn identity_evidence(index: IdentityIndex, record: i64, on_occurrence: |IdentityOccurrence| -> ()) -> bool {
     if index.failed || record < 0i64 || record >= index.records.len().to_i64() { return false }
     let i: i64 = index.records[record.to_u64()].first
     while i >= 0i64 {

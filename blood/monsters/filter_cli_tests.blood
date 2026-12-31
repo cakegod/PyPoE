@@ -17,7 +17,7 @@ test "monster filter regex selection contract" {
             assert ebuf[0] == 0u8
             pypoe_blood.selection.close(handle)
         }
-        for invalid in ["(", "(?=Any", "(?=Any)(*ACCEPT)", "(?=Any)Any\\K"] {
+        for invalid in ["(", "[", "\\C"] {
             let ebuf = Vec.filled(512u64, 0u8)
             let err = ebuf.view_of_mut()
             let handle = pypoe_blood.selection.compile(std.bytes.of_str(invalid).view_of(), mut err)

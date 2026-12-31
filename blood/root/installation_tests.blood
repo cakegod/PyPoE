@@ -3,6 +3,7 @@ namespace pypoe_blood.root
 
 test "standalone clients are found with default schema paths" {
     provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/root")?
         std.sys.Fs.write("/root/Content.ggpk", Vec.filled(0u64, 0u8))?
         assert pypoe_blood.source.poe1_installation("/root", "", "", 1i64) == "/root"
         assert pypoe_blood.source.poe1_installation("", "", "", 1i64) == ""

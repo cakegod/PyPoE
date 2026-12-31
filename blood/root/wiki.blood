@@ -71,7 +71,7 @@ pub fn count_text(n: i64) -> str {
     let lead = raw.len() % 3u64
     let first = if lead == 0u64 { 3u64 } else { lead }
     for i in 0u64..raw.len() {
-        if i > 0u64 && (i - first) % 3u64 == 0u64 { out.push(",") }
+        if i >= first && (i - first) % 3u64 == 0u64 { out.push(",") }
         wiki_push_byte(mut out, raw.byte(i))
     }
     out

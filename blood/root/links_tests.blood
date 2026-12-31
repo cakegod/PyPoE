@@ -14,7 +14,7 @@ test "english links and keyword markup preserve the fixture contract" {
         assert lang.keywords(text, false, false) == "[[Buff (effect)|Buff]]<br>Sum [[Page|Text]] [[Missing]]s"
         let skip = "[DNT] ${text}"
         assert lang.keywords(skip, false, false) == skip
-        let fields = "[Attack|Attack] [Total|first|second] [[Page|Text]] []"
+        let fields = "[Attack|Attack] [Attack|] [Total|first|second] [[Page|Text]] []"
         assert lang.keywords(fields, false, true) == "Attack  first|second [[Page|Text]] []"
     }
 }

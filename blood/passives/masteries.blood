@@ -61,7 +61,7 @@ pub fn mastery_put(mut b: str, lua: bool, key: str, value: str) {
 }
 
 pub fn mastery_icon_name(path: str) -> str {
-    let base = path
+    let base = path.clone()
     for part in path.split("/") { base = part.clone() }
     if base.ends_with(".dds") && base.len() >= 4u64 {
         return "${base[0u64..base.len() - 4u64]}"

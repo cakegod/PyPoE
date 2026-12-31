@@ -25,14 +25,15 @@ test "translations apply named quantifier rates and rounding" {
     trt_rate("divide_by_ten_1dp_if_required", -15i64, "-1.5")
     trt_rate("milliseconds_to_seconds_2dp_if_required", 725i64, "0.73")
     trt_rate("milliseconds_to_seconds_2dp_if_required", 10000i64, "10")
-    trt_rate("per_minute_to_second", 2i64, "2")
+    trt_rate("per_minute_to_per_second", 117i64, "2")
+    trt_rate("per_minute_to_per_second", 12087i64, "201.5")
     trt_rate("locations_to_metres", 25i64, "2.5")
 }
 
 test "translations support zero, negative and compound description rules" {
     let rules = "description\n4 a b c d\n1\n# # # # \"{0}/{1}/{2}/{3}\" divide_by_one_hundred_0dp 1 divide_by_one_hundred_1dp 2 divide_by_one_hundred_2dp 3 divide_by_one_hundred_2dp_if_required 4"
     let rendered = trt_translate(rules, "a b c d", [150i64, 100i64, 50i64, 50i64])
-    assert rendered.1 && rendered.0 == "2/1.0/0.50/0.5"
+    assert rendered.1 && rendered.0 == "1/1.0/0.50/0.5"
     trt_rate("milliseconds_to_seconds_2dp_if_required", -725i64, "-0.73")
     let compound = trt_render("Tablets {0}", "negate 1 divide_by_two_0dp 1", [4i64], [8i64])
     assert compound.1 && compound.0 == "Tablets -(2-4)"

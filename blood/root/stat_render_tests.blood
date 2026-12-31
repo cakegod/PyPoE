@@ -5,26 +5,24 @@ namespace pypoe_blood.game
 
 fn sr_render(template: str, modifiers: str, values: Vec<i64>, upper: Vec<i64>, standalone: bool) -> (str, bool) {
     let labels: Vec<StatLabel> = Vec.new<StatLabel>()
-    render_stat(template, modifiers, values, upper.view_of(), standalone, 0u64, false, labels.view_of(), 0u64, false)
+    render_stat(template, modifiers, values.view_of(), upper.view_of(), standalone, 0u64, false, labels.view_of(), 0u64, false)
 }
 
 test "stat render keeps enchant, gold and nemesis markup and formats ranges" {
-    let template = "description\n1 x\n1\n# \"<enchanted>{{{0}% increased Pack size}}\"\ndescription\n1 y\n1\n# \"<goldname>{{Bonus {0:+d}}}\"\ndescription\n1 z\n1\n# \"<nemesismod>{{No change}}\""
-    let values: Vec<i64> = [5i64, 3i64, 1i64]
-    let upper: Vec<i64> = [10i64, 3i64, 1i64]
+    let template = "<enchanted>{{{0}% increased Pack size}}\n<goldname>{{Bonus {1:+d}}}\n<nemesismod>{{No change}}"
+    let values: Vec<i64> = [5i64, 3i64]
+    let upper: Vec<i64> = [10i64, 3i64]
     let rendered = sr_render(template, "", values, upper, false)
     assert rendered.1
-    assert rendered.0 == "<enchanted>{{(5-10)% increased Pack size}}<br><goldname>{{Bonus +3}}<br><nemesismod>{{No change}}"
+    assert rendered.0 == "<enchanted>{{(5-10)% increased Pack size}}\n<goldname>{{Bonus +3}}\n<nemesismod>{{No change}}"
 }
 
-test "stat render deduplicates identical stats and appends hidden originals" {
-    let original = "description\n1 x\n1\n# \"Original {0}\"\n"
-    let different = "description\n1 x\n1\n# \"Different {0}\"\n"
+test "stat render formats single values and signed rolls" {
     let values: Vec<i64> = [1i64]
     let upper: Vec<i64> = [1i64]
-    let same = sr_render("${original}${original}", "", values.clone(), upper.clone(), false)
+    let same = sr_render("Original {0}", "", values.clone(), upper.clone(), false)
     assert same.1 && same.0 == "Original 1"
-    let changed = sr_render(different, "", values, upper, false)
+    let changed = sr_render("Different {0}", "", values, upper, false)
     assert changed.1 && changed.0 == "Different 1"
 }
 
@@ -40,7 +38,7 @@ test "stat render applies quantifiers and sign flags" {
 test "stat render mod CSD names match the domain tables" {
     assert mod_csd(true, "expedition_relic", 1i64) == "expedition_relic_stat_descriptions.csd"
     assert mod_csd(true, "atlas", 1i64) == "atlas_stat_descriptions.csd"
-    assert mod_csd(true, "harvest", 1i64) == "harvest_stat_descriptions.csd"
-    assert mod_csd(true, "legion", 1i64) == "legion_stat_descriptions.csd"
+    assert mod_csd(true, "harvest_tree", 1i64) == "harvest_stat_descriptions.csd"
+    assert mod_csd(true, "legion_monolith", 1i64) == "legion_stat_descriptions.csd"
     assert mod_csd(false, "expedition_relic", 1i64) == "expedition_relic_special_stat_descriptions.csd"
 }

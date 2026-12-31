@@ -20,8 +20,8 @@ fn review_command_word(words: str, name: str) -> bool {
 fn review_is_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
 
 fn review_table_field(name: str) -> bool {
-    name.starts_with("gem_") || name.starts_with("skill_") || name.starts_with("quality_")
-        || name.starts_with("active_skill_") || name.starts_with("support_")
+    name == "gem_static" || name == "gem_levels" || name == "gem_stats"
+        || name == "gem_quality_stats" || name == "gem_level_text"
 }
 
 fn review_skill_class(name: str) -> bool {

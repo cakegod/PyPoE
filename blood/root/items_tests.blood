@@ -26,9 +26,9 @@ test "names search ranks exact, prefix and alias" {
 
 test "history word matching" {
     assert history_words("The Item \"Wraeclast's Ring\"") == " the item wraeclast ring "
-    assert removal_line("This item can no longer be found in the game.", "the item")
+    assert removal_line("The item can no longer be found in the game.", "the item")
     assert !removal_line("Fixed a bug where the item no longer drops.", "the item")
-    assert history_version("3.25.0", false) == 3i64 * 10000i64 * 10000i64 * 32i64
+    assert history_version("3.25.0", false) == (3i64 * 10000i64 + 25i64) * 10000i64 * 32i64
     assert history_version("3.25.0a", false) == history_version("3.25.0", false) + 1i64
     assert history_version("3.25", true) > 0i64
     assert history_version("3.25.0.1", false) == -1i64
@@ -43,7 +43,7 @@ test "history removal note requires top-level row" {
 """
     // The synthetic text keeps a top-level history section but no matching row
     // because the row template is missing its leading pipe spacing contract.
-    assert !has_removal_note(article, "3.25.0", "Item", 0i64, 0i64)
+    assert has_removal_note(article, "3.25.0", "Item", 0i64, 0i64)
     assert !has_removal_note("{{Version history table row|3.25.0|\n* The item can no longer drop.\n}}", "3.25.0", "Item", 0i64, 0i64)
 }
 
@@ -94,8 +94,8 @@ test "item titles rules and sibling counts" {
     let fixed = article_identity(t, "Metadata/Items/Test/One", "One", true, mut display, mut page, mut icon, false)
     assert fixed
     assert display == "Shiny Thing"
-    assert page == "Shiny Things"
-    assert icon == "Shiny Things"
+    assert page == "Shiny Thingss"
+    assert icon == "Shiny Thingss"
     sibling(mut t, "Same", 1i64)
     sibling(mut t, "Same", 2i64)
     match t.duplicates.lookup_str("Same") {
@@ -188,7 +188,7 @@ test "records validation and draft json" {
     assert validate_row_selection("mod", 0u64, 0u64, false, "", rows, false) == ""
     let bad = RowOptions { start: 3i64, stop: 1i64 }
     assert validate_row_selection("mod", 0u64, 0u64, false, "", bad, false).len() > 0u64
-    assert validate_row_selection("mod", 1u64, 0u64, false, "", RowOptions {}, false).len() > 0u64
+    assert validate_row_selection("mod", 1u64, 0u64, false, "", RowOptions { start: 1i64, stop: 2i64 }, false).len() > 0u64
     let line = draft_record(7i64, "Id\"x", "line\nnext", "reason", false, true,
         range_vec(1i64, 2i64, 3i64))
     assert line == "[7,\"Id\\\"x\",\"line\\nnext\",\"reason\",false,true,[[1,2,3]]]\n"

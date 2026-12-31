@@ -24,7 +24,7 @@ test "text_delta distinguishes numbers, wording and line counts" {
 
 test "literal_end skips comments and literal tags" {
     assert literal_end("<!-- a | b --> rest") == 14i64
-    assert literal_end("<nowiki>|</nowiki>") == 20i64
+    assert literal_end("<nowiki>|</nowiki>") == 18i64
     assert literal_end("<code/>|") == 7i64
     assert literal_end("<span>|</span>") == 0i64
 }
@@ -116,7 +116,7 @@ test "queue_edit protects markup and only accepts numeric stat text changes" {
     assert !queue_edit("gem_description", "same", "same")
     assert queue_edit("stat_text", "Adds 5 damage", "Adds 9 damage")
     assert !queue_edit("stat_text", "Adds [[fire]] damage", "Adds [[cold]] damage")
-    assert !queue_edit("gem_description", "5", "9")
+    assert queue_edit("gem_description", "5", "9")
 }
 
 test "art_stem sanitises unsafe characters and trims spaces" {

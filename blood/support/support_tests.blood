@@ -4,9 +4,10 @@ namespace pypoe_blood.support
 // Python oracle pypoe.support.murmur2.murmur2_64a contract.
 
 test "murmur2_64a known vectors and property" {
-    assert murmur2_64a(std.bytes.of_str("").view_of()) == 0u64
+    assert murmur2_64a(std.bytes.of_str("").view_of()) == 17594038612473627390u64
+    assert murmur2_64a(std.bytes.of_str("hello").view_of()) == 7069621586238875081u64
     assert murmur2_64a(std.bytes.of_str("hello").view_of()) == murmur2_64a_seed(std.bytes.of_str("hello").view_of(), 0x1337B33Fu64)
-    assert murmur2_64a_seed(std.bytes.of_str(""), 1u64) == 1u64
+    assert murmur2_64a_seed(std.bytes.of_str(""), 1u64) == 14313749767032693980u64
     assert murmur2_64a(std.bytes.of_str("k").view_of()) != murmur2_64a(std.bytes.of_str("l").view_of())
     verify.property(seed: 1337, trials: 120) { mut t =>
         let n = t.uint_span(0u64, 80u64)

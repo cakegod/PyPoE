@@ -29,10 +29,7 @@ pub fn command_action(actions: Vec<i64>, offset: i64, enabled: Vec<i64>) -> i64 
     if offset < 0i64 { return -1i64 }
     let n: i64 = 0i64
     for id in actions {
-        if id < 0i64 { continue }
-        let live = false
-        for e in enabled { if e == id { live = true } }
-        if !live { continue }
+        if id < 0i64 || id >= enabled.len().to_i64() || enabled[id.to_u64()] == 0i64 { continue }
         if n == offset { return id }
         n += 1i64
     }

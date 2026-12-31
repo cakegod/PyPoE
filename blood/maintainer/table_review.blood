@@ -212,7 +212,7 @@ pub fn parse_review_table(text: str, number: i64, key_kind: str, identity_column
                     let cell = ReviewCell { text: trimmed, attrs: "", raw: ReviewSpan {}, value: ReviewSpan {} }
                     if is_header { header.push(cell) } else { cells.push(cell) }
                 }
-                row_cells += 1i64
+                if !is_header { row_cells += 1i64 }
                 if rows.len().to_i64() > table_review_max_rows || cells.len().to_i64() > table_review_max_cells {
                     return false
                 }

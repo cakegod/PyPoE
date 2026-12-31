@@ -30,16 +30,16 @@ pub fn coverage_inputs(wiki: str, evidence: str) -> bool {
     if wiki.len() + evidence.len() > 134217728u64 { return false }
     for input_index in 0..2 {
         let text = if input_index == 0 { wiki } else { evidence }
-        let rest = text
-        let count: i64 = 0
-        while rest.len() > 0u64 {
-            let nl = mt_find(rest, "\n")
-            let row = match nl { Option.Some(v) => "${rest[0u64..v]}", Option.None => rest.clone() }
-            let tail = match nl { Option.Some(v) => "${rest[v + 1u64..]}", Option.None => "" }
-            count += 1i64
-            if count > 2000000i64 || row.len() > 65536u64 { return false }
+        let rows = text.split("\n")
+        let count_rows = if text.len() > 0u64 && text.ends_with("\n") {
+            if rows.len() > 0u64 { rows.len() - 1u64 } else { 0u64 }
+        } else { rows.len() }
+        let count: i64 = count_rows.to_i64()
+        if count > 2000000i64 { return false }
+        for i in 0u64..count_rows {
+            let row = rows[i]
+            if row.len() > 65536u64 { return false }
             if input_index == 1 && row.split("\t").len() != 7u64 { return false }
-            rest = tail
         }
     }
     true

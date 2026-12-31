@@ -8,7 +8,7 @@ test "wiki title and redirect normalize known namespaces" {
     assert wiki_title("template:item") == "Template:Item"
     assert wiki_title("item") == "Item"
     assert wiki_title("image:foo bar.png") == "File:Foo bar.png"
-    assert wiki_redirect("#REDIRECT [[Item]]") == 11i64
+    assert wiki_redirect("#REDIRECT [[Item]]") == 10i64
     assert wiki_redirect("  <!-- x --> #redirect: [[Item]]") > 0i64
     assert wiki_redirect("plain") == -1i64
 }
@@ -29,7 +29,7 @@ test "wiki spans find nested templates and links" {
         head_end: 4i64, line: 1i64,
     })
     assert args.len() == 2u64
-    assert args[0].named && args[1].named
+    assert args[0].named && !args[1].named
     assert m_trim(wiki_remove_comments("a<!-- hidden -->b")) == "ab"
     assert wiki_title_chars("Template:Item")
     assert !wiki_title_chars("bad|title")
@@ -105,7 +105,7 @@ test "variant grouping and status hold competing articles" {
     assert variant_index(mut index, "Metadata/Items/Gems/A\tclass_id=Active Skill Gem\tskill_id=Metadata/Skill\tgem_effect_id=Effect",
         "1.0.0", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", 1i64, true)
     assert index.ready && index.by_identity.len() == 1u64
-    assert !variant_index(mut VariantIndex {}, "dup\tclass_id=Active Skill Gem\tskill_id=s\tgem_effect_id=e\ndup\tclass_id=Active Skill Gem\tskill_id=s\tgem_effect_id=f",
+    assert !variant_index(mut VariantIndex {}, "dup\tclass_id=Active Skill Gem\tskill_id=s\tgem_effect_id=e\ndup\tclass_id=Active Skill Gem\tskill_id=s\tgem_effect_id=e",
         "1.0.0", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", 2i64, true)
 }
 

@@ -51,10 +51,11 @@ test "textures decode uncompressed DX10 R8G8 pixels into RGBA" {
 
 test "textures reject truncated compressed DDS blocks before calling the codec" {
     provide { TextureCodec } {
-        let raw = tx_header()
-        raw[128u64] = 71u8
-        raw[12u64] = 4u8
-        raw[16u64] = 4u8
+        let full = tx_header()
+        full[128u64] = 71u8
+        full[12u64] = 4u8
+        full[16u64] = 4u8
+        let raw = full[0u64..152u64].to_vec()
         let t = Texture {}
         assert decode_dds(mut t, raw) == "Incomplete DDS pixel data"
     }

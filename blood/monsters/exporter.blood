@@ -129,6 +129,11 @@ fn mn_decimal(mut out: str, v: i64, scale: i64) -> bool {
             out.push("${((rem / place) % 10i64)}")
             place = place / 10i64
         }
+        let end = out.len()
+        let cut = end
+        while cut > 0u64 && out.byte(cut - 1u64) == 48u8 { cut -= 1u64 }
+        let cut2 = if cut > 0u64 && out.byte(cut - 1u64) == 46u8 { cut - 1u64 } else { cut }
+        if cut2 < out.len() { out = "${out[0u64..cut2]}" }
     }
     true
 }

@@ -334,8 +334,9 @@ pub fn explorer(mut out: str, text: str) -> bool {
     let done = false
     for line in text.split("\n") {
         let tab = line.find("\t") catch { std.NotFound { .. } => u64.MAX }
-        let kind = if tab < line.len() { "${line[0u64..tab]}" } else { line }
-        let rest = if tab + 1u64 <= line.len() { "${line[tab + 1u64..]}" } else { "" }
+        let has_tab = tab < line.len()
+        let kind = if has_tab { "${line[0u64..tab]}" } else { line.clone() }
+        let rest = if has_tab && tab + 1u64 <= line.len() { "${line[tab + 1u64..]}" } else { "" }
         if kind == "diff_summary" { done = true; continue }
         let size = 0i64
         if kind == "review_link" { size = 7i64 }

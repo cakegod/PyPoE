@@ -34,6 +34,8 @@ fn mn_sparse_table() -> pypoe_blood.game.Table fails { pypoe_blood.game.GameErro
     tail.push_bytes(encoded.view_of())
     tail.push(0u8)
     tail.push(0u8)
+    tail.push(0u8)
+    tail.push(0u8)
     while tail.len() % 8u64 != 0u64 { tail.push(0u8) }
     let raw: Vec<u8> = []
     mn_u32(mut raw, 1i64)

@@ -9,5 +9,5 @@ test "component field replaces an inherited value in place and keeps field order
     assert fields.len() == 2u64
     assert fields[0u64].key == "help_text"
     assert pypoe_blood.gems.gem_format_fields(fields.clone())
-        == "{{Item\n|name = Test\n|help_text = [[Target|new]]\n}}"
+        == "{{Item\n|name = Test\n|help_text = [[Target{{!}}new]]\n}}"
 }

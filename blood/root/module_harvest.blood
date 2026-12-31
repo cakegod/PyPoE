@@ -114,3 +114,58 @@ pub fn harvest_link(links: HarvestLinks, name: str, unique: bool) -> str {
     if count >= 0i64 { return "{{iil|$name}}" }
     name.clone()
 }
+
+fn harvest_wrap(links: HarvestLinks, tag: str, body: str) -> str {
+    if tag.len() == 0u64 || tag == "size" || tag == "smaller" { return body.clone() }
+    for plain in [
+        "white", "rare", "enchanted", "craftingfire", "craftingcold",
+        "craftinglightning", "craftingphysical", "craftinglife", "craftingdefences",
+        "craftingchaos", "craftingattack", "craftingcaster", "craftingspeed", "craftingcrit",
+    ] {
+        if tag == plain { return "{{c|${tag}|${body}}}" }
+    }
+    let tags = [
+        "enchanted", "normal", "default", "augmented", "divination", "whiteitem",
+        "magicitem", "rareitem", "gemitem", "uniqueitem", "currencyitem", "corrupted",
+        "fractured", "brequelmutated", "legiondivergent",
+    ]
+    let colours = [
+        "enchanted", "normal", "default", "augmented", "divination", "white",
+        "magic", "rare", "gem", "unique", "currency", "corrupted",
+        "fractured", "foulborn", "vestigial",
+    ]
+    for i in 0u64..tags.len() {
+        if tags[i] != tag { continue }
+        let colour = colours[i]
+        if colour == "currency" {
+            let at = body.find("x ") catch { std.NotFound { .. } => u64.MAX }
+            if at != u64.MAX {
+                let right = harvest_link(links, "${body[at + 2u64..]}", false)
+                return "{{c|${colour}|${body[0u64..at]}x ${right}}}"
+            }
+        }
+        let linked = harvest_link(links, body, colour == "unique")
+        return "{{c|${colour}|${linked}}}"
+    }
+    "{{c|${tag}|${body}}}"
+}
+
+/// Render Harvest description markup with nested colour tags and item links.
+pub fn harvest_tags(text: str, links: HarvestLinks) -> str {
+    let nodes: Vec<pypoe_blood.game.Tag> = Vec.new<pypoe_blood.game.Tag>()
+    let error = pypoe_blood.game.description(text, mut nodes)
+    if error.len() > 0u64 { return "" }
+    let values: Vec<str> = Vec.filled(nodes.len(), "")
+    for j in 0u64..nodes.len() {
+        let i = nodes.len() - 1u64 - j
+        let node = nodes[i]
+        let body = "${node.text}"
+        let child = node.first
+        while child >= 0i64 {
+            body = "${body}${values[child.to_u64()]}"
+            child = nodes[child.to_u64()].next
+        }
+        values[i] = harvest_wrap(links, node.id, body)
+    }
+    values[0].clone()
+}

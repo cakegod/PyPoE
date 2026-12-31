@@ -405,10 +405,10 @@ fn wiki_trim_slice(s: str) -> str { m_trim(s) }
 
 pub fn each_argument(text: str, span: WikiSpan) -> Vec<WikiArgument> {
     let result: Vec<WikiArgument> = Vec.new<WikiArgument>()
-    let at: u64 = span.head_end.to_u64()
+    let at: u64 = span.head_end.to_u64() + 1u64
     let end = if span.kind == .Parameter { span.end.to_u64() - 3u64 } else { span.end.to_u64() - 2u64 }
     let line = span.line
-    while at <= end {
+    while at < end {
         let start = at
         let depth: i64 = 0i64
         while at < end {
@@ -454,7 +454,8 @@ pub fn wiki_title_chars(raw: str) -> bool {
     if raw.len() == 0u64 || raw.len() > 1024u64 { return false }
     for i in 0u64..raw.len() {
         let c = raw.byte(i)
-        if c < 32u8 || c == 127u8 || c == 9u8 || c == 10u8 || c == 13u8 { return false }
+        if c < 32u8 || c == 127u8 { return false }
+        if c == 60u8 || c == 62u8 || c == 91u8 || c == 93u8 || c == 123u8 || c == 125u8 || c == 124u8 || c == 35u8 { return false }
     }
     true
 }

@@ -226,7 +226,7 @@ pub fn suggestion(choices: [Choice], query: str) -> str {
     for i in 0u64..choices.len() {
         let c = choices[i]
         if c.key.len() > 256u64 { continue }
-        let score = name_similarity(c.key, key)
+        let score = name_similarity(folded(c.key, 0i64), key)
         if score > best || (score == best && (pick < 0i64
             || root_str_ord(c.key, choices[pick.to_u64()].key) > 0i64)) {
             best = score

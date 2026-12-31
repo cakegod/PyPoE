@@ -55,7 +55,7 @@ pub fn range_end(line: str, high: bool) -> str {
         let a = gr_t2.0
         let b = gr_t2.1
         let found = gr_t2.2
-        if closed && found && gr_is_number(a.clone(), false) && gr_is_number(b.clone(), false) {
+        if closed && found && gr_is_number(a.clone(), true) && gr_is_number(b.clone(), true) {
             out.push(if high { b.clone() } else { a.clone() })
             out.push(rest.clone())
         } else {

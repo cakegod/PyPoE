@@ -94,7 +94,11 @@ pub fn batch_key(raw: str, game_id: i64) -> str {
             key.push(std.text.from_utf8_lossy([raw.byte(i)]))
         }
     }
-    let names = ["Template", "Module", "Passive Skill", "Modifier", "Monster", "Stat", "Skill", "Area", "Guide", "Map", "Category", "Help", "MediaWiki", "Widget", "File", "Path of Exile 2 Wiki", "Path of Exile Wiki", "Buff", "Mastery"]
+    let names = if game_id == 2i64 {
+        ["Template", "Module", "Passive Skill", "Modifier", "Monster", "Stat", "Skill", "Area", "Guide", "Map", "Category", "Help", "MediaWiki", "Widget", "File", "Path of Exile 2 Wiki", "Buff"]
+    } else {
+        ["Template", "Module", "Passive Skill", "Modifier", "Monster", "Stat", "Skill", "Area", "Guide", "Map", "Category", "Help", "MediaWiki", "Widget", "File", "Path of Exile Wiki", "Mastery"]
+    }
     let folded_text = std.text.ascii_lower_str(key)
     for ns in names {
         let prefix = "${ns}:"

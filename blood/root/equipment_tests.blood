@@ -88,14 +88,14 @@ test "definition inheritance handles missing bases and cycles" {
         let rarities1 = ""
         let help1 = ""
         let function1 = ""
-        let inherited = inherit_item(root, "nothing", mut defs, tags1, rarities1, help1, function1)?
+        let inherited = inherit_item(root, "nothing", mut defs, InheritTags { text: tags1 }, rarities1, help1, function1)?
         assert inherited.0 == ""
         assert inherited.4 == false
         let tags2 = ""
         let rarities2 = ""
         let help2 = ""
         let function2 = ""
-        let missing = inherit_item(root, "MissingBase", mut defs, tags2, rarities2, help2, function2)?
+        let missing = inherit_item(root, "MissingBase", mut defs, InheritTags { text: tags2 }, rarities2, help2, function2)?
         assert missing.0 == ""
 
         let cycle_defs = Definitions { entries: [] }
@@ -110,7 +110,7 @@ test "definition inheritance handles missing bases and cycles" {
             let rarities3 = ""
             let help3 = ""
             let function3 = ""
-            let _ = inherit_item(root, "A", mut cycle_defs, tags3, rarities3, help3, function3)?
+            let _ = inherit_item(root, "A", mut cycle_defs, InheritTags { text: tags3 }, rarities3, help3, function3)?
             false
         } catch {
             RootError.Failure { message } => message == "Item definition inheritance cycle or too many parents.",

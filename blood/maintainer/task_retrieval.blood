@@ -37,9 +37,12 @@ pub struct TaskPath {
     pub wiki: u8 = 0u8
 }
 
+@derive(Copy)
 pub struct TaskMatch { pub requirement: i32 = 0i32, pub first: i32 = -1i32 }
+@derive(Copy)
 pub struct TaskEdge { pub fact: i32 = 0i32, pub neighbor: i32 = 0i32, pub reverse: bool = false, pub wiki: bool = false }
 
+@derive(Copy)
 pub struct TaskState {
     pub first: i32 = 0i32
     pub count: i32 = 0i32

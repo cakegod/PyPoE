@@ -12,6 +12,7 @@ pub fn incursion_title(lang: str, id: str, name: str) -> str {
     name.clone()
 }
 
+@derive(Copy)
 pub enum IncursionError {
     InvalidUpgrade { row: i64 }
     InvalidModifierList { row: i64 }

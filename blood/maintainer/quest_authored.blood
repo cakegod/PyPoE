@@ -15,8 +15,7 @@ pub fn quest_authored_key(key: str) -> (i64, str) {
     if !sep || n.len() == 0u64 || n.len() > 3u64 || n.byte(0u64) == 48u8 {
         return (-1i64, "")
     }
-    let known = false
-    for f in quest_authored_fields { if f == field { known = true; break } }
+    let known = for f in quest_authored_fields { if f == field { break true } } else { false }
     if !known { return (-1i64, "") }
     for i in 0u64..n.len() {
         if !m_is_digit(n.byte(i)) { return (-1i64, "") }

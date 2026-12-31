@@ -30,7 +30,7 @@ pub fn id_label(id: str) -> str {
 
 /// An item is excluded by exact class/id, the `_OLD` suffix, the Verisium rule,
 /// or a class-specific pattern. This pure form accepts already matched flags.
-pub fn excluded_item(kind: str, id: str, equipment: bool, classes: Vec<str>, ids: Vec<str>, pattern_matched: bool) -> bool {
+priv fn excluded_item(kind: str, id: str, equipment: bool, classes: Vec<str>, ids: Vec<str>, pattern_matched: bool) -> bool {
     if contains_id(classes, kind) || kind.ends_with("_OLD") || contains_id(ids, id) { return true }
     if equipment && id.contains("Verisium") && id != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9" { return true }
     pattern_matched

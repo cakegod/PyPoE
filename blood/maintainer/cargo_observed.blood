@@ -25,8 +25,10 @@ pub struct CargoValue {
     pub text: str = "",
 }
 
+@derive(Copy)
 pub struct CargoJoinObservation { pub matching_rows: i64 = 0, pub unobservable_rows: i64 = 0 }
 
+@derive(Copy)
 pub struct CargoJoinColumns { pub left: i32 = -1i32, pub right: i32 = -1i32 }
 
 pub fn cargo_ident(s: str) -> bool {

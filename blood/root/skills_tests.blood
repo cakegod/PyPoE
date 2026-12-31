@@ -25,11 +25,11 @@ test "skill1 join rejects empty, unsorted, duplicate and mismatched starts" {
     one.push((1i64, 0i64))
     let two: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
     two.push((2i64, 0i64))
-    assert !skill1_join(t_points(one.clone()), Vec.new<Skill1Point>()).1
-    assert !skill1_join(t_points(one.clone()), t_points(two)).1
+    assert !skill1_join(t_points(one), Vec.new<Skill1Point>()).1
+    assert !skill1_join(t_points(one), t_points(two)).1
     let duplicate: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
     duplicate.push((1i64, 0i64)); duplicate.push((1i64, 1i64))
-    assert !skill1_join(t_points(duplicate), t_points(one.clone())).1
+    assert !skill1_join(t_points(duplicate), t_points(one)).1
     let unsorted: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
     unsorted.push((2i64, 0i64)); unsorted.push((1i64, 1i64))
     assert !skill1_join(t_points(unsorted), t_points(one)).1
@@ -53,11 +53,11 @@ test "skill1 mechanical fields emit only present slots and hide support cost mul
     m.values[0u64] = Skill1Text { start: 0u32, stop: 2u32 }
     m.values[1u64] = Skill1Text { start: 3u32, stop: 6u32 }
     m.values[2u64] = Skill1Text { start: 7u32, stop: 8u32 }
-    let normal = skill1_mechanical_fields(m.clone(), false, 0i64)
+    let normal = skill1_mechanical_fields(m, false, 0i64)
     assert normal.len() == 2u64
     assert normal[0u64].0 == "static_cost_amounts" && normal[0u64].1 == "50"
     assert normal[1u64].0 == "static_cost_types" && normal[1u64].1 == "100"
-    let support = skill1_mechanical_fields(m.clone(), true, 1i64)
+    let support = skill1_mechanical_fields(m, true, 1i64)
     assert support.len() == 0u64
     let support_static = skill1_mechanical_fields(m, true, 0i64)
     assert support_static.len() == 3u64

@@ -17,16 +17,16 @@ test "field spans replace exact scalar values and guard numeric edits" {
     let text = "{{Item\n| name = Driftwood Bow\n| physical_damage_min = 10\n}}"
     let args = FieldArgs {}
     assert field_args(text, "item", mut args, false)
-    let name = field_value(args.clone(), text, "name")
+    let name = field_value(args, text, "name")
     assert name.present && name.value == "Driftwood Bow"
-    let damage = field_value(args.clone(), text, "physical_damage_min")
+    let damage = field_value(args, text, "physical_damage_min")
     assert damage.present && damage.value == "10"
-    assert field_equal(name.clone(), field_value(args.clone(), text, "name"))
-    assert !field_equal(name.clone(), damage.clone())
+    assert field_equal(name, field_value(args, text, "name"))
+    assert !field_equal(name, damage)
     assert field_equal(FieldValue {}, FieldValue {})
-    assert !field_equal(name.clone(), FieldValue {})
-    assert field_same(args.clone(), text, args.clone(), text, args.clone(), text, "name")
-    assert !field_same(args.clone(), text, args.clone(), text, args.clone(), text, "missing")
+    assert !field_equal(name, FieldValue {})
+    assert field_same(args, text, args, text, args, text, "name")
+    assert !field_same(args, text, args, text, args, text, "missing")
     assert field_identity("item", "Metadata/Items/Bows/Bow", text)
 
     assert field_numeric("10", true, true)
@@ -36,13 +36,13 @@ test "field spans replace exact scalar values and guard numeric edits" {
     assert !field_numeric("1.1234567", true, true)
     assert !field_numeric("1e3", true, true)
 
-    let old = field_value(args.clone(), text, "physical_damage_min")
+    let old = field_value(args, text, "physical_damage_min")
     let fresh = FieldValue { value: "12", present: true }
-    assert field_guard("item", "physical_damage_min", old.clone(), fresh) == ""
-    assert field_guard("item", "physical_damage_min", old.clone(), old.clone()) == "field is unchanged"
-    assert field_guard("item", "physical_damage_min", old.clone(), FieldValue {}) == "field insertion or deletion requires review"
-    assert field_guard("item", "physical_damage_min", old.clone(), FieldValue { value: "x", present: true }) == "non-numeric or unsupported scalar spelling"
-    let encoded = field_json_value("physical_damage_min", old.clone(), DraftPosition {})
+    assert field_guard("item", "physical_damage_min", old, fresh) == ""
+    assert field_guard("item", "physical_damage_min", old, old) == "field is unchanged"
+    assert field_guard("item", "physical_damage_min", old, FieldValue {}) == "field insertion or deletion requires review"
+    assert field_guard("item", "physical_damage_min", old, FieldValue { value: "x", present: true }) == "non-numeric or unsupported scalar spelling"
+    let encoded = field_json_value("physical_damage_min", old, DraftPosition {})
     assert encoded.contains("\"physical_damage_min\":{\"value\":\"10\"")
     assert field_json_value("missing", FieldValue {}, DraftPosition {}) == "\"missing\":null"
     let footer = field_footer(FieldCoverage { records: 1i64, eligible: 1i64, proposals: 1i64 })
@@ -50,26 +50,26 @@ test "field spans replace exact scalar values and guard numeric edits" {
     assert footer.contains("\"eligible_replacements\":1")
     let snapshots: Vec<str> = Vec.new<str>()
     snapshots.push("snapshot")
-    assert plan_field_edits("item", "{}", "{}", snapshots.clone(), 10i64, 4096i64).is_none()
-    assert plan_field_edits("bad", "{}", "{}", snapshots.clone(), 10i64, 4096i64).is_none()
+    assert plan_field_edits("item", "{}", "{}", snapshots, 10i64, 4096i64).is_none()
+    assert plan_field_edits("bad", "{}", "{}", snapshots, 10i64, 4096i64).is_none()
     assert plan_field_edits("item", "{}", "{}", Vec.new<str>(), 10i64, 4096i64).is_none()
 }
 
 test "field helpers reject absent values and out of range edits" {
     let args = FieldArgs {}
-    assert !field_value(args.clone(), "{{Item\n}}", "name").present
+    assert !field_value(args, "{{Item\n}}", "name").present
     assert field_numeric("0", true, true)
     assert !field_numeric("-", true, true)
     assert !field_numeric("1.0000000", true, true)
     let old = FieldValue { value: "10", present: true }
-    assert field_guard("item", "physical_damage_min", old.clone(), old.clone()) == "field is unchanged"
-    assert field_guard("item", "physical_damage_min", old.clone(), FieldValue { value: "10", present: true }) == "field is unchanged"
+    assert field_guard("item", "physical_damage_min", old, old) == "field is unchanged"
+    assert field_guard("item", "physical_damage_min", old, FieldValue { value: "10", present: true }) == "field is unchanged"
     let footer = field_footer(FieldCoverage {})
     assert footer.contains("\"changed_records\":0")
     assert footer.contains("\"eligible_replacements\":0")
     let snapshots: Vec<str> = Vec.new<str>()
     snapshots.push("snapshot")
-    assert plan_field_edits("item", "{}", "{}", snapshots.clone(), 0i64, 4096i64).is_none()
+    assert plan_field_edits("item", "{}", "{}", snapshots, 0i64, 4096i64).is_none()
     assert plan_field_edits("item", "{}", "{}", snapshots, 1001i64, 4096i64).is_none()
     assert field_json_value("x", old, DraftPosition {}).contains("\"x\":{\"value\":\"10\"")
 }

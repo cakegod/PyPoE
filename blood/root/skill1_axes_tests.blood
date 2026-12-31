@@ -24,8 +24,8 @@ test "skill1 axes reject empty, duplicate or mismatched starts" {
     let empty: Vec<Skill1Point> = Vec.new<Skill1Point>()
     let one: Vec<(i64, i64)> = [(1i64, 0i64)]
     let two: Vec<(i64, i64)> = [(2i64, 0i64)]
-    assert !skill1_join(ax_points(one.clone()), empty.clone()).1
-    assert !skill1_join(ax_points(one.clone()), ax_points(two)).1
+    assert !skill1_join(ax_points(one), empty).1
+    assert !skill1_join(ax_points(one), ax_points(two)).1
     let dup: Vec<(i64, i64)> = [(1i64, 0i64), (1i64, 1i64)]
     assert !skill1_join(ax_points(dup), empty).1
     let unsorted: Vec<(i64, i64)> = [(2i64, 0i64), (1i64, 1i64)]

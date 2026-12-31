@@ -14,7 +14,7 @@ pub fn generations(root: str) needs { std.sys.Fs, std.sys.Stdio } {
         let text = std.text.from_utf8_slice(head.view_of()) ?? ""
         if text != "pypoe-knowledge-v1\t" { continue }
         let manifest: Vec<u8> = []
-        if !read_object(root, id.clone(), mut manifest) { assert(false) }
+        if !read_object(root, id, mut manifest) { assert(false) }
         let body = std.text.from_utf8_slice(manifest.view_of()) ?? ""
         let cut = k_split_once(body, "\n")
         let f = k_split_all(cut.0, "\t")
@@ -36,7 +36,7 @@ pub fn intervals(root: str, token: str, versions: Vec<str>) needs { std.sys.Fs, 
     for i in 0u64..versions.len() {
         let id = versions[i]
         if !k_valid_sha256(id) { assert(false) }
-        let loaded = load_generation(root, id.clone(), true)
+        let loaded = load_generation(root, id, true)
         if loaded.2.len() != 0u64 { assert(false) }
         let _v = loaded.0
         let h = loaded.1

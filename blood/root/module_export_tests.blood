@@ -28,8 +28,8 @@ test "module Lua quoting and keyword module keys follow Goose" {
     assert lua_key("normal") == "normal"
     assert lua_key("1bad") == "[\"1bad\"]"
     assert lua_key("a-b") == "[\"a-b\"]"
-    assert first_quote("a\nb", true, false) == "\"a<br>b\""
-    assert module_string("a\nb", true) == "\"a<br>b\""
+    assert first_quote("a\nb", QuoteFlags { br: true, key: false }) == "\"a<br>b\""
+    assert module_string("a\nb", true) == "'a<br>b'"
     let p = module_page(false, "Module:Keyword/x", "keywords", "return data")
     assert p.label == "lua_module_Module:Keyword/x.lua"
     assert p.route == "Module:keywords"

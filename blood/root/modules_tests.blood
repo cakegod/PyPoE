@@ -13,12 +13,12 @@ test "lua quoting follows the Goose module rules" {
     assert lua_key("with space") == "[\"with space\"]"
     assert first_key("valid_id") == "valid_id"
     assert first_key("a-b") == "[\"a-b\"]"
-    assert first_quote("a\nb", true, false) == "\"a<br>b\""
-    assert first_quote("a\nb", false, false) == "\"a\\nb\""
-    assert first_quote("a\rb", false, false) == "\"ab\""
-    assert first_quote("a\rb", false, true) == "\"a\\rb\""
-    assert module_string("a\r\nb", true) == "\"a<br>b\""
-    assert module_string("a\nb", false) == "\"a\\nb\""
+    assert first_quote("a\nb", QuoteFlags { br: true, key: false }) == "\"a<br>b\""
+    assert first_quote("a\nb", QuoteFlags { br: false, key: false }) == "\"a\\nb\""
+    assert first_quote("a\rb", QuoteFlags { br: false, key: false }) == "\"ab\""
+    assert first_quote("a\rb", QuoteFlags { br: false, key: true }) == "\"a\\rb\""
+    assert module_string("a\r\nb", true) == "'a<br>b'"
+    assert module_string("a\nb", false) == "'a\\nb'"
 }
 
 test "rows layout matches PoE 1 Lua shape" {
@@ -41,7 +41,7 @@ test "rows layout matches PoE 1 Lua shape" {
 test "keyed pack writers produce stable indentation" {
     let data = "local data = {\n"
     keyed_start(mut data, "pack one")
-    keyed_field(mut data, "id", first_quote("pack one", false, false))
+    keyed_field(mut data, "id", first_quote("pack one", QuoteFlags { br: false, key: false }))
     keyed_end(mut data)
     data.push("}\nreturn data")
     assert data == "local data = {\n\t[\"pack one\"] = \t{\n\t\tid = \"pack one\", \n\t}, \n}\nreturn data"

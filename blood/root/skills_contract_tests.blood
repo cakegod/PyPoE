@@ -5,10 +5,10 @@ namespace pypoe_blood.root
 test "skills command actions follow the next enabled action" {
     let actions: Vec<i64> = [5i64, -1i64, 8i64, 2i64]
     let enabled: Vec<i64> = [0i64, 0i64, 1i64, 0i64, 0i64, 1i64, 0i64, 0i64, 0i64]
-    assert pypoe_blood.gems.command_action(actions.clone(), -1i64, enabled.clone()) == -1i64
-    assert pypoe_blood.gems.command_action(actions.clone(), 0i64, enabled.clone()) == 5i64
-    assert pypoe_blood.gems.command_action(actions.clone(), 1i64, enabled.clone()) == 2i64
-    assert pypoe_blood.gems.command_action(actions.clone(), 3i64, enabled.clone()) == -1i64
+    assert pypoe_blood.gems.command_action(actions, -1i64, enabled) == -1i64
+    assert pypoe_blood.gems.command_action(actions, 0i64, enabled) == 5i64
+    assert pypoe_blood.gems.command_action(actions, 1i64, enabled) == 2i64
+    assert pypoe_blood.gems.command_action(actions, 3i64, enabled) == -1i64
 }
 
 test "skills gem axes reject duplicates and out-of-order levels" {

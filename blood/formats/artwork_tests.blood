@@ -66,7 +66,7 @@ test "write_png writes PNG32 and refuses to overwrite" {
         let t = Texture {}
         assert decode_dds(mut t, bc7.view_of()) == ""
         let path = "/tmp/pypoe_blood_artwork_test.png"
-        if std.sys.Fs.exists(path.clone()) ?? false { std.sys.Fs.remove(path.clone()) ?? () }
+        if std.sys.Fs.exists(path) ?? false { std.sys.Fs.remove(path) ?? () }
         assert write_png(t, path) == ""
         let png = std.sys.Fs.read(path)?
         assert png.len() > 8u64
@@ -88,5 +88,24 @@ test "MagickWand fallback decodes raw DDS and rejects invalid PNG destinations" 
         assert decode_dds(mut Texture {}, bgra.view_of()[0u64..152u64]) == "Incomplete DDS pixel data"
         // PNG encoding must fail cleanly when the target directory is missing.
         assert write_png(t, "/tmp/pypoe-blood-missing-dir-987654/out.png") == "Cannot write PNG texture"
+    }
+}
+
+test "artwork_png applies atlas crop, flask composition and item limits" {
+    provide { std.sys.Host, TextureCodec } {
+        let bc7 = std.sys.Fs.read("../goose/tests/fixtures/artwork/bc7.dds")?
+        let atlas = artwork_png(bc7.view_of(), "atlas", "icon.dds", "icon.dds")
+        assert atlas.1 == ""
+        assert atlas.0.w == 78i64 && atlas.0.h == 78i64
+        assert atlas.0.rgba.len() == 78u64 * 78u64 * 4u64
+        let flask = artwork_png(bc7.view_of(), "flask1", "icon.dds", "icon.dds")
+        assert flask.1 == ""
+        assert flask.0.w == 78i64 && flask.0.h == 156i64
+        let item = artwork_png(bc7.view_of(), "item1", "icon.dds", "icon.dds")
+        assert item.1 == "" && item.0.w == 4i64
+        let unsupported = artwork_png(bc7.view_of(), "composed", "icon.dds", "icon.dds")
+        assert unsupported.1.contains("Native PNG composition is not supported for icon.dds")
+        let bad = artwork_png([68u8, 68u8, 83u8, 32u8], "", "icon.dds", "Art/icon.dds")
+        assert bad.1 == "Invalid DDS header: Art/icon.dds"
     }
 }

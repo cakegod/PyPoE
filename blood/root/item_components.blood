@@ -32,10 +32,10 @@ pub fn item_currency_kind(cls: str) -> bool {
 
 pub fn item_component_text(links: pypoe_blood.game.Links, raw: str, currency: bool) -> str {
     if !currency {
-        return pypoe_blood.game.Links.keywords(links, raw, false, false)
+        return pypoe_blood.game.Links.keywords(links, raw, pypoe_blood.game.KeywordFlags {})
     }
     let tags = raw.replace("{0}", "#")
-    pypoe_blood.game.Links.keywords(links, tags, false, false)
+    pypoe_blood.game.Links.keywords(links, tags, pypoe_blood.game.KeywordFlags {})
 }
 
 pub struct ItemWaystones {
@@ -90,7 +90,7 @@ pub fn load_item_components(mut e: ItemComponents, mut links: pypoe_blood.game.L
     if e.tables.len() > 0u64 { return }
     let names: Vec<str> = ["CurrencyItems", "QuestItems", "ItemSpirit", "ClientStrings", "KeywordPopups"]
     for name in names {
-        let loaded = ci_load(root.clone(), 2i64, build.clone(), lang.clone(), name.clone(), true)
+        let loaded = ci_load(root, 2i64, build, lang, name, true)
         if loaded.ok { e.tables.push(loaded.table) } else { e.tables.push(components_empty_table()) }
     }
     for n in 0u64..3u64 {
@@ -114,8 +114,8 @@ pub fn component_field(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, val
 
 pub fn load_item_waystones(mut m: ItemWaystones, root: str, build: str, lang: str) needs { std.sys.Fs } {
     if m.tables.len() > 0u64 { return }
-    let maps = ci_load(root.clone(), 2i64, build.clone(), lang.clone(), "Maps", true)
-    let tiers = ci_load(root.clone(), 2i64, build.clone(), lang.clone(), "MapTiers", true)
+    let maps = ci_load(root, 2i64, build, lang, "Maps", true)
+    let tiers = ci_load(root, 2i64, build, lang, "MapTiers", true)
     m.tables.push(if maps.ok { maps.table } else { components_empty_table() })
     m.tables.push(if tiers.ok { tiers.table } else { components_empty_table() })
     let map_table = m.tables[0]
@@ -146,7 +146,7 @@ pub fn load_item_grants(mut g: ItemGrants, root: str, build: str, lang: str) nee
     if g.tables.len() > 0u64 { return }
     let names: Vec<str> = ["ItemInherentSkills", "CharacterSkillDisplayMods", "SkillGems", "GemEffects", "GrantedEffects", "GrantedEffectsPerLevel"]
     for name in names {
-        let loaded = ci_load(root.clone(), 2i64, build.clone(), lang.clone(), name.clone(), true)
+        let loaded = ci_load(root, 2i64, build, lang, name, true)
         if loaded.ok { g.tables.push(loaded.table) } else { g.tables.push(components_empty_table()) }
     }
     let bases = g.tables[0]
@@ -264,7 +264,7 @@ pub fn item_grant_fields(g: ItemGrants, base: pypoe_blood.game.Table, item: i64,
             }
         }
     }
-    let scaled = grants_scaled(kind.clone())
+    let scaled = grants_scaled(kind)
     for n in 0u64..ids.len() {
         let prefix = "inherent_skill${n + 1u64}_"
         set_item_field(mut fields, "${prefix}id", ids[n].clone())

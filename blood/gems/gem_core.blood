@@ -331,7 +331,7 @@ pub fn gem_cells(line: str, prose: bool) -> Vec<str> {
     cells
 }
 
-pub fn gem_format_fields(fields: Vec<GemField>) -> str {
+pub fn gem_sort_fields(fields: Vec<GemField>) -> Vec<GemField> {
     let sorted: Vec<GemField> = fields.clone()
     for i in 1u64..sorted.len() {
         let j = i
@@ -340,6 +340,11 @@ pub fn gem_format_fields(fields: Vec<GemField>) -> str {
             j -= 1u64
         }
     }
+    sorted
+}
+
+pub fn gem_format_fields(fields: Vec<GemField>) -> str {
+    let sorted = gem_sort_fields(fields)
     let out = "{{Item\n"
     for f in sorted {
         let order = gem_field_order(f.key)

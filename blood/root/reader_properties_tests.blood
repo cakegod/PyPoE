@@ -19,7 +19,7 @@ test "reader aliases share indexes and reload invalidates old matches" {
     let first = rp_ints(1i64, [5i64, 5i64])
     let second = rp_ints(1i64, [7i64])
     let reader = pypoe_blood.game.Reader {}
-    assert reader.load(pypoe_blood.game.open_dat(first, columns.clone(), 4i64))
+    assert reader.load(pypoe_blood.game.open_dat(first, columns, 4i64))
     assert reader.alias("Score", "Value")
     reader.ensure_index(reader.physical("Score"))
     let builds = reader.builds

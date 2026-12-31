@@ -9,8 +9,8 @@ pub struct SnapshotPage {
     pub content: str = ""
 }
 
-fn json_text(value: std.json.Value) -> Option<str> {
-    match value {
+fn json_text(node: std.json.Value) -> Option<str> {
+    match node {
         .Str { value } => Option.Some(value.clone()),
         _ => Option.None,
     }

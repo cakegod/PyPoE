@@ -24,23 +24,24 @@ pub fn gem_inspect_document(client: GemBuild, source: str, digest: str, manifest
     let j = ReportJson {}
     rj_object(mut j, "")
     if article_review.len() > 0u64 { nested_json(mut j, "article", article_review) }
-    rj_prop_str(mut j, "bundle_index_sha256", client.digest.clone())
+    rj_prop_str(mut j, "bundle_index_sha256", client.digest)
     if manifest_sha.len() > 0u64 { rj_prop_str(mut j, "fetch_manifest_sha256", manifest_sha) }
-    rj_prop_str(mut j, "language", client.lang.clone())
-    rj_prop_str(mut j, "patch", client.build.clone())
+    rj_prop_str(mut j, "language", client.lang)
+    rj_prop_str(mut j, "patch", client.build)
     rj_prop_str(mut j, "pypoe_version", PYPOE_VERSION)
     rj_prop_int(mut j, "report_version", report_version)
-    nested_json(mut j, "source", source.clone())
+    nested_json(mut j, "source", source)
     rj_prop_str(mut j, "source_sha256", digest)
     rj_end_object(mut j)
+    j.out.push("\n")
     if legacy { gr_inspect_escape_ascii(mut j.out) } else { j.out }
 }
 
 /// Validate the `--base-revision` / `--article` combination.
 pub fn validate_inspect_arguments(article: str, revision: str) -> str {
     if revision.len() == 0u64 { return "" }
-    let n = try { std.num.parse_i64(revision.clone())? } catch { std.Malformed { .. } => 0i64, std.Overflow { .. } => 0i64 }
-    let valid = try { let _ = std.num.parse_i64(revision.clone())?; true } catch { std.Malformed { .. } => false, std.Overflow { .. } => false }
+    let n = try { std.num.parse_i64(revision)? } catch { std.Malformed { .. } => 0i64, std.Overflow { .. } => 0i64 }
+    let valid = try { let _ = std.num.parse_i64(revision)?; true } catch { std.Malformed { .. } => false, std.Overflow { .. } => false }
     if !valid { return "argument --base-revision: invalid int value: ${pypoe_blood.gems.gem_repr(revision)}" }
     if article.len() == 0u64 { return "--base-revision requires --article" }
     if n <= 0i64 { return "--base-revision must be positive" }
@@ -52,44 +53,42 @@ pub fn gem_inspect(client: GemBuild, archive: pypoe_blood.gems.GemArchive, artic
     manifest_sha: str, legacy: bool) -> (str, str) {
     let raw = source_json(archive)
     if raw.len() == 0u64 { return ("", "Empty source archive") }
-    let digest = content_digest(raw.clone())
+    let digest = content_digest(raw)
     (gem_inspect_document(client, raw, digest, manifest_sha, 1i64, article_review, legacy), "")
+}
+
+fn gi_table_exists(root: str, name: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let paths: Vec<str> = [
+        "Data/Balance/${name}.datc64", "Data/${name}.datc64",
+        "Data/Balance/${name}.dat64", "Data/${name}.dat64",
+        "Data/Balance/${name}.dat", "Data/${name}.dat",
+    ]
+    let idx = pypoe_blood.storage.Index {}
+    if !pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, 6i64) { return false }
+    for path in paths.clone() {
+        if pypoe_blood.storage.load(root, path, idx).1 { return true }
+    }
+    false
 }
 
 /// Load the gem catalogue, select a gem and capture its source records.
 pub fn gem_inspect_client(client: GemBuild, query: str, article_review: str,
     manifest_sha: str, legacy: bool) -> (str, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let capture_tables: Vec<str> = ["SupportGems", "MinionType", "KeywordPopups", "MonsterVarieties",
+        "SupportGemFamily", "UncutGemTiers", "Projectiles", "ActiveSkillType", "CostTypes",
+        "GrantedEffectQualityStats", "GrantedEffectLabels"]
+    for name in capture_tables {
+        if !gi_table_exists(client.root, name) { return ("", "Cannot read ${name}") }
+    }
     let load_err = ""
-    let (data, loaded) = pypoe_blood.gems.gem_load_client(client.root.clone(), client.build.clone(), client.lang.clone(), mut load_err, true)
+    let (data, loaded) = pypoe_blood.gems.gem_load_inspect(client.root, client.build, client.lang, mut load_err)
     if !loaded { return ("", load_err) }
     let choices: Vec<pypoe_blood.gems.GemChoice> = Vec.new<pypoe_blood.gems.GemChoice>()
-    let (_skipped, sel_err) = select_gems(data.clone(), query.clone(), "", mut choices, true)
+    let (_skipped, sel_err) = select_gems(data, query, "", mut choices, true)
     if sel_err.len() > 0u64 { return ("", sel_err) }
     if choices.len() == 0u64 { return ("", "No matching PoE 2 gem: ${pypoe_blood.gems.gem_repr(query)}") }
     let pick = choices[0u64].clone()
-    let archive = pypoe_blood.gems.GemArchive {}
-    let mut_archive = archive
-    let base = pypoe_blood.gems.gem_table(data.clone(), "BaseItemTypes")
-    let classes = pypoe_blood.gems.gem_table(data.clone(), "ItemClasses")
-    let skills = pypoe_blood.gems.gem_table(data.clone(), "SkillGems")
-    let effects = pypoe_blood.gems.gem_table(data.clone(), "GemEffects")
-    let granted = pypoe_blood.gems.gem_table(data.clone(), "GrantedEffects")
-    if pick.base >= 0i64 && pick.base < base.count {
-        let base_id = pypoe_blood.gems.gem_table_text(base.clone(), pick.base, "Id")
-        pypoe_blood.gems.archive_record(mut mut_archive, "BaseItemTypes", pick.base, base_id)
-        let cls = pypoe_blood.gems.gem_table_int(base.clone(), pick.base, "ItemClass")
-        if cls >= 0i64 && cls < classes.count {
-            pypoe_blood.gems.archive_record(mut mut_archive, "ItemClasses", cls, pypoe_blood.gems.gem_table_text(classes, cls, "Id"))
-        }
-    }
-    if pick.gem >= 0i64 && pick.gem < skills.count {
-        pypoe_blood.gems.archive_record(mut mut_archive, "SkillGems", pick.gem, pypoe_blood.gems.gem_table_text(skills, pick.gem, "Id"))
-    }
-    if pick.variant >= 0i64 && pick.variant < effects.count {
-        pypoe_blood.gems.archive_record(mut mut_archive, "GemEffects", pick.variant, pypoe_blood.gems.gem_table_text(effects, pick.variant, "Id"))
-    }
-    if pick.effect >= 0i64 && pick.effect < granted.count {
-        pypoe_blood.gems.archive_record(mut mut_archive, "GrantedEffects", pick.effect, pypoe_blood.gems.gem_table_text(granted, pick.effect, "Id"))
-    }
-    gem_inspect(client, mut_archive, article_review, manifest_sha, legacy)
+    let captured = pypoe_blood.gems.capture_gem_source(data, pick)
+    if captured.1.len() > 0u64 { return ("", captured.1.clone()) }
+    gem_inspect(client, captured.0, article_review, manifest_sha, legacy)
 }

@@ -11,7 +11,7 @@ test "english links match the Goose fixtures" {
             if row.len() == 0u64 { continue }
             let split = split_tab_once(row)
             assert split.2
-            let actual = links.english(split.0.clone())
+            let actual = links.english(split.0)
             assert actual == split.1
         }
     }
@@ -23,18 +23,18 @@ test "keyword semantics match Goose" {
         assert init_links(mut lang, false)
         lang.terms.insert("Buff", "Buff (effect)")
         let sample = "[Buff]\r\n[Total|Sum] [[Page|Text]] [Missing|Missings]"
-        assert lang.keywords(sample, false, false) == "[[Buff (effect)|Buff]]<br>Sum [[Page|Text]] [[Missing]]s"
+        assert lang.keywords(sample, KeywordFlags {}) == "[[Buff (effect)|Buff]]<br>Sum [[Page|Text]] [[Missing]]s"
         let skip = "[DNT] ${sample}"
-        assert lang.keywords(skip, false, false) == skip
+        assert lang.keywords(skip, KeywordFlags {}) == skip
         lang.overrides.insert("Armour", "Armour\tArm|Limb\tArmour|Gear")
-        assert lang.keywords("[Armour|Armour] [Armour|Armours] [Armour|Arm's] [Armour|Arm guard]", false, false)
+        assert lang.keywords("[Armour|Armour] [Armour|Armours] [Armour|Arm's] [Armour|Arm guard]", KeywordFlags {})
             == "[[Armour]] [[Gear|Armours]] [[Armour|Arm's]] [[Armour|Arm guard]]"
         let fields = "[Attack|Attack] [Attack|] [Total|first|second] [[Page|Text]] []"
-        assert lang.keywords(fields, false, false) == "[[Attack]] [[Attack|]] first|second [[Page|Text]] []"
-        assert lang.keywords(fields, true, false) == "{{keyword|Attack}} {{keyword|Attack|}} {{keyword|Total|first|second}} [[Page|Text]] []"
-        assert lang.keywords(fields, false, true) == "Attack  first|second [[Page|Text]] []"
+        assert lang.keywords(fields, KeywordFlags {}) == "[[Attack]] [[Attack|]] first|second [[Page|Text]] []"
+        assert lang.keywords(fields, KeywordFlags { first: true }) == "{{keyword|Attack}} {{keyword|Attack|}} {{keyword|Total|first|second}} [[Page|Text]] []"
+        assert lang.keywords(fields, KeywordFlags { strip: true }) == "Attack  first|second [[Page|Text]] []"
         for first in [true, false] {
-            assert lang.keywords("[Fire|Burn] [[Page|Label]] [Cold]", first, true) == "Burn [[Page|Label]] Cold"
+            assert lang.keywords("[Fire|Burn] [[Page|Label]] [Cold]", KeywordFlags { first: first, strip: true }) == "Burn [[Page|Label]] Cold"
         }
     }
 }

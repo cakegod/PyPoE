@@ -2,6 +2,7 @@
 // Port of goose/gems/sections.goose adapted to the Blood skill data model.
 namespace pypoe_blood.gems
 
+@derive(Copy)
 pub struct SectionGap {
     pub owner: i64
     pub level: i64
@@ -30,7 +31,7 @@ pub fn SkillSections.add(mut parts: SkillSections, name: str, text: str, support
     if text.len() == 0u64 { return }
     parts.items.push(SkillSection { name: name.clone(), text: text.clone(), support: support })
     if parts.bytes.len() > 0u64 { parts.bytes.push("\n") }
-    parts.bytes.push(text.clone())
+    parts.bytes.push(text)
 }
 
 pub fn SkillSections.finish_group(mut parts: SkillSections) {
@@ -43,8 +44,8 @@ pub fn section_group_start(parts: SkillSections, i: i64) -> i64 {
 
 pub fn same_sections(parts: SkillSections, a: i64, b: i64) -> bool {
     if a < 0i64 || b < 0i64 { return false }
-    let first = section_group_start(parts.clone(), a)
-    let second = section_group_start(parts.clone(), b)
+    let first = section_group_start(parts, a)
+    let second = section_group_start(parts, b)
     if a >= parts.ends.len().to_i64() || b >= parts.ends.len().to_i64() { return false }
     if parts.ends[a.to_u64()] - first != parts.ends[b.to_u64()] - second { return false }
     let count = parts.ends[a.to_u64()] - first
@@ -68,7 +69,7 @@ pub fn display_order(parts: SkillSections, order: Vec<i64>, mut out: Vec<i64>) {
     if mut_ok {
         for id in order.clone() {
             let group = id.to_u64()
-            let first = section_group_start(parts.clone(), id)
+            let first = section_group_start(parts, id)
             let last = parts.ends[group]
             for j in first..last {
                 if !out.contains(j) { out.push(j) }
@@ -78,10 +79,10 @@ pub fn display_order(parts: SkillSections, order: Vec<i64>, mut out: Vec<i64>) {
     for i in 0i64..parts.ends.len().to_i64() {
         let covered = false
         if mut_ok {
-            for id in order.clone() { if same_sections(parts.clone(), i, id) { covered = true } }
+            for id in order.clone() { if same_sections(parts, i, id) { covered = true } }
         }
         if covered { continue }
-        let first = section_group_start(parts.clone(), i)
+        let first = section_group_start(parts, i)
         let last = parts.ends[i.to_u64()]
         for j in first..last { if !out.contains(j) { out.push(j) } }
     }
@@ -112,20 +113,20 @@ pub fn section_text_clean(text: str) -> str {
 fn section_suffix(text: str) -> str {
     let tokens: Vec<str> = ["(<<support_context_attack>>)", "(<<support_context_spell>>)", "([Matching|A])", "([Matching|S])"]
     for token in tokens {
-        if text.ends_with(token.clone()) { return "${text[text.len() - token.len()..]}" }
+        if text.ends_with(token) { return "${text[text.len() - token.len()..]}" }
     }
     ""
 }
 
 fn section_name(name: str, fallback: str) -> str {
     if name.len() == 0u64 { return fallback.clone() }
-    let suffix = section_suffix(fallback.clone())
-    if suffix.len() > 0u64 && section_suffix(name.clone()).len() == 0u64 { return "${name} ${suffix}" }
+    let suffix = section_suffix(fallback)
+    if suffix.len() > 0u64 && section_suffix(name).len() == 0u64 { return "${name} ${suffix}" }
     name.clone()
 }
 
 fn skill_string(s: SkillData, key: str) -> str {
-    gem_client_string(s.client.clone(), key.clone())
+    gem_client_string(s.client, key)
 }
 
 fn weapon_stat(id: str) -> bool {
@@ -138,10 +139,10 @@ fn weapon_stat(id: str) -> bool {
 
 fn section_rows(v: SkillView, mut page: SkillPage, owner: i64, axis: GemAxis, levels: Vec<i64>) -> Vec<i64> {
     let rows: Vec<i64> = []
-    let labels = gem_table(v.data.client.clone(), "GrantedEffectLabels")
-    let check = axis.count > 0i64 && !hidden_set(labels, v.data.clone(), owner)
+    let labels = gem_table(v.data.client, "GrantedEffectLabels")
+    let check = axis.count > 0i64 && !hidden_set(labels, v.data, owner)
     for level in levels {
-        let row = gem_axis_get(axis.clone(), level)
+        let row = gem_axis_get(axis, level)
         if check && row < 0i64 { page.section_gap(owner, level) }
         rows.push(row)
     }
@@ -149,8 +150,8 @@ fn section_rows(v: SkillView, mut page: SkillPage, owner: i64, axis: GemAxis, le
 }
 
 fn set_label(s: SkillData, owner: i64, fallback: str) -> str {
-    let labels = gem_table(s.client.clone(), "GrantedEffectLabels")
-    let row = gem_table_ref(s.sets.clone(), owner, "Label")
+    let labels = gem_table(s.client, "GrantedEffectLabels")
+    let row = gem_table_ref(s.sets, owner, "Label")
     let name = if row >= 0i64 && row < labels.count { gem_table_text(labels, row, "Text") } else { "" }
     section_name(name, fallback)
 }
@@ -163,19 +164,19 @@ fn section_hit(s: SkillData, rows: Vec<i64>, parents: Vec<i64>, attack: bool, mu
     if parents.len() > 0u64 && parents[0u64] >= 0i64 && parents[parents.len() - 1u64] >= 0i64 {
         let keys: Vec<str> = ["SpellCritChance", "AttackCritChance"]
         for key in keys {
-            let a = gem_table_int(s.rows.clone(), first, key.clone()) + gem_table_int(s.rows.clone(), parents[0u64], key.clone())
-            let b = gem_table_int(s.rows.clone(), last, key.clone()) + gem_table_int(s.rows.clone(), parents[parents.len() - 1u64], key.clone())
+            let a = gem_table_int(s.rows, first, key) + gem_table_int(s.rows, parents[0u64], key)
+            let b = gem_table_int(s.rows, last, key) + gem_table_int(s.rows, parents[parents.len() - 1u64], key)
             if a == 0i64 && b == 0i64 { continue }
             if a < 0i64 || b < 0i64 { continue }
-            let label = skill_string(s.clone(), "ItemDisplaySkillGemCriticalStrikeChance")
+            let label = skill_string(s, "ItemDisplaySkillGemCriticalStrikeChance")
             if label.len() > 0u64 { gem_line(mut out, "${label}: ${skill_span_scaled(a, b, 100i64)}%") }
             break
         }
     }
-    let a = gem_table_int(s.rows.clone(), first, "BaseMultiplier")
-    let b = gem_table_int(s.rows.clone(), last, "BaseMultiplier")
+    let a = gem_table_int(s.rows, first, "BaseMultiplier")
+    let b = gem_table_int(s.rows, last, "BaseMultiplier")
     if attack || a != 0i64 || b != 0i64 {
-        let label = skill_string(s.clone(), "ItemDisplaySkillGemAttackDamageEffectiveness")
+        let label = skill_string(s, "ItemDisplaySkillGemAttackDamageEffectiveness")
         if label.len() > 0u64 { gem_line(mut out, "${label}: ${skill_span_scaled(10000i64 + a, 10000i64 + b, 100i64)}%") }
     }
 }
@@ -186,36 +187,36 @@ fn describes(book: pypoe_blood.game.Descriptions, file: i64, id: str) -> bool {
     hits.len() > 0u64
 }
 
-fn section_stats(v: SkillView, mut page: SkillPage, file: i64, samples: SkillSamples, inherited: Vec<Vec<pypoe_blood.game.Stat>>, attack: bool, child: bool, mut out: str) -> bool {
+priv fn section_stats(v: SkillView, mut page: SkillPage, file: i64, samples: SkillSamples, inherited: Vec<Vec<pypoe_blood.game.Stat>>, attack: bool, child: bool, mut out: str) -> bool {
     let ranges: Vec<pypoe_blood.game.Stat> = []
-    let local = section_ranges(samples.rows.clone(), inherited.clone(), samples.ignored.clone(), mut ranges)
+    let local = section_ranges(samples.rows, inherited, samples.ignored, mut ranges)
     let spell = inherited.len() > 0u64 && stat_ids_start_with(inherited[0u64].clone(), "spell_minimum_base_")
     let duration = "base_skill_effect_duration"
     let borrowed = false
     let one = false
     let layers: Vec<i64> = []
-    skill_layers(v.book.clone(), file, mut layers)
+    skill_layers(v.book, file, mut layers)
     let groups: Vec<i64> = []
     for i in 0u64..ranges.len() {
         let stat = ranges[i].clone()
         if i.to_i64() >= local {
             if stat.id == duration && child && file != v.file && stat.low == stat.high
-                && !describes(v.book.clone(), v.file, duration.clone())
-                && describes(v.book.clone(), file, duration.clone())
-                && inherited_all_duration(inherited.clone(), stat.low) {
+                && !describes(v.book, v.file, duration)
+                && describes(v.book, file, duration)
+                && inherited_all_duration(inherited, stat.low) {
                 borrowed = true
-            } else if !spell && !(attack && weapon_stat(stat.id.clone())) { continue }
+            } else if !spell && !(attack && weapon_stat(stat.id)) { continue }
         }
         if stat.id == "base_number_of_projectiles" && stat.low == 1i64 && stat.high == 1i64 { one = true }
         let hits: Vec<i64> = []
-        let alias = pypoe_blood.game.stat_alias_public(stat.id.clone())
-        let _ = v.book.clone().lookup_groups(file, alias, false, mut hits)
+        let alias = pypoe_blood.game.stat_alias_public(stat.id)
+        let _ = v.book.lookup_groups(file, alias, false, mut hits)
         for hit in hits { if !groups.contains(hit) { groups.push(hit) } }
     }
     let sorted = groups.clone()
     for i in 1u64..sorted.len() {
         let j = i
-        while j > 0u64 && skill_order(v.book.clone(), layers.clone(), sorted[j - 1u64]) > skill_order(v.book.clone(), layers.clone(), sorted[j]) {
+        while j > 0u64 && skill_order(v.book, layers, sorted[j - 1u64]) > skill_order(v.book, layers, sorted[j]) {
             sorted.swap(j - 1u64, j)
             j -= 1u64
         }
@@ -227,11 +228,11 @@ fn section_stats(v: SkillView, mut page: SkillPage, file: i64, samples: SkillSam
         for key in ids.clone() {
             let covered = false
             for stat in ranges.clone() {
-                if pypoe_blood.game.stat_alias_public(stat.id.clone()) == key { covered = true }
+                if pypoe_blood.game.stat_alias_public(stat.id) == key { covered = true }
             }
             if !covered && !page.partial.contains(key.clone()) { page.partial.push(key.clone()) }
         }
-        let text = gem_stat_line(v.book.clone(), id, ranges.clone(), mut page.error, false, true, 0u64, false)
+        let text = gem_stat_line(v.book, id, ranges, mut page.error, false, true, 0u64, false)
         if text.len() > 0u64 && borrowed && ids.len() == 1u64 && ids[0u64] == duration {
             let low: Vec<i64> = []
             let high: Vec<i64> = []
@@ -245,7 +246,7 @@ fn section_stats(v: SkillView, mut page: SkillPage, file: i64, samples: SkillSam
 }
 
 fn stat_ids_start_with(stats: Vec<pypoe_blood.game.Stat>, prefix: str) -> bool {
-    for stat in stats { if stat.id.starts_with(prefix.clone()) { return true } }
+    for stat in stats { if stat.id.starts_with(prefix) { return true } }
     false
 }
 
@@ -269,20 +270,20 @@ struct SectionRequest {
 }
 
 fn render_section(v: SkillView, mut page: SkillPage, mut parts: SkillSections, r: SectionRequest, samples: SkillSamples) {
-    let attack = gem_table_int(v.data.sets.clone(), r.owner, "UseSetAttackMulti") != 0i64
+    let attack = gem_table_int(v.data.sets, r.owner, "UseSetAttackMulti") != 0i64
     let body = r.lead.clone()
-    section_hit(v.data.clone(), r.rows.clone(), r.parents.clone(), attack, mut body)
-    let has_duration = section_stats(v.clone(), mut page, r.file, samples, r.inherited.clone(), attack, r.child, mut body)
-    let text = v.links.clone().keywords(body.clone(), false, false)
-    if r.rows.len() > 0u64 && all_rows_valid(r.rows.clone()) {
-        if !page.sources_contains(r.owner, text.clone()) {
+    section_hit(v.data, r.rows, r.parents, attack, mut body)
+    let has_duration = section_stats(v, mut page, r.file, samples, r.inherited, attack, r.child, mut body)
+    let text = v.links.keywords(body, pypoe_blood.game.KeywordFlags {})
+    if r.rows.len() > 0u64 && all_rows_valid(r.rows) {
+        if !page.sources_contains(r.owner, text) {
             page.sources.push(SectionSource { owner: r.owner, text: text.clone() })
         }
     }
     if text.len() == 0u64 { return }
-    let label = set_label(v.data.clone(), r.owner, r.label.clone())
+    let label = set_label(v.data, r.owner, r.label)
     if r.child && label.len() == 0u64 && v.primary.split("<br>").contains(text.clone()) { return }
-    parts.add(label, text.clone(), r.support)
+    parts.add(label, text, r.support)
     if has_duration { parts.duration.push(text.clone()) }
 }
 
@@ -298,8 +299,8 @@ fn write_section(v: SkillView, mut page: SkillPage, n: i64, label: str, text: st
         if !page.warnings.contains(msg.clone()) { page.warnings.push(msg) }
     } else if label.len() > 0u64 {
         if label.contains("<<support_context_") || label.contains("[Matching|") {
-            page.field("${prefix}name", section_label(label.clone(), "spell", "attack"))
-        } else { page.field("${prefix}name", label.clone()) }
+            page.field("${prefix}name", section_label(label, "spell", "attack"))
+        } else { page.field("${prefix}name", label) }
     }
     if support { page.field("${prefix}kind", "support") }
     let body = text.replace("<br>", "\n")
@@ -314,10 +315,10 @@ fn section_label(raw: str, spell: str, attack: str) -> str {
     while mut_i < tokens.len() {
         let rest = "${tokens[mut_i..]}"
         if rest.starts_with("<<support_context_spell>>") {
-            if spell.len() > 0u64 { mut_out.push(spell.clone()) } else { mut_out.push("<<support_context_spell>>") }
+            if spell.len() > 0u64 { mut_out.push(spell) } else { mut_out.push("<<support_context_spell>>") }
             mut_i += 25u64
         } else if rest.starts_with("<<support_context_attack>>") {
-            if attack.len() > 0u64 { mut_out.push(attack.clone()) } else { mut_out.push("<<support_context_attack>>") }
+            if attack.len() > 0u64 { mut_out.push(attack) } else { mut_out.push("<<support_context_attack>>") }
             mut_i += 26u64
         } else {
             mut_out.push_scalar(tokens.byte(mut_i).to_u32())
@@ -342,7 +343,7 @@ fn write_sections(v: SkillView, mut page: SkillPage, parts: SkillSections, sorte
     if all_nameless {
         let merged = ""
         for id in sorted.clone() { gem_line(mut merged, items[id.to_u64()].text.clone()) }
-        write_section(v, mut page, 1i64, v.title.clone(), merged, false)
+        write_section(v, mut page, 1i64, v.title, merged, false)
         return
     }
     for i in 0u64..sorted.len() {
@@ -356,47 +357,47 @@ fn write_sections(v: SkillView, mut page: SkillPage, parts: SkillSections, sorte
 
 fn granted_sections(v: SkillView, mut page: SkillPage, mut parts: SkillSections, effect: i64, levels: Vec<i64>) {
     let s = v.data.clone()
-    let owner = gem_table_ref(s.effects.clone(), effect, "StatSet")
+    let owner = gem_table_ref(s.effects, effect, "StatSet")
     if owner < 0i64 { return }
-    let active = gem_table_ref(s.effects.clone(), effect, "ActiveSkill")
-    let is_support = gem_table_int(s.effects.clone(), effect, "IsSupport") != 0i64
+    let active = gem_table_ref(s.effects, effect, "ActiveSkill")
+    let is_support = gem_table_int(s.effects, effect, "IsSupport") != 0i64
     let support = is_support && v.meta
-    let file = if active >= 0i64 { skill_file(s.clone(), effect, v.book.clone(), 0i64) } else { v.file }
+    let file = if active >= 0i64 { skill_file(s, effect, v.book, 0i64) } else { v.file }
     if file < 0i64 { return }
-    let label = if active >= 0i64 { gem_table_text(s.active.clone(), active, "DisplayedName") } else { "" }
+    let label = if active >= 0i64 { gem_table_text(s.active, active, "DisplayedName") } else { "" }
     if support { label = "Support" }
     else if active >= 0i64 && label == "[DNT-UNUSED] ${v.title}" { label = v.title.clone() }
     let axis = GemAxis {}
     let err = ""
-    if !gem_axis_collect(mut axis, s.rows.clone(), owner, "StatSet", "GemLevel", err.clone()) { return }
-    let rows = section_rows(v.clone(), mut page, owner, axis.clone(), levels.clone())
+    if !gem_axis_collect(mut axis, s.rows, owner, "StatSet", "GemLevel", err) { return }
+    let rows = section_rows(v, mut page, owner, axis, levels)
     let samples = SkillSamples {}
     let evidence = StatEvidence {}
-    if !sample_rows(s.clone(), owner, rows.clone(), mut samples, mut err, mut evidence, levels.len().to_i64()) { return }
-    if !hidden_set(gem_table(s.client.clone(), "GrantedEffectLabels"), s.clone(), owner) && !parts.seen.contains(owner) {
+    if !sample_rows(s, owner, rows, mut samples, mut err, mut evidence, levels.len().to_i64()) { return }
+    if !hidden_set(gem_table(s.client, "GrantedEffectLabels"), s, owner) && !parts.seen.contains(owner) {
         parts.seen.push(owner)
         let request = SectionRequest { owner: owner, file: file, rows: rows.clone(), parents: Vec.new<i64>(),
             inherited: Vec.new<Vec<pypoe_blood.game.Stat>>(), label: label.clone(), lead: "", child: false, support: support }
-        render_section(v.clone(), mut page, mut parts, request, samples.clone())
+        render_section(v, mut page, mut parts, request, samples)
     }
-    let extra = gem_table_list(s.effects.clone(), effect, "AdditionalStatSets")
+    let extra = gem_table_list(s.effects, effect, "AdditionalStatSets")
     if extra.1 {
         let children: Vec<i64> = []
         for i in 0i64..extra.0.count {
             if extra.0.missing(i) { continue }
             let child_owner = extra.0.integer(i)
-            if hidden_set(gem_table(s.client.clone(), "GrantedEffectLabels"), s.clone(), child_owner) || parts.seen.contains(child_owner) { continue }
+            if hidden_set(gem_table(s.client, "GrantedEffectLabels"), s, child_owner) || parts.seen.contains(child_owner) { continue }
             parts.seen.push(child_owner)
             let caxis = GemAxis {}
-            if !gem_axis_collect(mut caxis, s.rows.clone(), child_owner, "StatSet", "GemLevel", err.clone()) { return }
-            let crows = section_rows(v.clone(), mut page, child_owner, caxis.clone(), levels.clone())
+            if !gem_axis_collect(mut caxis, s.rows, child_owner, "StatSet", "GemLevel", err) { return }
+            let crows = section_rows(v, mut page, child_owner, caxis, levels)
             let csamples = SkillSamples {}
-            if !sample_rows(s.clone(), child_owner, crows.clone(), mut csamples, mut err, mut evidence, levels.len().to_i64()) { return }
-            let cfile = if support || active < 0i64 { file } else { skill_file(s.clone(), effect, v.book.clone(), i + 1i64) }
+            if !sample_rows(s, child_owner, crows, mut csamples, mut err, mut evidence, levels.len().to_i64()) { return }
+            let cfile = if support || active < 0i64 { file } else { skill_file(s, effect, v.book, i + 1i64) }
             if cfile < 0i64 { continue }
             let creq = SectionRequest { owner: child_owner, file: cfile, rows: crows.clone(), parents: rows.clone(),
                 inherited: samples.rows.clone(), label: label.clone(), lead: "", child: true, support: support }
-            render_section(v.clone(), mut page, mut parts, creq, csamples.clone())
+            render_section(v, mut page, mut parts, creq, csamples)
             children.push(child_owner)
         }
     }
@@ -405,41 +406,41 @@ fn granted_sections(v: SkillView, mut page: SkillPage, mut parts: SkillSections,
 pub fn skill_sections(page: SkillPage, s: SkillData, pick: GemChoice, levels: GemLevels, book: pypoe_blood.game.Descriptions, links: pypoe_blood.game.Links, visible: Vec<Vec<pypoe_blood.game.Stat>>) -> (SkillPage, bool) {
     let mut_page = page.clone()
     let effect = pick.effect
-    let id = gem_table_text(s.effects.clone(), effect, "Id")
-    let primary = sections_primary_body(mut_page.clone(), id.clone(), s.client.lang.clone(), "", levels.clone())
-    let meta = gem_table_int(s.skills.clone(), pick.gem, "GemType") == 2i64
-    let title = gem_value(mut_page.fields.clone(), "name")
-    let file = skill_file(s.clone(), effect, book.clone(), 0i64)
+    let id = gem_table_text(s.effects, effect, "Id")
+    let primary = sections_primary_body(mut_page, id, s.client.lang, "", levels)
+    let meta = gem_table_int(s.skills, pick.gem, "GemType") == 2i64
+    let title = gem_value(mut_page.fields, "name")
+    let file = skill_file(s, effect, book, 0i64)
     let parts = SkillSections {}
     let v = SkillView { data: s.clone(), book: book.clone(), links: links.clone(), effect: effect,
         file: file, title: title.clone(), primary: primary.clone(), meta: meta }
-    let extra = gem_table_list(s.variants.clone(), pick.variant, "AdditionalGrantedEffects")
-    let sets = gem_table_list(s.effects.clone(), effect, "AdditionalStatSets")
+    let extra = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
+    let sets = gem_table_list(s.effects, effect, "AdditionalStatSets")
     if !extra.1 || !sets.1 {
         if mut_page.error.len() == 0u64 { mut_page.error.push("Invalid additional skill data.") }
         return (mut_page, false)
     }
-    if sets.0.count == 0i64 && extra.0.count == 0i64 && command_target(s.clone(), effect) < 0i64 && id != "SummonSkeletalClericsPlayer" {
-        if primary.len() > 0u64 { write_section(v.clone(), mut mut_page, 1i64, "", primary.clone(), false) }
+    if sets.0.count == 0i64 && extra.0.count == 0i64 && command_target(s, effect) < 0i64 && id != "SummonSkeletalClericsPlayer" {
+        if primary.len() > 0u64 { write_section(v, mut mut_page, 1i64, "", primary, false) }
         return (mut_page, true)
     }
-    let active = gem_table_ref(s.effects.clone(), effect, "ActiveSkill")
+    let active = gem_table_ref(s.effects, effect, "ActiveSkill")
     let fallback = title.clone()
     if levels.support && s.client.lang == "English" { fallback = "Support" }
-    else if meta && active >= 0i64 { fallback = gem_table_text(s.active.clone(), active, "DisplayedName") }
+    else if meta && active >= 0i64 { fallback = gem_table_text(s.active, active, "DisplayedName") }
     let owner = levels.stat_set
-    if !mut_page.sources_contains(owner, primary.clone()) {
+    if !mut_page.sources_contains(owner, primary) {
         mut_page.sources.push(SectionSource { owner: owner, text: primary.clone() })
     }
     parts.seen.push(owner)
-    parts.add(set_label(s.clone(), owner, fallback.clone()), primary.clone(), false)
+    parts.add(set_label(s, owner, fallback), primary, false)
     // Build the stat rows for visible levels.
     let keys: Vec<i64> = []
     let rows: Vec<i64> = []
     for i in 0i64..levels.visible {
-        let level = gem_level(levels.clone(), i)
-        let row = gem_axis_get(levels.primary.clone(), level)
-        let gem_level_value = if row >= 0i64 { gem_table_int(s.rows.clone(), row, "GemLevel") } else { level }
+        let level = gem_level(levels, i)
+        let row = gem_axis_get(levels.primary, level)
+        let gem_level_value = if row >= 0i64 { gem_table_int(s.rows, row, "GemLevel") } else { level }
         keys.push(gem_level_value)
         rows.push(row)
     }
@@ -447,19 +448,19 @@ pub fn skill_sections(page: SkillPage, s: SkillData, pick: GemChoice, levels: Ge
     let samples = SkillSamples {}
     let evidence = StatEvidence {}
     let err = ""
-    if sample_rows(s.clone(), owner, rows.clone(), mut samples, mut err, mut evidence, levels.visible) {
+    if sample_rows(s, owner, rows, mut samples, mut err, mut evidence, levels.visible) {
         let request = SectionRequest { owner: owner, file: file, rows: rows.clone(), parents: Vec.new<i64>(),
             inherited: Vec.new<Vec<pypoe_blood.game.Stat>>(), label: fallback.clone(), lead: "", child: false, support: false }
-        render_section(v.clone(), mut mut_page, mut parts, request, samples.clone())
+        render_section(v, mut mut_page, mut parts, request, samples)
     }
     parts.finish_group()
     let extra_parts = parts.clone()
     for i in 0i64..extra.0.count {
         if extra.0.missing(i) { continue }
-        granted_sections(v.clone(), mut mut_page, mut extra_parts, extra.0.integer(i), keys.clone())
+        granted_sections(v, mut mut_page, mut extra_parts, extra.0.integer(i), keys)
         extra_parts.finish_group()
     }
-    let order = gem_table_list(s.variants.clone(), pick.variant, "GrantedEffectDisplayOrder")
+    let order = gem_table_list(s.variants, pick.variant, "GrantedEffectDisplayOrder")
     let requested: Vec<i64> = []
     if order.1 {
         for i in 0i64..order.0.count {
@@ -467,8 +468,8 @@ pub fn skill_sections(page: SkillPage, s: SkillData, pick: GemChoice, levels: Ge
         }
     }
     let sorted: Vec<i64> = []
-    display_order(extra_parts.clone(), requested, mut sorted)
-    write_sections(v.clone(), mut mut_page, extra_parts, sorted)
+    display_order(extra_parts, requested, mut sorted)
+    write_sections(v, mut mut_page, extra_parts, sorted)
     let ok = mut_page.error.len() == 0u64
     (mut_page, ok)
 }
@@ -484,27 +485,27 @@ fn sections_primary_body(page: SkillPage, effect_id: str, lang: str, hint: str, 
     out
 }
 
-fn render_children(v: SkillView, mut page: SkillPage, mut parts: SkillSections, effect: i64, file: i64, levels: Vec<i64>, parent_rows: Vec<i64>, parents: Vec<Vec<pypoe_blood.game.Stat>>, label: str, child: bool, support: bool) {
-    let sets = gem_table_list(v.data.effects.clone(), effect, "AdditionalStatSets")
+priv fn render_children(v: SkillView, mut page: SkillPage, mut parts: SkillSections, effect: i64, file: i64, levels: Vec<i64>, parent_rows: Vec<i64>, parents: Vec<Vec<pypoe_blood.game.Stat>>, label: str, child: bool, support: bool) {
+    let sets = gem_table_list(v.data.effects, effect, "AdditionalStatSets")
     if !sets.1 {
         if page.error.len() == 0u64 { page.error.push("Invalid additional stat sets.") }
         return
     }
     for i in 0i64..sets.0.count {
         let owner = sets.0.integer(i)
-        if sets.0.missing(i) || hidden_set(gem_table(v.data.client.clone(), "GrantedEffectLabels"), v.data.clone(), owner) || parts.seen.contains(owner) { continue }
+        if sets.0.missing(i) || hidden_set(gem_table(v.data.client, "GrantedEffectLabels"), v.data, owner) || parts.seen.contains(owner) { continue }
         parts.seen.push(owner)
         let axis = GemAxis {}
         let err = ""
-        if !gem_axis_collect(mut axis, v.data.rows.clone(), owner, "StatSet", "GemLevel", err.clone()) { return }
-        let rows = section_rows(v.clone(), mut page, owner, axis.clone(), levels.clone())
+        if !gem_axis_collect(mut axis, v.data.rows, owner, "StatSet", "GemLevel", err) { return }
+        let rows = section_rows(v, mut page, owner, axis, levels)
         let samples = SkillSamples {}
         let evidence = StatEvidence {}
-        if !sample_rows(v.data.clone(), owner, rows.clone(), mut samples, mut err, mut evidence, levels.len().to_i64()) { return }
-        let local = if support || gem_table_ref(v.data.effects.clone(), effect, "ActiveSkill") < 0i64 { file } else { skill_file(v.data.clone(), effect, v.book.clone(), i + 1i64) }
+        if !sample_rows(v.data, owner, rows, mut samples, mut err, mut evidence, levels.len().to_i64()) { return }
+        let local = if support || gem_table_ref(v.data.effects, effect, "ActiveSkill") < 0i64 { file } else { skill_file(v.data, effect, v.book, i + 1i64) }
         let request = SectionRequest { owner: owner, file: local, rows: rows.clone(), parents: parent_rows.clone(),
             inherited: parents.clone(), label: label.clone(), lead: "", child: child, support: support }
-        render_section(v.clone(), mut page, mut parts, request, samples.clone())
+        render_section(v, mut page, mut parts, request, samples)
         if page.error.len() > 0u64 { return }
     }
 }

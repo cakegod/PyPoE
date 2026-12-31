@@ -124,3 +124,87 @@ pub fn write_png(t: Texture, target: str) -> str needs { TextureCodec } {
         ""
     }
 }
+
+// ------------------------- artwork composition helpers ---------------------
+fn tex_div255(x: i64) -> i64 { ((x >> 8) + x) >> 8 }
+
+fn tex_over_pixel(dst: [u8], src: [u8]) -> (u8, u8, u8, u8) {
+    if src[3] == 0u8 { return (dst[0], dst[1], dst[2], dst[3]) }
+    let a: i64 = src[3].to_i64()
+    let rem = dst[3].to_i64() * (255i64 - a)
+    let total = a * 255i64 + rem
+    let sc = a * 255i64 * 255i64 * 128i64 / total
+    let dc = 255i64 * 128i64 - sc
+    let r = ((tex_div255(src[0].to_i64() * sc + dst[0].to_i64() * dc + 128i64 * 128i64) >> 7)).to_u8()
+    let g = ((tex_div255(src[1].to_i64() * sc + dst[1].to_i64() * dc + 128i64 * 128i64) >> 7)).to_u8()
+    let b = ((tex_div255(src[2].to_i64() * sc + dst[2].to_i64() * dc + 128i64 * 128i64) >> 7)).to_u8()
+    let alpha = tex_div255(total + 128i64).to_u8()
+    (r, g, b, alpha)
+}
+
+pub fn art_crop_top_left(src: Texture, width: i64, height: i64) -> Texture {
+    let out = Texture { w: width, h: height, rgba: Vec.filled((width * height * 4i64).to_u64(), 0u8) }
+    let copy_w = std.num.min(width, src.w) * 4i64
+    let copy_h = std.num.min(height, src.h)
+    for y in 0i64..copy_h {
+        for x in 0i64..copy_w {
+            out.rgba[(y * width * 4i64 + x).to_u64()] = src.rgba[(y * src.w * 4i64 + x).to_u64()]
+        }
+    }
+    out
+}
+
+pub fn art_flask(src: Texture, width: i64, height: i64) -> Texture {
+    let out = Texture { w: width, h: height, rgba: Vec.filled((width * height * 4i64).to_u64(), 0u8) }
+    let rows = std.num.min(src.h, height)
+    let cols = std.num.min(src.w, width)
+    for y in 0i64..rows {
+        for x in 0i64..cols {
+            let layers: Vec<(u8, u8, u8, u8)> = Vec.new<(u8, u8, u8, u8)>()
+            for n in 0i64..3i64 {
+                let px = x + n * width
+                let c = (0u8, 0u8, 0u8, 0u8)
+                if px < src.w {
+                    let at = ((y * src.w + px) * 4i64).to_u64()
+                    let argb = [src.rgba[at], src.rgba[at + 1u64], src.rgba[at + 2u64], src.rgba[at + 3u64]]
+                    c = (argb[0], argb[1], argb[2], argb[3])
+                }
+                layers.push(c)
+            }
+            let c0 = layers[0u64]
+            let c2 = layers[2u64]
+            let c1 = layers[1u64]
+            let under = tex_over_pixel([c2.0, c2.1, c2.2, c2.3], [c0.0, c0.1, c0.2, c0.3])
+            let under_arr = [under.0, under.1, under.2, under.3]
+            let color = tex_over_pixel([c1.0, c1.1, c1.2, c1.3], under_arr)
+            let at_out = ((y * width + x) * 4i64).to_u64()
+            out.rgba[at_out] = color.0
+            out.rgba[at_out + 1u64] = color.1
+            out.rgba[at_out + 2u64] = color.2
+            out.rgba[at_out + 3u64] = color.3
+        }
+    }
+    out
+}
+
+/// Decode DDS and apply the Goose artwork mode. `body` is the source path used
+/// in error messages and `label` is the output filename used for resizing errors.
+pub fn artwork_png(raw: [u8], mode: str, label: str, body: str) -> (Texture, str) needs { TextureCodec } {
+    let tex = Texture {}
+    let err = decode_dds(mut tex, raw)
+    if err.len() > 0u64 { return (tex, "${err}: ${body}") }
+    if mode == "atlas" { return (art_crop_top_left(tex, 78i64, 78i64), "") }
+    if mode == "flask1" { return (art_flask(tex, 78i64, 156i64), "") }
+    if mode == "flask2" { return (art_flask(tex, 105i64, 212i64), "") }
+    if mode == "item1" || mode == "item2" {
+        let limit: i64 = if mode == "item1" { 312i64 } else { 420i64 }
+        if std.num.max(tex.w, tex.h) > limit {
+            return (tex, "Native inventory PNG resizing is not supported for ${label}; use dds or md5sum.")
+        }
+        return (tex, "")
+    }
+    if mode.len() > 0u64 {
+        return (tex, "Native PNG composition is not supported for ${label}; use dds or md5sum.")
+    }
+    (tex, "")
+}

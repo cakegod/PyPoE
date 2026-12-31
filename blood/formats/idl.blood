@@ -136,10 +136,7 @@ priv fn parse_idl(raw: [u8], mut file: IdlFile) -> bool {
         }
         let (destination, source, x1, y1, x2, y2, valid) = parse_idl_line(line)
         if valid {
-            let found = false
-            for existing in file.sources {
-                if existing == source { found = true; break }
-            }
+            let found = for existing in file.sources { if existing == source { break true } } else { false }
             if !found { file.sources.push(source.clone()) }
             file.records.push(IdlRecord {
                 destination: destination,

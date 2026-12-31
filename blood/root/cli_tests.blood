@@ -63,9 +63,9 @@ fn ct_rejection_stage(args: Vec<str>, index: CommandIndex) -> (bool, str, i64) n
     if inv.pending_duplicate.len() > 0u64 {
         return (true, inv.pending_duplicate.clone(), 2i64)
     }
-    let offline = rl_reject_offline(inv.program.clone(), inv.route.clone(), inv.clone())
+    let offline = rl_reject_offline(inv.program, inv.route, inv)
     if offline >= 0i64 { return (true, "offline", offline) }
-    let validate = rl_validate(inv.program.clone(), inv.route.clone(), inv.clone())
+    let validate = rl_validate(inv.program, inv.route, inv)
     if validate >= 0i64 { return (true, "validate", validate) }
     (true, "accepted", 0i64)
 }
@@ -81,7 +81,7 @@ test "route help metadata matches route cases for every documented command" {
             if parts.len() < 2u64 { continue }
             let path = parts[0].clone()
             if path == "pypoe" { continue }
-            let command = command_info(index.clone(), path.clone())?
+            let command = command_info(index, path)?
             assert command.text.starts_with("Usage: ${path}")
             assert command.text.len() > 20u64
             routes += 1i64
@@ -116,12 +116,12 @@ test "direct help and --help parse to the same documented route" {
             if parts.len() < 2u64 { continue }
             let path = parts[0].clone()
             if path == "pypoe" { continue }
-            let direct = command_info(index.clone(), path.clone())?
-            let parsed = rl_parse_command(ct_args_from_path(path.clone(), "--help"), index.clone())
+            let direct = command_info(index, path)?
+            let parsed = rl_parse_command(ct_args_from_path(path, "--help"), index)
             assert parsed.0 == 0i64
             assert parsed.1.help
             assert parsed.1.program == path
-            let flag = command_info(index.clone(), parsed.1.program.clone())?
+            let flag = command_info(index, parsed.1.program)?
             assert direct.text == flag.text
             assert direct.text.starts_with("Usage: ${path}")
             routes += 1i64
@@ -141,7 +141,7 @@ test "route metadata advertises every flags-column option from the cases fixture
             if parts.len() < 2u64 { continue }
             let path = parts[0].clone()
             if path == "pypoe" { continue }
-            let command = command_info(index.clone(), path.clone())?
+            let command = command_info(index, path)?
             for token in parts[1].split(" ") {
                 if token.len() == 0u64 || !token.starts_with("-") { continue }
                 let colon = token.find(":") catch { std.NotFound { .. } => u64.MAX }
@@ -149,9 +149,9 @@ test "route metadata advertises every flags-column option from the cases fixture
                 let clean = ct_clean_flag(base)
                 let slash = clean.find("/") catch { std.NotFound { .. } => u64.MAX }
                 let long = if slash != u64.MAX { clean[slash + 1u64..].clone() } else { clean.clone() }
-                let advertised = command.local_options.contains(clean.clone())
-                    || command.local_options.contains(long.clone())
-                    || command_word(command.options.clone(), ct_flag_word(long.clone()))
+                let advertised = command.local_options.contains(clean)
+                    || command.local_options.contains(long)
+                    || command_word(command.options, ct_flag_word(long))
                 assert advertised
                 checked += 1i64
             }
@@ -165,15 +165,15 @@ test "invalid choices and secret-bearing flags are rejected without leaking valu
         let index = load_index()?
         for route in ["advanced", "data", "poe2wiki", "dat", "fetch", "export", "gem-review", "settings", "setup", "update"] {
             let args: Vec<str> = ["pypoe", route.clone(), "--help"]
-            let parsed = rl_parse_command(args, index.clone())
+            let parsed = rl_parse_command(args, index)
             assert parsed.0 == 2i64
             let msg = ct_message(parsed.2)
             assert msg.contains("invalid choice: '$route'")
         }
         for prefix in ["", "--debug", "--config|my.conf|unique", "unique|--quiet", "unique|export|Widowhail", "config|get", "help", "help|unique", "help|unique|export"] {
             for suffix in ["--wiki-password|private", "--wiki-password=private"] {
-                let words = ct_help_prefix(prefix.clone(), suffix.clone())
-                let parsed = rl_parse_command(ct_args_from_words(words), index.clone())
+                let words = ct_help_prefix(prefix, suffix)
+                let parsed = rl_parse_command(ct_args_from_words(words), index)
                 assert parsed.0 == 2i64
                 let msg = ct_message(parsed.2)
                 assert msg.contains("--wiki-password")
@@ -182,8 +182,8 @@ test "invalid choices and secret-bearing flags are rejected without leaking valu
         }
         for prefix in ["", "gem", "help|gem", "module|export"] {
             for suffix in ["-w|private", "-wprivate", "-w=private"] {
-                let words = ct_help_prefix(prefix.clone(), suffix.clone())
-                let parsed = rl_parse_command(ct_args_from_words(words), index.clone())
+                let words = ct_help_prefix(prefix, suffix)
+                let parsed = rl_parse_command(ct_args_from_words(words), index)
                 assert parsed.0 == 2i64
                 let msg = ct_message(parsed.2)
                 assert msg.contains("-w")
@@ -192,13 +192,13 @@ test "invalid choices and secret-bearing flags are rejected without leaking valu
         }
         for flag in ["--wiki", "--wiki-password", "--wiki-purge-cache", "--publish"] {
             let args: Vec<str> = ["pypoe", "ascendancy", "export", "Deadeye", flag.clone()]
-            let parsed = rl_parse_command(args, index.clone())
+            let parsed = rl_parse_command(args, index)
             assert parsed.0 == 2i64
             let msg = ct_message(parsed.2)
             assert msg.contains("unrecognized arguments: $flag")
             assert !msg.contains("private")
         }
-        let confing = rl_parse_command(["pypoe", "--confing", "file", "config"], index.clone())
+        let confing = rl_parse_command(["pypoe", "--confing", "file", "config"], index)
         assert confing.0 == 2i64
         assert ct_message(confing.2).contains("--config")
     }
@@ -215,7 +215,7 @@ test "rejection fixture rows stop before dispatch with exit code 2" {
             assert parts.len() >= 2u64
             let hint = parts[0].clone()
             let args = ct_args_from_words(parts[1].clone())
-            let stage = ct_rejection_stage(args.clone(), index.clone())
+            let stage = ct_rejection_stage(args, index)
             if !stage.0 {
                 if hint != "-" {
                     assert stage.1.contains(hint)
@@ -224,7 +224,7 @@ test "rejection fixture rows stop before dispatch with exit code 2" {
             } else {
                 assert stage.1 == "accepted" || stage.2 == 2i64
             }
-            let rc = run_routes(args) ?? -1i64
+            let rc = run_routes(args)
             assert rc == 2i64
             total += 1i64
         }

@@ -41,9 +41,9 @@ test "project_item_article extracts parameters and preserves nested templates" {
     let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
     let r = project_item_article("{{Item\n|name = Fireball\n|stat_text = Adds {{x}} damage\n|inventory_icon = a.png\n|inventory_icon = b.png\n}}", mut fields, false)
     assert r.message == ""
-    assert pypoe_blood.gems.gem_value(fields.clone(), "name") == "Fireball"
-    assert pypoe_blood.gems.gem_value(fields.clone(), "stat_text") == "Adds {{x}} damage"
-    assert pypoe_blood.gems.gem_value(fields.clone(), "inventory_icon") == "b.png"
+    assert pypoe_blood.gems.gem_value(fields, "name") == "Fireball"
+    assert pypoe_blood.gems.gem_value(fields, "stat_text") == "Adds {{x}} damage"
+    assert pypoe_blood.gems.gem_value(fields, "inventory_icon") == "b.png"
 }
 
 test "project_item_article rejects duplicate parameters and extra top-level templates" {
@@ -69,21 +69,21 @@ test "equivalent_static compares unique stat pairs in any order" {
         pypoe_blood.gems.GemField { key: "static_stat2_id", value: "x" },
         pypoe_blood.gems.GemField { key: "static_stat2_value", value: "10" },
     ]
-    assert equivalent_static(a.clone(), b)
+    assert equivalent_static(a, b)
     let c: Vec<pypoe_blood.gems.GemField> = [
         pypoe_blood.gems.GemField { key: "static_stat1_id", value: "x" },
         pypoe_blood.gems.GemField { key: "static_stat1_value", value: "11" },
         pypoe_blood.gems.GemField { key: "static_stat2_id", value: "y" },
         pypoe_blood.gems.GemField { key: "static_stat2_value", value: "20" },
     ]
-    assert !equivalent_static(a.clone(), c)
+    assert !equivalent_static(a, c)
     let dup: Vec<pypoe_blood.gems.GemField> = [
         pypoe_blood.gems.GemField { key: "static_stat1_id", value: "x" },
         pypoe_blood.gems.GemField { key: "static_stat1_value", value: "10" },
         pypoe_blood.gems.GemField { key: "static_stat2_id", value: "x" },
         pypoe_blood.gems.GemField { key: "static_stat2_value", value: "10" },
     ]
-    assert !equivalent_static(dup, dup.clone())
+    assert !equivalent_static(dup, dup)
 }
 
 test "review helpers follow Goose classification" {
@@ -104,12 +104,12 @@ test "review helpers follow Goose classification" {
 
 test "article_hold flags historical and disabled gems" {
     let empty: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
-    assert article_hold(empty.clone(), "raw", "Fireball") == ""
+    assert article_hold(empty, "raw", "Fireball") == ""
     let removed: Vec<pypoe_blood.gems.GemField> = [
         pypoe_blood.gems.GemField { key: "removal_version", value: "3.0" },
     ]
     assert article_hold(removed, "raw", "Fireball") == "Historical"
-    assert article_hold(empty.clone(), "Disabled the Fireball Support Gem.", "Fireball") == "Disable notice"
+    assert article_hold(empty, "Disabled the Fireball Support Gem.", "Fireball") == "Disable notice"
 }
 
 test "queue_edit protects markup and only accepts numeric stat text changes" {
@@ -136,7 +136,7 @@ test "gem_check_result reports summary and exit status" {
     let batch = GemBatch {}
     let client = GemBuild { root: "root", build: "4.0.0", lang: "English", digest: "" }
     let out = ""
-    let code = gem_check_result(batch.clone(), client, GemCheckOptions {}, "", mut out)
+    let code = gem_check_result(batch, client, GemCheckOptions {}, "", mut out)
     assert code == 0i64
     assert out.starts_with("PoE 2 4.0.0 · 0 gems · 0 checked · 0 internal · 0 to review · 0 errors")
     let opts = GemCheckOptions { fail_change: true, baseline: "old.json" }

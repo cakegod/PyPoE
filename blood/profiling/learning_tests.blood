@@ -4,8 +4,8 @@ namespace pypoe_blood.profiling
 test "panel masking, embedding and learning" {
     let data = Panel {}
     let rows = "I:a\tclass\tC:X\nI:a\tsynonym\tC:X\nI:a\tself\tI:a\nI:a\tname\t=hidden\nI:a\ttag\tT:one\nI:a\ttag\tT:one\nI:b\tclass\tC:Y\nI:b\ttag\tT:two\n"
-    assert data.sample(rows, "I", "class", "C:X", false)
-    assert data.sample("I:a\tclass\tC:Y\nI:c\ttag\tT:one\nI:c\tclass\tC:X\nI:d\tclass\tC:X\nI:d\tclass\tC:Y\n", "I", "class", "C:X", true)
+    assert data.sample(SampleRequest { text: rows, kind: "I", relation: "class", target: "C:X", held: false })
+    assert data.sample(SampleRequest { text: "I:a\tclass\tC:Y\nI:c\ttag\tT:one\nI:c\tclass\tC:X\nI:d\tclass\tC:X\nI:d\tclass\tC:Y\n", kind: "I", relation: "class", target: "C:X", held: true })
     assert data.entities.len() == 4u64
     assert data.entities[0u64].label == 1i32
     assert data.entities[2u64].label == 1i32
@@ -23,9 +23,9 @@ test "panel masking, embedding and learning" {
 
 test "learning rejects empty panels and preserves deterministic embeddings" {
     let data = Panel {}
-    assert data.sample("", "I", "class", "C:X", false)
-    assert !data.sample("badline", "I", "class", "C:X", false)
-    assert data.sample("I:a\tclass\tC:X\nI:a\tsynonym\tC:X\nI:a\ttag\tT:one\nI:b\tclass\tC:Y\nI:b\ttag\tT:one\n", "I", "class", "C:X", false)
+    assert data.sample(SampleRequest { text: "", kind: "I", relation: "class", target: "C:X", held: false })
+    assert !data.sample(SampleRequest { text: "badline", kind: "I", relation: "class", target: "C:X", held: false })
+    assert data.sample(SampleRequest { text: "I:a\tclass\tC:X\nI:a\tsynonym\tC:X\nI:a\ttag\tT:one\nI:b\tclass\tC:Y\nI:b\ttag\tT:one\n", kind: "I", relation: "class", target: "C:X", held: false })
     assert data.entities.len() == 2u64
     assert data.entities[0u64].label == 1i32
     assert data.entities[1u64].label == 0i32

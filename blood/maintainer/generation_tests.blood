@@ -13,45 +13,45 @@ test "generation pins sources, stores pages and seals an active selection" {
 
     let g = ActiveGeneration {}
     let source = GenerationSource { digest: digest, bytes: raw.len().to_i64(), rows: 2i32, format: CorpusFormat.Api, selected: 0i32 }
-    assert generation_add_artifact(mut g, source.clone())
-    assert !generation_add_artifact(mut g, source.clone())
+    assert generation_add_artifact(mut g, source)
+    assert !generation_add_artifact(mut g, source)
     assert g.sources.len() == 1u64 && g.source_bytes == raw.len().to_i64()
-    assert generation_range_ok(source.clone(), GenerationRange { offset: -1i32, length: 0i32 })
-    assert !generation_range_ok(source.clone(), GenerationRange { offset: 0i32, length: 1i32 })
+    assert generation_range_ok(source, GenerationRange { offset: -1i32, length: 0i32 })
+    assert !generation_range_ok(source, GenerationRange { offset: 0i32, length: 1i32 })
     let jsonl = GenerationSource { digest: digest, bytes: raw.len().to_i64(), rows: 2i32, format: CorpusFormat.JsonLines }
-    assert generation_range_ok(jsonl.clone(), GenerationRange { offset: 0i32, length: 5i32 })
-    assert !generation_range_ok(jsonl.clone(), GenerationRange { offset: 0i32, length: 999i32 })
+    assert generation_range_ok(jsonl, GenerationRange { offset: 0i32, length: 5i32 })
+    assert !generation_range_ok(jsonl, GenerationRange { offset: 0i32, length: 999i32 })
     assert !generation_verify_source(mut g, raw, CorpusFormat.Api, "bad")
 
     let page = CorpusPage { id: 1i64, revision: 2i64, latest: 2i64, ns: 0i32, ordinal: 0i32, bytes: 4i32, lines: 1i32,
         title: "Item", model: "wikitext" }
     let r = GenerationRange { offset: -1i32, length: 0i32 }
-    assert generation_store(mut g, page.clone(), "Item", "wikitext", 0i32, r.clone())
-    assert !generation_store(mut g, page.clone(), "Item", "wikitext", 0i32, r.clone())
-    assert !generation_store(mut g, page.clone(), "Item", "wikitext", 1i32, r.clone())
-    assert !generation_store(mut g, page.clone(), "Item", "", 0i32, r)
+    assert generation_store(mut g, page, "Item", "wikitext", 0i32, r)
+    assert !generation_store(mut g, page, "Item", "wikitext", 0i32, r)
+    assert !generation_store(mut g, page, "Item", "wikitext", 1i32, r)
+    assert !generation_store(mut g, page, "Item", "", 0i32, r)
     assert g.active.pages.len() == 1u64 && g.sources[0u64].selected == 1i32
-    assert generation_manifest(g.clone()).is_none()
+    assert generation_manifest(g).is_none()
     assert generation_seal(mut g)
     assert g.ready && !g.failed
-    let manifest = generation_manifest(g.clone()).unwrap_or("")
+    let manifest = generation_manifest(g).unwrap_or("")
     assert manifest.contains("\"format\":\"maintainer.generation.v1\"")
     assert manifest.contains("\"pages\":1")
     let loaded = ActiveGeneration {}
     assert !generation_load_manifest(mut loaded, "not a manifest")
-    assert !generation_add_source(g.clone(), raw, CorpusFormat.Api, sha.clone())
-    assert generation_replay_source(g.clone(), raw, CorpusFormat.Api, sha.clone()) == -1i64
-    assert !generation_apply(g.clone(), g.clone(), raw, sha, ActiveGeneration {})
+    assert !generation_add_source(g, raw, CorpusFormat.Api, sha)
+    assert generation_replay_source(g, raw, CorpusFormat.Api, sha) == -1i64
+    assert !generation_apply(g, g, raw, sha, ActiveGeneration {})
 }
 
 test "generation pins empty bytes, slot numbering and error states" {
     let empty_sha = pypoe_blood.source.sha256_hex_str("")
     assert !generation_pin("", "bad").pinned
-    assert generation_pin("", empty_sha.clone()).pinned
+    assert generation_pin("", empty_sha).pinned
     assert generation_slot(0i64, 0i64) == 0i64
     assert generation_slot(2i64, 7i64) == 4000007i64
     let g = ActiveGeneration {}
-    assert generation_empty(g.clone())
-    assert generation_manifest(g.clone()).is_none()
+    assert generation_empty(g)
+    assert generation_manifest(g).is_none()
     assert !generation_verify_source(mut g, "", CorpusFormat.Api, "short")
 }

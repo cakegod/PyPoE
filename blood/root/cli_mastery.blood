@@ -4,24 +4,27 @@
 // wiki_tables/mastery_load from Goose.
 namespace pypoe_blood.root
 
-fn mm_load(root: str, build: str, lang: str, table: str) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let localized = item_path(1i64, lang.clone(), table.clone())
-    let english = item_path(1i64, "English", table.clone())
+pub struct MmTable { pub name: str }
+
+fn mm_load(root: str, build: str, lang: str, table_wrap: MmTable) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let table = table_wrap.name
+    let localized = item_path(1i64, lang, table)
+    let english = item_path(1i64, "English", table)
     let paths: Vec<str> = Vec.new<str>()
     paths.push(localized.clone())
     if lang != "English" { paths.push(english.clone()) }
     let idx = pypoe_blood.storage.Index {}
     if !pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, 1i64) { return (cs_empty_table(), false) }
-    let loaded_local = pypoe_blood.storage.load(root, localized.clone(), idx.clone())
+    let loaded_local = pypoe_blood.storage.load(root, localized, idx)
     let data = loaded_local.0
     let ok = loaded_local.1
     if !ok && lang != "English" {
-        let loaded_english = pypoe_blood.storage.load(root, english.clone(), idx)
+        let loaded_english = pypoe_blood.storage.load(root, english, idx)
         data = loaded_english.0
         ok = loaded_english.1
     }
     if !ok { return (cs_empty_table(), false) }
-    let cols = try { pypoe_blood.game.schema(1i64, build, table.clone(), 8i64)? } catch {
+    let cols = try { pypoe_blood.game.schema(1i64, build, table, 8i64)? } catch {
         std.sys.IoError { .. } => return (cs_empty_table(), false),
         std.Malformed { .. } => return (cs_empty_table(), false),
         pypoe_blood.game.GameError.Failure { .. } => return (cs_empty_table(), false),
@@ -99,11 +102,11 @@ pub fn mastery_export_tables_at(
         for term in r.names.clone() {
             let mut_matched = false
             for p in 0i64..passives.count {
-                let nm = cs_table_text(passives.clone(), p, "Name")
+                let nm = cs_table_text(passives, p, "Name")
                 if nm != term { continue }
                 mut_matched = true
                 mut_found_any = true
-                let g = cs_table_ref(passives.clone(), p, "MasteryGroup")
+                let g = cs_table_ref(passives, p, "MasteryGroup")
                 if g < 0i64 || g >= groups.count { continue }
                 if positions.lookup(g).is_some() { continue }
                 positions.insert(g, candidates.len().to_i64())
@@ -115,7 +118,7 @@ pub fn mastery_export_tables_at(
             let names_text = ""
             for term in mut_missing.clone() {
                 if names_text.len() > 0u64 { names_text.push(", ") }
-                names_text.push(term.clone())
+                names_text.push(term)
             }
             return "No matching recent masteries: ${names_text}"
         }
@@ -125,7 +128,7 @@ pub fn mastery_export_tables_at(
         for term in r.ids.clone() {
             let mut_matched = false
             for g in 0i64..groups.count {
-                if cs_table_text(groups.clone(), g, "Id") != term { continue }
+                if cs_table_text(groups, g, "Id") != term { continue }
                 mut_matched = true
                 mut_found_any = true
                 candidates.push(g)
@@ -137,7 +140,7 @@ pub fn mastery_export_tables_at(
             let names_text = ""
             for term in mut_missing.clone() {
                 if names_text.len() > 0u64 { names_text.push(", ") }
-                names_text.push(term.clone())
+                names_text.push(term)
             }
             return "No matching masteries: ${names_text}"
         }
@@ -151,55 +154,55 @@ pub fn mastery_export_tables_at(
         }
     }
     for g_opt in candidates.clone() {
-        if r.filter.len() > 0u64 && !cs_filter_ok(r.filter.clone(), cs_table_text(groups.clone(), g_opt, "Id")) { continue }
-        let id = cs_table_text(groups.clone(), g_opt, "Id")
+        if r.filter.len() > 0u64 && !cs_filter_ok(r.filter, cs_table_text(groups, g_opt, "Id")) { continue }
+        let id = cs_table_text(groups, g_opt, "Id")
         let mut_name = ""
         for p in 0i64..passives.count {
-            if cs_table_ref(passives.clone(), p, "MasteryGroup") == g_opt {
-                mut_name = cs_table_text(passives.clone(), p, "Name")
+            if cs_table_ref(passives, p, "MasteryGroup") == g_opt {
+                mut_name = cs_table_text(passives, p, "Name")
                 break
             }
         }
         if mut_name.len() == 0u64 { continue }
         let mut_body = if r.lua { "return {\n" } else { "{{Mastery\n" }
-        pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "id", id.clone())
+        pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "id", id)
         pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "name", mut_name)
-        let art_row = cs_table_ref(groups.clone(), g_opt, "Art")
+        let art_row = cs_table_ref(groups, g_opt, "Art")
         if art_row >= 0i64 && art_row < arts.count {
-            let path = cs_table_text(arts.clone(), art_row, "InactiveIcon")
+            let path = cs_table_text(arts, art_row, "InactiveIcon")
             if path.len() > 0u64 {
-                let icon_name = mm_icon_name(path.clone())
-                pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "icon", icon_name.clone())
+                let icon_name = mm_icon_name(path)
+                pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "icon", icon_name)
                 if r.images {
-                    let label = mm_icon_file(icon_name.clone())
+                    let label = mm_icon_file(icon_name)
                     let exists = false
                     for old in out.art.clone() { if old.label == label { exists = true } }
                     if !exists { out.art.push(CmpPage { label: label, body: path.clone(), hold: "", name: "" }) }
                 }
             }
         }
-        let refs = cs_table_list(groups.clone(), g_opt, "MasteryEffects")
+        let refs = cs_table_list(groups, g_opt, "MasteryEffects")
         let mut_valid = true
         for j in 0i64..refs.count {
             let eff = refs.integer(j)
             if refs.missing(j) || eff < 0i64 || eff >= effects.count { mut_valid = false; break }
-            let eff_id = cs_table_text(effects.clone(), eff, "Id")
+            let eff_id = cs_table_text(effects, eff, "Id")
             if eff_id.len() == 0u64 { mut_valid = false; break }
             let slot = j + 1i64
-            pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_id".clone(), eff_id)
-            let stat_refs = cs_table_list(effects.clone(), eff, "Stats")
+            pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_id", eff_id)
+            let stat_refs = cs_table_list(effects, eff, "Stats")
             let mut_ids: Vec<str> = Vec.new<str>()
             let mut_vals: Vec<i64> = Vec.new<i64>()
             for k in 0i64..stat_refs.count {
                 if stat_refs.missing(k) { mut_valid = false; break }
                 let st = stat_refs.integer(k)
                 if st < 0i64 || st >= stats.count { mut_valid = false; break }
-                let sid = cs_table_text(stats.clone(), st, "Id")
+                let sid = cs_table_text(stats, st, "Id")
                 if sid.len() == 0u64 { mut_valid = false; break }
                 let sk = k + 1i64
-                let value = cs_table_int(effects.clone(), eff, "Stat${sk}Value".clone())
-                pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_stat${sk}_id".clone(), sid.clone())
-                pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_stat${sk}_value".clone(), "${value}")
+                let value = cs_table_int(effects, eff, "Stat${sk}Value")
+                pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_stat${sk}_id", sid)
+                pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_stat${sk}_value", "${value}")
                 let mut_seen = false
                 for prior in 0u64..mut_ids.len() {
                     if mut_ids[prior] == sid && mut_vals[prior] == value { mut_seen = true }
@@ -222,14 +225,14 @@ pub fn mastery_export_tables_at(
             let mut_csd_names: Vec<str> = Vec.new<str>()
             mut_csd_names.push("passive_skill_stat_descriptions.csd")
             mut_csd_names.push("stat_descriptions.csd")
-            let rendered = render_csd_stats(true, root.clone(), lang.clone(), mut_csd_names, mut_mstats, false)
+            let rendered = render_csd_stats(true, root, lang, mut_csd_names, mut_mstats, false)
             let mut_final_text = if rendered.0.len() > 0u64 { rendered.0 } else { mut_text }
-            pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_stat_text".clone(), mut_final_text)
+            pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_stat_text", mut_final_text)
         }
         if !mut_valid { continue }
         if r.lua { mut_body.push("}") } else { mut_body.push("}}") }
         let ext = if r.lua { "lua" } else { "txt" }
-        let label = "mastery_${mm_filename(id.clone())}.${ext}"
+        let label = "mastery_${mm_filename(id)}.${ext}"
         let page = CmpPage { label: label.clone(), body: mut_body.clone(), hold: "", name: "mastery_${id}.txt" }
         out.pages.push(page)
     }
@@ -246,20 +249,20 @@ pub fn run_mastery_export(
     r: CmpRequest,
     mut out: CmpDrafts,
 ) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let groups_pair = mm_load(root.clone(), build.clone(), lang.clone(), "PassiveSkillMasteryGroups")
+    let groups_pair = mm_load(root, build, lang, MmTable { name: "PassiveSkillMasteryGroups" })
     if !groups_pair.1 { return "Cannot read PassiveSkillMasteryGroups" }
-    let passives_pair = mm_load(root.clone(), build.clone(), lang.clone(), "PassiveSkills")
+    let passives_pair = mm_load(root, build, lang, MmTable { name: "PassiveSkills" })
     if !passives_pair.1 { return "Cannot read PassiveSkills" }
-    let arts = mm_load(root.clone(), build.clone(), lang.clone(), "PassiveSkillMasteryArt").0
-    let effects = mm_load(root.clone(), build.clone(), lang.clone(), "PassiveSkillMasteryEffects").0
-    let stats = mm_load(root, build, lang, "Stats").0
-    mastery_export_tables_at(root.clone(), lang.clone(), groups_pair.0, passives_pair.0, arts, effects, stats, r, mut out)
+    let arts = mm_load(root, build, lang, MmTable { name: "PassiveSkillMasteryArt" }).0
+    let effects = mm_load(root, build, lang, MmTable { name: "PassiveSkillMasteryEffects" }).0
+    let stats = mm_load(root, build, lang, MmTable { name: "Stats" }).0
+    mastery_export_tables_at(root, lang, groups_pair.0, passives_pair.0, arts, effects, stats, r, mut out)
 }
 
-pub fn run_cli_mastery(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } fails { std.sys.IoError } {
+pub fn run_cli_mastery(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
     let route = inv.route.clone()
     let request = CmpRequest {}
-    let game = cs_opt(inv.clone(), "--game")
+    let game = cs_opt(inv, "--game")
     request.game_id = if game == "2" { 2i64 } else { 1i64 }
     if request.game_id != 1i64 {
         return rl_failure("This draft requires the Python CLI.")
@@ -271,16 +274,16 @@ pub fn run_cli_mastery(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.
     for i in 0u64..inv.options.names.len() {
         if inv.options.names[i] == "--id" { request.ids.push(inv.options.values[i].clone()) }
     }
-    request.filter = cs_opt(inv.clone(), "--filter-id")
+    request.filter = cs_opt(inv, "--filter-id")
     request.every = false
     for i in 0u64..inv.options.names.len() {
         if inv.options.names[i] == "--all" { request.every = true }
     }
-    request.lua = cs_opt(inv.clone(), "--format") == "lua"
-    let images_dir = cs_opt(inv.clone(), "--images-dir")
+    request.lua = cs_opt(inv, "--format") == "lua"
+    let images_dir = cs_opt(inv, "--images-dir")
     request.images = images_dir.len() > 0u64
     request.images_dir = images_dir
-    let fmt = cs_opt(inv.clone(), "--image-format")
+    let fmt = cs_opt(inv, "--image-format")
     request.image_format = if fmt.len() > 0u64 { fmt } else { "dds" }
     let row_values: Vec<str> = Vec.new<str>()
     for i in 0u64..inv.options.names.len() {
@@ -290,18 +293,18 @@ pub fn run_cli_mastery(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.
         request.rows.start = mm_parse_i64(row_values[0u64].clone())
         request.rows.stop = mm_parse_i64(row_values[1u64].clone())
     }
-    let source = try { cmp_source(inv.clone(), 1i64)? } catch {
+    let source = try { cmp_source(inv, 1i64)? } catch {
         CmpError.Failure { message } => return rl_failure(message),
         CmpError.Usage { route: r, message } => return rl_usage(r, message),
     }
     let out = CmpDrafts { root: source.0.clone(), images_dir: request.images_dir.clone(), image_format: request.image_format.clone() }
-    let error = run_mastery_export(source.0.clone(), source.1.clone(), source.2.clone(), request.clone(), mut out)
+    let error = run_mastery_export(source.0, source.1, source.2, request.clone(), mut out)
     if error.len() > 0u64 { return rl_failure(error) }
     let target_arg = {
-        let o = cs_opt(inv.clone(), "--output")
-        if o.len() > 0u64 { o } else { cs_opt(inv.clone(), "--output-dir") }
+        let o = cs_opt(inv, "--output")
+        if o.len() > 0u64 { o } else { cs_opt(inv, "--output-dir") }
     }
-    let folder = cs_opt(inv.clone(), "--output-dir").len() > 0u64 && cs_opt(inv.clone(), "--output").len() == 0u64
+    let folder = cs_opt(inv, "--output-dir").len() > 0u64 && cs_opt(inv, "--output").len() == 0u64
     let target = if target_arg.len() == 0u64 { "-" } else { target_arg.clone() }
     cmp_write(mut out, target, folder, inv.quiet, route)
 }

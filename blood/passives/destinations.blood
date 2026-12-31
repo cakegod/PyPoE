@@ -1,5 +1,6 @@
 namespace pypoe_blood.passives
 
+@derive(Copy)
 pub enum DestinationError {
     ImagesExists
     NotSeparate
@@ -25,7 +26,7 @@ fn dest_normalize(path: str) -> str {
 
 // Images may not overwrite the draft file, sit inside it, or share its path.
 // A pre-existing images path is rejected before any draft is written.
-pub fn validate_destinations(images: str, output: str, images_exists: bool, output_exists: bool) -> Option<DestinationError> {
+priv fn validate_destinations(images: str, output: str, images_exists: bool, output_exists: bool) -> Option<DestinationError> {
     let image_path = dest_normalize(images)
     let output_path = dest_normalize(output)
     if image_path.len() > 0u64 && output_path.len() > 0u64 {

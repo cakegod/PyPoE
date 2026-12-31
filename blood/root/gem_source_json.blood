@@ -21,8 +21,8 @@ pub fn rj_slot(mut j: ReportJson, key: str) {
     if !j.first { j.out.push(",") }
     if j.depth > 0i64 { rj_newline(mut j) }
     if key.len() > 0u64 {
-        rj_quote(mut j.out, key.clone())
-        j.out.push(" ")
+        rj_quote(mut j.out, key)
+        j.out.push(": ")
     }
     j.first = false
 }
@@ -86,10 +86,111 @@ pub fn rj_numbers(mut j: ReportJson, key: str, values: Vec<i64>) {
     rj_end_array(mut j)
 }
 
-fn rj_archive_ref(mut j: ReportJson, key: str, record: pypoe_blood.gems.ArchiveRecord) {
+fn write_scalar(mut j: ReportJson, value: pypoe_blood.gems.ArchiveValue) {
+    match value {
+        .Null => j.out.push("null"),
+        .Bool { value: flag } => j.out.push(if flag { "true" } else { "false" }),
+        .Int { value: num, unsigned } => {
+            if unsigned { j.out.push("${num.to_u64()}") } else { j.out.push("${num}") }
+        },
+        .Float { text } => j.out.push(text),
+        .Text { text } => rj_quote(mut j.out, text),
+        .List { .. } => j.out.push("[]"),
+    }
+}
+
+fn write_field(mut j: ReportJson, key: str, value: pypoe_blood.gems.ArchiveValue) {
+    match value {
+        .List { items } => {
+            rj_array(mut j, key)
+            for item in items.clone() {
+                rj_slot(mut j, "")
+                write_scalar(mut j, item)
+            }
+            rj_end_array(mut j)
+        },
+        _ => {
+            rj_slot(mut j, key)
+            write_scalar(mut j, value)
+        },
+    }
+}
+
+fn write_ref(mut j: ReportJson, key: str, item: pypoe_blood.gems.ArchiveRef) {
     rj_object(mut j, key)
-    rj_prop_str(mut j, "table", record.table.clone())
-    rj_prop_int(mut j, "row", record.row)
+    for field in item.identities.clone() {
+        write_field(mut j, field.name, field.value)
+    }
+    rj_prop_int(mut j, "row", item.row)
+    rj_prop_str(mut j, "table", "${item.table}.dat64")
+    rj_end_object(mut j)
+}
+
+fn write_diagnostic(mut j: ReportJson, event: pypoe_blood.gems.ArchiveDiagnostic) {
+    rj_object(mut j, "")
+    match event {
+        .Unresolved { row, column } => {
+            write_ref(mut j, "row", row)
+            rj_prop_str(mut j, "unresolved", column)
+        },
+        .Command { row } => {
+            write_ref(mut j, "unresolved_command", row)
+        },
+        .Lengths { row, left, right, a, b } => {
+            rj_object(mut j, "array_lengths")
+            if std.text.cmp(left, right) == .Less {
+                rj_prop_int(mut j, left, a)
+                rj_prop_int(mut j, right, b)
+            } else {
+                rj_prop_int(mut j, right, b)
+                rj_prop_int(mut j, left, a)
+            }
+            rj_end_object(mut j)
+            write_ref(mut j, "row", row)
+        },
+        .Duplicates { row, column, keys } => {
+            rj_object(mut j, "duplicate_axis_keys")
+            rj_numbers(mut j, column, keys)
+            rj_end_object(mut j)
+            write_ref(mut j, "row", row)
+        },
+        .Axes { row, timing, primary } => {
+            rj_numbers(mut j, "effect_only_levels", timing)
+            rj_numbers(mut j, "primary_set_only_levels", primary)
+            write_ref(mut j, "row", row)
+        },
+        .Outside { row, keys } => {
+            rj_numbers(mut j, "outside_legacy_rows", keys)
+            write_ref(mut j, "row", row)
+        },
+    }
+    rj_end_object(mut j)
+}
+
+fn write_source_record(mut j: ReportJson, row: pypoe_blood.gems.ArchiveRecord) {
+    rj_object(mut j, "")
+    rj_object(mut j, "fields")
+    for field in row.fields.clone() {
+        write_field(mut j, field.name, field.value)
+    }
+    rj_end_object(mut j)
+    write_ref(mut j, "ref", row.target)
+    rj_object(mut j, "resolved")
+    for link in row.resolved.clone() {
+        if link.many {
+            rj_array(mut j, link.name)
+            for item in link.items.clone() {
+                if item.present { write_ref(mut j, "", item.target) }
+                else { rj_slot(mut j, ""); j.out.push("null") }
+            }
+            rj_end_array(mut j)
+        } else {
+            if link.items.len() > 0u64 && link.items[0u64].present {
+                write_ref(mut j, link.name, link.items[0u64].target)
+            } else { rj_slot(mut j, link.name); j.out.push("null") }
+        }
+    }
+    rj_end_object(mut j)
     rj_end_object(mut j)
 }
 
@@ -97,7 +198,7 @@ fn rj_archive_ref(mut j: ReportJson, key: str, record: pypoe_blood.gems.ArchiveR
 pub fn source_json(archive: pypoe_blood.gems.GemArchive) -> str {
     let rows = archive.records.clone()
     rows.sort_by { a, b =>
-        let c = std.text.cmp(a.table.clone(), b.table.clone())
+        let c = std.text.cmp(a.table, b.table)
         if c != .Equal { c }
         else if a.row < b.row { .Less }
         else if a.row > b.row { .Greater }
@@ -106,16 +207,18 @@ pub fn source_json(archive: pypoe_blood.gems.GemArchive) -> str {
     let j = ReportJson {}
     rj_object(mut j, "")
     rj_array(mut j, "commands")
-    rj_end_array(mut j)
-    rj_array(mut j, "diagnostics")
-    for event in archive.diagnostics.clone() {
+    for command in archive.commands.clone() {
         rj_object(mut j, "")
-        rj_prop_str(mut j, "diagnostic", event_label(event))
+        write_ref(mut j, "action", command.action)
+        write_ref(mut j, "command", command.command)
         rj_end_object(mut j)
     }
     rj_end_array(mut j)
-    if rows.len() > 0u64 {
-        rj_archive_ref(mut j, "item", rows[0].clone())
+    rj_array(mut j, "diagnostics")
+    for event in archive.diagnostics.clone() { write_diagnostic(mut j, event) }
+    rj_end_array(mut j)
+    if archive.records.len() > 0u64 {
+        write_ref(mut j, "item", archive.records[0u64].target.clone())
     } else {
         rj_slot(mut j, "item")
         j.out.push("null")
@@ -126,31 +229,19 @@ pub fn source_json(archive: pypoe_blood.gems.GemArchive) -> str {
         let name = rows[start].table.clone()
         let mut_stop = start + 1u64
         while mut_stop < rows.len() && rows[mut_stop].table == name { mut_stop += 1u64 }
-        let label = "${name}.dat64"
-        rj_array(mut j, label)
-        for idx in start..mut_stop {
-            let row = rows[idx].clone()
-            rj_object(mut j, "")
-            rj_prop_str(mut j, "key", row.key.clone())
-            rj_archive_ref(mut j, "ref", row)
-            rj_end_object(mut j)
-        }
+        rj_array(mut j, "${name}.dat64")
+        for idx in start..mut_stop { write_source_record(mut j, rows[idx].clone()) }
         rj_end_array(mut j)
         start = mut_stop
     }
     rj_end_object(mut j)
     rj_array(mut j, "variants")
+    for variant in archive.variants.clone() {
+        write_ref(mut j, "", variant)
+    }
     rj_end_array(mut j)
     rj_end_object(mut j)
     j.out
-}
-
-fn event_label(event: pypoe_blood.gems.ArchiveDiagnostic) -> str {
-    match event {
-        .Missing => "missing",
-        .Invalid => "invalid",
-        .Cycle => "cycle",
-    }
 }
 
 /// Insert already-formatted JSON text under a key without re-escaping it.

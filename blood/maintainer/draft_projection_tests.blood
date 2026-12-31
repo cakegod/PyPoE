@@ -22,9 +22,9 @@ test "draft fields, identities and capture envelope validate literal observation
     f.values.insert("class_id", "Bow")
     f.values.insert("name", "Driftwood Bow")
     f.values.insert("required_level", "1")
-    assert draft_field(f.clone(), "name") == "Driftwood Bow"
-    assert draft_field(f.clone(), "missing") == ""
-    assert draft_validate_fields("item", f.clone())
+    assert draft_field(f, "name") == "Driftwood Bow"
+    assert draft_field(f, "missing") == ""
+    assert draft_validate_fields("item", f)
     // Gem cost amounts must match cost type counts and numeric spelling.
     let gem = DraftFields {}
     gem.names.push("skill_id")
@@ -37,11 +37,11 @@ test "draft fields, identities and capture envelope validate literal observation
     gem.values.insert("gem_effect_id", "FireballPlayer")
     gem.values.insert("static_cost_amounts", "10,20")
     gem.values.insert("static_cost_types", "mana,life")
-    assert draft_validate_fields("gem", gem.clone())
+    assert draft_validate_fields("gem", gem)
     gem.values.insert("static_cost_amounts", "10,twenty")
-    assert !draft_validate_fields("gem", gem.clone())
+    assert !draft_validate_fields("gem", gem)
     gem.values.insert("static_cost_amounts", "10")
-    assert !draft_validate_fields("gem", gem.clone())
+    assert !draft_validate_fields("gem", gem)
 
     assert draft_kind("gem") == "Gem"
     assert draft_kind("mod") == "Modifier"
@@ -49,8 +49,8 @@ test "draft fields, identities and capture envelope validate literal observation
     assert draft_kind("other") == "Item"
     let item = DraftFields {}
     item.values.insert("class_id", "Bow")
-    assert draft_identity("item", "Metadata/Items/Weapons/Bow", item.clone()) == "Metadata/Items/Weapons/Bow"
-    assert draft_identity("item", "bad/id", item.clone()) == ""
+    assert draft_identity("item", "Metadata/Items/Weapons/Bow", item) == "Metadata/Items/Weapons/Bow"
+    assert draft_identity("item", "bad/id", item) == ""
     let item_caster = DraftFields {}
     item_caster.values.insert("class_id", "Active Skill Gem")
     assert draft_identity("item", "Metadata/Item", item_caster) == ""
@@ -58,7 +58,7 @@ test "draft fields, identities and capture envelope validate literal observation
     gem_fields.values.insert("class_id", "Active Skill Gem")
     gem_fields.values.insert("skill_id", "Fireball")
     gem_fields.values.insert("gem_effect_id", "FireballPlayer")
-    assert draft_identity("gem", "Metadata/Items/Gem", gem_fields.clone()) == "Metadata/Items/Gem#FireballPlayer"
+    assert draft_identity("gem", "Metadata/Items/Gem", gem_fields) == "Metadata/Items/Gem#FireballPlayer"
     gem_fields.values.insert("gem_effect_id", "")
     assert draft_identity("gem", "Metadata/Items/Gem", gem_fields) == ""
     assert draft_project_field("name", "Bow")
@@ -68,8 +68,8 @@ test "draft fields, identities and capture envelope validate literal observation
 
     let raw = "{\"records\":[]}"
     let capture = DraftCapture { topic: "item", build: "1.0.0", sha256: pypoe_blood.source.sha256_hex_str(raw), records: 1i64 }
-    assert draft_capture_valid(capture.clone(), raw)
-    assert !draft_capture_valid(capture.clone(), "other")
+    assert draft_capture_valid(capture, raw)
+    assert !draft_capture_valid(capture, "other")
     assert !draft_capture_valid(DraftCapture { topic: "bad", build: "1.0.0", sha256: capture.sha256.clone(), records: 1i64 }, raw)
     assert !draft_capture_valid(DraftCapture { topic: "item", build: "1.0.0", sha256: capture.sha256.clone(), records: 0i64 }, raw)
     assert project_drafts(raw, capture).is_none()

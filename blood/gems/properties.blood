@@ -26,6 +26,7 @@ pub fn skill_span_scaled(first: i64, last: i64, divisor: i64) -> str {
     "(${a}-${b})"
 }
 
+@derive(Copy)
 pub struct SkillKinds {
     pub attack: bool = false
     pub spell: bool = false

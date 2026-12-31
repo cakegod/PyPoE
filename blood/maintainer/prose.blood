@@ -18,6 +18,7 @@ pub struct ProseSpan {
     pub section: i32 = 0i32
 }
 
+@derive(Copy)
 pub struct ProseSegmentation { pub blocked: i64 = 0i64, pub oversized: i64 = 0i64, pub malformed: bool = false }
 
 pub struct ProseTerms {
@@ -41,8 +42,10 @@ pub struct ProseCandidate {
     pub score: i64 = 0i64
 }
 
+@derive(Copy)
 pub struct ProseHint { pub revision: i64 = 0i64, pub cited: bool = false, pub conflict: bool = false }
 
+@derive(Copy)
 pub struct ProseCoverage {
     pub candidates: i64 = 0i64
     pub blocked: i64 = 0i64

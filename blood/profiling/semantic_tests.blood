@@ -19,8 +19,8 @@ test "display rule oracle, ranges and availability" {
     assert quality_target(0i64, 7i64, [9i64, 12i64]) == 7i64
     assert quality_target(2i64, 7i64, [9i64, 12i64]) == 12i64
     assert quality_target(3i64, 7i64, [9i64, 12i64]) == -1i64
-    assert availability(false, 5i64, 2i64, true) == "crafting+passive"
-    assert availability(true, 5i64, 2i64, true) == "internal"
+    assert availability(AvailabilityFlags { restricted: false, verified: true }, 5i64, 2i64) == "crafting+passive"
+    assert availability(AvailabilityFlags { restricted: true, verified: true }, 5i64, 2i64) == "internal"
 }
 
 test "semantic oracle handles per-minute quality and invalid inputs" {
@@ -36,9 +36,9 @@ test "semantic oracle handles per-minute quality and invalid inputs" {
     assert quality_title("{{sl|A|B}}") == "A"
     assert quality_title("{{x|A}}") == ""
     assert visible_quality("Fire — Cold") == "fire - cold"
-    assert availability(false, 0i64, 0i64, false) == "unresolved"
-    assert availability(false, 5i64, 0i64, true) == "crafting"
-    assert availability(false, 0i64, 2i64, true) == "passive"
+    assert availability(AvailabilityFlags { restricted: false, verified: false }, 0i64, 0i64) == "unresolved"
+    assert availability(AvailabilityFlags { restricted: false, verified: true }, 5i64, 0i64) == "crafting"
+    assert availability(AvailabilityFlags { restricted: false, verified: true }, 0i64, 2i64) == "passive"
     assert renamed_ammo("Galvanic Shards", "ShockburstShardsAmmoPlayer")
     assert !renamed_ammo("Galvanic Shards", "Other")
     assert !renamed_ammo("Other", "ShockburstShardsAmmoPlayer")

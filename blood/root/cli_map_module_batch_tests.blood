@@ -29,7 +29,7 @@ fn cmbt_string_table(description: str, rows: Vec<Vec<str>>) -> pypoe_blood.game.
             while tail.len() % 2u64 != 0u64 { tail.push(0u8) }
             let at = tail.len()
             row_offsets.push(at.to_i64())
-            let encoded = pypoe_blood.formats.encode_utf16le(value.clone(), false)
+            let encoded = pypoe_blood.formats.encode_utf16le(value, false)
             tail.push_bytes(encoded.view_of())
             cmbt_u16(mut tail, 0i64)
             cmbt_u16(mut tail, 0i64)
@@ -72,7 +72,7 @@ test "map export --kind series reads a loose dat and writes the catalogue" {
         let root = td.path().clone()
         std.sys.Fs.make_dir_all("${root}/Data") ?? ()
         // Round-trip through the same raw layout used by the loader.
-        std.sys.Fs.write("${root}/Data/MapSeries.datc64", raw.data.clone()) ?? ()
+        std.sys.Fs.write("${root}/Data/MapSeries.datc64", raw.data) ?? ()
         let names: Vec<str> = ["--kind", "--data-dir", "--patch"]
         let values: Vec<str> = ["series", root.clone(), "3.30.0.9"]
         let flags: Vec<bool> = [false, false, false]
@@ -93,7 +93,7 @@ test "batch writer frames pages and records manifest" {
     provide { std.sys.Host } {
         let td = std.test.TempDir.with_prefix("bloodbatchcli")?
         let dir = td.path().clone()
-        std.sys.Fs.make_dir_all(dir.clone()) ?? ()
+        std.sys.Fs.make_dir_all(dir) ?? ()
         let job = CmbBatch { directory: dir.clone(), offset: 0i64 }
         let add_a = try { cmb_batch_add(mut job, "Map:Beach", "{{Map}}", "", false)?; true } catch { RootError.Failure { .. } => false, RootError.Usage { .. } => false }
         let add_b = try { cmb_batch_add(mut job, "Area:Test", "{{Area}}", "Review", false)?; true } catch { RootError.Failure { .. } => false, RootError.Usage { .. } => false }
@@ -116,8 +116,8 @@ test "table catalog refuses an existing destination" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("bloodcatcli")?
         let root = td.path().clone()
-        let target = "${root}/catalog".clone()
-        std.sys.Fs.make_dir_all(target.clone()) ?? ()
+        let target = "${root}/catalog"
+        std.sys.Fs.make_dir_all(target) ?? ()
         let names: Vec<str> = ["--data-dir", "--output-dir"]
         let values: Vec<str> = [root.clone(), target.clone()]
         let flags: Vec<bool> = [false, false]
@@ -137,7 +137,7 @@ test "tag module writes ids, names and gem tag lookup" {
     let tags = cmbt_string_table("Id:ref|string DisplayString:ref|string", [
         ["fire", "Fire"], ["cold", ""],
     ])?
-    let pages = tag_module(tags.clone(), false)?
+    let pages = tag_module(tags, false)?
     assert pages.len() == 1u64
     assert pages[0].label == "lua_module_tags.lua"
     assert pages[0].route == "Game/tags"
@@ -155,15 +155,31 @@ test "tag module writes ids, names and gem tag lookup" {
     assert gem_pages[0].body.contains("data.lookup = {\n\tFireball = 'Metadata/Items/Gems/SkillGemFireball',\n}")
 }
 
+test "minimap module labels and lookup follow Goose" {
+    provide { std.sys.Host } {
+    let table = cmbt_string_table("Id:ref|string", [["IconTest"]])?
+    let pair = minimap_pages(table, false)?
+    assert pair.0.label == "lua_module_minimap_icons.lua"
+    assert pair.0.route == "Module:Minimap/minimap_icons"
+    assert pair.0.body.contains("id = 'IconTest'")
+    assert pair.1.label == "lua_module_minimap_icons_lookup.lua"
+    assert pair.1.body.contains("\tIconTest = 1,\n")
+    }
+}
+
 test "keyword module rejects duplicates and emits lookup" {
+    provide { std.sys.Host } {
     let table = cmbt_string_table("Id:ref|string Term:ref|string Definition:ref|string", [
         ["Hit", "Hit", "A hit."],
+        ["Abyssalify", "Abyssalify", "A corrupted modifier."],
     ])?
     let pages = keyword_pages(table)?
     assert pages.len() == 2u64
-    assert pages[0].label == "keywords.lua"
-    assert pages[0].body.contains("title = \"Hit\"")
-    assert pages[0].body.contains("desc = \"A hit.\"")
+    assert pages[0].label == "lua_module_keywords.lua"
+    assert pages[0].body.contains("title = 'Hit'")
+    assert pages[0].body.contains("desc = 'A hit.'")
+    assert pages[0].body.contains("default = 'Desecrated modifier'")
+    assert pages[0].body.contains("links = {\n\t\t\t'Desecrate'\n\t\t}")
     assert pages[1].label == "lua_module_keywords_lookup.lua"
     assert pages[1].body.contains("Hit = 1")
     let dup = cmbt_string_table("Id:ref|string Term:ref|string Definition:ref|string", [
@@ -171,6 +187,7 @@ test "keyword module rejects duplicates and emits lookup" {
     ])?
     let err = try { keyword_pages(dup)?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
     assert err == "Empty or duplicate keyword ID: Hit"
+    }
 }
 
 test "module export rejects unsupported game topics and module families return typed errors" {

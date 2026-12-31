@@ -5,14 +5,14 @@ namespace pypoe_blood.monsters
 test "monster number policy" {
     let one = ""
     let two = ""
-    monster_number(mut one, false, "experience_multiplier", 0i64, 100i64, true)?
-    monster_number(mut two, false, "experience_multiplier", 0i64, 100i64, false)?
+    monster_number(mut one, MonsterNumberOptions { lua: false, key: "experience_multiplier", value: 0i64, scale: 100i64, omit_zero: true })?
+    monster_number(mut two, MonsterNumberOptions { lua: false, key: "experience_multiplier", value: 0i64, scale: 100i64, omit_zero: false })?
     assert one.len() == 0u64
     assert two == "|experience_multiplier            = 0.0\n"
     one = ""
-    monster_number(mut one, true, "speed", 830i64, 1000i64, true)?
-    monster_number(mut one, true, "experience", 100i64, 100i64, true)?
-    monster_number(mut one, true, "damage", -1i64, 100i64, true)?
+    monster_number(mut one, MonsterNumberOptions { lua: true, key: "speed", value: 830i64, scale: 1000i64, omit_zero: true })?
+    monster_number(mut one, MonsterNumberOptions { lua: true, key: "experience", value: 100i64, scale: 100i64, omit_zero: true })?
+    monster_number(mut one, MonsterNumberOptions { lua: true, key: "damage", value: -1i64, scale: 100i64, omit_zero: true })?
     assert one == "    [\"speed\"] = \"0.83\",\n    [\"experience\"] = \"1.0\",\n    [\"damage\"] = \"-0.01\",\n"
     assert monster_filename("Metadata/Monsters/Test") == "Metadata_Monsters_Test"
 }
@@ -50,7 +50,7 @@ fn mn_sparse_table() -> pypoe_blood.game.Table fails { pypoe_blood.game.GameErro
 test "sparse poe2 monster keeps zero distance and raw id" {
     let primary = try { mn_sparse_table()? } catch { _ => { assert false; pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 } } }
     let tables: Vec<pypoe_blood.game.Table> = [primary.clone(), primary.clone(), primary.clone(), primary.clone(), primary.clone()]
-    let parsed = monster_page_body(tables, 0i64, false, false)?
+    let parsed = monster_page_body(tables, 0i64, MonsterPageFlags { first: false, lua: false })?
     assert parsed.0 == "M_A"
     assert parsed.1 == "monster_M_A.txt"
     assert parsed.2.contains("|metadata_id                      = M_A\n")

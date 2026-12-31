@@ -161,7 +161,7 @@ pub fn canonical_natural(text: str) -> i64 {
     if ok { n } else { -1i64 }
 }
 
-pub fn retrieved_revision(verified: bool, metadata: bool, witnessed: bool, conflict: bool) -> u8 {
+priv fn retrieved_revision(verified: bool, metadata: bool, witnessed: bool, conflict: bool) -> u8 {
     if conflict { return 3u8 }
     if !metadata { return 1u8 }
     if witnessed { 0u8 } else { 2u8 }

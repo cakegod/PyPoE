@@ -25,7 +25,7 @@ pub fn plan_wiki_entity(text: str) -> bool {
 }
 
 pub fn wiki_only_node(text: str) -> bool {
-    plan_wiki_entity(text.clone()) || text.starts_with("CSSClass:") || text.starts_with("CSSId:")
+    plan_wiki_entity(text) || text.starts_with("CSSClass:") || text.starts_with("CSSId:")
         || text.starts_with("ResourceLoader:") || text.starts_with("Article:")
         || text.starts_with("TemplateParam:") || text.starts_with("LuaFunction:")
 }
@@ -39,17 +39,17 @@ pub fn plan_triple(row: str) -> (str, str, str, bool) {
     let entity = row[0u64..a].clone()
     let relation = rest[0u64..b].clone()
     let target = rest[b + 1u64..].clone()
-    let valid = plan_node(entity.clone()) && relation.len() > 0u64 && relation.trim() == relation
+    let valid = plan_node(entity) && relation.len() > 0u64 && relation.trim() == relation
         && target.len() >= 2u64 && !target.contains("\t")
-        && (target.byte(0u64) == 61u8 || plan_node(target.clone()))
+        && (target.byte(0u64) == 61u8 || plan_node(target))
     (entity, relation, target, valid)
 }
 
 pub fn plan_game(text: str) -> bool {
-    if !plan_text(text.clone(), true) { return false }
+    if !plan_text(text, true) { return false }
     for row in text.split("\n") {
         if row.len() == 0u64 { continue }
-        let (entity, _, target, valid) = plan_triple(row.clone())
+        let (entity, _, target, valid) = plan_triple(row)
         if !valid || wiki_only_node(entity) || wiki_only_node(target) { return false }
     }
     true
@@ -61,10 +61,11 @@ pub fn plan_natural(text: str) -> i64 {
         let ch = text.byte(i)
         if ch < 48u8 || ch > 57u8 { return -1i64 }
     }
-    let value = std.num.parse_i64(text.clone()) catch { std.Malformed { .. } => return -1i64, std.Overflow { .. } => return -1i64 }
+    let value = std.num.parse_i64(text) catch { std.Malformed { .. } => return -1i64, std.Overflow { .. } => return -1i64 }
     if value >= 0i64 { value } else { -1i64 }
 }
 
+@derive(Copy)
 pub struct PageRevision {
     pub metadata: i64 = 0i64
     pub observed: i64 = 0i64
@@ -112,10 +113,10 @@ pub fn revision_at(w: PlanWiki, page: str) -> PageRevision {
 }
 
 pub fn plan_load_wiki(mut w: PlanWiki, wiki: str, evidence: str) -> bool {
-    if !plan_text(wiki.clone(), false) || !plan_text(evidence.clone(), false) { return false }
+    if !plan_text(wiki, false) || !plan_text(evidence, false) { return false }
     for row in wiki.split("\n") {
         if row.len() == 0u64 { continue }
-        let (src, role, dst, valid) = plan_triple(row.clone())
+        let (src, role, dst, valid) = plan_triple(row)
         if !valid { return false }
         if w.index.lookup(row.clone()).is_some() {
             let old = w.index.lookup(row.clone()).unwrap_or(0i64)
@@ -128,8 +129,8 @@ pub fn plan_load_wiki(mut w: PlanWiki, wiki: str, evidence: str) -> bool {
             let rev = plan_natural(dst[1u64..].clone())
             if rev <= 0i64 || dst != "=${rev}" { return false }
             let page = src[5u64..].clone()
-            let claim = revision_at(w.clone(), page.clone())
-            let c = claim.clone()
+            let claim = revision_at(w, page)
+            let c = claim
             if (c.metadata > 0i64 && c.metadata != rev) || (c.observed > 0i64 && c.observed != rev) {
                 c.conflict = true
             }
@@ -174,8 +175,8 @@ pub fn plan_load_wiki(mut w: PlanWiki, wiki: str, evidence: str) -> bool {
         w.evidence.push(PlanEvidence { page: page.clone(), revision: rev, line: line, kind: kind })
         w.facts[fi.to_u64()].evidence = eid
         if page == fields[0].clone()[5u64..].clone() {
-            let claim = revision_at(w.clone(), page.clone())
-            let c = claim.clone()
+            let claim = revision_at(w, page)
+            let c = claim
             if c.metadata > 0i64 && c.metadata != rev { c.conflict = true }
             if c.observed > 0i64 && c.observed != rev { c.conflict = true }
             if c.observed == 0i64 { c.observed = rev }

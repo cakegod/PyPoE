@@ -25,15 +25,29 @@ pub fn browser_string(mut out: str, value: str) {
     out.push("\"")
 }
 
-pub fn browser_row(
-    mut out: str,
-    name: str,
-    kind: str,
-    detail: str,
-    note: str,
-    body: str,
-    file: str,
-) {
+pub struct BrowserRow {
+    pub name: str = ""
+    pub kind: str = ""
+    pub detail: str = ""
+    pub note: str = ""
+    pub body: str = ""
+    pub file: str = ""
+}
+
+pub struct BrowserLocalRows {
+    pub build: str = ""
+    pub language: str = ""
+    pub bases_json: str = ""
+    pub gems_json: str = ""
+}
+
+pub fn browser_row(mut out: str, row: BrowserRow) {
+    let name = row.name.clone()
+    let kind = row.kind.clone()
+    let detail = row.detail.clone()
+    let note = row.note.clone()
+    let body = row.body.clone()
+    let file = row.file.clone()
     if out.len() > 0u64 && out.byte(out.len() - 1u64) == 125u8 { out.push(",") }
     out.push("{\"name\":")
     browser_string(mut out, name)
@@ -52,8 +66,9 @@ pub fn browser_row(
     out.push("}")
 }
 
-pub fn browser_row_no_file(mut out: str, name: str, kind: str, detail: str, note: str, body: str) {
-    browser_row(mut out, name, kind, detail, note, body, "")
+priv fn browser_row_no_file(mut out: str, labels: (str, str, str, str, str)) {
+    let (name, kind, detail, note, body) = labels
+    browser_row(mut out, BrowserRow { name: name.clone(), kind: kind.clone(), detail: detail.clone(), note: note.clone(), body: body.clone(), file: "" })
 }
 
 // Catalog rows for `browser_local` are supplied by the gems and equipment
@@ -74,7 +89,11 @@ pub fn browser_page_with(template: str, catalog: str, live: bool, local: str) ->
 // Local rows builder: `bases` and `gems` are already-formatted JSON arrays
 // (without brackets). The root command fills them from equipment_rows and
 // GemBatch, then wraps them with the build and language fields.
-pub fn browser_local_rows(mut out: str, build: str, language: str, bases_json: str, gems_json: str) {
+pub fn browser_local_rows(mut out: str, row: BrowserLocalRows) {
+    let build = row.build.clone()
+    let language = row.language.clone()
+    let bases_json = row.bases_json.clone()
+    let gems_json = row.gems_json.clone()
     out.push(",\"build\":")
     browser_string(mut out, build)
     out.push(",\"language\":")

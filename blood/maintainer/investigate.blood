@@ -20,6 +20,7 @@ pub struct InvestigationTrace {
     pub ready: i64 = 0i64
 }
 
+@derive(Copy)
 pub struct InvestigationState {
     pub first: i64 = 0i64
     pub count: i64 = 0i64
@@ -49,11 +50,11 @@ pub fn investigation_fact(h: PassageHit, id: i64, passage: i64, status: SourceSt
 
 pub fn investigate(game_facts: str, wiki_facts: str, evidence: str, snapshots: Vec<str>,
     requests: Vec<InvestigationQuery>, row_budget: i64, byte_budget: i64, on_done: fn(str) -> bool) -> bool {
-    if !investigation_requests_valid(requests.clone()) || row_budget <= 0i64
+    if !investigation_requests_valid(requests) || row_budget <= 0i64
         || row_budget > investigation_max_rows || byte_budget < 256i64
         || byte_budget > context_max_bytes || snapshots.len().to_i64() > 4096i64 { return false }
-    if !plan_text(game_facts.clone(), true) || !plan_text(wiki_facts.clone(), false)
-        || !plan_text(evidence.clone(), false) { return false }
+    if !plan_text(game_facts, true) || !plan_text(wiki_facts, false)
+        || !plan_text(evidence, false) { return false }
     let wiki = PlanWiki {}
     if !plan_load_wiki(mut wiki, wiki_facts, evidence) { return false }
     let out = "{\"schema\":\"maintainer.investigation.v1\",\"queries\":${requests.len()},\"budget\":${row_budget},\"status\":\"validated\"}\n"

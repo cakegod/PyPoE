@@ -3,6 +3,7 @@
 // report buffers; HTML rendering escapes every dynamic value.
 namespace pypoe_blood.bench
 
+@derive(Copy)
 pub struct Report {
     pub start: i64 = 0i64
     pub end: i64 = 0i64
@@ -51,7 +52,48 @@ fn client_review_rows(suggested: str) -> str {
 
 /// Assemble the complete explore HTML from the existing template head/tail
 /// and report sections. This mirrors the section order in Goose.
-pub fn explore_html(old_patch: str, new_patch: str, template: str, facts: str, overlay_rows: str, delta: str, impact: str, articles: str, claims: str, patterns: str, matrix: str, pairs: str, roster: str, queue: str, suggested: str, editorial: str, signals: str, contexts: str, observed: str) -> (str, bool) {
+pub struct ExploreInput {
+    pub old_patch: str = ""
+    pub new_patch: str = ""
+    pub template: str = ""
+    pub facts: str = ""
+    pub overlay_rows: str = ""
+    pub delta: str = ""
+    pub impact: str = ""
+    pub articles: str = ""
+    pub claims: str = ""
+    pub patterns: str = ""
+    pub matrix: str = ""
+    pub pairs: str = ""
+    pub roster: str = ""
+    pub queue: str = ""
+    pub suggested: str = ""
+    pub editorial: str = ""
+    pub signals: str = ""
+    pub contexts: str = ""
+    pub observed: str = ""
+}
+
+pub fn explore_html(r: ExploreInput) -> (str, bool) {
+    let old_patch = r.old_patch.clone()
+    let new_patch = r.new_patch.clone()
+    let template = r.template.clone()
+    let facts = r.facts.clone()
+    let overlay_rows = r.overlay_rows.clone()
+    let delta = r.delta.clone()
+    let impact = r.impact.clone()
+    let articles = r.articles.clone()
+    let claims = r.claims.clone()
+    let patterns = r.patterns.clone()
+    let matrix = r.matrix.clone()
+    let pairs = r.pairs.clone()
+    let roster = r.roster.clone()
+    let queue = r.queue.clone()
+    let suggested = r.suggested.clone()
+    let editorial = r.editorial.clone()
+    let signals = r.signals.clone()
+    let contexts = r.contexts.clone()
+    let observed = r.observed.clone()
     let parts = split_template(template)
     if !parts.2 { return ("", false) }
     let html = "${parts.0}<span>${html_escape(old_patch)} → ${html_escape(new_patch)}</span></header>"

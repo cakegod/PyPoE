@@ -147,8 +147,8 @@ priv fn detect_build(classes: [u8], base: [u8]) -> str needs { std.sys.Fs } fail
         let first = split_tab_once(line[2u64..].clone())
         if !first.2 || first.0 == previous { continue }
         previous = first.0.clone()
-        let a = schema(2i64, first.0.clone(), "ItemClasses", 8i64)?
-        let b = schema(2i64, first.0.clone(), "BaseItemTypes", 8i64)?
+        let a = schema(2i64, first.0, "ItemClasses", 8i64)?
+        let b = schema(2i64, first.0, "BaseItemTypes", 8i64)?
         if open_dat(classes, a, 8i64).width > 0 && open_dat(base, b, 8i64).width > 0 {
             return first.0.clone()
         }

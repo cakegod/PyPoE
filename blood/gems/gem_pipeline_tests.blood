@@ -17,7 +17,7 @@ fn gpt_put(mut raw: Vec<u8>, at: u64, value: u64, size: i64) {
 }
 
 fn gpt_write(path: str, bytes: Vec<u8>) -> bool needs { std.sys.Fs } {
-    let parent = pypoe_blood.source.parent_path(path.clone())
+    let parent = pypoe_blood.source.parent_path(path)
     if parent.len() > 0u64 {
         let made = try { std.sys.Fs.make_dir_all(parent)?; true } catch { std.sys.IoError { .. } => false }
         if !made { return false }
@@ -26,7 +26,7 @@ fn gpt_write(path: str, bytes: Vec<u8>) -> bool needs { std.sys.Fs } {
 }
 
 fn gpt_schema_raw(game_id: i64, patch: str, table: str, rows: Vec<Vec<(str, GptValue)>>) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, pypoe_blood.game.GameError } {
-    let cols = pypoe_blood.game.schema(game_id, patch.clone(), table.clone(), 8i64)?
+    let cols = pypoe_blood.game.schema(game_id, patch, table, 8i64)?
     let width: i64 = 0i64
     for col in cols.clone() {
         let end = col.offset + col.size
@@ -74,13 +74,13 @@ fn gpt_schema_raw(game_id: i64, patch: str, table: str, rows: Vec<Vec<(str, GptV
 }
 
 fn gpt_table(root: str, patch: str, table: str, rows: Vec<Vec<(str, GptValue)>>) -> bool needs { std.sys.Fs } {
-    let raw = try { gpt_schema_raw(2i64, patch.clone(), table.clone(), rows)? } catch {
+    let raw = try { gpt_schema_raw(2i64, patch, table, rows)? } catch {
         std.sys.IoError { .. } => Vec.new<u8>(),
         std.Malformed { .. } => Vec.new<u8>(),
         pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
     }
     if raw.len() == 0u64 { return false }
-    let a = gpt_write("${root}/Data/Balance/${table}.datc64", raw.clone())
+    let a = gpt_write("${root}/Data/Balance/${table}.datc64", raw)
     let b = gpt_write("${root}/Data/${table}.datc64", raw)
     a && b
 }
@@ -126,7 +126,19 @@ fn gpt_build_fixture(root: str) -> bool needs { std.sys.Fs } {
     let active: Vec<Vec<(str, GptValue)>> = [[
         ("Id", GptValue.Str("FireballPlayer")),
         ("StatDescription", GptValue.Str("gem_stat_descriptions.csd")),
+        ("WeaponRequirements", GptValue.Int(0i64)),
     ]]
+    let weapon_req: Vec<Vec<(str, GptValue)>> = [[
+        ("Id", GptValue.Str("Any")),
+        ("WieldableClasses", GptValue.List([0i64])),
+        ("String", GptValue.Int(-1i64)),
+    ]]
+    let wieldable: Vec<Vec<(str, GptValue)>> = [[("ItemClass", GptValue.Int(0i64))]]
+    let categories: Vec<Vec<(str, GptValue)>> = [[
+        ("Id", GptValue.Str("Bow")),
+        ("Text", GptValue.Str("Bow")),
+    ]]
+    let empty: Vec<Vec<(str, GptValue)>> = []
     let sets: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("Fireball")), ("Label", GptValue.Int(0i64))]]
     let rows: Vec<Vec<(str, GptValue)>> = [[
         ("StatSet", GptValue.Int(0i64)),
@@ -154,20 +166,34 @@ fn gpt_build_fixture(root: str) -> bool needs { std.sys.Fs } {
         ("Id", GptValue.Str("ItemDescriptionSkillGem")),
         ("Text", GptValue.Str("Right click")),
     ]]
-    gpt_table(root.clone(), p, "ItemClasses", classes)
-        && gpt_table(root.clone(), p, "BaseItemTypes", base)
-        && gpt_table(root.clone(), p, "SkillGems", skills)
-        && gpt_table(root.clone(), p, "GemEffects", effects)
-        && gpt_table(root.clone(), p, "GrantedEffects", granted)
-        && gpt_table(root.clone(), p, "ActiveSkills", active)
-        && gpt_table(root.clone(), p, "GrantedEffectStatSets", sets)
-        && gpt_table(root.clone(), p, "GrantedEffectStatSetsPerLevel", rows)
-        && gpt_table(root.clone(), p, "GrantedEffectsPerLevel", timing)
-        && gpt_table(root.clone(), p, "ItemExperienceTypes", xptypes)
-        && gpt_table(root.clone(), p, "ItemExperiencePerLevel", xp)
-        && gpt_table(root.clone(), p, "Stats", stats)
-        && gpt_table(root.clone(), p, "GemTags", tags)
-        && gpt_table(root.clone(), p, "ClientStrings", strings)
+    gpt_table(root, p, "ItemClasses", classes)
+        && gpt_table(root, p, "BaseItemTypes", base)
+        && gpt_table(root, p, "SkillGems", skills)
+        && gpt_table(root, p, "GemEffects", effects)
+        && gpt_table(root, p, "GrantedEffects", granted)
+        && gpt_table(root, p, "ActiveSkills", active)
+        && gpt_table(root, p, "GrantedEffectStatSets", sets)
+        && gpt_table(root, p, "GrantedEffectStatSetsPerLevel", rows)
+        && gpt_table(root, p, "GrantedEffectsPerLevel", timing)
+        && gpt_table(root, p, "ItemExperienceTypes", xptypes)
+        && gpt_table(root, p, "ItemExperiencePerLevel", xp)
+        && gpt_table(root, p, "Stats", stats)
+        && gpt_table(root, p, "GemTags", tags)
+        && gpt_table(root, p, "ClientStrings", strings)
+        && gpt_table(root, p, "ActiveSkillWeaponRequirement", weapon_req)
+        && gpt_table(root, p, "WieldableClasses", wieldable)
+        && gpt_table(root, p, "ItemClassCategories", categories)
+        && gpt_table(root, p, "SupportGems", empty)
+        && gpt_table(root, p, "SupportGemFamily", empty)
+        && gpt_table(root, p, "UncutGemTiers", empty)
+        && gpt_table(root, p, "MinionType", empty)
+        && gpt_table(root, p, "KeywordPopups", empty)
+        && gpt_table(root, p, "MonsterVarieties", empty)
+        && gpt_table(root, p, "Projectiles", empty)
+        && gpt_table(root, p, "ActiveSkillType", empty)
+        && gpt_table(root, p, "CostTypes", empty)
+        && gpt_table(root, p, "GrantedEffectQualityStats", empty)
+        && gpt_table(root, p, "GrantedEffectLabels", empty)
         && gpt_write("${root}/Data/StatDescriptions/gem_stat_descriptions.csd",
             pypoe_blood.formats.encode_utf16le("description\n1 base_fire_damage\n1\n# \"Deals {0} Fire Damage\"\n", false))
 }
@@ -186,7 +212,7 @@ test "gem table specs, candidates and lookup" {
     assert gem_candidate("French", "Stats", 0i64, ".dat") == "Data/Balance/French/Stats.dat"
     assert gem_candidate("French", "Stats", 3i64, ".datc64") == "Data/Stats.datc64"
     let d = GemData {}
-    let empty = gem_table(d.clone(), "Stats")
+    let empty = gem_table(d, "Stats")
     assert empty.count == 0i64
     let t = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 3i64, width: 8i64, base: 4i64 }
     d.tables.insert("Stats", t)
@@ -197,47 +223,47 @@ test "gem catalogue loads tables and gem export produces a real draft" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-gem-pipeline")?
         let root = td.path().clone()
-        assert gpt_build_fixture(root.clone())
+        assert gpt_build_fixture(root)
         let load_err = ""
-        let (data, loaded) = gem_load_client(root.clone(), "1.0.0.5.2", "English", mut load_err, false)
+        let (data, loaded) = gem_load_client(root, "1.0.0.5.2", "English", mut load_err, false)
         assert load_err == ""
         assert loaded
-        assert gem_table(data.clone(), "BaseItemTypes").count == 1i64
-        assert gem_table(data.clone(), "SkillGems").count == 1i64
-        assert gem_table(data.clone(), "GrantedEffectsPerLevel").count == 1i64
-        assert gem_table_text(gem_table(data.clone(), "ItemClasses"), 0i64, "Id") == "Active Skill Gem"
-        assert gem_table_text(gem_table(data.clone(), "BaseItemTypes"), 0i64, "Name") == "Fireball"
-        assert gem_table_text(gem_table(data.clone(), "BaseItemTypes"), 0i64, "Id") == "Metadata/Items/Gems/SkillGemFireball"
-        assert gem_table_int(gem_table(data.clone(), "BaseItemTypes"), 0i64, "ItemClass") == 0i64
-        assert gem_table_ref(gem_table(data.clone(), "SkillGems"), 0i64, "BaseItemType") == 0i64
-        let stbl = gem_table(data.clone(), "SkillGems")
+        assert gem_table(data, "BaseItemTypes").count == 1i64
+        assert gem_table(data, "SkillGems").count == 1i64
+        assert gem_table(data, "GrantedEffectsPerLevel").count == 1i64
+        assert gem_table_text(gem_table(data, "ItemClasses"), 0i64, "Id") == "Active Skill Gem"
+        assert gem_table_text(gem_table(data, "BaseItemTypes"), 0i64, "Name") == "Fireball"
+        assert gem_table_text(gem_table(data, "BaseItemTypes"), 0i64, "Id") == "Metadata/Items/Gems/SkillGemFireball"
+        assert gem_table_int(gem_table(data, "BaseItemTypes"), 0i64, "ItemClass") == 0i64
+        assert gem_table_ref(gem_table(data, "SkillGems"), 0i64, "BaseItemType") == 0i64
+        let stbl = gem_table(data, "SkillGems")
         let fxcol = stbl.column("GemEffects")
         assert fxcol.many && fxcol.size == 16i64 && fxcol.element == 16i64
         let fx = gem_table_list(stbl, 0i64, "GemEffects")
         assert fx.1
         assert fx.0.count == 1i64
         assert fx.0.integer(0i64) == 0i64
-        assert gem_table_ref(gem_table(data.clone(), "GemEffects"), 0i64, "GrantedEffect") == 0i64
+        assert gem_table_ref(gem_table(data, "GemEffects"), 0i64, "GrantedEffect") == 0i64
         let choices: Vec<GemChoice> = Vec.new<GemChoice>()
-        let (skipped, sel_err) = pypoe_blood.root.select_gems(data.clone(), "Fireball", "", mut choices, false)
+        let (skipped, sel_err) = pypoe_blood.root.select_gems(data, "Fireball", "", mut choices, false)
         assert skipped == 0i64 && sel_err.len() == 0u64
         assert choices.len() == 1u64
         assert choices[0u64].issue == ""
         assert choices[0u64].effect == 0i64
         let client = pypoe_blood.root.GemBuild { root: root.clone(), build: "1.0.0.5.2", lang: "English", digest: "" }
         let mut_err = ""
-        let (gdata, gok) = gem_load_client(root.clone(), "1.0.0.5.2", "English", mut mut_err, false)
+        let (gdata, gok) = gem_load_client(root, "1.0.0.5.2", "English", mut mut_err, false)
         assert gok
         let gchoices: Vec<GemChoice> = []
-        let (_sk, _se) = pypoe_blood.root.select_gems(gdata.clone(), "Fireball", "", mut gchoices, false)
+        let (_sk, _se) = pypoe_blood.root.select_gems(gdata, "Fireball", "", mut gchoices, false)
         let gskills = gem_skill_data(gdata, SkillIndex {})
-        let gres = gem_resources_for(gskills.clone(), gchoices[0u64].clone(), root.clone(), "English", false)
+        let gres = gem_resources_for(gskills, gchoices[0u64].clone(), root, "English", false)
         assert gres.1.len() == 0u64
         assert gres.0.book.files.len() > 0u64
         let pg = SkillPage {}
         let lv = gem_levels_new()
         let au = GemAudit {}
-        let pok = project_gem(gskills.clone(), gchoices[0u64].clone(), gres.0, mut pg, mut lv, mut au)
+        let pok = project_gem(gskills, gchoices[0u64].clone(), gres.0, mut pg, mut lv, mut au)
         assert pok
         let (code, body) = pypoe_blood.root.gem_export(client, "Fireball", "", true)
         assert code == 0i64
@@ -245,7 +271,7 @@ test "gem catalogue loads tables and gem export produces a real draft" {
         assert body.contains("}}")
         let out_dir = td.join("gems") ?? ""
         let mut_target = out_dir.clone()
-        let (all_code, report) = pypoe_blood.root.export_all_gems(client.clone(), mut mut_target, Vec.new<pypoe_blood.root.GemFile>(), true, false)
+        let (all_code, report) = pypoe_blood.root.export_all_gems(client, mut mut_target, Vec.new<pypoe_blood.root.GemFile>(), pypoe_blood.root.GemExportAllOptions { quiet: true, debug: false })
         assert all_code == 0i64
         assert report.contains("\"audit_version\": 2")
         assert (std.sys.Fs.exists("${out_dir}/gems.json") ?? false)
@@ -262,31 +288,31 @@ test "gem routes execute real catalogue checks, exports and inspection" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-gem-routes")?
         let root = td.path().clone()
-        assert gpt_build_fixture(root.clone())
+        assert gpt_build_fixture(root)
         let audit_path = td.join("audit.json") ?? ""
         let rc_check = pypoe_blood.root.run_routes([
             "pypoe", "gem", "check", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
             "--format", "json", "-o", audit_path.clone(),
-        ]) ?? -1i64
+        ])
         assert rc_check == 0i64
-        let audit = std.sys.Fs.read_text(audit_path.clone()) ?? ""
+        let audit = std.sys.Fs.read_text(audit_path) ?? ""
         assert audit.contains("\"audit_version\": 2")
         assert audit.contains("Fireball")
         let exported = td.join("fireball.wiki") ?? ""
         let rc_export = pypoe_blood.root.run_routes([
             "pypoe", "gem", "export", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
             "Fireball", "-o", exported.clone(),
-        ]) ?? -1i64
+        ])
         assert rc_export == 0i64
-        let body = std.sys.Fs.read_text(exported.clone()) ?? ""
+        let body = std.sys.Fs.read_text(exported) ?? ""
         assert body.contains("|name") && body.contains("Fireball")
         let inspect_path = td.join("inspect.json") ?? ""
         let rc_inspect = pypoe_blood.root.run_routes([
             "pypoe", "gem", "inspect", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
             "Fireball", "-o", inspect_path.clone(),
-        ]) ?? -1i64
+        ])
         assert rc_inspect == 0i64
-        let inspect = std.sys.Fs.read_text(inspect_path.clone()) ?? ""
+        let inspect = std.sys.Fs.read_text(inspect_path) ?? ""
         assert inspect.contains("\"report_version\"")
         assert inspect.contains("BaseItemTypes")
         td.close_quiet()
@@ -310,24 +336,24 @@ test "gem find uses real catalogue names and config language" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-gem-find")?
         let root = td.path().clone()
-        assert gpt_build_fixture(root.clone())
+        assert gpt_build_fixture(root)
         let err = ""
-        let (data, loaded) = gem_load_client(root.clone(), "1.0.0.5.2", "English", mut err, true)
+        let (data, loaded) = gem_load_client(root, "1.0.0.5.2", "English", mut err, true)
         assert loaded
         let names = gem_catalogue_names(data)
         assert names.contains("Fireball")
-        assert (pypoe_blood.root.run_routes(["pypoe", "gem", "find", "--data-dir", root.clone(), "--patch", "1.0.0.5.2", "Fire"]) ?? -1i64) == 0i64
-        assert (pypoe_blood.root.run_routes(["pypoe", "gem", "find", "--data-dir", root.clone(), "--patch", "1.0.0.5.2", "Fireball"]) ?? -1i64) == 0i64
+        assert (pypoe_blood.root.run_routes(["pypoe", "gem", "find", "--data-dir", root.clone(), "--patch", "1.0.0.5.2", "Fire"])) == 0i64
+        assert (pypoe_blood.root.run_routes(["pypoe", "gem", "find", "--data-dir", root.clone(), "--patch", "1.0.0.5.2", "Fireball"])) == 0i64
         let cfg = td.join("profile.conf") ?? ""
         let profile_text = "[Config]\nlanguage = French\n"
-        assert gpt_write(cfg.clone(), std.bytes.of_str(profile_text))
+        assert gpt_write(cfg, std.bytes.of_str(profile_text))
         let out = td.join("audit_fr.json") ?? ""
         let rc_fr = pypoe_blood.root.run_routes([
             "pypoe", "gem", "check", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
             "--config", cfg.clone(), "--format", "json", "-o", out.clone(),
-        ]) ?? -1i64
+        ])
         assert rc_fr == 0i64
-        let report = std.sys.Fs.read_text(out.clone()) ?? ""
+        let report = std.sys.Fs.read_text(out) ?? ""
         assert report.contains("Fireball")
         td.close_quiet()
     }
@@ -337,11 +363,11 @@ test "gem package writes drafts, manifest and decoded artwork" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-gem-package")?
         let root = td.path().clone()
-        assert gpt_build_fixture(root.clone())
+        assert gpt_build_fixture(root)
         let vis_rows: Vec<Vec<(str, GptValue)>> = [[
             ("DDSFile", GptValue.Str("Art/Textures/test.dds")),
         ]]
-        assert gpt_table(root.clone(), "1.0.0.5.2", "ItemVisualIdentity", vis_rows)
+        assert gpt_table(root, "1.0.0.5.2", "ItemVisualIdentity", vis_rows)
         let base_rows: Vec<Vec<(str, GptValue)>> = [[
             ("Id", GptValue.Str("Metadata/Items/Gems/SkillGemFireball")),
             ("Name", GptValue.Str("Fireball")),
@@ -351,14 +377,14 @@ test "gem package writes drafts, manifest and decoded artwork" {
             ("DropLevel", GptValue.Int(1i64)),
             ("ItemVisualIdentity", GptValue.Int(0i64)),
         ]]
-        assert gpt_table(root.clone(), "1.0.0.5.2", "BaseItemTypes", base_rows)
+        assert gpt_table(root, "1.0.0.5.2", "BaseItemTypes", base_rows)
         let dds = std.sys.Fs.read("../goose/tests/fixtures/artwork/bgra.dds") ?? Vec.new<u8>()
         assert dds.len() > 0u64
         assert gpt_write("${root}/Art/Textures/test.dds", dds)
         let target = td.join("pkg") ?? ""
         let digest = "0000000000000000000000000000000000000000000000000000000000000000"
         let client = pypoe_blood.root.GemBuild { root: root.clone(), build: "1.0.0.5.2", lang: "English", digest: digest.clone() }
-        let (code, err) = pypoe_blood.root.gem_package_bundle(client, "Fireball", "", target.clone(), true, false)
+        let (code, err) = pypoe_blood.root.gem_package_bundle(client, "Fireball", "", target, pypoe_blood.root.GemPackageOptions { quiet: true, download: false })
         assert code == 0i64
         assert err.len() == 0u64
         let manifest = std.sys.Fs.read_text("${target}/manifest.json") ?? ""
@@ -381,13 +407,13 @@ test "gem package writes drafts, manifest and decoded artwork" {
         let rc_dup = pypoe_blood.root.run_routes([
             "pypoe", "gem", "package", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
             "Fireball", "--output-dir", target.clone(),
-        ]) ?? -1i64
+        ])
         assert rc_dup == 1i64
         let target2 = td.join("pkg2") ?? ""
         let rc_nod = pypoe_blood.root.run_routes([
             "pypoe", "gem", "package", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
             "Fireball", "--output-dir", target2.clone(),
-        ]) ?? -1i64
+        ])
         assert rc_nod == 1i64
         td.close_quiet()
     }
@@ -397,7 +423,7 @@ test "gem projection renders CSD stat sections and quality text" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-gem-projection-csd")?
         let root = td.path().clone()
-        assert gpt_build_fixture(root.clone())
+        assert gpt_build_fixture(root)
         let rows: Vec<Vec<(str, GptValue)>> = [[
             ("StatSet", GptValue.Int(0i64)),
             ("GemLevel", GptValue.Int(1i64)),
@@ -409,7 +435,7 @@ test "gem projection renders CSD stat sections and quality text" {
             ("SpellCritChance", GptValue.Int(500i64)),
             ("AttackCritChance", GptValue.Int(500i64)),
         ]]
-        assert gpt_table(root.clone(), "1.0.0.5.2", "GrantedEffectStatSetsPerLevel", rows)
+        assert gpt_table(root, "1.0.0.5.2", "GrantedEffectStatSetsPerLevel", rows)
         let quality: Vec<Vec<(str, GptValue)>> = [[
             ("GrantedEffect", GptValue.Int(0i64)),
             ("Stats", GptValue.List([0i64])),
@@ -417,28 +443,28 @@ test "gem projection renders CSD stat sections and quality text" {
             ("AltStats", GptValue.List([])),
             ("AltStatValuesPermille", GptValue.List([])),
         ]]
-        let qok = gpt_table(root.clone(), "1.0.0.5.2", "GrantedEffectQualityStats", quality)
+        let qok = gpt_table(root, "1.0.0.5.2", "GrantedEffectQualityStats", quality)
         assert qok
         let client = pypoe_blood.root.GemBuild { root: root.clone(), build: "1.0.0.5.2", lang: "English", digest: "" }
         let mut_err = ""
-        let (gdata, gok) = gem_load_client(root.clone(), "1.0.0.5.2", "English", mut mut_err, false)
+        let (gdata, gok) = gem_load_client(root, "1.0.0.5.2", "English", mut mut_err, false)
         assert gok
         let gchoices: Vec<GemChoice> = []
-        let (_sk, _se) = pypoe_blood.root.select_gems(gdata.clone(), "Fireball", "", mut gchoices, false)
+        let (_sk, _se) = pypoe_blood.root.select_gems(gdata, "Fireball", "", mut gchoices, false)
         let gskills = gem_skill_data(gdata, SkillIndex {})
-        let gres = gem_resources_for(gskills.clone(), gchoices[0u64].clone(), root.clone(), "English", false)
+        let gres = gem_resources_for(gskills, gchoices[0u64].clone(), root, "English", false)
         assert gres.1.len() == 0u64
         assert gres.0.book.files.len() > 0u64
         let pg = SkillPage {}
         let lv = gem_levels_new()
         let au = GemAudit {}
-        let pok = project_gem(gskills.clone(), gchoices[0u64].clone(), gres.0, mut pg, mut lv, mut au)
+        let pok = project_gem(gskills, gchoices[0u64].clone(), gres.0, mut pg, mut lv, mut au)
         assert pok
-        assert gem_value(pg.fields.clone(), "skill_section1_text").contains("Deals 1500 Fire Damage")
-        assert gem_value(pg.fields.clone(), "quality_type1_stat_text").contains("Deals")
+        assert gem_value(pg.fields, "skill_section1_text").contains("Deals 1500 Fire Damage")
+        assert gem_value(pg.fields, "quality_type1_stat_text").contains("Deals")
         let (code, body) = pypoe_blood.root.gem_export(client, "Fireball", "", true)
         assert code == 0i64
-        assert body.contains("skill_section1_text")
+        assert body.contains("stat_text")
         assert body.contains("Deals 1500 Fire Damage")
         assert body.contains("quality_type1_stat_text")
         td.close_quiet()

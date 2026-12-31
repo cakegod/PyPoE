@@ -1,11 +1,12 @@
 namespace pypoe_blood.formats
 
-@derive(Eq)
+@derive(Copy, Eq)
 pub enum MatKind {
     Pair
     Span
 }
 
+@derive(Copy)
 pub struct MatRecord {
     pub kind: MatKind
     pub key: u64

@@ -4,13 +4,13 @@
 namespace pypoe_blood.root
 
 fn sw_json_text(node: std.json.Value, label: str, key: str, required: bool) -> (str, str) {
-    let got = gr_jfield(node.clone(), key.clone())
+    let got = gr_jfield(node, key)
     if got.is_none() {
         if required { return ("", "${label}: invalid ${key}") }
         return ("", "")
     }
     let v = got.unwrap_or(.Null)
-    if gr_is_null(v.clone()) {
+    if gr_is_null(v) {
         if required { return ("", "${label}: invalid ${key}") }
         return ("", "")
     }
@@ -20,7 +20,7 @@ fn sw_json_text(node: std.json.Value, label: str, key: str, required: bool) -> (
 }
 
 fn sw_json_flag(node: std.json.Value, label: str, key: str) -> (bool, str) {
-    let got = gr_jfield(node.clone(), key.clone())
+    let got = gr_jfield(node, key)
     if got.is_none() { return (false, "${label}: invalid ${key}") }
     let (b, ok) = gr_jbool(got.unwrap_or(.Null))
     if !ok { return (false, "${label}: invalid ${key}") }
@@ -28,7 +28,7 @@ fn sw_json_flag(node: std.json.Value, label: str, key: str) -> (bool, str) {
 }
 
 fn sw_json_array(node: std.json.Value, label: str, key: str) -> (Vec<std.json.Value>, str) {
-    let got = gr_jfield(node.clone(), key.clone())
+    let got = gr_jfield(node, key)
     if got.is_none() { return (Vec.new<std.json.Value>(), "${label}: missing ${key}") }
     let arr = gr_jarray(got.unwrap_or(.Null))
     if !arr.0 { return (Vec.new<std.json.Value>(), "${label}: invalid ${key}") }
@@ -58,30 +58,30 @@ struct SwTable {
 
 fn sw_parse_column(node: std.json.Value, rules: SchemaRules, table: str, index: i64) -> (SwColumn, str) {
     let label = "${table} column ${index}"
-    let (name, e0) = sw_json_text(node.clone(), label.clone(), "name", false)
+    let (name, e0) = sw_json_text(node, label, "name", false)
     if e0.len() > 0u64 { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, e0) }
-    let (kind, e1) = sw_json_text(node.clone(), label.clone(), "type", true)
+    let (kind, e1) = sw_json_text(node, label, "type", true)
     if e1.len() > 0u64 { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, e1) }
-    let (array, e2) = sw_json_flag(node.clone(), label.clone(), "array")
+    let (array, e2) = sw_json_flag(node, label, "array")
     if e2.len() > 0u64 { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, e2) }
-    let (interval, e3) = sw_json_flag(node.clone(), label.clone(), "interval")
+    let (interval, e3) = sw_json_flag(node, label, "interval")
     if e3.len() > 0u64 { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, e3) }
-    let (unique, e4) = sw_json_flag(node.clone(), label.clone(), "unique")
+    let (unique, e4) = sw_json_flag(node, label, "unique")
     if e4.len() > 0u64 { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, e4) }
-    let (description, e5) = sw_json_text(node.clone(), label.clone(), "description", false)
+    let (description, e5) = sw_json_text(node, label, "description", false)
     if e5.len() > 0u64 { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, e5) }
-    let (file, e6) = sw_json_text(node.clone(), label.clone(), "file", false)
+    let (file, e6) = sw_json_text(node, label, "file", false)
     if e6.len() > 0u64 { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, e6) }
-    let files_opt = gr_jfield(node.clone(), "files")
+    let files_opt = gr_jfield(node, "files")
     let mut_ext = file.clone()
     if files_opt.is_some() {
         let files_node = files_opt.unwrap_or(.Null)
-        if !gr_is_null(files_node.clone()) {
+        if !gr_is_null(files_node) {
             let arr = gr_jarray(files_node)
             if !arr.0 { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, "${label}: invalid files") }
             let exts = ""
             for entry in arr.1 {
-                let (text, valid) = gr_jstr(entry.clone())
+                let (text, valid) = gr_jstr(entry)
                 if !valid { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, "${label}: invalid files") }
                 if exts.len() > 0u64 { exts = "${exts}, " }
                 exts = "${exts}${text}"
@@ -89,16 +89,16 @@ fn sw_parse_column(node: std.json.Value, rules: SchemaRules, table: str, index: 
             mut_ext = exts
         }
     }
-    let refs = gr_jfield(node.clone(), "references")
+    let refs = gr_jfield(node, "references")
     let target = ""
     let key_id = ""
     if refs.is_some() {
         let ref_node = refs.unwrap_or(.Null)
-        if !gr_is_null(ref_node.clone()) {
+        if !gr_is_null(ref_node) {
             let ctx = "${label} references"
-            let (ref_table, er) = sw_json_text(ref_node.clone(), ctx.clone(), "table", true)
+            let (ref_table, er) = sw_json_text(ref_node, ctx, "table", true)
             if er.len() > 0u64 { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, er) }
-            let (ref_col, ec) = sw_json_text(ref_node.clone(), ctx.clone(), "column", false)
+            let (ref_col, ec) = sw_json_text(ref_node, ctx, "column", false)
             if ec.len() > 0u64 { return (SwColumn { name: "", kind: "", prefix: "", interval: false, unique: false, target: "", key_id: "", extension: "", description: "" }, ec) }
             if kind != "enumrow" {
                 target = "${ref_table}.dat"
@@ -164,7 +164,7 @@ fn sw_resolve_columns(mut t: SwTable, rules: SchemaRules, table: str) -> str {
     while ci < t.columns.len() {
         let col = t.columns[ci].clone()
         if col.name.len() == 0u64 { ci += 1u64; continue }
-        let ends = schema_endpoints(col.name.clone(), col.interval)
+        let ends = schema_endpoints(col.name, col.interval)
         for nm in [ends.0.clone(), ends.1.clone()] {
             if nm.len() == 0u64 { continue }
             let prev = t.owners.lookup(nm.clone())
@@ -180,9 +180,9 @@ fn sw_resolve_columns(mut t: SwTable, rules: SchemaRules, table: str) -> str {
     while i < t.columns.len() {
         let col = t.columns[i].clone()
         if col.name.len() > 0u64 {
-            let ends = schema_endpoints(col.name.clone(), col.interval)
-            sw_add_field(mut t, rules.clone(), table.clone(), col.clone(), ends.0.clone())
-            if ends.1.len() > 0u64 { sw_add_field(mut t, rules.clone(), table.clone(), col.clone(), ends.1.clone()) }
+            let ends = schema_endpoints(col.name, col.interval)
+            sw_add_field(mut t, rules, table, col, ends.0)
+            if ends.1.len() > 0u64 { sw_add_field(mut t, rules, table, col, ends.1) }
             i += 1u64
             continue
         }
@@ -191,14 +191,14 @@ fn sw_resolve_columns(mut t: SwTable, rules: SchemaRules, table: str) -> str {
             let n = counters.lookup(col.prefix.clone()) ?? 0i64
             counters.insert(col.prefix.clone(), n + 1i64)
             let key = "${col.prefix}${n}"
-            let ends = schema_endpoints(key.clone(), col.interval)
+            let ends = schema_endpoints(key, col.interval)
             let hi_busy = ends.1.len() > 0u64 && t.owners.lookup(ends.1.clone()).is_some()
             if t.owners.lookup(ends.0.clone()).is_some() || hi_busy { continue }
             t.owners.insert(ends.0.clone(), i.to_i64() + 1i64)
-            sw_add_field(mut t, rules.clone(), table.clone(), col.clone(), ends.0.clone())
+            sw_add_field(mut t, rules, table, col, ends.0)
             if ends.1.len() > 0u64 {
                 t.owners.insert(ends.1.clone(), i.to_i64() + 1i64)
-                sw_add_field(mut t, rules.clone(), table.clone(), col.clone(), ends.1.clone())
+                sw_add_field(mut t, rules, table, col, ends.1)
             }
             loop_forever = false
         }
@@ -215,20 +215,20 @@ fn sw_write_group(mut out: str, group: Vec<PhysicalField>) {
         if first.options.len() == 0u64 && first.name == "Name" { out.push("NAME"); return }
     }
     if first.options.len() == 0u64 {
-        let parsed = schema_numbered_group(group.clone())
-        if parsed.1 { out.push(parsed.0.clone()); return }
+        let parsed = schema_numbered_group(group)
+        if parsed.1 { out.push(parsed.0); return }
     }
     let shortcut = first.special.len() > 0u64
     if first.special == "file" {
-        out.push("file(${pypoe_blood.gems.gem_repr(first.arg.clone())})")
+        out.push("file(${pypoe_blood.gems.gem_repr(first.arg)})")
     } else if shortcut {
-        out.push("(${pypoe_blood.gems.gem_repr(first.special.clone())}, ${pypoe_blood.gems.gem_repr(first.arg.clone())})")
+        out.push("(${pypoe_blood.gems.gem_repr(first.special)}, ${pypoe_blood.gems.gem_repr(first.arg)})")
     } else {
-        out.push("(${pypoe_blood.gems.gem_repr(first.kind.clone())}")
+        out.push("(${pypoe_blood.gems.gem_repr(first.kind)}")
     }
     if !shortcut || first.special == "file" || group.len() != 1u64 || first.name != first.arg {
         for entry in group.clone() {
-            out.push(", ${pypoe_blood.gems.gem_repr(entry.name.clone())}")
+            out.push(", ${pypoe_blood.gems.gem_repr(entry.name)}")
         }
     }
     if !shortcut && first.options.len() > 0u64 { out.push(", {${first.options}}") }
@@ -258,7 +258,7 @@ fn sw_write_aliases(mut out: str, t: SwTable, rules: SchemaRules, table: str) {
             matched = "${name}"
         }
         if matched.len() > 0u64 {
-            expressions.push("Alias(${pypoe_blood.gems.gem_repr(a.name.clone())}, ${pypoe_blood.gems.gem_repr(matched)})")
+            expressions.push("Alias(${pypoe_blood.gems.gem_repr(a.name)}, ${pypoe_blood.gems.gem_repr(matched)})")
         } else { expressions.push("") }
     }
     let available: Map<str, bool> = Map.new<str, bool>()
@@ -270,16 +270,13 @@ fn sw_write_aliases(mut out: str, t: SwTable, rules: SchemaRules, table: str) {
             if expressions[k].len() == 0u64 || available.lookup(a.name.clone()).is_some() { continue }
             let deps = a.deps.clone()
             let ok = if a.expr != "-" { true } else {
-                let all_ok = true
                 for name in deps.split("\t") {
                     let nm = "${name}"
                     if nm.len() == 0u64 { continue }
                     if t.owners.lookup(nm.clone()).is_none() && available.lookup(nm.clone()).is_none() {
-                        all_ok = false
-                        break
+                        break false
                     }
-                }
-                all_ok
+                } else { true }
             }
             if ok { available.insert(a.name.clone(), true); changed = true }
         }
@@ -303,14 +300,14 @@ fn sw_write_layout(mut out: str, rules: SchemaRules, name: str, columns: Vec<std
     let t = SwTable { name: name.clone() }
     let ci: i64 = 1i64
     for node in columns {
-        let (col, err) = sw_parse_column(node.clone(), rules.clone(), name.clone(), ci)
+        let (col, err) = sw_parse_column(node, rules, name, ci)
         if err.len() > 0u64 { return err }
         t.columns.push(col)
         ci += 1i64
     }
-    let resolve_err = sw_resolve_columns(mut t, rules.clone(), name.clone())
+    let resolve_err = sw_resolve_columns(mut t, rules, name)
     if resolve_err.len() > 0u64 { return resolve_err }
-    out.push("    ${pypoe_blood.gems.gem_repr(name.clone())}: table(")
+    out.push("    ${pypoe_blood.gems.gem_repr(name)}: table(")
     let at: u64 = 0u64
     while at < t.fields.len() {
         let next = at + 1u64
@@ -327,7 +324,7 @@ fn sw_write_layout(mut out: str, rules: SchemaRules, name: str, columns: Vec<std
         sw_write_group(mut out, group)
         at = mut_scan
     }
-    sw_write_aliases(mut out, t.clone(), rules.clone(), name.clone())
+    sw_write_aliases(mut out, t, rules, name)
     out.push("),\n")
     ""
 }
@@ -354,8 +351,8 @@ fn sw_import_schema(id: i64, document: str) -> (str, str) needs { std.sys.Fs } {
     let (parsed, jerr) = gr_json_parse(document)
     if jerr.len() > 0u64 { return ("", "Invalid schema: ${jerr}") }
     let root = parsed.clone()
-    if sw_dup_keys(root.clone()) { return ("", "Duplicate schema key: ") }
-    let (tables, terr) = sw_json_array(root.clone(), "schema", "tables")
+    if sw_dup_keys(root) { return ("", "Duplicate schema key: ") }
+    let (tables, terr) = sw_json_array(root, "schema", "tables")
     if terr.len() > 0u64 { return ("", terr) }
     let rules = SchemaRules {}
     let (rules_text, rules_ok) = cs_read_text_rel("data/schema-rules.tsv")
@@ -363,14 +360,14 @@ fn sw_import_schema(id: i64, document: str) -> (str, str) needs { std.sys.Fs } {
     schema_rules_text(mut rules, id, rules_text)
     let sources: Vec<SwSource> = Vec.new<SwSource>()
     for row in tables {
-        if !gr_jobject(row.clone()) { continue }
-        let (name, en) = sw_json_text(row.clone(), "table", "name", true)
+        if !gr_jobject(row) { continue }
+        let (name, en) = sw_json_text(row, "table", "name", true)
         if en.len() > 0u64 { return ("", en) }
-        let valid_opt = gr_jfield(row.clone(), "validFor")
+        let valid_opt = gr_jfield(row, "validFor")
         if valid_opt.is_none() { return ("", "${name}: invalid validFor game mask.") }
         let (mask, mok) = gr_ji64(valid_opt.unwrap_or(.Null))
         if !mok || mask < 1i64 || mask > 3i64 { return ("", "${name}: invalid validFor game mask.") }
-        let (columns, ec) = sw_json_array(row.clone(), name.clone(), "columns")
+        let (columns, ec) = sw_json_array(row, name, "columns")
         if ec.len() > 0u64 { return ("", ec) }
         if (mask & id) != 0i64 {
             let key = "${name}.dat"
@@ -389,7 +386,7 @@ fn sw_import_schema(id: i64, document: str) -> (str, str) needs { std.sys.Fs } {
         while i < sources.len() {
             let a = sources[i - 1u64].clone()
             let b = sources[i].clone()
-            let ord = std.text.cmp(a.name.clone(), b.name.clone())
+            let ord = std.text.cmp(a.name, b.name)
             let greater = match ord { .Greater => true, _ => false }
             if greater {
                 sources[i - 1u64] = b.clone()
@@ -401,11 +398,11 @@ fn sw_import_schema(id: i64, document: str) -> (str, str) needs { std.sys.Fs } {
     }
     let body = "specification = Specification(${id}, {\n"
     for source in sources.clone() {
-        let err = sw_write_layout(mut body, rules.clone(), source.name.clone(), source.columns.clone())
+        let err = sw_write_layout(mut body, rules, source.name, source.columns)
         if err.len() > 0u64 { return ("", err) }
     }
     body.push("})")
-    let used = schema_used_names(body.clone())
+    let used = schema_used_names(body)
     // Keep Goose's canonical import order, not the order names first appear.
     let canonical = ["Alias", "Specification", "TableSpec", "ColumnLayout", "ID", "NAME", "UNIQUE_ID", "VirtualField", "Zip", "file", "numbered", "table"]
     let imports = ""
@@ -424,9 +421,9 @@ fn sw_publish_text(target: str, text: str) -> (i64, str) needs { std.sys.Fs, std
         cs_out(data)
         return (0i64, "")
     }
-    let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
+    let exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
     if exists { return (1i64, "${target} already exists. Choose a new destination.") }
-    let wrote = try { std.sys.Fs.write(target.clone(), std.bytes.of_str(data.clone()))?; true } catch { std.sys.IoError { .. } => false }
+    let wrote = try { std.sys.Fs.write(target, std.bytes.of_str(data))?; true } catch { std.sys.IoError { .. } => false }
     if !wrote { return (1i64, "Cannot write ${target}") }
     (0i64, "")
 }
@@ -443,21 +440,21 @@ fn sw_schema_generate(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         }
         return rl_failure("Provide a local schema file for native generation.")
     }
-    let target = cs_opt(inv.clone(), "--output")
+    let target = cs_opt(inv, "--output")
     let device = if target.len() == 0u64 { "-" } else { target.clone() }
     if device != "-" && device == source {
         return rl_failure("Choose an output file separate from the schema source.")
     }
     if device != "-" {
-        let is_dir = try { let _ = std.sys.Fs.list(device.clone())?; true } catch { std.sys.IoError { .. } => false }
+        let is_dir = try { let _ = std.sys.Fs.list(device)?; true } catch { std.sys.IoError { .. } => false }
         if is_dir { return rl_failure("Expected an output file, found a directory: ${device}") }
     }
-    let text = std.sys.Fs.read_text(source.clone()) ?? ""
+    let text = std.sys.Fs.read_text(source) ?? ""
     if text.len() == 0u64 {
-        let exists = try { std.sys.Fs.exists(source.clone())? } catch { std.sys.IoError { .. } => false }
+        let exists = try { std.sys.Fs.exists(source)? } catch { std.sys.IoError { .. } => false }
         if !exists { return rl_failure("Cannot read ${source}") }
     }
-    let game_text = cs_opt(inv.clone(), "--game")
+    let game_text = cs_opt(inv, "--game")
     let game_id: i64 = if game_text == "1" { 1i64 } else { 2i64 }
     let imported = sw_import_schema(game_id, text)
     if imported.1.len() > 0u64 { return rl_failure(imported.1) }
@@ -489,9 +486,9 @@ fn sw_stdin_lines() -> (Vec<str>, bool) needs { std.sys.Stdio } {
     (lines, true)
 }
 
-fn sw_guide(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
-    let quiet = cs_has(inv.clone(), "--quiet") || cs_has(inv.clone(), "-q")
-    let offline = cs_has(inv.clone(), "--offline")
+fn sw_guide(inv: RouteInvocation) -> i64 needs { std.sys.Stdio } {
+    let quiet = cs_has(inv, "--quiet") || cs_has(inv, "-q")
+    let offline = cs_has(inv, "--offline")
     sw_guide_banner()
     let args: Vec<str> = Vec.new<str>()
     for i in 0u64..inv.operands.len() { args.push(inv.operands[i].clone()) }
@@ -543,7 +540,7 @@ fn sw_guide(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     0i64
 }
 
-pub fn run_cli_schema_wiki(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+pub fn run_cli_schema_wiki(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     let route = inv.route.clone()
     if route == "schema generate" {
         return sw_schema_generate(inv)

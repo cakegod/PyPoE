@@ -104,8 +104,8 @@ pub fn dependency_edge_role(role: str) -> bool {
 
 pub fn dependency_entity(s: str) -> bool {
     if s.len() == 0u64 || s.len() > 512u64 || s.trim() != s { return false }
-    if s.starts_with("Page:") { return dependency_title(s.clone()).trim().len() > 0u64 }
-    if s.starts_with("TemplateParam:") || s.starts_with("LuaFunction:") { return dependency_title(s.clone()).len() > 0u64 }
+    if s.starts_with("Page:") { return dependency_title(s).trim().len() > 0u64 }
+    if s.starts_with("TemplateParam:") || s.starts_with("LuaFunction:") { return dependency_title(s).len() > 0u64 }
     for prefix in ["Item:", "Modifier:", "Passive:", "Gem:", "Stat:"] {
         if s.starts_with(prefix) { return s.len() > prefix.len() && !s[prefix.len()..].contains(" ") }
     }

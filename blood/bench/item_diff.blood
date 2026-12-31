@@ -197,7 +197,8 @@ pub fn diff_summary_line(topic: str, old: pypoe_blood.profiling.ItemDrafts, now:
 
 /// Emit field-level diff lines for one changed draft. This keeps the trace
 /// format of Goose: `field ... unresolved` when no graph fact matches.
-pub fn field_diff_lines(topic: str, key: str, old: str, now: str, facts: Vec<ItemFact>, contexts: Vec<ItemContext>, row: Option<str>, skills: Vec<str>) -> Vec<str> {
+priv fn field_diff_lines(labels: (str, str, str, str), facts: Vec<ItemFact>, contexts: Vec<ItemContext>, row: Option<str>, skills: Vec<str>) -> Vec<str> {
+    let (topic, key, old, now) = labels
     let lines: Vec<str> = Vec.new<str>()
     let a = pypoe_blood.profiling.DraftFields {}
     let b = pypoe_blood.profiling.DraftFields {}

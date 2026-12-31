@@ -46,12 +46,32 @@ pub fn task_binding_text(mut b: TaskBindings, v: str) -> str {
     "${b.arena[at..]}"
 }
 
-pub fn task_binding_cell(b: TaskBindings, key: str, column: str, value: str,
-    artifact: str, sha: str, record: str, locator: str, held: bool, observed: bool,
-    compare_mode: str = "bytes", hold_reason: str = "") -> TaskBinding {
-    TaskBinding { key: key.clone(), column: column.clone(), value: value.clone(), artifact: artifact.clone(),
-        sha256: sha.clone(), record: record.clone(), locator: locator.clone(), held,
-        observed, compare_mode: compare_mode.clone(), hold_reason: hold_reason.clone() }
+pub struct TaskCell {
+    pub key: str = ""
+    pub column: str = ""
+    pub value: str = ""
+    pub artifact: str = ""
+    pub sha: str = ""
+    pub record: str = ""
+    pub locator: str = ""
+    pub compare_mode: str = "bytes"
+    pub hold_reason: str = ""
+}
+
+priv fn task_binding_cell(b: TaskBindings, cell: TaskCell, held: bool, observed: bool) -> TaskBinding {
+    TaskBinding { key: cell.key.clone(), column: cell.column.clone(), value: cell.value.clone(), artifact: cell.artifact.clone(),
+        sha256: cell.sha.clone(), record: cell.record.clone(), locator: cell.locator.clone(), held,
+        observed, compare_mode: cell.compare_mode.clone(), hold_reason: cell.hold_reason.clone() }
+}
+
+pub struct TaskCargoSpec {
+    pub scope: str = ""
+    pub artifact: str = ""
+    pub capture_sha: str = ""
+    pub kind: str = ""
+    pub key_field: str = ""
+    pub edge_field: str = ""
+    pub root_field: str = ""
 }
 
 fn task_cargo_field(columns: [TaskCargoColumn], field: str) -> i64 {
@@ -61,9 +81,15 @@ fn task_cargo_field(columns: [TaskCargoColumn], field: str) -> i64 {
 
 /// Validate one cargo row binding. A missing root or edge column is a hold,
 /// never an empty value; a binding is observed only when both sides are known.
-pub fn task_bind_cargo(mut b: TaskBindings, scope: str, artifact: str, capture_sha: str,
-    row: TaskCargoRow, bindings: [TaskCargoColumn], kind: str, key_field: str,
-    edge_field: str = "", root_field: str = "") -> bool {
+priv fn task_bind_cargo(mut b: TaskBindings, row: TaskCargoRow, bindings: [TaskCargoColumn],
+    spec: TaskCargoSpec) -> bool {
+    let scope = spec.scope.clone()
+    let artifact = spec.artifact.clone()
+    let capture_sha = spec.capture_sha.clone()
+    let kind = spec.kind.clone()
+    let key_field = spec.key_field.clone()
+    let edge_field = spec.edge_field.clone()
+    let root_field = spec.root_field.clone()
     if scope.len() == 0u64 || kind.len() == 0u64 || key_field.len() == 0u64 { return false }
     if !row.key.starts_with("${kind}:") { return false }
     if bindings.len() == 0u64 { return false }
@@ -83,8 +109,8 @@ pub fn task_bind_cargo(mut b: TaskBindings, scope: str, artifact: str, capture_s
             else if i.to_i64() == edge_at { row.connections }
             else if i.to_i64() == root_at { row.root_value }
             else { "" }
-        let cell = task_binding_cell(b, scope, binding.column, value, artifact, capture_sha,
-            row.record, "row:${i}", held, !held, "bytes", reason)
+        let cell = task_binding_cell(b, TaskCell { key: scope.clone(), column: binding.column.clone(), value: value.clone(),
+            artifact: artifact.clone(), sha: capture_sha.clone(), record: row.record.clone(), locator: "row:${i}", compare_mode: "bytes", hold_reason: reason.clone() }, held, !held)
         b.rows.push(cell)
     }
     true

@@ -44,7 +44,7 @@ pub fn rl_snapshot_path(custom: str) -> (str, bool) needs { std.sys.Fs, std.sys.
     }
     let candidates = rl_resource_candidates("pypoe/resources/poe2/poe2db_uniques.json")
     for c in candidates {
-        let exists = try { std.sys.Fs.exists(c.clone())? } catch { std.sys.IoError { .. } => false }
+        let exists = try { std.sys.Fs.exists(c)? } catch { std.sys.IoError { .. } => false }
         if exists { return (c.clone(), true) }
     }
     ("", false)
@@ -62,22 +62,22 @@ pub fn rl_uniq_strings(node: std.json.Value) -> Vec<str> {
 }
 
 pub fn rl_load_uniques(custom: str) -> (bool, UniqueSnapshot, str) needs { std.sys.Fs, std.sys.Env } {
-    let path_found = rl_snapshot_path(custom.clone())
+    let path_found = rl_snapshot_path(custom)
     let path = path_found.0
     if path.len() == 0u64 || !path_found.1 {
         return (false, UniqueSnapshot {}, "Unique data file not found: $custom. Check the path to your JSON snapshot.")
     }
-    let exists = try { std.sys.Fs.exists(path.clone())? } catch { std.sys.IoError { .. } => false }
+    let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
     if !exists {
         return (false, UniqueSnapshot {}, "Unique data file not found: $path. Check the path to your JSON snapshot.")
     }
-    let text = try { std.sys.Fs.read_text(path.clone())? } catch {
+    let text = try { std.sys.Fs.read_text(path)? } catch {
         std.sys.IoError { .. } => return (false, UniqueSnapshot {}, "Cannot read unique data file: $path"),
         std.Malformed { .. } => return (false, UniqueSnapshot {}, "Cannot read unique data file: $path"),
     }
     let parsed = gr_json_parse(text)
     if parsed.1.len() > 0u64 { return (false, UniqueSnapshot {}, "Invalid unique data file \"$path\": ${parsed.1}") }
-    let uniques_opt = gr_jfield(parsed.0.clone(), "uniques")
+    let uniques_opt = gr_jfield(parsed.0, "uniques")
     if uniques_opt.is_none() {
         return (false, UniqueSnapshot {}, "Unique data file \"$path\" has no uniques list. Use a JSON object with a \"uniques\" array.")
     }
@@ -86,35 +86,35 @@ pub fn rl_load_uniques(custom: str) -> (bool, UniqueSnapshot, str) needs { std.s
     let snap = UniqueSnapshot {}
     for node in arr.1 {
         let row = UniqueRow {}
-        row.name = field(node.clone(), "name")
-        row.class_id = field(node.clone(), "class_id")
-        row.base_item = field(node.clone(), "base_item")
-        let imp = gr_jfield(node.clone(), "implicit_mods")
+        row.name = field(node, "name")
+        row.class_id = field(node, "class_id")
+        row.base_item = field(node, "base_item")
+        let imp = gr_jfield(node, "implicit_mods")
         if imp.is_some() { row.implicit_mods = rl_uniq_strings(imp.unwrap_or(.Null)) }
-        let exp = gr_jfield(node.clone(), "explicit_mods")
+        let exp = gr_jfield(node, "explicit_mods")
         if exp.is_some() { row.explicit_mods = rl_uniq_strings(exp.unwrap_or(.Null)) }
-        let cor = gr_jfield(node.clone(), "is_corrupted")
+        let cor = gr_jfield(node, "is_corrupted")
         if cor.is_some() {
             let b = gr_jbool(cor.unwrap_or(.Null))
             if b.1 { row.is_corrupted = b.0 }
         }
-        let jl = gr_jfield(node.clone(), "jewel_limit")
+        let jl = gr_jfield(node, "jewel_limit")
         if jl.is_some() && !gr_is_null(jl.clone().unwrap_or(.Null)) {
             let n = gr_ji64(jl.unwrap_or(.Null))
             if n.1 { row.jewel_limit = n.0; row.has_jewel_limit = true }
         }
-        row.flavour_text = field(node.clone(), "flavour_text")
-        row.drop_info = field(node.clone(), "drop_info")
-        row.review_note = field(node.clone(), "review_note")
+        row.flavour_text = field(node, "flavour_text")
+        row.drop_info = field(node, "drop_info")
+        row.review_note = field(node, "review_note")
         snap.rows.push(row)
     }
-    let aliases_opt = gr_jfield(parsed.0.clone(), "aliases")
+    let aliases_opt = gr_jfield(parsed.0, "aliases")
     if aliases_opt.is_some() {
         match aliases_opt.unwrap_or(.Null) {
             .Object { keys, values } => {
                 for i in 0u64..keys.len() {
                     let v = values.get(i)
-                    let s = gr_jstr(v.clone())
+                    let s = gr_jstr(v)
                     if s.1 { snap.aliases.push((keys.get(i).clone(), s.0)) }
                 }
             }
@@ -193,26 +193,26 @@ pub fn rl_unique_alias_target(snap: UniqueSnapshot, name: str) -> str {
 pub fn rl_unique_search(snap: UniqueSnapshot, query: str) -> Vec<str> {
     let names: Vec<str> = Vec.new<str>()
     let q = query.trim()
-    let needle = rl_ascii_fold(q.clone())
-    let plain = rl_strip_search(q.clone())
+    let needle = rl_ascii_fold(q)
+    let plain = rl_strip_search(q)
     let scores: Vec<i64> = Vec.new<i64>()
     if needle.len() == 0u64 {
         for row in snap.rows.clone() { names.push(row.name.clone()); scores.push(0i64) }
     } else {
         for row in snap.rows.clone() {
-            let text = rl_ascii_fold(row.name.clone())
-            let key = rl_strip_search(row.name.clone())
+            let text = rl_ascii_fold(row.name)
+            let key = rl_strip_search(row.name)
             let mut_score: i64 = -1i64
             if text == needle { mut_score = 0i64 }
-            else if text.contains(needle.clone()) { mut_score = 1i64 }
-            else if plain.len() > 0u64 && key.contains(plain.clone()) { mut_score = if key == plain { 0i64 } else { 2i64 } }
+            else if text.contains(needle) { mut_score = 1i64 }
+            else if plain.len() > 0u64 && key.contains(plain) { mut_score = if key == plain { 0i64 } else { 2i64 } }
             if mut_score < 0i64 {
                 for entry in snap.aliases.clone() {
-                    let alias_fold = rl_ascii_fold(entry.0.clone())
-                    let alias_key = rl_strip_search(entry.0.clone())
-                    let alias_hit = alias_fold.contains(needle.clone())
-                        || (plain.len() > 0u64 && (plain == alias_key || alias_key.contains(plain.clone())))
-                    if alias_hit && rl_ascii_fold(entry.1.clone()) == text {
+                    let alias_fold = rl_ascii_fold(entry.0)
+                    let alias_key = rl_strip_search(entry.0)
+                    let alias_hit = alias_fold.contains(needle)
+                        || (plain.len() > 0u64 && (plain == alias_key || alias_key.contains(plain)))
+                    if alias_hit && rl_ascii_fold(entry.1) == text {
                         if alias_fold == needle || (plain.len() > 0u64 && plain == alias_key) { mut_score = 0i64 }
                         else { mut_score = 2i64 }
                         break
@@ -230,7 +230,7 @@ pub fn rl_unique_search(snap: UniqueSnapshot, query: str) -> Vec<str> {
         while b > 0u64 {
             let prev = b - 1u64
             let after = scores[prev] > key_score
-                || (scores[prev] == key_score && rl_natural_cmp(names[prev].clone(), key_name.clone()) == .Greater)
+                || (scores[prev] == key_score && rl_natural_cmp(names[prev].clone(), key_name) == .Greater)
             if !after { break }
             names[b] = names[prev].clone()
             scores[b] = scores[prev]
@@ -279,10 +279,10 @@ pub fn rl_unique_infobox(row: UniqueRow, lua: bool) -> str {
     } else {
         out.push("{{Item\n")
     }
-    out.push(rl_infobox_line(lua, "name", row.name.clone()))
-    out.push(rl_infobox_line(lua, "class_id", row.class_id.clone()))
+    out.push(rl_infobox_line(lua, "name", row.name))
+    out.push(rl_infobox_line(lua, "class_id", row.class_id))
     if !lua { out.push(rl_infobox_line(false, "rarity_id", "unique")) }
-    out.push(rl_infobox_line(lua, "base_item", row.base_item.clone()))
+    out.push(rl_infobox_line(lua, "base_item", row.base_item))
     let mods = ""
     for i in 0u64..row.implicit_mods.len() {
         mods.push(rl_infobox_line(lua, "implicit${i + 1u64}_text", rl_mod_text(row.implicit_mods[i].clone())))
@@ -292,11 +292,11 @@ pub fn rl_unique_infobox(row: UniqueRow, lua: bool) -> str {
     }
     let drop = ""
     if row.drop_info == "Drop disabled" { drop = rl_infobox_line(lua, "drop_enabled", "false") }
-    else if row.drop_info.len() > 0u64 { drop = rl_infobox_line(lua, "drop_text", row.drop_info.clone()) }
-    if lua { out.push(mods.clone()) } else { out.push(drop.clone()) }
+    else if row.drop_info.len() > 0u64 { drop = rl_infobox_line(lua, "drop_text", row.drop_info) }
+    if lua { out.push(mods) } else { out.push(drop) }
     if row.is_corrupted { out.push(rl_infobox_line(lua, "is_corrupted", "true")) }
     if row.has_jewel_limit { out.push(rl_infobox_line(lua, "jewel_limit", "${row.jewel_limit}")) }
-    if !lua { out.push(mods.clone()) }
+    if !lua { out.push(mods) }
     if row.flavour_text.len() > 0u64 {
         out.push(rl_infobox_line(lua, "flavour_text", row.flavour_text.replace("\n", "<br>")))
     }
@@ -351,7 +351,7 @@ pub fn rl_review_line(name: str, note: str) -> str {
     line
 }
 
-pub fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: bool, quiet: bool) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+priv fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: bool, quiet: bool) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     if lua && !folder && rows.len() > 1u64 {
         return rl_failure("This export produces multiple Lua modules. Use --output-dir DIR.")
     }
@@ -361,15 +361,15 @@ pub fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: boo
     for i in 0u64..rows.len() {
         let row = rows[i]
         let note = row.review_note.trim()
-        if note.len() > 0u64 { rl_write_err(rl_review_line(row.name.clone(), note.clone())) }
+        if note.len() > 0u64 { rl_write_err(rl_review_line(row.name, note)) }
         let ext = if lua { "lua" } else { "txt" }
         let suffix = if note.len() > 0u64 { " - review" } else { "" }
-        let label = "unique_${rl_unique_filename(row.name.clone())}${suffix}.${ext}"
-        let draft = rl_unique_infobox(row.clone(), lua)
+        let label = "unique_${rl_unique_filename(row.name)}${suffix}.${ext}"
+        let draft = rl_unique_infobox(row, lua)
         labels.push(label)
         drafts.push(draft.clone())
         if i > 0u64 { combined.push("\n") }
-        combined.push(draft.clone())
+        combined.push(draft)
         combined.push("\n")
     }
     let stdout = !folder && target == "-"
@@ -378,15 +378,15 @@ pub fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: boo
         return 0i64
     }
     if folder {
-        let target_exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
+        let target_exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
         if target_exists {
             let is_dir = try {
-                let st = std.sys.Fs.stat(target.clone())?
+                let st = std.sys.Fs.stat(target)?
                 st.kind is std.sys.FileKind.Dir
             } catch { std.sys.IoError { .. } => false }
             if !is_dir { return rl_failure("$target already exists. Choose a new destination.") }
         } else {
-            try { std.sys.Fs.make_dir_all(target.clone())? } catch {
+            try { std.sys.Fs.make_dir_all(target)? } catch {
                 std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.")
             }
         }
@@ -408,24 +408,24 @@ pub fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: boo
         }
         return 0i64
     }
-    let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
+    let exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
     if exists { return rl_failure("$target already exists. Choose a new destination.") }
-    let parent = pypoe_blood.source.parent_path(target.clone())
-    let parent_exists = try { std.sys.Fs.exists(parent.clone())? } catch { std.sys.IoError { .. } => false }
+    let parent = pypoe_blood.source.parent_path(target)
+    let parent_exists = try { std.sys.Fs.exists(parent)? } catch { std.sys.IoError { .. } => false }
     if parent.len() > 0u64 && parent != "." && parent != "/" {
         if !parent_exists {
-            try { std.sys.Fs.make_dir_all(parent.clone())? } catch {
+            try { std.sys.Fs.make_dir_all(parent)? } catch {
                 std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.")
             }
         } else {
             let parent_dir = try {
-                let st = std.sys.Fs.stat(parent.clone())?
+                let st = std.sys.Fs.stat(parent)?
                 st.kind is std.sys.FileKind.Dir
             } catch { std.sys.IoError { .. } => false }
             if !parent_dir { return rl_failure("A parent is not a folder. Choose a different path.") }
         }
     }
-    try { std.sys.Fs.write(target.clone(), std.bytes.of_str(combined))? } catch {
+    try { std.sys.Fs.write(target, std.bytes.of_str(combined))? } catch {
         std.sys.IoError { .. } => return rl_failure("Export incomplete: $target")
     }
     if !quiet { rl_write_err("Saved to ${target}") }
@@ -434,12 +434,12 @@ pub fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: boo
 
 pub fn rl_unique(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     let route = inv.route.clone()
-    let format = rl_value(inv.options.clone(), "--format")
+    let format = rl_value(inv.options, "--format")
     let lua = format == "lua"
     if format.len() > 0u64 && format != "wikitext" && format != "lua" {
         return rl_usage(route, "argument --format: invalid choice: '$format' (choose from 'wikitext', 'lua')")
     }
-    let custom = rl_value(inv.options.clone(), "--unique-snapshot")
+    let custom = rl_value(inv.options, "--unique-snapshot")
     let loaded = rl_load_uniques(custom)
     if !loaded.0 { return rl_failure(loaded.2) }
     let snap = loaded.1
@@ -448,7 +448,7 @@ pub fn rl_unique(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio,
             return rl_usage(route, "unrecognized arguments: ${inv.operands[1u64]}\nQuote a name or search phrase as one argument. ")
         }
         let query = if inv.operands.len() == 1u64 { inv.operands[0].clone() } else { "" }
-        let names = rl_unique_search(snap.clone(), query.clone())
+        let names = rl_unique_search(snap, query)
         if names.len() == 0u64 {
             return rl_failure("No unique item names match \"$query\". Try a shorter search or omit it.")
         }
@@ -457,9 +457,9 @@ pub fn rl_unique(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio,
         rl_out(out)
         return 0i64
     }
-    let every = rl_has(inv.options.clone(), "--all")
-    let target_file = rl_value(inv.options.clone(), "--output")
-    let target_dir = rl_value(inv.options.clone(), "--output-dir")
+    let every = rl_has(inv.options, "--all")
+    let target_file = rl_value(inv.options, "--output")
+    let target_dir = rl_value(inv.options, "--output-dir")
     if target_file.len() > 0u64 && target_dir.len() > 0u64 {
         return rl_usage(route, "argument --output-dir: not allowed with argument -o/--output")
     }
@@ -477,13 +477,13 @@ pub fn rl_unique(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio,
             if operand.trim().len() == 0u64 {
                 return rl_usage(route, "argument NAME: expected a non-blank value")
             }
-            let folded = rl_ascii_fold(operand.clone())
+            let folded = rl_ascii_fold(operand)
             let found = -1i64
             for i in 0u64..snap.rows.len() {
                 if rl_ascii_fold(snap.rows[i].name.clone()) == folded { found = i.to_i64(); break }
             }
             if found < 0i64 {
-                let alias = rl_unique_alias_target(snap.clone(), operand.clone())
+                let alias = rl_unique_alias_target(snap, operand)
                 if alias.len() > 0u64 {
                     for i in 0u64..snap.rows.len() {
                         if snap.rows[i].name == alias { found = i.to_i64(); break }
@@ -493,7 +493,7 @@ pub fn rl_unique(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio,
             if found < 0i64 {
                 let names: Vec<str> = Vec.new<str>()
                 for r in snap.rows.clone() { names.push(r.name.clone()) }
-                let hint = pypoe_blood.gems.gem_suggestion(names, operand.clone())
+                let hint = pypoe_blood.gems.gem_suggestion(names, operand)
                 return rl_failure("No matching export for '$operand'.$hint\nFind names with pypoe unique find TEXT.")
             }
             let already = false

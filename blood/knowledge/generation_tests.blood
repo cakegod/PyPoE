@@ -45,18 +45,18 @@ test "generation integrity round-trips and rejects truncation" {
     let ids = fixture.1
     let specs = fixture.2
     let inputs = fixture.3
-    let bytes = pack(g.clone(), ids.clone())
+    let bytes = pack(g, ids)
     let restored = Graph {}
     let keys = Identities {}
     assert unpack(bytes.view_of(), mut restored, mut keys)
-    assert consistent(restored.clone(), keys.clone(), specs.clone(), inputs.clone(), 2i64)
-    assert edges_equal(restored.edges.clone(), g.edges.clone())
+    assert consistent(restored, keys, specs, inputs, 2i64)
+    assert edges_equal(restored.edges, g.edges)
     assert keys.identity(1i64) == "SkillB"
     restored.relations[0].column = 2i64
-    assert !consistent(restored.clone(), keys.clone(), specs.clone(), inputs.clone(), 2i64)
+    assert !consistent(restored, keys, specs, inputs, 2i64)
     restored.relations[0].column = 0i64
     keys.ends[1] = -1i64
-    assert !consistent(restored.clone(), keys.clone(), specs.clone(), inputs.clone(), 2i64)
+    assert !consistent(restored, keys, specs, inputs, 2i64)
     for i in 0u64..bytes.len() {
         let bad = Graph {}
         let unused = Identities {}
@@ -78,18 +78,18 @@ test "content objects are addressed by SHA-256 and validated on read" {
         let object = digest(cd)
         let segment = Input { path: "A.dat", rows: 1i64, status: "ok", object: object, block_id: hash.clone(), offset: 2i64, size: 2i64 }
         let read: Vec<u8> = []
-        assert read_segment(root, segment.clone(), mut read)
+        assert read_segment(root, segment, mut read)
         assert k_bytes_eq(read.view_of(), cd)
         let short: [u8] = "abc"
         assert k_write_atomic("$root/$hash", short)
         read.clear()
-        assert !read_segment(root, segment.clone(), mut read)
+        assert !read_segment(root, segment, mut read)
         read.clear()
-        assert !read_object(root, hash.clone(), mut read)
+        assert !read_object(root, hash, mut read)
         assert store.publish(abc) == hash
         assert store.written == 2i64
         let obj: Vec<u8> = []
-        assert read_object(root, hash.clone(), mut obj)
+        assert read_object(root, hash, mut obj)
         assert k_bytes_eq(obj.view_of(), abc)
         assert !read_object(root, "../escape", mut read)
     }
@@ -107,11 +107,11 @@ test "indexed assets isolate archived and missing files from loose files" {
         clean_dir(root)
         let local: [u8] = "not archived"
         assert k_write_atomic("$root/local.it", local)
-        let local_hit = load_asset(root, "local.it", index.clone())
+        let local_hit = load_asset(root, "local.it", index)
         assert !local_hit.1 && !local_hit.2
-        let missing = load_asset(root, "metadata/missing.it", index.clone())
+        let missing = load_asset(root, "metadata/missing.it", index)
         assert missing.1 && !missing.2
-        let found = load_asset(root, "Metadata/Test.it", index.clone())
+        let found = load_asset(root, "Metadata/Test.it", index)
         assert found.1 && found.2
         assert k_bytes_eq(found.0.view_of(), archived)
         let broken = AssetIndex {}

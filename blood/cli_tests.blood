@@ -51,7 +51,7 @@ test "cli exports fixture byte-identical to Python" {
             "../tests/fixtures/minimal_data", "ItemClasses", "--objects", "--record-length", "-o", after.clone(),
         ]) ?? -1i64
         assert rc2 == 0i64
-        let after_bytes: Vec<u8> = std.sys.Fs.read(after.clone()) ?? []
+        let after_bytes: Vec<u8> = std.sys.Fs.read(after) ?? []
         assert cli_fnv(after_bytes.view_of()) == 0x3918315f4bc24b62u64
         let french = td.join("french.json") ?? ""
         let rc3 = run([
@@ -59,7 +59,7 @@ test "cli exports fixture byte-identical to Python" {
             "../tests/fixtures/minimal_data", "--language", "French", "ItemClasses", "-o", french.clone(),
         ]) ?? -1i64
         assert rc3 == 0i64
-        let french_bytes: Vec<u8> = std.sys.Fs.read(french.clone()) ?? []
+        let french_bytes: Vec<u8> = std.sys.Fs.read(french) ?? []
         assert cli_fnv(french_bytes.view_of()) == 0xe2be950400050471u64
         td.close() ?? ()
     }
@@ -127,7 +127,7 @@ test "cli find and export exit codes" {
             "pypoe", "--offline", "table", "export", "--quiet", "--game", "1", "--data-dir",
             "../tests/fixtures/minimal_data", "ItemClasses", "-o", out.clone(),
         ]
-        assert (run(args.clone()) ?? -1i64) == 0i64
+        assert (run(args) ?? -1i64) == 0i64
         assert (run(args) ?? -1i64) == 1i64
         td.close() ?? ()
     }

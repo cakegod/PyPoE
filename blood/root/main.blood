@@ -40,5 +40,5 @@ pub fn run(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env
             return pypoe_blood.cli.run(forwarded)?
         }
     }
-    return run_routes(args)?
+    return run_routes(args)
 }

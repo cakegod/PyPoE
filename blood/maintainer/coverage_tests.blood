@@ -10,14 +10,14 @@ test "coverage identities, bounded review queue and replay bindings" {
     let a = CoverageReview { subject: "Stat:one", reason: "missing", priority: 1i32 }
     let b = CoverageReview { subject: "Stat:two", reason: "missing", priority: 1i32 }
     let urgent = CoverageReview { subject: "Stat:three", reason: "conflict", priority: 0i32 }
-    assert coverage_review_less(urgent.clone(), a.clone())
-    assert coverage_review_less(a.clone(), b.clone())
-    assert !coverage_review_less(a.clone(), a.clone())
+    assert coverage_review_less(urgent, a)
+    assert coverage_review_less(a, b)
+    assert !coverage_review_less(a, a)
     let reviews: Vec<CoverageReview> = Vec.new<CoverageReview>()
-    assert coverage_add(mut reviews, a.clone(), 1i64, 2i64)
-    assert coverage_add(mut reviews, b.clone(), 2i64, 2i64)
-    assert !coverage_add(mut reviews, urgent.clone(), 2i64, 2i64)
-    assert !coverage_add(mut reviews, urgent.clone(), 1000001i64, 2i64)
+    assert coverage_add(mut reviews, a, 1i64, 2i64)
+    assert coverage_add(mut reviews, b, 2i64, 2i64)
+    assert !coverage_add(mut reviews, urgent, 2i64, 2i64)
+    assert !coverage_add(mut reviews, urgent, 1000001i64, 2i64)
     assert reviews.len() == 2u64
 
     assert coverage_inputs("fact\trow\n", "")
@@ -33,15 +33,15 @@ test "coverage identities, bounded review queue and replay bindings" {
     let binding = coverage_corpus_binding(c)
     assert binding != [0u8; 32]
     let v = CoverageVerification {}
-    assert init_coverage_verification(mut v, c.clone(), "fact\n", evidence.clone())
+    assert init_coverage_verification(mut v, c, "fact\n", evidence)
     assert v.ready && v.active_generation == false
-    assert coverage_binding_ok(v, binding, "fact\n", evidence.clone())
-    assert !coverage_binding_ok(v, binding, "other\n", evidence.clone())
-    assert coverage_replay_page(v, c.clone(), 0i32, "text").status == .Unsupported
-    assert coverage_replay_page(v, c.clone(), 9i32, "text").status == .ExtractionFailed
+    assert coverage_binding_ok(v, binding, "fact\n", evidence)
+    assert !coverage_binding_ok(v, binding, "other\n", evidence)
+    assert coverage_replay_page(v, c, 0i32, "text").status == .Unsupported
+    assert coverage_replay_page(v, c, 9i32, "text").status == .ExtractionFailed
     assert !coverage_inputs("", "bad\n")
     // The bounded audit reports its explicit hold instead of claiming completeness.
-    let report = coverage_audit(c.clone(), "", "fact\n", evidence.clone(), 10i64).unwrap_or("")
+    let report = coverage_audit(c, "", "fact\n", evidence, 10i64).unwrap_or("")
     assert report.contains("\"complete\":false")
     assert report.contains("full_fact_join_not_wired")
     assert coverage_audit(c, "", "", "", -1i64).is_none()
@@ -51,7 +51,7 @@ test "coverage identities, bounded review queue and replay bindings" {
 test "coverage review ordering and queue limits stay bounded" {
     let urgent = CoverageReview { subject: "Stat:a", reason: "conflict", priority: 0i32 }
     let later = CoverageReview { subject: "Stat:b", reason: "missing", priority: 1i32 }
-    assert coverage_review_less(urgent.clone(), later.clone())
+    assert coverage_review_less(urgent, later)
     assert !coverage_review_less(later, urgent)
     let reviews: Vec<CoverageReview> = Vec.new<CoverageReview>()
     assert coverage_add(mut reviews, CoverageReview { subject: "one", reason: "missing", priority: 0i32 }, 0i64, 1i64)

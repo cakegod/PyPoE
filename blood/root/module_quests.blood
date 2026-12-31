@@ -17,7 +17,7 @@ pub fn lua_stat_amount(values: pypoe_blood.game.Cells, j: i64) -> i64 fails { Ro
 }
 
 fn mq_ref_at(t: pypoe_blood.game.Table, row: i64, key: str) -> i64 {
-    let col = t.column(key.clone())
+    let col = t.column(key)
     if col.size == 0i64 { return -1i64 }
     let xs = t.cells(row, col)
     if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
@@ -87,7 +87,7 @@ fn mq_heist(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { RootError
         let monster_row = mq_ref_at(npc, i, "MonsterVarietiesKey")
         let id = if monster_row >= 0i64 { mq_text_at(t[5u64], monster_row, "Id")? } else { "" }
         begin_row(mut npcs)
-        string_field(mut npcs, "id", id.clone())
+        string_field(mut npcs, "id", id)
         string_field(mut npcs, "name", mq_text_at(npc, i, "Name")?)
         mq_ref_id(mut npcs, "job_id", npc, i, "HeistJobsKey", t[2u64], true, "Id")?
         if mq_ref_at(npc, i, "Inventory") >= 0i64 { raw_field(mut npcs, "can_equip", "true") }
@@ -96,7 +96,7 @@ fn mq_heist(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { RootError
         if levels.count < job_refs.count { fail RootError.Failure { message: "Missing Heist skill level for ${id}" } }
         for j in 0i64..job_refs.count {
             begin_row(mut skills)
-            string_field(mut skills, "npc_id", id.clone())
+            string_field(mut skills, "npc_id", id)
             string_field(mut skills, "job_id", mq_text_at(t[2u64], job_refs.integer(j), "Id")?)
             raw_field(mut skills, "level", "${levels.integer(j)}")
             end_row(mut skills)
@@ -112,8 +112,8 @@ fn mq_heist(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { RootError
                 pairs.push(pypoe_blood.game.Stat { id: key.clone(), low: n, high: n })
                 let amount: (f64, bool) = if values.kind == pypoe_blood.game.Kind.Float { values.number(j) } else { (0.0, false) }
                 begin_row(mut stats)
-                string_field(mut stats, "npc_id", id.clone())
-                string_field(mut stats, "stat_id", key.clone())
+                string_field(mut stats, "npc_id", id)
+                string_field(mut stats, "stat_id", key)
                 if amount.1 { raw_field(mut stats, "value", "${amount.0}") } else { raw_field(mut stats, "value", "${n}") }
                 end_row(mut stats)
             }
@@ -145,7 +145,7 @@ fn mq_pantheon(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { RootEr
         if mq_ref_at(source, i, "IsDisabled") != 0i64 { continue }
         let god = mq_text_at(source, i, "Id")?
         begin_row(mut gods)
-        string_field(mut gods, "id", god.clone())
+        string_field(mut gods, "id", god)
         raw_field(mut gods, "is_major_god", if mq_ref_at(source, i, "IsMajorGod") != 0i64 { "true" } else { "false" })
         end_row(mut gods)
         let matches = mut_targets.lookup_int(i)
@@ -165,7 +165,7 @@ fn mq_pantheon(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { RootEr
                 string_field(mut souls, "target_monster_id", mq_text_at(t[3u64], captured.integer(0i64), "Id")?)
                 mq_ref_id(mut souls, "item_id", t[1u64], s, "CapturedVessel", t[4u64], false, "Id")?
             }
-            string_field(mut souls, "id", god.clone())
+            string_field(mut souls, "id", god)
             raw_field(mut souls, "ordinal", "${slot + 1i64}")
             string_field(mut souls, "name", mq_text_at(source, i, "GodName${slot + 1i64}")?)
             let pairs: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
@@ -174,7 +174,7 @@ fn mq_pantheon(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { RootEr
                 let n = lua_stat_amount(values, j)?
                 pairs.push(pypoe_blood.game.Stat { id: id.clone(), low: n, high: n })
                 begin_row(mut stats)
-                string_field(mut stats, "pantheon_id", god.clone())
+                string_field(mut stats, "pantheon_id", god)
                 raw_field(mut stats, "pantheon_ordinal", "${slot + 1i64}")
                 raw_field(mut stats, "ordinal", "${j + 1i64}")
                 string_field(mut stats, "stat", id)
@@ -241,7 +241,7 @@ fn mq_mercenaries(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { Roo
             for j in 0i64..weapon.count {
                 let class_row = mq_ref_at(t[5u64], weapon.integer(j), "ItemClass")
                 if j > 0i64 { list.push(",\n") }
-                list.push(first_quote(mq_text_at(t[6u64], class_row, "Id")?, true, false))
+                list.push(first_quote(mq_text_at(t[6u64], class_row, "Id")?, QuoteFlags { br: true, key: false }))
             }
             list.push("}")
             raw_field(mut builds, "weapon_class_ids", list)
@@ -275,7 +275,7 @@ fn mq_mercenaries(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { Roo
         let src = t[12u64]
         let id = mq_text_at(src, i, "Id")?
         begin_row(mut supports)
-        string_field(mut supports, "id", id.clone())
+        string_field(mut supports, "id", id)
         string_field(mut supports, "name", mq_text_at(src, i, "Name")?)
         mq_ref_id(mut supports, "family", src, i, "SupportFamily", t[14u64], true, "Id")?
         let icon = mq_text_at(src, i, "GemIcon")?
@@ -290,8 +290,8 @@ fn mq_mercenaries(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { Roo
                 let n = lua_stat_amount(amounts, j)?
                 pairs.push(pypoe_blood.game.Stat { id: key.clone(), low: n, high: n })
                 begin_row(mut values)
-                string_field(mut values, "support_id", id.clone())
-                string_field(mut values, "stat_id", key.clone())
+                string_field(mut values, "support_id", id)
+                string_field(mut values, "stat_id", key)
                 raw_field(mut values, "value", "${n}")
                 end_row(mut values)
             }

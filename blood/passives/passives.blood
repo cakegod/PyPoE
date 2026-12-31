@@ -243,7 +243,7 @@ pub fn passive2_tree_links(
         mut_count += 1i64
         result.fields.push(("tree${mut_count}_id", pv_text(graphs, tree_index, "Id")))
         result.fields.push(("tree${mut_count}_connections", targets.clone()))
-        if mut_count == 1i64 { first.push(targets.clone()) }
+        if mut_count == 1i64 { first.push(targets) }
     }
     result.fields.push(("connections", first))
     if hidden.len() > 0u64 {
@@ -280,7 +280,7 @@ pub fn passive_artwork_4k(root: str, mut art: PassiveArt) -> () needs { std.sys.
         let body = art.pages[i].body
         let slash = body.find("/") catch { std.NotFound { .. } => u64.MAX }
         if slash == u64.MAX { continue }
-        let candidate = "${body[0u64..slash + 1u64]}4k/${body[slash + 1u64..]}".clone()
+        let candidate = "${body[0u64..slash + 1u64]}4k/${body[slash + 1u64..]}"
         let full = if root.ends_with("/") { "${root}${candidate}" } else { "${root}/${candidate}" }
         if (try { std.sys.Fs.exists(full)? } catch { std.sys.IoError { .. } => false }) {
             art.pages[i].body = candidate

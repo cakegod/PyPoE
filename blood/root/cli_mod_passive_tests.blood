@@ -35,7 +35,7 @@ fn ct_magic(mut out: Vec<u8>) {
 /// Build a synthetic DAT table from its text layout. Supports integer columns
 /// and `ref|string` text columns, enough for the row contracts below.
 fn ct_table(description: str, rows: Vec<Vec<CtValue>>) -> pypoe_blood.game.Table {
-    let cols = pypoe_blood.game.layout(description.clone(), 8i64, "ct") ?? []
+    let cols = pypoe_blood.game.layout(description, 8i64, "ct") ?? []
     let mut_width: i64 = 0i64
     for col in cols.clone() {
         let end = col.offset + col.size
@@ -109,7 +109,7 @@ test "mod export emits infobox fields for wikitext and lua" {
         request.game_id = 2i64
         request.names.push("Fire Damage")
         let out = CmpDrafts {}
-        let error = mod_export_tables(false, "1.0.0", ct_mod_tables(), request.clone(), CmpRows {}, mut out)
+        let error = mod_export_tables(false, "1.0.0", ct_mod_tables(), request, CmpRows {}, mut out)
         assert error == ""
         assert out.pages.len() == 1u64
         let page = out.pages[0u64].clone()
@@ -188,7 +188,7 @@ test "passive export emits passive pages and alternate fields" {
             alternate_trees: ct_empty(),
         }
         let out = CmpDrafts {}
-        let error = passive_export_tables("", false, request.clone(), CmpRows {}, tables.clone(), mut out)
+        let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
         assert error == ""
         assert out.pages.len() == 1u64
         let page = out.pages[0u64].clone()
@@ -201,7 +201,7 @@ test "passive export emits passive pages and alternate fields" {
         key.game_id = 2i64
         key.names.push("Chaos Inoculation")
         let key_out = CmpDrafts {}
-        let key_error = passive_export_tables("", false, key, CmpRows {}, tables.clone(), mut key_out)
+        let key_error = passive_export_tables("", false, key, CmpRows {}, tables, mut key_out)
         assert key_error == ""
         assert key_out.pages[0u64].body.contains("|is_keystone") && key_out.pages[0u64].body.contains("= True")
         let alt_table = ct_table(
@@ -300,7 +300,7 @@ test "mastery export emits wikitext and lua pages and selection errors" {
         request.game_id = 1i64
         request.ids.push("fire_mastery")
         let out = CmpDrafts {}
-        let error = mastery_export_tables(groups.clone(), passives.clone(), arts.clone(), effects.clone(), stats.clone(), request, mut out)
+        let error = mastery_export_tables(groups, passives, arts, effects, stats, request, mut out)
         assert error == ""
         assert out.pages.len() == 1u64
         let page = out.pages[0u64].clone()
@@ -315,7 +315,7 @@ test "mastery export emits wikitext and lua pages and selection errors" {
         lua.lua = true
         lua.names.push("Fire Mastery")
         let lua_out = CmpDrafts {}
-        let lua_error = mastery_export_tables(groups.clone(), passives.clone(), arts.clone(), effects.clone(), stats.clone(), lua, mut lua_out)
+        let lua_error = mastery_export_tables(groups, passives, arts, effects, stats, lua, mut lua_out)
         assert lua_error == ""
         assert lua_out.pages[0u64].label == "mastery_fire_mastery.lua"
         assert lua_out.pages[0u64].body.starts_with("return {\n")
@@ -332,7 +332,7 @@ test "mastery export emits wikitext and lua pages and selection errors" {
 }
 
 test "cli mod export reports missing tables and rejects unknown routes" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-cmp-cli")?
         let inv = RouteInvocation {}
         inv.program = "pypoe mod"
@@ -340,12 +340,12 @@ test "cli mod export reports missing tables and rejects unknown routes" {
         inv.options.names.push("--data-dir")
         inv.options.values.push(td.path().clone())
         inv.options.flags.push(false)
-        let rc = try { run_cli_mod_passive(inv)? } catch { std.sys.IoError { .. } => -1i64 }
+        let rc = run_cli_mod_passive(inv)
         assert rc == 1i64
         let other = RouteInvocation {}
         other.program = "pypoe unknown"
         other.route = "unknown export"
-        let other_rc = try { run_cli_mod_passive(other)? } catch { std.sys.IoError { .. } => -1i64 }
+        let other_rc = run_cli_mod_passive(other)
         assert other_rc == 1i64
         td.close() ?? ()
     }

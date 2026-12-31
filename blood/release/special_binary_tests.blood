@@ -47,8 +47,8 @@ test "builder materializes languages and empty tables without losing bytes" {
         let language = sb_languages()
         let empty = sb_empty()
         std.sys.Fs.make_dir_all("${root}/Data/Balance") ?? ()
-        std.sys.Fs.write("${root}/Data/Balance/languages.dat", language.clone()) ?? ()
-        std.sys.Fs.write("${root}/Empty.dat", empty.clone()) ?? ()
+        std.sys.Fs.write("${root}/Data/Balance/languages.dat", language) ?? ()
+        std.sys.Fs.write("${root}/Empty.dat", empty) ?? ()
         std.sys.Fs.write("${root}/Data/Balance/Unknown.dat64", std.bytes.of_str("abc")) ?? ()
         let entries: Vec<TableFile> = [
             TableFile { key: "languages.dat", path: "Data/Balance/languages.dat", known: false, header: -1i64 },

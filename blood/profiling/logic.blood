@@ -142,7 +142,7 @@ pub fn Logic.close_rules(mut db: Logic) {
                     }
                 }
                 if !ok || l_is_var(x) || l_is_var(y) { continue }
-                let id = db.ensure_row(rule.head.clone(), x, y)
+                let id = db.ensure_row(rule.head, x, y)
                 let idx = id.to_u64()
                 if !db.rows[idx].live { db.rows[idx].live = true; changed = true }
                 let exists = false
@@ -173,7 +173,7 @@ fn l_cycle(db: Logic, row: i64, stack: Vec<i64>) -> bool {
     next.push(row)
     if row.to_u64() < db.proofs.len() {
         for pf in db.proofs[row.to_u64()] {
-            for p in pf.premises { if l_cycle(db, p, next.clone()) { return true } }
+            for p in pf.premises { if l_cycle(db, p, next) { return true } }
         }
     }
     false
@@ -232,12 +232,11 @@ pub fn Logic.cheapest(db: Logic, costs: [i64]) -> Vec<RouteCost> {
             if !db.rows[i].live { continue }
             for pf in db.proofs[i] {
                 let sum: i64 = 0i64
-                let ok = true
-                for p in pf.premises {
+                let ok = for p in pf.premises {
                     let pu = p.to_u64()
-                    if pu >= result.len() || result[pu].cost < 0i64 { ok = false; break }
+                    if pu >= result.len() || result[pu].cost < 0i64 { break false }
                     sum += result[pu].cost
-                }
+                } else { true }
                 if ok && (result[i].cost < 0i64 || sum < result[i].cost) {
                     result[i].cost = sum
                     result[i].term = 0i32

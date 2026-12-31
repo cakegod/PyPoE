@@ -5,8 +5,10 @@ namespace pypoe_blood.maintainer
 
 const GENERATION_MAGIC: str = "PMGENV1\n"
 
+@derive(Copy)
 pub struct GenerationRange { pub offset: i32 = -1i32, pub length: i32 = 0i32 }
 
+@derive(Copy)
 pub struct GenerationSource {
     pub digest: [u8; 32] = [0u8; 32],
     pub bytes: i64 = 0,
@@ -37,6 +39,7 @@ pub fn generation_empty(g: ActiveGeneration) -> bool {
 
 pub fn generation_slot(batch: i64, ordinal: i64) -> i64 { batch * 2000000i64 + ordinal }
 
+@derive(Copy)
 pub struct GenerationPin { pub digest: [u8; 32] = [0u8; 32], pub pinned: bool = false }
 
 pub fn generation_pin(raw: str, sha: str) -> GenerationPin {
@@ -55,7 +58,7 @@ pub fn generation_add_artifact(mut g: ActiveGeneration, a: GenerationSource) -> 
     for i in 0u64..g.sources.len() {
         if g.sources[i].digest == a.digest { return false }
     }
-    g.sources.push(a.clone())
+    g.sources.push(a)
     g.source_bytes += a.bytes
     g.manifest_bytes += 44i64
     true
@@ -82,7 +85,7 @@ pub fn generation_store(mut g: ActiveGeneration, p: CorpusPage, title: str, mode
         return false
     }
     corpus_store(mut g.active, p, title, model, batch)
-    g.ranges.push(r.clone())
+    g.ranges.push(r)
     g.sources[batch.to_u64()].selected += 1i32
     g.manifest_bytes += 88i64 + title.len().to_i64() + model.len().to_i64()
     true

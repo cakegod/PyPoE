@@ -41,8 +41,8 @@ fn wa_flavour(raw: str) -> str {
 pub fn wa_body(lua: bool, title: str, flavour: str) -> str {
     if lua {
         let body = "return {\n"
-        lua_field(mut body, "name", title.clone())
-        lua_field(mut body, "flavour_text", flavour.clone())
+        lua_field(mut body, "name", title)
+        lua_field(mut body, "flavour_text", flavour)
         body.push("}")
         return body
     }
@@ -50,31 +50,31 @@ pub fn wa_body(lua: bool, title: str, flavour: str) -> str {
 }
 
 pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
-    if ci_opt(inv.clone(), "--game") == "1" {
+    if ci_opt(inv, "--game") == "1" {
         return ci_failure("This draft requires the Python CLI.")
     }
-    let root_opt = ci_opt(inv.clone(), "--data-dir")
+    let root_opt = ci_opt(inv, "--data-dir")
     if root_opt.len() == 0u64 {
         return ci_failure("No local PoE 2 data found. Run: pypoe build download --patch ${ci_default_patch(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
     }
-    let root = ci_local_path(inv.clone(), root_opt.clone())
-    let root_exists = try { std.sys.Fs.exists(root.clone())? } catch { std.sys.IoError { .. } => false }
+    let root = ci_local_path(inv, root_opt)
+    let root_exists = try { std.sys.Fs.exists(root)? } catch { std.sys.IoError { .. } => false }
     if !root_exists { return ci_failure("Cannot read data directory: $root") }
-    let patch_req = ci_opt(inv.clone(), "--patch")
+    let patch_req = ci_opt(inv, "--patch")
     let patch = if patch_req.len() > 0u64 { patch_req.clone() } else { ci_default_patch(2i64) }
-    let lang_req = ci_opt(inv.clone(), "--language")
-    let lang = if lang_req.len() > 0u64 { language_name(lang_req.clone()) } else { "English" }
-    let loaded = ci_load(root.clone(), 2i64, patch.clone(), lang.clone(), "Ascendancy", false)
+    let lang_req = ci_opt(inv, "--language")
+    let lang = if lang_req.len() > 0u64 { language_name(lang_req) } else { "English" }
+    let loaded = ci_load(root, 2i64, patch, lang, "Ascendancy", false)
     if !loaded.ok { return ci_failure("Cannot read Ascendancy from $root") }
     let t = loaded.table
-    let every = ci_has(inv.options.clone(), "--all")
-    let ids = ci_vals(inv.clone(), "--id")
+    let every = ci_has(inv.options, "--all")
+    let ids = ci_vals(inv, "--id")
     let names = inv.operands.clone()
     let by_id = ids.len() > 0u64
     let terms = if by_id { ids.clone() } else { names.clone() }
-    let lua = ci_opt(inv.clone(), "--format") == "lua"
-    let target_opt = ci_opt(inv.clone(), "--output")
-    let folder_opt = ci_opt(inv.clone(), "--output-dir")
+    let lua = ci_opt(inv, "--format") == "lua"
+    let target_opt = ci_opt(inv, "--output")
+    let folder_opt = ci_opt(inv, "--output-dir")
     let folder = folder_opt.len() > 0u64
     let target = if folder { folder_opt.clone() } else if target_opt.len() > 0u64 { target_opt.clone() } else { "-" }
 
@@ -99,11 +99,11 @@ pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
             let raw = ci_text(t, i, ["FlavourText"])
             let text = raw.trim().clone()
             if text.len() == 0u64 || text.starts_with("[DNT") || text.starts_with("[UNUSED") { continue }
-            let title = if wa_version_at_least(patch.clone(), "1.0") { name.clone() } else { id.clone() }
-            let flavour = wa_flavour(raw.clone())
+            let title = if wa_version_at_least(patch, "1.0") { name.clone() } else { id.clone() }
+            let flavour = wa_flavour(raw)
             let body = wa_body(lua, title, flavour)
             let ext = if lua { "lua" } else { "txt" }
-            drafts.push(CiDraft { label: "ascendancy_${filename(id.clone())}.${ext}", body: body, hold: "" })
+            drafts.push(CiDraft { label: "ascendancy_${filename(id)}.${ext}", body: body, hold: "" })
         }
         if !every && terms.len() > 0u64 && before == drafts.len() {
             if missing.len() > 0u64 { missing.push(" ") }

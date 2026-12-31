@@ -10,25 +10,26 @@ fn cmb_fail(message: str) -> RootError {
 }
 
 fn cmb_json_quote(text: str) -> str {
-    let out = "\""
+    let raw: Vec<u8> = Vec.new<u8>()
+    raw.push(34u8)
     for i in 0u64..text.len() {
         let c = text.byte(i)
-        if c == 34u8 { out.push("\\\"") }
-        else if c == 92u8 { out.push("\\\\") }
-        else if c == 10u8 { out.push("\\n") }
-        else if c == 13u8 { out.push("\\r") }
-        else if c == 9u8 { out.push("\\t") }
-        else { std.text.push_scalar(mut out, c.to_u32()) }
+        if c == 34u8 { raw.push_bytes([92u8, 34u8]) }
+        else if c == 92u8 { raw.push_bytes([92u8, 92u8]) }
+        else if c == 10u8 { raw.push_bytes([92u8, 110u8]) }
+        else if c == 13u8 { raw.push_bytes([92u8, 114u8]) }
+        else if c == 9u8 { raw.push_bytes([92u8, 116u8]) }
+        else { raw.push(c) }
     }
-    out.push("\"")
-    out
+    raw.push(34u8)
+    std.text.from_utf8_lossy(raw.view_of())
 }
 
 // ------------------------------ table loader ------------------------------
 
 // ------------------------------ page output -------------------------------
 
-fn cmb_publish_pages(pages: Vec<ModulePage>, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+priv fn cmb_publish_pages(pages: Vec<ModulePage>, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     let out: Vec<CsOutPage> = Vec.new<CsOutPage>()
     for page in pages {
         out.push(CsOutPage { label: page.label.clone(), body: page.body.clone() })
@@ -61,8 +62,8 @@ pub fn cmb_map_series_page(
     names: Vec<str>,
     every: bool,
 ) -> ModulePage fails { RootError } {
-    let gen = pypoe_blood.maps.map_generation(series_id.clone())
-    let tier_col = tiers.column(pypoe_blood.maps.map_column(series_id.clone()))
+    let gen = pypoe_blood.maps.map_generation(series_id)
+    let tier_col = tiers.column(pypoe_blood.maps.map_column(series_id))
     let tier_rows: Map<i64, i64> = Map.new<i64, i64>()
     pypoe_blood.maps.index_map_tiers(tiers, mut tier_rows)
     let wanted: Map<str, bool> = Map.new<str, bool>()
@@ -78,7 +79,7 @@ pub fn cmb_map_series_page(
         let label = cs_table_text(base, row, "Name")
         if names.len() > 0u64 && !wanted.lookup(label.clone()).is_some() { continue }
         let tier = if gen == 4i64 {
-            pypoe_blood.maps.map_series_tier(tiers, tier_rows, i, tier_col, item_id.clone())
+            pypoe_blood.maps.map_series_tier(tiers, tier_rows, i, tier_col, item_id)
         } else {
             cs_table_int(maps, i, "Tier")
         }
@@ -90,12 +91,12 @@ pub fn cmb_map_series_page(
         let unique = if unique_row >= 0i64 { cs_table_text(areas, unique_row, "Id") } else { "" }
         begin_row(mut list)
         string_field(mut list, "id", item_id)
-        string_field(mut list, "name", pypoe_blood.maps.map_label(item_id.clone(), label.clone()))
+        string_field(mut list, "name", pypoe_blood.maps.map_label(item_id, label))
         raw_field(mut list, "tier", "${tier}")
         raw_field(mut list, "level", "${level}")
         if area.len() > 0u64 { string_field(mut list, "area_id", area) }
         if unique.len() > 0u64 { string_field(mut list, "unique_area_id", unique) }
-        string_field(mut list, "series_id", series_id.clone())
+        string_field(mut list, "series_id", series_id)
         end_row(mut list)
         items.push(pypoe_blood.maps.MapItem {
             base: row, tier: tier, level: level, area: area, unique: unique, series: series_id.clone(),
@@ -113,18 +114,20 @@ pub fn cmb_map_series_page(
         }
     }
     close_rows(mut list)
-    let stem = pypoe_blood.areas.area_filename(series_id.clone())
+    let stem = pypoe_blood.areas.area_filename(series_id)
     module_page(false, "maps_${stem}", "Atlas/maps_${series_id}", list.body)
 }
 
-fn cmb_atlas_page(root: str, build: str, lang: str, series_id: str, base: pypoe_blood.game.Table, areas: pypoe_blood.game.Table) -> ModulePage needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
-    let nodes = cs_load_table(root.clone(), build.clone(), lang.clone(), 1i64, "AtlasNode")?
-    let regions = cs_load_table(root.clone(), build.clone(), lang.clone(), 1i64, "AtlasRegions")?
+struct AtlasRefs { root: str, build: str, lang: str, series: str }
+priv fn cmb_atlas_page(refs: AtlasRefs, base: pypoe_blood.game.Table, areas: pypoe_blood.game.Table) -> ModulePage needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    let (root, build, lang, series_id) = (refs.root.clone(), refs.build.clone(), refs.lang.clone(), refs.series.clone())
+    let nodes = cs_load_table(root, build, lang, 1i64, "AtlasNode")?
+    let regions = cs_load_table(root, build, lang, 1i64, "AtlasRegions")?
     let list = rows(true)
     for i in 0i64..nodes.count {
         let key = cs_table_text(nodes, i, "Id")
         begin_row(mut list)
-        string_field(mut list, "id", key.clone())
+        string_field(mut list, "id", key)
         let area = cs_table_ref(nodes, i, "Area2")
         if area >= 0i64 && area < areas.count { string_field(mut list, "area_id", cs_table_text(areas, area, "Id")) }
         let tier = cs_table_int(nodes, i, "Tier")
@@ -154,31 +157,31 @@ fn cmb_atlas_page(root: str, build: str, lang: str, series_id: str, base: pypoe_
         }
         let reg = cs_table_ref(nodes, i, "Region")
         if reg >= 0i64 && reg < regions.count { string_field(mut list, "region_id", cs_table_text(regions, reg, "Id")) }
-        string_field(mut list, "series_id", series_id.clone())
+        string_field(mut list, "series_id", series_id)
         end_row(mut list)
     }
     close_rows(mut list)
-    let stem = pypoe_blood.areas.area_filename(series_id.clone())
+    let stem = pypoe_blood.areas.area_filename(series_id)
     module_page(false, "atlas_nodes_${stem}", "Atlas/nodes_${series_id}", list.body)
 }
 
-fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
+fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = "map export"
-    let root = cs_opt(inv.clone(), "--data-dir")
+    let root = cs_opt(inv, "--data-dir")
     if root.len() == 0u64 { return rl_failure("Provide --data-dir DIR to read local game files.") }
-    let lang = cs_opt(inv.clone(), "--language")
+    let lang = cs_opt(inv, "--language")
     let language = if lang.len() == 0u64 { "English" } else { lang }
-    let build = cs_opt(inv.clone(), "--patch")
+    let build = cs_opt(inv, "--patch")
     let effective_build = if build.len() > 0u64 { build } else { cs_default_build_or_empty(1i64) }
-    let kind = cs_opt(inv.clone(), "--kind")
+    let kind = cs_opt(inv, "--kind")
     let map_kind = if kind.len() == 0u64 { "item" } else { kind }
-    let series_arg = cs_opt(inv.clone(), "--series")
-    let by_id = cs_opt(inv.clone(), "--series-id").len() > 0u64
-    let series_selector = if by_id { cs_opt(inv.clone(), "--series-id") } else { series_arg }
+    let series_arg = cs_opt(inv, "--series")
+    let by_id = cs_opt(inv, "--series-id").len() > 0u64
+    let series_selector = if by_id { cs_opt(inv, "--series-id") } else { series_arg }
     if map_kind == "series" && series_selector.len() > 0u64 {
         return rl_usage(route, "--kind series does not take a series selector")
     }
-    let every = cs_has(inv.clone(), "--all")
+    let every = cs_has(inv, "--all")
     let names = inv.operands.clone()
     if map_kind != "item" && (every || names.len() > 0u64) {
         return rl_usage(route, "Names and --all select map items only")
@@ -186,7 +189,7 @@ fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio
     if map_kind == "item" && every == (names.len() > 0u64) {
         return rl_usage(route, "Choose map names or --all")
     }
-    let series = try { cs_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "MapSeries")? } catch {
+    let series = try { cs_load_table(root, effective_build, language, 1i64, "MapSeries")? } catch {
         RootError.Failure { message } => return rl_failure(message),
         RootError.Usage { message, .. } => return rl_usage(route, message),
     }
@@ -194,7 +197,7 @@ fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio
     if map_kind == "series" {
         pages.push(cmb_map_catalogue_page(series))
     } else {
-        let selection = pypoe_blood.maps.select_map_series(series.clone(), series_selector.clone(), by_id)
+        let selection = pypoe_blood.maps.select_map_series(series, series_selector, by_id)
         if selection.selected < 0i64 {
             return rl_failure("Unknown map series '$series_selector'. List series with 'pypoe map export --kind series'.")
         }
@@ -204,119 +207,60 @@ fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio
         }
         let id = cs_table_text(series, selection.selected, "Id")
         let name = cs_table_text(series, selection.selected, "Name")
-        let gen = pypoe_blood.maps.map_generation(id.clone())
+        let gen = pypoe_blood.maps.map_generation(id)
         if map_kind == "atlas" && gen < 4i64 {
             return rl_failure("No Atlas node data for legacy map series $name.")
         }
         if map_kind == "atlas" {
-            let base_tbl = try { cs_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "BaseItemTypes")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
-            let areas_tbl = try { cs_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "WorldAreas")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
-            let page = try { cmb_atlas_page(root.clone(), effective_build.clone(), language.clone(), id.clone(), base_tbl, areas_tbl)? } catch {
+            let base_tbl = try { cs_load_table(root, effective_build, language, 1i64, "BaseItemTypes")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
+            let areas_tbl = try { cs_load_table(root, effective_build, language, 1i64, "WorldAreas")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
+            let page = try { cmb_atlas_page(AtlasRefs { root: root.clone(), build: effective_build.clone(), lang: language.clone(), series: id }, base_tbl, areas_tbl)? } catch {
                 RootError.Failure { message } => return rl_failure(message),
                 RootError.Usage { message, .. } => return rl_usage(route, message),
             }
             pages.push(page)
-            let target_file = cs_opt(inv.clone(), "--output")
-            let target_dir = cs_opt(inv.clone(), "--output-dir")
+            let target_file = cs_opt(inv, "--output")
+            let target_dir = cs_opt(inv, "--output-dir")
             let folder = target_dir.len() > 0u64
             let target = if folder { target_dir } else if target_file.len() > 0u64 { target_file } else { "-" }
             return cmb_publish_pages(pages, target, folder, inv.quiet, route)
         }
-        let base = try { cs_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "BaseItemTypes")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
-        let maps = try { cs_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "Maps")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
-        let tiers = try { cs_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "MapSeriesTiers")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
-        let areas = try { cs_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "WorldAreas")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
+        let base = try { cs_load_table(root, effective_build, language, 1i64, "BaseItemTypes")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
+        let maps = try { cs_load_table(root, effective_build, language, 1i64, "Maps")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
+        let tiers = try { cs_load_table(root, effective_build, language, 1i64, "MapSeriesTiers")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
+        let areas = try { cs_load_table(root, effective_build, language, 1i64, "WorldAreas")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
         let page = try { cmb_map_series_page(base, maps, tiers, areas, id, name, names, every)? } catch {
             RootError.Failure { message } => return rl_failure(message),
             RootError.Usage { message, .. } => return rl_usage(route, message),
         }
         pages.push(page)
     }
-    let target_file = cs_opt(inv.clone(), "--output")
-    let target_dir = cs_opt(inv.clone(), "--output-dir")
+    let target_file = cs_opt(inv, "--output")
+    let target_dir = cs_opt(inv, "--output-dir")
     let folder = target_dir.len() > 0u64
     let target = if folder { target_dir } else if target_file.len() > 0u64 { target_file } else { "-" }
     cmb_publish_pages(pages, target, folder, inv.quiet, route)
 }
 
-// ------------------------------ modules -----------------------------------
-
-fn cmb_tag_module(t: pypoe_blood.game.Table, gem: bool) -> ModulePage {
-    let tag_rows = rows(false)
-    let lookup = "local data = {\n"
-    let _seen: Map<str, bool> = Map.new<str, bool>()
-    for i in 0i64..t.count {
-        let id = cs_table_text(t, i, "Id")
-        let raw = cs_table_text(t, i, if gem { "Name" } else { "DisplayString" })
-        let label = if gem && raw.starts_with("[") && raw.ends_with("]") {
-            let inner = "${raw[1u64..raw.len() - 1u64]}"
-            let parts = inner.split("|")
-            if parts.len() > 0u64 { "${parts[parts.len() - 1u64]}" } else { raw.clone() }
-        } else { raw.clone() }
-        if !gem {
-            begin_row(mut tag_rows)
-            string_field(mut tag_rows, "id", id.clone())
-            if label.len() > 0u64 { string_field(mut tag_rows, "name", label.clone()) }
-            end_row(mut tag_rows)
-        } else {
-            begin_row(mut tag_rows)
-            string_field(mut tag_rows, "id", id.clone())
-            if label.len() > 0u64 { string_field(mut tag_rows, "name", label.clone()) }
-            raw_field(mut tag_rows, "ordinal", "${i + 1i64}")
-            end_row(mut tag_rows)
-            if label.len() > 0u64 {
-                lookup.push("\t")
-                lookup.push(lua_key(label.clone()))
-                lookup.push(" = ")
-                lookup.push(lua_quote(id.clone()))
-                lookup.push(",\n")
-            }
-        }
-    }
-    if gem {
-        lookup.push("}\nreturn data")
-        close_rows(mut tag_rows)
-        module_page(false, "gem_tags", "Game/gem_tags", tag_rows.body)
-    } else {
-        close_rows(mut tag_rows)
-        module_page(false, "tags", "Game/tags", tag_rows.body)
-    }
-}
-
-fn cmb_keyword_module(t: pypoe_blood.game.Table) -> ModulePage {
-    let body = rows(false)
-    for i in 0i64..t.count {
-        begin_row(mut body)
-        string_field(mut body, "id", cs_table_text(t, i, "Id"))
-        let term = cs_table_text(t, i, "Term")
-        if term.len() > 0u64 { raw_field(mut body, "title", module_string(term, true)) }
-        let definition = cs_table_text(t, i, "Definition")
-        if definition.len() > 0u64 { raw_field(mut body, "desc", module_string(definition, true)) }
-        end_row(mut body)
-    }
-    close_rows(mut body)
-    module_page(false, "keywords", "Keyword/keywords", body.body)
-}
-
-fn cmb_module_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
+fn cmb_module_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = "module export"
-    let root = cs_opt(inv.clone(), "--data-dir")
+    let root = cs_opt(inv, "--data-dir")
     if root.len() == 0u64 { return rl_failure("Provide --data-dir DIR to read local game files.") }
     if inv.operands.len() != 1u64 { return rl_usage(route, "Expected one Lua module name.") }
     let topic = inv.operands[0].clone()
-    let game = cs_opt(inv.clone(), "--game")
+    let game = cs_opt(inv, "--game")
     let game_id = if game == "1" { 1i64 } else { 2i64 }
-    let lang = cs_opt(inv.clone(), "--language")
+    let lang = cs_opt(inv, "--language")
     let language = if lang.len() == 0u64 { "English" } else { lang }
-    let build = cs_opt(inv.clone(), "--patch")
+    let build = cs_opt(inv, "--patch")
     let effective_build = if build.len() > 0u64 { build } else { cs_default_build_or_empty(game_id) }
-    let exported = try { module_export_pages(root.clone(), effective_build.clone(), language.clone(), game_id, topic)? } catch {
+    let exported = try { module_export_pages(root, effective_build, language, game_id, topic)? } catch {
         RootError.Failure { message } => return rl_failure(message),
         RootError.Usage { message, .. } => return rl_failure(message),
     }
     let pages = exported.0
-    let target_file = cs_opt(inv.clone(), "--output")
-    let target_dir = cs_opt(inv.clone(), "--output-dir")
+    let target_file = cs_opt(inv, "--output")
+    let target_dir = cs_opt(inv, "--output-dir")
     let folder = target_dir.len() > 0u64
     let target = if folder { target_dir } else if target_file.len() > 0u64 { target_file } else { "-" }
     if pages.len() > 1u64 && !folder { return rl_failure("This export produces multiple Lua modules. Use --output-dir DIR.") }
@@ -351,7 +295,7 @@ pub fn cmb_batch_add(
     cmb_batch_add_full(mut job, 2i64, false, empty, title, body, hold, local)?
 }
 
-fn cmb_batch_add_full(
+priv fn cmb_batch_add_full(
     mut job: CmbBatch,
     game_id: i64,
     has_titles: bool,
@@ -366,27 +310,28 @@ fn cmb_batch_add_full(
     if local { job.local += 1i64 }
     else if game_id == 2i64 && (title.starts_with("Skill:") || title.starts_with("Monster:")) { job.blocked += 1i64 }
     else if has_titles {
-        if titles.lookup(batch_key(title.clone(), game_id)).is_some() { job.updated += 1i64 }
+        if titles.lookup(batch_key(title, game_id)).is_some() { job.updated += 1i64 }
         else { job.created += 1i64 }
     }
     if hold.len() > 0u64 { job.held += 1i64 }
     if job.directory.len() > 0u64 {
-        let file = batch_filename(job.offset + job.pages, title.clone())
+        let file = batch_filename(job.offset + job.pages, title)
         let path = "${job.directory}/${file}"
-        try { std.sys.Fs.write(path, std.bytes.of_str(body.clone()))? } catch {
+        try { std.sys.Fs.write(path, std.bytes.of_str(body))? } catch {
             std.sys.IoError { .. } => fail cmb_fail("Cannot write $file")
         }
         let line = if local {
-            "{\"title\": null, \"file\": \"$file\", \"text_bytes\": ${body.len()}, \"draft_name\": ${cmb_json_quote(title.clone())}${if hold.len() > 0u64 { ", \"review\": ${cmb_json_quote(hold.clone())}" } else { "" }}}\n"
+            "{\"title\": null, \"file\": \"$file\", \"text_bytes\": ${body.len()}, \"draft_name\": ${cmb_json_quote(title)}${if hold.len() > 0u64 { ", \"review\": ${cmb_json_quote(hold)}" } else { "" }}}\n"
         } else {
-            "{\"title\": ${cmb_json_quote(title.clone())}, \"file\": \"$file\", \"text_bytes\": ${body.len()}${if hold.len() > 0u64 { ", \"review\": ${cmb_json_quote(hold.clone())}" } else { "" }}}\n"
+            "{\"title\": ${cmb_json_quote(title)}, \"file\": \"$file\", \"text_bytes\": ${body.len()}${if hold.len() > 0u64 { ", \"review\": ${cmb_json_quote(hold)}" } else { "" }}}\n"
         }
         job.manifest.push(line)
     }
-    let frame = ""
-    batch_frame(mut frame, if local { "" } else { title })
-    batch_frame(mut frame, body)
-    job.stream.push_bytes(std.bytes.of_str(frame).view_of())
+    let title_bytes = if local { "" } else { title.clone() }
+    job.stream.push_u32_le(title_bytes.len().to_u32())
+    job.stream.push_bytes(std.bytes.of_str(title_bytes).view_of())
+    job.stream.push_u32_le(body.len().to_u32())
+    job.stream.push_bytes(std.bytes.of_str(body).view_of())
 }
 
 fn cmb_titles_from_value(mut titles: Map<str, bool>, game_id: i64, v: std.json.Value) -> str {
@@ -395,7 +340,7 @@ fn cmb_titles_from_value(mut titles: Map<str, bool>, game_id: i64, v: std.json.V
             for i in 0u64..items.len() {
                 let item = items.get(i).clone()
                 match item {
-                    .Str { value } => { titles.insert(batch_key(value.clone(), game_id), true) },
+                    .Str { value } => { titles.insert(batch_key(value, game_id), true) },
                     _ => return "Expected a text title in --wiki-titles.",
                 }
             }
@@ -405,12 +350,12 @@ fn cmb_titles_from_value(mut titles: Map<str, bool>, game_id: i64, v: std.json.V
             for i in 0u64..values.len() {
                 let val = values.get(i).clone()
                 match val {
-                    .Str { value } => { titles.insert(batch_key(value.clone(), game_id), true) },
+                    .Str { value } => { titles.insert(batch_key(value, game_id), true) },
                     .List { items } => {
                         for j in 0u64..items.len() {
                             let item = items.get(j).clone()
                             match item {
-                                .Str { value } => { titles.insert(batch_key(value.clone(), game_id), true) },
+                                .Str { value } => { titles.insert(batch_key(value, game_id), true) },
                                 _ => return "Expected a text title in --wiki-titles.",
                             }
                         }
@@ -426,9 +371,9 @@ fn cmb_titles_from_value(mut titles: Map<str, bool>, game_id: i64, v: std.json.V
 
 fn cmb_load_titles(path: str, game_id: i64) -> (Map<str, bool>, str) needs { std.sys.Fs } {
     let titles: Map<str, bool> = Map.new<str, bool>()
-    let exists = try { std.sys.Fs.exists(path.clone())? } catch { std.sys.IoError { .. } => false }
+    let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
     if !exists { return (titles, "Cannot read --wiki-titles $path") }
-    let bytes = try { std.sys.Fs.read(path.clone())? } catch {
+    let bytes = try { std.sys.Fs.read(path)? } catch {
         std.sys.IoError { .. } => return (titles, "Cannot read --wiki-titles $path")
     }
     let text = try { std.text.from_utf8_slice(bytes.view_of())? } catch {
@@ -441,13 +386,13 @@ fn cmb_load_titles(path: str, game_id: i64) -> (Map<str, bool>, str) needs { std
 }
 
 fn cmb_promote_stage(stage: str, target: str) -> bool needs { std.sys.Fs } {
-    let entries = try { std.sys.Fs.list(stage.clone())? } catch {
+    let entries = try { std.sys.Fs.list(stage)? } catch {
         std.sys.IoError { .. } => return false
     }
     for e in entries {
         let from = "${stage}/${e.name}"
         let to = "${target}/${e.name}"
-        let exists = try { std.sys.Fs.exists(to.clone())? } catch {
+        let exists = try { std.sys.Fs.exists(to)? } catch {
             std.sys.IoError { .. } => return false
         }
         if exists { return false }
@@ -455,7 +400,7 @@ fn cmb_promote_stage(stage: str, target: str) -> bool needs { std.sys.Fs } {
             std.sys.IoError { .. } => return false
         }
     }
-    try { std.sys.Fs.remove_tree(stage.clone())? } catch {
+    try { std.sys.Fs.remove_tree(stage)? } catch {
         std.sys.IoError { .. } => return false
     }
     true
@@ -473,62 +418,74 @@ fn cmb_count_push(mut out: str, key: str, n: i64) {
     out.push("\"${key}\":${n}")
 }
 
+fn cmb_count_put(mut out: str, key: str, n: i64) {
+    if out.len() > 0u64 { out.push(",") }
+    out.push("\"${key}\":${n}")
+}
+
 fn cmb_batch_counts_json(job: CmbBatch, failed: bool) -> str {
     let out = ""
-    if failed { cmb_count_push(mut out, "failures", 1i64); return out }
-    cmb_count_push(mut out, "pages", job.pages)
-    cmb_count_push(mut out, "created", job.created)
-    cmb_count_push(mut out, "updated", job.updated)
-    cmb_count_push(mut out, "blocked", job.blocked)
-    cmb_count_push(mut out, "failures", job.failures)
-    cmb_count_push(mut out, "local_drafts", job.local)
-    cmb_count_push(mut out, "held", job.held)
-    cmb_count_push(mut out, "skipped", job.skipped)
+    let pages = if failed { 0i64 } else { job.pages }
+    let created = if failed { 0i64 } else { job.created }
+    let updated = if failed { 0i64 } else { job.updated }
+    let blocked = if failed { 0i64 } else { job.blocked }
+    let failures = if failed { 1i64 } else { job.failures }
+    let local = if failed { 0i64 } else { job.local }
+    let held = if failed { 0i64 } else { job.held }
+    let skipped = if failed { 0i64 } else { job.skipped }
+    cmb_count_put(mut out, "pages", pages)
+    cmb_count_put(mut out, "created", created)
+    cmb_count_put(mut out, "updated", updated)
+    cmb_count_put(mut out, "blocked", blocked)
+    cmb_count_put(mut out, "failures", failures)
+    cmb_count_put(mut out, "local_drafts", local)
+    cmb_count_put(mut out, "held", held)
+    cmb_count_put(mut out, "skipped", skipped)
     out
 }
 
 fn cmb_batch_job_json(name: str, counts: str, elapsed: str, stopped: bool) -> str {
     let nr = if stopped { "\"stopped after failure\"" } else { "null" }
-    "{\"name\":${cmb_json_quote(name.clone())},\"counts\":{${counts}},\"elapsed\":${elapsed},\"not_run\":${nr}}"
+    "{\"name\":${cmb_json_quote(name)},\"counts\":{${counts}},\"elapsed\":${elapsed},\"not_run\":${nr}}"
 }
 
-fn cmb_batch_line(name: str, pages: i64, created: i64, updated: i64, blocked: i64, failures: i64, has_titles: bool, stopped: bool) -> str {
+priv fn cmb_batch_line(name: str, pages: i64, created: i64, updated: i64, blocked: i64, failures: i64, has_titles: bool, stopped: bool) -> str {
     let new_col = if has_titles { "${created}" } else { "-" }
     let upd_col = if has_titles { "${updated}" } else { "-" }
     let suffix = if stopped { "  (not run)" } else { "" }
     "${name}  ${pages}  ${new_col}  ${upd_col}  ${blocked}  ${failures}${suffix}\n"
 }
 
-fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
-    let root = cs_opt(inv.clone(), "--data-dir")
-    let lang = cs_opt(inv.clone(), "--language")
+fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+    let root = cs_opt(inv, "--data-dir")
+    let lang = cs_opt(inv, "--language")
     let language = if lang.len() == 0u64 { "English" } else { lang }
-    let build = cs_opt(inv.clone(), "--patch")
-    let game = cs_opt(inv.clone(), "--game")
+    let build = cs_opt(inv, "--patch")
+    let game = cs_opt(inv, "--game")
     let game_id = if game == "1" { 1i64 } else { 2i64 }
-    let target = cs_opt(inv.clone(), "--output-dir")
+    let target = cs_opt(inv, "--output-dir")
     let effective_build = if build.len() > 0u64 { build } else { cs_default_build_or_empty(game_id) }
     if root.len() == 0u64 {
         if game_id == 1i64 { return rl_failure("Provide --data-dir DIR to read local game files.") }
         return rl_failure("No local PoE 2 data found. Run: pypoe build download --patch ${cs_default_build_or_empty(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
     }
-    let snapshot_path = cs_opt(inv.clone(), "--wiki-titles")
+    let snapshot_path = cs_opt(inv, "--wiki-titles")
     let has_titles = snapshot_path.len() > 0u64
     let titles: Map<str, bool> = Map.new<str, bool>()
     if has_titles {
-        let loaded = cmb_load_titles(snapshot_path.clone(), game_id)
+        let loaded = cmb_load_titles(snapshot_path, game_id)
         if loaded.1.len() > 0u64 { return rl_failure(loaded.1) }
         titles = loaded.0
     }
     if target.len() > 0u64 {
-        let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
+        let exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
         if exists {
-            let entries = try { std.sys.Fs.list(target.clone())? } catch {
+            let entries = try { std.sys.Fs.list(target)? } catch {
                 std.sys.IoError { .. } => return rl_failure("Output directory is not empty or writable: $target")
             }
             if entries.len() > 0u64 { return rl_failure("Output directory is not empty or writable: $target") }
         } else {
-            try { std.sys.Fs.make_dir_all(target.clone())? } catch {
+            try { std.sys.Fs.make_dir_all(target)? } catch {
                 std.sys.IoError { .. } => return rl_failure("Output directory is not empty or writable: $target")
             }
         }
@@ -537,7 +494,8 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
     let results = ""
     let failures: i64 = 0i64
     let supported: i64 = 0i64
-    let fail_fast = cs_has(inv.clone(), "--fail-fast")
+    let fail_fast = cs_has(inv, "--fail-fast")
+    let quiet = inv.quiet || cs_has(inv, "--quiet")
     let stopped = false
     let complete = game_id != 2i64
     let notes = ""
@@ -554,22 +512,23 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
         if stopped {
             let elapsed = cmb_elapsed_text(std.perf.now_ns() - started)
             if results.len() > 0u64 { results.push(",") }
-            results.push(cmb_batch_job_json(name.clone(), "", elapsed, true))
-            rl_out(cmb_batch_line(name.clone(), 0i64, 0i64, 0i64, 0i64, 0i64, has_titles, true))
+            results.push(cmb_batch_job_json(name, "", elapsed, true))
+            rl_out(cmb_batch_line(name, 0i64, 0i64, 0i64, 0i64, 0i64, has_titles, true))
             notes.push("Not run: ${name} (stopped after failure)\n")
             complete = false
             continue
         }
         let stage = if target.len() > 0u64 { "${target}/.job-${i}" } else { "" }
         if target.len() > 0u64 {
-            try { std.sys.Fs.make_dir_all(stage.clone())? } catch {
+            try { std.sys.Fs.make_dir_all(stage)? } catch {
                 std.sys.IoError { .. } => return rl_failure("Cannot stage native batch family.")
             }
         }
-        let fam_job = CmbBatch { directory: stage.clone(), offset: total_pages }
+        let mut_job = CmbBatch { directory: stage.clone(), offset: total_pages }
+        if !quiet { std.sys.Stdio.eprintln("[${i + 1u64}/${families.len()}] Building ${name}…") }
         if name == "map-series" || name == "atlas-nodes" {
             if game_id == 1i64 {
-                let series = cs_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "MapSeries") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+                let series = cs_load_table(root, effective_build, language, 1i64, "MapSeries") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
                 if series.count > 0i64 {
                     if name == "map-series" {
                         let page = cmb_map_catalogue_page(series)
@@ -578,11 +537,11 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
                     } else {
                         let selected = series.count - 1i64
                         let series_id = cs_table_text(series, selected, "Id")
-                        let base_tbl = cs_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "BaseItemTypes") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
-                        let areas_tbl = cs_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "WorldAreas") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+                        let base_tbl = cs_load_table(root, effective_build, language, 1i64, "BaseItemTypes") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+                        let areas_tbl = cs_load_table(root, effective_build, language, 1i64, "WorldAreas") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
                         if base_tbl.count > 0i64 && areas_tbl.count > 0i64 {
                             try {
-                                let page = cmb_atlas_page(root.clone(), effective_build.clone(), language.clone(), series_id, base_tbl, areas_tbl)?
+                                let page = cmb_atlas_page(AtlasRefs { root: root.clone(), build: effective_build.clone(), lang: language.clone(), series: series_id }, base_tbl, areas_tbl)?
                                 fam_pages.push(BatchDraft { title: page.label, body: page.body, hold: "", local: false })
                                 supported += 1i64
                             } catch {
@@ -594,43 +553,45 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
                 }
             }
         } else {
-            let projected = try { batch_family_drafts(root.clone(), effective_build.clone(), language.clone(), game_id, name.clone())? } catch {
-                RootError.Failure { message } => { err = message; Vec.new<BatchDraft>() }
-                RootError.Usage { message, .. } => { err = message; Vec.new<BatchDraft>() }
+            let projected = try { batch_family_projection(root, effective_build, language, game_id, name)? } catch {
+                RootError.Failure { message } => { err = message; (Vec.new<BatchDraft>(), 0i64) }
+                RootError.Usage { message, .. } => { err = message; (Vec.new<BatchDraft>(), 0i64) }
             }
             if err.len() == 0u64 {
-                for page in projected { fam_pages.push(page.clone()) }
+                for page in projected.0 { fam_pages.push(page.clone()) }
+                mut_job.skipped += projected.1
                 supported += 1i64
             }
         }
         if err.len() == 0u64 && (fam_pages.len() > 0u64 || supported > 0i64) {
             for page in fam_pages.clone() {
-                try { cmb_batch_add_full(mut fam_job, game_id, has_titles, titles, page.title.clone(), page.body.clone(), page.hold.clone(), page.local)? } catch {
+                try { cmb_batch_add_full(mut mut_job, game_id, has_titles, titles, page.title, page.body, page.hold, page.local)? } catch {
                     RootError.Failure { message } => { err = message }
                     RootError.Usage { message, .. } => { err = message }
                 }
             }
         }
+        let fam_job = mut_job
         if err.len() > 0u64 || (fam_pages.len() == 0u64 && supported == 0i64) {
             failures += 1i64
             total_failures += 1i64
             complete = false
             if fail_fast { stopped = true }
             if target.len() > 0u64 {
-                try { std.sys.Fs.remove_tree(stage.clone())? } catch {
+                try { std.sys.Fs.remove_tree(stage)? } catch {
                     std.sys.IoError { .. } => return rl_failure("Cannot clean up native batch staging.")
                 }
             }
             let elapsed = cmb_elapsed_text(std.perf.now_ns() - started)
             if results.len() > 0u64 { results.push(",") }
-            results.push(cmb_batch_job_json(name.clone(), cmb_batch_counts_json(fam_job, true), elapsed, false))
-            rl_out(cmb_batch_line(name.clone(), 0i64, 0i64, 0i64, 0i64, 1i64, has_titles, false))
+            results.push(cmb_batch_job_json(name, cmb_batch_counts_json(fam_job, true), elapsed, false))
+            rl_out(cmb_batch_line(name, 0i64, 0i64, 0i64, 0i64, 1i64, has_titles, false))
             continue
         }
         if target.len() > 0u64 {
-            if !cmb_promote_stage(stage.clone(), target.clone()) { return rl_failure("Cannot finalize native batch files.") }
+            if !cmb_promote_stage(stage, target) { return rl_failure("Cannot finalize native batch files.") }
         }
-        all_manifest.push(fam_job.manifest.clone())
+        all_manifest.push(fam_job.manifest)
         all_stream.push_bytes(fam_job.stream.view_of())
         total_pages += fam_job.pages
         if fam_job.blocked > 0i64 || fam_job.failures > 0i64 || fam_job.local > 0i64 || fam_job.held > 0i64 || fam_job.skipped > 0i64 {
@@ -641,8 +602,8 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
         }
         let elapsed = cmb_elapsed_text(std.perf.now_ns() - started)
         if results.len() > 0u64 { results.push(",") }
-        results.push(cmb_batch_job_json(name.clone(), cmb_batch_counts_json(fam_job, false), elapsed, false))
-        rl_out(cmb_batch_line(name.clone(), fam_job.pages, fam_job.created, fam_job.updated, fam_job.blocked, fam_job.failures, has_titles, false))
+        results.push(cmb_batch_job_json(name, cmb_batch_counts_json(fam_job, false), elapsed, false))
+        rl_out(cmb_batch_line(name, fam_job.pages, fam_job.created, fam_job.updated, fam_job.blocked, fam_job.failures, has_titles, false))
     }
     rl_out("TOTAL  ${total_pages} pages, ${total_failures} failures\n")
     if notes.len() > 0u64 { rl_out(notes) }
@@ -654,10 +615,10 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
         try { std.sys.Fs.write("${target}/pages.stream", all_stream)? } catch {
             std.sys.IoError { .. } => return rl_failure("Cannot write batch stream.")
         }
-        try { std.sys.Fs.write("${target}/pages.jsonl", std.bytes.of_str(all_manifest.clone()))? } catch {
+        try { std.sys.Fs.write("${target}/pages.jsonl", std.bytes.of_str(all_manifest))? } catch {
             std.sys.IoError { .. } => return rl_failure("Cannot write batch manifest.")
         }
-        try { std.sys.Fs.write("${target}/report.json", std.bytes.of_str(report.clone()))? } catch {
+        try { std.sys.Fs.write("${target}/report.json", std.bytes.of_str(report))? } catch {
             std.sys.IoError { .. } => return rl_failure("Cannot write batch report.")
         }
         let digest = pypoe_blood.source.sha256_hex(all_stream.view_of())
@@ -669,26 +630,44 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
 
 // ----------------------------- table catalog -------------------------------
 
-fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+fn cmb_lower_name(text: str) -> str {
+    let out = ""
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c >= 65u8 && c <= 90u8 { std.text.push_scalar(mut out, (c + 32u8).to_u32()) }
+        else { std.text.push_scalar(mut out, c.to_u32()) }
+    }
+    out
+}
+
+fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     let route = "table catalog"
-    let target = cs_opt(inv.clone(), "--output-dir")
+    let target = cs_opt(inv, "--output-dir")
     if target.len() == 0u64 { return rl_usage(route, "Choose --output-dir DIR for the catalog.") }
-    let root = cs_opt(inv.clone(), "--data-dir")
+    let root = cs_opt(inv, "--data-dir")
     if root.len() == 0u64 {
         return rl_failure("No local PoE 2 data found. Run: pypoe build download --patch ${cs_default_build_or_empty(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
     }
-    let build_arg = cs_opt(inv.clone(), "--patch")
+    let build_arg = cs_opt(inv, "--patch")
     let build = if build_arg.len() > 0u64 { build_arg } else { cs_default_build_or_empty(2i64) }
-    let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
+    let exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
     if exists { return rl_failure("$target already exists. Choose a new destination.") }
-    let specs = try { pypoe_blood.game.catalog(2i64, build.clone())? } catch {
+    let specs = try { pypoe_blood.game.catalog(2i64, build)? } catch {
         pypoe_blood.game.GameError.Failure { message } => return rl_failure(message),
         std.sys.IoError { .. } => return rl_failure("Cannot read table catalogue."),
         std.Malformed { .. } => return rl_failure("Cannot read table catalogue."),
     }
+    let ordered = specs.clone()
+    for i in 1u64..ordered.len() {
+        let j = i
+        while j > 0u64 && cmb_lower_name(ordered[j].name.clone()) < cmb_lower_name(ordered[j - 1u64].name.clone()) {
+            ordered.swap(j, j - 1u64)
+            j -= 1u64
+        }
+    }
     let entries: Vec<pypoe_blood.release.TableFile> = Vec.new<pypoe_blood.release.TableFile>()
-    for spec in specs.clone() {
-        let candidates = pypoe_blood.game.candidates(spec.name.clone(), spec.name.clone(), 2i64, "English", true)
+    for spec in ordered.clone() {
+        let candidates = pypoe_blood.game.candidates(spec.name, spec.name, 2i64, "English", true)
         let found = ""
         for path in candidates.clone() {
             let here = try { std.sys.Fs.exists("${root}/${path}")? } catch { std.sys.IoError { .. } => false }
@@ -696,13 +675,13 @@ fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         }
         entries.push(pypoe_blood.release.TableFile { key: spec.name.clone(), path: found, known: spec.header >= 0i64, header: spec.header })
     }
-    let parent = pypoe_blood.source.parent_path(target.clone())
+    let parent = pypoe_blood.source.parent_path(target)
     if parent.len() > 0u64 && parent != "." && parent != "/" {
-        try { std.sys.Fs.make_dir_all(parent.clone())? } catch {
+        try { std.sys.Fs.make_dir_all(parent)? } catch {
             std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.")
         }
     }
-    try { std.sys.Fs.make_dir_all(target.clone())? } catch {
+    try { std.sys.Fs.make_dir_all(target)? } catch {
         std.sys.IoError { .. } => return rl_failure("Cannot create temporary folder for $target")
     }
     let input = pypoe_blood.release.BuildInput {
@@ -728,7 +707,7 @@ fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
 
 // ------------------------------- dispatch ---------------------------------
 
-pub fn run_cli_map_module_batch(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
+pub fn run_cli_map_module_batch(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = inv.route.clone()
     if route == "map export" { return cmb_map_export(inv) }
     if route == "module export" { return cmb_module_export(inv) }

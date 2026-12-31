@@ -25,7 +25,20 @@ fn p_key(feature: i32, owner: i32) -> i64 {
     (owner.to_i64() << 32i64) | feature.to_i64()
 }
 
-pub fn Panel.sample(mut p: Panel, text: str, kind: str, relation: str, target: str, held: bool) -> bool {
+pub struct SampleRequest {
+    pub text: str = ""
+    pub kind: str = ""
+    pub relation: str = ""
+    pub target: str = ""
+    pub held: bool = false
+}
+
+pub fn Panel.sample(mut p: Panel, request: SampleRequest) -> bool {
+    let text = request.text.clone()
+    let kind = request.kind.clone()
+    let relation = request.relation.clone()
+    let target = request.target.clone()
+    let held = request.held
     let prefix = "${kind}:"
     let colon = p_find(target, ":")
     if relation.len() > 0u64 && colon <= 0i64 { return false }
@@ -71,10 +84,9 @@ pub fn Panel.sample(mut p: Panel, text: str, kind: str, relation: str, target: s
         }
         let fi = feature.to_u64()
         let k = p_key(feature.to_i32(), owner.to_i32())
-        let dup = false
-        for i in 0u64..p.contacts.len() {
-            if p_key(p.contacts[i].feature, p.contacts[i].owner) == k { dup = true; break }
-        }
+        let dup = for i in 0u64..p.contacts.len() {
+            if p_key(p.contacts[i].feature, p.contacts[i].owner) == k { break true }
+        } else { false }
         if dup { continue }
         if p.contacts.len() >= 4000000u64 { return false }
         let edge = p.contacts.len().to_i64()

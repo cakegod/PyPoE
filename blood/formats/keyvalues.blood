@@ -475,10 +475,7 @@ pub fn read_kv(mut file: KvFile, raw: [u8], root: str, rules: KvRules) -> bool n
             return false
         }
         let path = "$next_name${rules.extension}"
-        let repeated = false
-        for old in paths {
-            if kv_same_ci(old, path) { repeated = true; break }
-        }
+        let repeated = for old in paths { if kv_same_ci(old, path) { break true } } else { false }
         if repeated {
             file.error = "Cyclic inheritance at $path"
             return false

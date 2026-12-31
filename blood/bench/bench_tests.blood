@@ -199,13 +199,13 @@ test "catalogue index, sources and article tables" {
 }
 
 test "gem semantics deduplicate lines and classify gaps" {
-    let result = add_description_line(LineSetResult {}, "line one", "primary", "line one<br>line two", "")
+    let result = add_description_line(LineSetResult {}, DescriptionLine { line: "line one", kind: "primary", summary: "line one<br>line two", alt_text: "" })
     assert result.quality_hits == 0i64 && result.missing == 0i64
-    let keep = add_description_line(result, "line one", "primary", "line one<br>line two", "")
+    let keep = add_description_line(result, DescriptionLine { line: "line one", kind: "primary", summary: "line one<br>line two", alt_text: "" })
     assert keep.duplicate
-    let quality = add_description_line(LineSetResult {}, "q line", "quality", "body", "q line")
+    let quality = add_description_line(LineSetResult {}, DescriptionLine { line: "q line", kind: "quality", summary: "body", alt_text: "q line" })
     assert quality.quality_hits == 1i64 && quality.missing == 0i64
-    let alt = add_description_line(LineSetResult {}, "alt line", "alternate", "body", "")
+    let alt = add_description_line(LineSetResult {}, DescriptionLine { line: "alt line", kind: "alternate", summary: "body", alt_text: "" })
     assert alt.missing == 1i64
     let extras = gem_extra_alternate_lines(["q", "alt"], ["q"], "q<br>alt")
     assert extras.len() == 1u64 && extras[0u64] == "alt"
@@ -232,7 +232,7 @@ test "explore report ranges and HTML sections" {
     let section = html_section("delta", "<x>")
     assert section == "<pre hidden id=delta>&lt;x&gt;</pre>"
     let template = "head<!--graph-->tail"
-    let html = explore_html("1.0", "1.1", template, "facts", "", "delta", "impact", "art", "claims", "p", "m", "pairs", "roster", "queue", "a\tReview\tb", "ed", "sg", "cx", "ob")
+    let html = explore_html(ExploreInput { old_patch: "1.0", new_patch: "1.1", template: template, facts: "facts", overlay_rows: "", delta: "delta", impact: "impact", articles: "art", claims: "claims", patterns: "p", matrix: "m", pairs: "pairs", roster: "roster", queue: "queue", suggested: "a\tReview\tb", editorial: "ed", signals: "sg", contexts: "cx", observed: "ob" })
     assert html.1
     assert html.0.contains("<span>1.0 → 1.1</span></header>")
     assert html.0.contains("id=delta")
@@ -246,8 +246,8 @@ test "maintainer JSON, digest and staging helpers" {
     let allowed = ["a", "b"]
     assert json_fields_ok(Option.Some(value.clone()), allowed, 2i64)
     assert !json_fields_ok(Option.Some(value.clone()), ["a"], 2i64)
-    assert json_int_field(value.clone(), "a") == 1i64
-    assert json_string_field(value.clone(), "b") == "x"
+    assert json_int_field(value, "a") == 1i64
+    assert json_string_field(value, "b") == "x"
     assert valid_digest("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
     assert !valid_digest("abc")
     assert source_batch_valid("/abs/path", "api", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
@@ -259,7 +259,7 @@ test "maintainer JSON, digest and staging helpers" {
     let ordered = ordered_batches(["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], ["api"], ["/p"], ["api"], ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"])
     assert ordered.len() == 1u64
     assert ordered_batches(["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], ["api"], ["/p"], ["jsonl"], ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]).len() == 0u64
-    assert fact_tsv_line("Item", "Foo", "grants", "Skill:Bar") == "Item:Foo\tgrants\tSkill:Bar"
+    assert fact_tsv_line(("Item", "Foo", "grants", "Skill:Bar")) == "Item:Foo\tgrants\tSkill:Bar"
 }
 
 test "storage, workers and wiki snapshot helpers" {

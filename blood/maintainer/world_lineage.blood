@@ -42,7 +42,7 @@ fn world_word_in(word: str, words: str) -> bool {
     m_contains(wrapped, " ${word} ")
 }
 
-pub fn area_review(id: str, name: str, duplicates: i64, never: bool, unknown: bool) -> AreaReview {
+priv fn area_review(id: str, name: str, duplicates: i64, never: bool, unknown: bool) -> AreaReview {
     if duplicates > 1i64 { return .DuplicateIdentity }
     if id.len() == 0u64 { return .MissingIdentity }
     if !world_visible(name) { return .InvisibleName }
@@ -135,23 +135,23 @@ pub fn world_policy(ts: [pypoe_blood.game.Table], mut out: str) -> bool {
         let status = area_review(id, name, count, never, unknown)
         statuses.push(status)
         let entity = world_row(world_area, row)
-        if !raw_lineage_emit(mut out, world_area, "${row}/Id,Name,RequiredFlags", entity,
-            "area exporter review", "=${area_review_name(status)}", "not a live availability claim",
-            "derived_export_review") { return false }
+        if !raw_lineage_emit(mut out, world_area, RawLineageFields { loc: "${row}/Id,Name,RequiredFlags", entity: entity.clone(),
+            key: "area exporter review", value: "=${area_review_name(status)}", detail: "not a live availability claim",
+            certainty: "derived_export_review" }) { return false }
         let xs = areas.cells(row, act)
         if xs.count > 0i64 && !xs.missing(0i64) {
             let n = xs.integer(0i64)
             if n > 0i64 {
                 match acts.lookup(n) {
                     .Some(hit) if hit.count == 1i32 => {
-                        if !raw_lineage_emit(mut out, world_area, "${row}/Act", entity,
-                            "act number candidate", world_row(world_act, hit.row.to_i64()),
-                            "unique matching positive ActNumber; not a DAT reference", "derived") { return false }
+                        if !raw_lineage_emit(mut out, world_area, RawLineageFields { loc: "${row}/Act", entity: entity.clone(),
+                            key: "act number candidate", value: world_row(world_act, hit.row.to_i64()),
+                            detail: "unique matching positive ActNumber; not a DAT reference", certainty: "derived" }) { return false }
                     },
                     _ => {
-                        if !raw_lineage_emit(mut out, world_area, "${row}/Act", entity,
-                            "act number candidate", "=${n}", "no unique positive ActNumber match",
-                            "unresolved") { return false }
+                        if !raw_lineage_emit(mut out, world_area, RawLineageFields { loc: "${row}/Act", entity: entity.clone(),
+                            key: "act number candidate", value: "=${n}", detail: "no unique positive ActNumber match",
+                            certainty: "unresolved" }) { return false }
                     },
                 }
             }
@@ -169,10 +169,10 @@ pub fn world_policy(ts: [pypoe_blood.game.Table], mut out: str) -> bool {
             if statuses[v.to_u64()] != .Eligible { continue }
             if seen.lookup(v).is_some() { continue }
             seen.insert(v, true)
-            if !raw_lineage_emit(mut out, world_area, "${row}/Connections/${i}", world_row(world_area, row),
-                "exporter connection candidate", world_row(world_area, v),
-                "connection_ids; directional, filtered and deduplicated; no route guarantee",
-                "derived_export_review") { return false }
+            if !raw_lineage_emit(mut out, world_area, RawLineageFields { loc: "${row}/Connections/${i}", entity: world_row(world_area, row),
+                key: "exporter connection candidate", value: world_row(world_area, v),
+                detail: "connection_ids; directional, filtered and deduplicated; no route guarantee",
+                certainty: "derived_export_review" }) { return false }
         }
     }
     let ascend = ts[world_ascendancy.to_u64()]
@@ -189,9 +189,9 @@ pub fn world_policy(ts: [pypoe_blood.game.Table], mut out: str) -> bool {
             else if id.len() == 0u64 { "held_missing_id" }
             else if !world_visible(name) { "held_missing_or_hidden_name" }
             else { "named_enabled_flavour_unchecked" }
-        if !raw_lineage_emit(mut out, world_ascendancy, "${row}/Disabled,Id,Name",
-            world_row(world_ascendancy, row), "ascendancy exporter review", "=${status}",
-            "not availability or complete exporter eligibility", "derived_export_review") { return false }
+        if !raw_lineage_emit(mut out, world_ascendancy, RawLineageFields { loc: "${row}/Disabled,Id,Name",
+            entity: world_row(world_ascendancy, row), key: "ascendancy exporter review", value: "=${status}",
+            detail: "not availability or complete exporter eligibility", certainty: "derived_export_review" }) { return false }
     }
     true
 }

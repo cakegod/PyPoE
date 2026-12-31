@@ -17,14 +17,14 @@ test "corpus identity, staging conflict detection and coverage completeness" {
     let p = CorpusPage { id: 10i64, revision: 5i64, latest: 5i64, ns: 0i32, batch: 0i32,
         ordinal: 0i32, bytes: 12i32, lines: 1i32, title: "Item", model: "wikitext" }
     let c = Corpus {}
-    assert corpus_check_page(c, p.clone(), "Item", "wikitext") == .Added
+    assert corpus_check_page(c, p, "Item", "wikitext") == .Added
     let batch = CorpusBatch { bytes: 12i64, first: 0i32, count: 1i32 }
-    c.batches.push(batch.clone())
+    c.batches.push(batch)
     assert corpus_batch_at(c, batch.digest) == 0i64
-    corpus_store(mut c, p.clone(), "Item", "wikitext", 0i32)
+    corpus_store(mut c, p, "Item", "wikitext", 0i32)
     assert c.pages.len() == 1u64 && c.ids.contains(10i64)
-    assert corpus_check_page(c, p.clone(), "Item", "wikitext") == .Overlap
-    assert corpus_check_page(c, p.clone(), "Other", "wikitext") == .Conflict
+    assert corpus_check_page(c, p, "Item", "wikitext") == .Overlap
+    assert corpus_check_page(c, p, "Other", "wikitext") == .Conflict
     assert corpus_check_page(c, CorpusPage { id: 11i64, revision: 5i64, latest: 5i64, ns: 0i32, bytes: 1i32,
         lines: 1i32, title: "New", model: "wikitext" }, "New", "wikitext") == .Conflict
     assert corpus_page_status("Item", 0i64, 10i64, 5i64, 5i64, "wikitext", "") == .Added
@@ -49,9 +49,9 @@ test "corpus namespace and coverage reject invalid identities and missing batche
     assert !corpus_identity("", 0i64, 1i64, 2i64)
     assert !corpus_identity("Item", 0i64, 1i64, 0i64)
     let c = Corpus {}
-    assert !corpus_complete_ns(c.clone(), 0i64)
+    assert !corpus_complete_ns(c, 0i64)
     let digest = [0u8; 32]
-    assert corpus_batch_at(c.clone(), digest) == -1i64
+    assert corpus_batch_at(c, digest) == -1i64
     assert corpus_page_status("Item", 0i64, 10i64, 5i64, 5i64, "", "") == .Invalid
     assert !corpus_jsonl_shape("")
 }

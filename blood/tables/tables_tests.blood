@@ -9,7 +9,7 @@ fn tbl_fnv(data: [u8]) -> u64 {
     h
 }
 
-fn tbl_export_error(
+priv fn tbl_export_error(
     opts: TableOptions,
     args: Vec<str>,
     every: bool,
@@ -19,7 +19,7 @@ fn tbl_export_error(
     folder: bool,
 ) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     try {
-        let _ = export_data(opts, args, every, root, language, build, folder)?
+        let _ = export_data(opts, TableExportRequest { args: args.clone(), every: every, root: root.clone(), language: language.clone(), build: build.clone(), folder: folder })?
         ""
     } catch {
         TableError.Usage { route, message } => "usage|$route|$message",
@@ -55,30 +55,20 @@ test "fixture exports match Python oracle bytes" {
             ),
         ]
         for entry in cases {
-            let data = export_data(entry.0, ["ItemClasses"], false, root, "English", "", false)?
+            let data = export_data(entry.0, TableExportRequest { args: ["ItemClasses"], every: false, root: root.clone(), language: "English", build: "", folder: false })?
             assert data.count == 1i64
             assert data.bytes.len() == entry.1
             assert tbl_fnv(data.bytes.view_of()) == entry.2
         }
         let explicit = export_data(
             TableOptions { game_id: 1i64 },
-            ["Data\\ItemClasses.datc64"],
-            false,
-            root,
-            "English",
-            "",
-            false,
+            TableExportRequest { args: ["Data\\ItemClasses.datc64"], every: false, root: root.clone(), language: "English", build: "", folder: false },
         )?
         assert explicit.bytes.len() == 95008u64
         assert tbl_fnv(explicit.bytes.view_of()) == 0xe2be950400050471u64
         let french = export_data(
             TableOptions { game_id: 1i64 },
-            ["ItemClasses"],
-            false,
-            root,
-            "French",
-            "",
-            false,
+            TableExportRequest { args: ["ItemClasses"], every: false, root: root.clone(), language: "French", build: "", folder: false },
         )?
         assert tbl_fnv(french.bytes.view_of()) == 0xe2be950400050471u64
     }
@@ -131,7 +121,7 @@ test "selection errors match Goose" {
             false,
         )
         assert conflict == "failure|Conflicting paths for ItemClasses.dat: 'Data/A/ItemClasses' and 'Data/B/ItemClasses'. Export them separately to different files or directories."
-        let dedup = export_data(poe1, ["ItemClasses", "ItemClasses"], false, root, "English", "", false)?
+        let dedup = export_data(poe1, TableExportRequest { args: ["ItemClasses", "ItemClasses"], every: false, root: root, language: "English", build: "", folder: false })?
         assert dedup.count == 1i64
         assert tbl_fnv(dedup.bytes.view_of()) == 0xe2be950400050471u64
     }
@@ -233,7 +223,7 @@ test "table export reads GGPK archive records" {
         defer std.test.TempDir.close_quiet(move td)
         let root = std.test.TempDir.path(td).clone()
         std.sys.Fs.write("${root}/Content.ggpk", tbl_build_ggpk(source.view_of())) ?? ()
-        let data = export_data(TableOptions { game_id: 1i64 }, ["ItemClasses"], false, root, "English", "", false)?
+        let data = export_data(TableOptions { game_id: 1i64 }, TableExportRequest { args: ["ItemClasses"], every: false, root: root.clone(), language: "English", build: "", folder: false })?
         assert data.count == 1i64
         assert data.bytes.len() == 95008u64
         assert tbl_fnv(data.bytes.view_of()) == 0xe2be950400050471u64
@@ -246,8 +236,8 @@ test "parquet export writes Goose-identical Arrow ZSTD file" {
         defer std.test.TempDir.close_quiet(move td)
         let target = "${std.test.TempDir.path(td)}/out"
         let count = export_command(
-            TableOptions { game_id: 1i64, parquet: true }, ["ItemClasses"], false,
-            "../tests/fixtures/minimal_data", "English", "", target, true, true
+            TableOptions { game_id: 1i64, parquet: true },
+            TableCommandRequest { args: ["ItemClasses"], every: false, root: "../tests/fixtures/minimal_data", language: "English", build: "", target: target.clone(), folder: true, quiet: true },
         )?
         assert count == 1i64
         let file = std.sys.Fs.read("${target}/ItemClasses.parquet")?
@@ -261,9 +251,8 @@ test "table export rejects shadowing game data" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo } {
         let error = try {
             let _ = export_command(
-                TableOptions { game_id: 1i64 }, ["ItemClasses"], false,
-                "../tests/fixtures/minimal_data", "English", "",
-                "../tests/fixtures/minimal_data/Data/ItemClasses.datc64", false, true
+                TableOptions { game_id: 1i64 },
+                TableCommandRequest { args: ["ItemClasses"], every: false, root: "../tests/fixtures/minimal_data", language: "English", build: "", target: "../tests/fixtures/minimal_data/Data/ItemClasses.datc64", folder: false, quiet: true },
             )?
             ""
         } catch {
@@ -327,7 +316,7 @@ test "table export reads real bundle index and bundle chunks" {
         tbl_bundle(mut bundle_bytes, source.view_of(), true)
         std.sys.Fs.write("${root}/Bundles2/_.index.bin", wrapped) ?? ()
         std.sys.Fs.write("${root}/Bundles2/test.bundle.bin", bundle_bytes) ?? ()
-        let data = export_data(TableOptions { game_id: 1i64 }, ["ItemClasses"], false, root, "English", "", false)?
+        let data = export_data(TableOptions { game_id: 1i64 }, TableExportRequest { args: ["ItemClasses"], every: false, root: root.clone(), language: "English", build: "", folder: false })?
         assert data.count == 1i64
         assert data.bytes.len() == 95008u64
         assert tbl_fnv(data.bytes.view_of()) == 0xe2be950400050471u64

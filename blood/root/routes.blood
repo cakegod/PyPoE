@@ -1,7 +1,7 @@
 // Full CLI parser and route dispatcher (port of goose/main.goose).
 namespace pypoe_blood.root
 
-pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } fails { std.sys.IoError } {
+pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
     let index = try { load_index()? } catch {
         RootError.Failure { message } => return rl_failure(message),
         RootError.Usage { route, message } => return rl_usage(route, message),
@@ -14,18 +14,18 @@ pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.
         return rl_usage(route, message)
     }
     let inv = parsed.1
-    let command = rl_program_command(inv.program.clone(), index)
+    let command = rl_program_command(inv.program, index)
     // --version at any position
-    if rl_has(inv.options.clone(), "--version") {
+    if rl_has(inv.options, "--version") {
         rl_out("PyPoE 2.0.0\n")
         return 0i64
     }
-    if rl_has(inv.options.clone(), "--completion") {
-        let shell = rl_value(inv.options.clone(), "--completion")
-        if !command_word("bash zsh fish powershell", shell.clone()) {
+    if rl_has(inv.options, "--completion") {
+        let shell = rl_value(inv.options, "--completion")
+        if !command_word("bash zsh fish powershell", shell) {
             return rl_usage("", "argument --completion: invalid choice: '$shell' (choose from 'bash', 'zsh', 'fish', 'powershell')")
         }
-        let shell_command = rl_program_command(shell.clone(), index)
+        let shell_command = rl_program_command(shell, index)
         rl_out(shell_command.text)
         return 0i64
     }
@@ -34,7 +34,7 @@ pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.
             rl_out(command.text)
             return 0i64
         }
-        return rl_usage(inv.route.clone(), "Help text unavailable.")
+        return rl_usage(inv.route, "Help text unavailable.")
     }
     let route = inv.route.clone()
     if inv.pending_duplicate.len() > 0u64 {
@@ -42,9 +42,9 @@ pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.
         let dup_route = if dup == "--config" { let r = inv.route.clone(); if r.starts_with("config") { "config" } else { r } } else { inv.route.clone() }
         return rl_usage(dup_route, "argument ${rl_option_label(dup)}: can only be supplied once")
     }
-    let offline_rc = rl_reject_offline(inv.program.clone(), route.clone(), inv.clone())
+    let offline_rc = rl_reject_offline(inv.program, route, inv)
     if offline_rc >= 0i64 { return offline_rc }
-    let val_rc = rl_validate(inv.program.clone(), route.clone(), inv.clone())
+    let val_rc = rl_validate(inv.program, route, inv)
     if val_rc >= 0i64 { return val_rc }
     if route == "config" || route == "config show" || route == "config get" || route == "config set" || route == "config unset" {
         return rl_config(inv)
@@ -65,25 +65,25 @@ pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.
         return rl_tui(inv)
     }
     if route == "item find" || route == "item export" || route == "gem find" || route == "ascendancy export" {
-        return pypoe_blood.root.run_cli_item(inv)?
+        return pypoe_blood.root.run_cli_item(inv)
     }
     if route == "mod export" || route == "passive export" || route == "mastery export" {
-        return pypoe_blood.root.run_cli_mod_passive(inv)?
+        return pypoe_blood.root.run_cli_mod_passive(inv)
     }
     if route == "area export" || route == "monster export" || route == "incursion export" {
-        return pypoe_blood.root.run_cli_area_monster(inv)?
+        return pypoe_blood.root.run_cli_area_monster(inv)
     }
     if route == "skill export" {
-        return pypoe_blood.root.run_cli_skill(inv)?
+        return pypoe_blood.root.run_cli_skill(inv)
     }
     if route == "map export" || route == "module export" || route == "batch export" || route == "table catalog" {
         return pypoe_blood.root.run_cli_map_module_batch(inv)
     }
     if route == "gem check" || route == "gem inspect" || route == "gem export" || route == "gem package" {
-        return pypoe_blood.root.run_cli_gem(inv)?
+        return pypoe_blood.root.run_cli_gem(inv)
     }
     if route == "schema generate" || route.starts_with("wiki ") || route == "start" {
-        return pypoe_blood.root.run_cli_schema_wiki(inv)?
+        return pypoe_blood.root.run_cli_schema_wiki(inv)
     }
     if route == "item" || route == "gem" {
         return rl_failure("No local PoE 2 data found. Run: pypoe build download --patch ${rl_build_default_patch(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")

@@ -29,12 +29,12 @@ test "batch items, mods, passives and ascendancy project from synthetic schemas"
             ("ItemClass", RdValue.Int(0i64)),
             ("DropLevel", RdValue.Int(7i64)),
         ]]
-        assert rd_put_table(root.clone(), "BaseItemTypes", rd_safe(2i64, g2, "BaseItemTypes", base_rows))
+        assert rd_put_table(root, "BaseItemTypes", rd_safe(2i64, g2, "BaseItemTypes", base_rows))
         let class_rows: Vec<Vec<(str, RdValue)>> = [[
             ("Id", RdValue.Str("Bow")), ("Name", RdValue.Str("Bow")),
         ]]
-        assert rd_put_table(root.clone(), "ItemClasses", rd_safe(2i64, g2, "ItemClasses", class_rows))
-        let items = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "items") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "ItemClasses", rd_safe(2i64, g2, "ItemClasses", class_rows))
+        let items = batch_family_drafts(root, g2, "English", 2i64, "items") ?? Vec.new<BatchDraft>()
         assert items.len() >= 1u64
         assert items[0u64].title.contains("Test Bow")
         assert items[0u64].body.contains("{{Item")
@@ -46,10 +46,10 @@ test "batch items, mods, passives and ascendancy project from synthetic schemas"
             ("GameMode", RdValue.Int(1i64)), ("Stat1", RdValue.Int(0i64)),
             ("Stat1Min", RdValue.Int(10i64)), ("Stat1Max", RdValue.Int(20i64)),
         ]]
-        assert rd_put_table(root.clone(), "Mods", rd_safe(2i64, g2, "Mods", mod_rows))
+        assert rd_put_table(root, "Mods", rd_safe(2i64, g2, "Mods", mod_rows))
         let stat_rows: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("fire_damage"))]]
-        assert rd_put_table(root.clone(), "Stats", rd_safe(2i64, g2, "Stats", stat_rows))
-        let mods = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "mods") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "Stats", rd_safe(2i64, g2, "Stats", stat_rows))
+        let mods = batch_family_drafts(root, g2, "English", 2i64, "mods") ?? Vec.new<BatchDraft>()
         assert mods.len() >= 1u64
         assert mods[0u64].title == "Modifier:ModFire"
         assert mods[0u64].body.contains("ModFire")
@@ -58,8 +58,8 @@ test "batch items, mods, passives and ascendancy project from synthetic schemas"
         let passive_rows: Vec<Vec<(str, RdValue)>> = [[
             ("Id", RdValue.Str("passive_fire")), ("Name", RdValue.Str("Fire Node")),
         ]]
-        assert rd_put_table(root.clone(), "PassiveSkills", rd_safe(2i64, g2, "PassiveSkills", passive_rows))
-        let passives = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "passive") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "PassiveSkills", rd_safe(2i64, g2, "PassiveSkills", passive_rows))
+        let passives = batch_family_drafts(root, g2, "English", 2i64, "passive") ?? Vec.new<BatchDraft>()
         assert passives.len() >= 1u64
         assert passives[0u64].title == "Passive Skill:passive~fire"
 
@@ -67,8 +67,8 @@ test "batch items, mods, passives and ascendancy project from synthetic schemas"
             ("Id", RdValue.Str("AscTest")), ("Name", RdValue.Str("Test Ascendancy")),
             ("FlavourText", RdValue.Str("Line one\nLine two")), ("Disabled", RdValue.Int(0i64)),
         ]]
-        assert rd_put_table(root.clone(), "Ascendancy", rd_safe(2i64, g2, "Ascendancy", asc_rows))
-        let asc = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "ascendancy") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "Ascendancy", rd_safe(2i64, g2, "Ascendancy", asc_rows))
+        let asc = batch_family_drafts(root, g2, "English", 2i64, "ascendancy") ?? Vec.new<BatchDraft>()
         assert asc.len() == 1u64
         assert asc[0u64].title == "Test Ascendancy"
         assert asc[0u64].body.contains("|flavour_text = ''Line one<br>Line two''")
@@ -90,10 +90,10 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
             ("MovementSpeed", RdValue.Int(100i64)), ("ObjectSize", RdValue.Int(1i64)),
             ("MinimumAttackDistance", RdValue.Int(0i64)), ("MaximumAttackDistance", RdValue.Int(0i64)),
         ]]
-        assert rd_put_table(root.clone(), "MonsterVarieties", rd_safe(2i64, g2, "MonsterVarieties", monsters))
+        assert rd_put_table(root, "MonsterVarieties", rd_safe(2i64, g2, "MonsterVarieties", monsters))
         let mt: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("MonsterType1"))]]
-        assert rd_put_table(root.clone(), "MonsterTypes", rd_safe(2i64, g2, "MonsterTypes", mt))
-        let mon = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "monsters") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "MonsterTypes", rd_safe(2i64, g2, "MonsterTypes", mt))
+        let mon = batch_family_drafts(root, g2, "English", 2i64, "monsters") ?? Vec.new<BatchDraft>()
         assert mon.len() >= 1u64
         assert mon[0u64].title == "Monster:Metadata/Monsters/Goblin"
         assert mon[0u64].body.contains("{{Monster")
@@ -102,10 +102,10 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
         let areas: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("G1_1")), ("Name", RdValue.Str("The Coast"))]]
         let pins: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Pin1")), ("WorldArea", RdValue.Int(0i64)), ("Name", RdValue.Str("The Coast"))]]
         let endgame: Vec<Vec<(str, RdValue)>> = [[("WorldArea", RdValue.Int(0i64))]]
-        assert rd_put_table(root.clone(), "WorldAreas", rd_safe(2i64, g2, "WorldAreas", areas))
-        assert rd_put_table(root.clone(), "MapPins", rd_safe(2i64, g2, "MapPins", pins))
-        assert rd_put_table(root.clone(), "EndgameMaps", rd_safe(2i64, g2, "EndgameMaps", endgame))
-        let ar = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "area") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "WorldAreas", rd_safe(2i64, g2, "WorldAreas", areas))
+        assert rd_put_table(root, "MapPins", rd_safe(2i64, g2, "MapPins", pins))
+        assert rd_put_table(root, "EndgameMaps", rd_safe(2i64, g2, "EndgameMaps", endgame))
+        let ar = batch_family_drafts(root, g2, "English", 2i64, "area") ?? Vec.new<BatchDraft>()
         assert ar.len() >= 1u64
         assert ar[0u64].title == "Area:G1~1"
         assert ar[0u64].body.contains("{{Area")
@@ -119,11 +119,11 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
         let arch: Vec<Vec<(str, RdValue)>> = [[("MonsterVarietiesKey", RdValue.Int(0i64)), ("MinLevel", RdValue.Int(1i64))]]
         let inc_mon: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Metadata/Monsters/Architect")), ("Name", RdValue.Str("Architect"))]]
         let inc_mods: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("ModA"))]]
-        assert rd_put_table(root.clone(), "Mods", rd_safe(1i64, g1, "Mods", inc_mods))
-        assert rd_put_table(root.clone(), "IncursionRooms", rd_safe(1i64, g1, "IncursionRooms", rooms))
-        assert rd_put_table(root.clone(), "IncursionArchitect", rd_safe(1i64, g1, "IncursionArchitect", arch))
-        assert rd_put_table(root.clone(), "MonsterVarieties", rd_safe(1i64, g1, "MonsterVarieties", inc_mon))
-        let inc = batch_family_drafts(root.clone(), g1.clone(), "English", 1i64, "incursion") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "Mods", rd_safe(1i64, g1, "Mods", inc_mods))
+        assert rd_put_table(root, "IncursionRooms", rd_safe(1i64, g1, "IncursionRooms", rooms))
+        assert rd_put_table(root, "IncursionArchitect", rd_safe(1i64, g1, "IncursionArchitect", arch))
+        assert rd_put_table(root, "MonsterVarieties", rd_safe(1i64, g1, "MonsterVarieties", inc_mon))
+        let inc = batch_family_drafts(root, g1, "English", 1i64, "incursion") ?? Vec.new<BatchDraft>()
         assert inc.len() == 2u64
         assert inc[0u64].title == "Royal Room (tier 1)"
         assert inc[1u64].title == "Royal Room (incursion room)"
@@ -139,9 +139,9 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
             ("Id", RdValue.Str("FireballPlayer")), ("DisplayedName", RdValue.Str("Fireball")),
             ("Description", RdValue.Str("Hurls a fiery ball")),
         ]]
-        assert rd_put_table(root.clone(), "GrantedEffects", rd_safe(1i64, g1, "GrantedEffects", effects))
-        assert rd_put_table(root.clone(), "ActiveSkills", rd_safe(1i64, g1, "ActiveSkills", active))
-        let sk = batch_family_drafts(root.clone(), g1.clone(), "English", 1i64, "skills") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "GrantedEffects", rd_safe(1i64, g1, "GrantedEffects", effects))
+        assert rd_put_table(root, "ActiveSkills", rd_safe(1i64, g1, "ActiveSkills", active))
+        let sk = batch_family_drafts(root, g1, "English", 1i64, "skills") ?? Vec.new<BatchDraft>()
         assert sk.len() >= 1u64
         assert sk[0u64].title == "Skill:FireballPlayer"
         assert sk[0u64].body.contains("{{Skill")
@@ -154,11 +154,11 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
         ]]
         let marts: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("ArtFire")), ("InactiveIcon", RdValue.Str("Art/2DArt/Mastery/fire.dds"))]]
         let meffects: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("EffectFire"))]]
-        assert rd_put_table(root.clone(), "PassiveSkillMasteryGroups", rd_safe(1i64, g1, "PassiveSkillMasteryGroups", mgroups))
-        assert rd_put_table(root.clone(), "PassiveSkills", rd_safe(1i64, g1, "PassiveSkills", mpassives))
-        assert rd_put_table(root.clone(), "PassiveSkillMasteryArt", rd_safe(1i64, g1, "PassiveSkillMasteryArt", marts))
-        assert rd_put_table(root.clone(), "PassiveSkillMasteryEffects", rd_safe(1i64, g1, "PassiveSkillMasteryEffects", meffects))
-        let ma = batch_family_drafts(root.clone(), g1.clone(), "English", 1i64, "masteries") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "PassiveSkillMasteryGroups", rd_safe(1i64, g1, "PassiveSkillMasteryGroups", mgroups))
+        assert rd_put_table(root, "PassiveSkills", rd_safe(1i64, g1, "PassiveSkills", mpassives))
+        assert rd_put_table(root, "PassiveSkillMasteryArt", rd_safe(1i64, g1, "PassiveSkillMasteryArt", marts))
+        assert rd_put_table(root, "PassiveSkillMasteryEffects", rd_safe(1i64, g1, "PassiveSkillMasteryEffects", meffects))
+        let ma = batch_family_drafts(root, g1, "English", 1i64, "masteries") ?? Vec.new<BatchDraft>()
         assert ma.len() >= 1u64
         assert ma[0u64].title == "Mastery:fire~mastery"
         assert ma[0u64].body.contains("{{Mastery")
@@ -169,17 +169,17 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
             ("Name", RdValue.Str("Test Map")), ("ItemClass", RdValue.Int(0i64)),
             ("DropLevel", RdValue.Int(68i64)),
         ]]
-        assert rd_put_table(root.clone(), "BaseItemTypes", rd_safe(1i64, g1, "BaseItemTypes", base_rows))
+        assert rd_put_table(root, "BaseItemTypes", rd_safe(1i64, g1, "BaseItemTypes", base_rows))
         let class_rows: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Map")), ("Name", RdValue.Str("Map"))]]
-        assert rd_put_table(root.clone(), "ItemClasses", rd_safe(1i64, g1, "ItemClasses", class_rows))
-        let maps = batch_family_drafts(root.clone(), g1.clone(), "English", 1i64, "maps") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "ItemClasses", rd_safe(1i64, g1, "ItemClasses", class_rows))
+        let maps = batch_family_drafts(root, g1, "English", 1i64, "maps") ?? Vec.new<BatchDraft>()
         assert maps.len() == 1u64
         assert maps[0u64].title == "Map:Test Map"
-        assert maps[0u64].body.contains("|item_class = Map")
+        assert maps[0u64].body.contains("|class_id = Map")
 
         let tags: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("TagFire")), ("DisplayString", RdValue.Str("Fire"))]]
-        assert rd_put_table(root.clone(), "Tags", rd_safe(2i64, g2, "Tags", tags))
-        let lua = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "lua-tags") ?? Vec.new<BatchDraft>()
+        assert rd_put_table(root, "Tags", rd_safe(2i64, g2, "Tags", tags))
+        let lua = batch_family_drafts(root, g2, "English", 2i64, "lua-tags") ?? Vec.new<BatchDraft>()
         assert lua.len() >= 1u64
         assert lua[0u64].body.contains("TagFire")
         assert lua[0u64].title.starts_with("Module:")
@@ -245,7 +245,7 @@ fn bf_test_small_root(root: str) -> bool needs { std.sys.Fs } {
         [("Id", RdValue.Str("Metadata/Items/Weapons/Bows/BowOther")), ("Name", RdValue.Str("Other Bow")), ("ItemClass", RdValue.Int(0i64)), ("DropLevel", RdValue.Int(8i64))],
     ]
     let class_rows: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Bow")), ("Name", RdValue.Str("Bow"))]]
-    rd_put_table(root.clone(), "BaseItemTypes", rd_safe(2i64, "1.0.0.5.2", "BaseItemTypes", base_rows)) && rd_put_table(root.clone(), "ItemClasses", rd_safe(2i64, "1.0.0.5.2", "ItemClasses", class_rows))
+    rd_put_table(root, "BaseItemTypes", rd_safe(2i64, "1.0.0.5.2", "BaseItemTypes", base_rows)) && rd_put_table(root, "ItemClasses", rd_safe(2i64, "1.0.0.5.2", "ItemClasses", class_rows))
 }
 
 test "batch export refuses a non-empty output directory" {
@@ -253,10 +253,10 @@ test "batch export refuses a non-empty output directory" {
         let td = std.test.TempDir.with_prefix("blood-batch-nonempty")?
         let root = td.join("data") ?? ""
         let target = td.join("out") ?? ""
-        std.sys.Fs.make_dir_all(root.clone()) ?? ()
-        std.sys.Fs.make_dir_all(target.clone()) ?? ()
+        std.sys.Fs.make_dir_all(root) ?? ()
+        std.sys.Fs.make_dir_all(target) ?? ()
         std.sys.Fs.write("${target}/keep.txt", std.bytes.of_str("keep")) ?? ()
-        let inv = bf_test_batch_inv(root, target.clone(), [], [], [])
+        let inv = bf_test_batch_inv(root, target, [], [], [])
         assert run_cli_map_module_batch(inv) == 1i64
         let remain = std.sys.Fs.read_text("${target}/keep.txt") ?? ""
         assert remain == "keep"
@@ -270,9 +270,9 @@ test "batch export writes report, stream and pages manifest with counts" {
         let td = std.test.TempDir.with_prefix("blood-batch-report")?
         let root = td.join("data") ?? ""
         let target = td.join("out") ?? ""
-        std.sys.Fs.make_dir_all(root.clone()) ?? ()
-        assert bf_test_small_root(root.clone())
-        let inv = bf_test_batch_inv(root, target.clone(), [], [], [])
+        std.sys.Fs.make_dir_all(root) ?? ()
+        assert bf_test_small_root(root)
+        let inv = bf_test_batch_inv(root, target, [], [], [])
         let rc = run_cli_map_module_batch(inv)
         assert rc == 1i64 || rc == 0i64
         let report = std.sys.Fs.read_text("${target}/report.json") ?? ""
@@ -280,11 +280,11 @@ test "batch export writes report, stream and pages manifest with counts" {
         assert report.contains("\"coverage_complete\":")
         assert report.contains("\"jobs\":[")
         assert report.contains("\"name\":\"items\"")
-        assert report.contains("\"counts\":{\"pages\":2}")
+        assert report.contains("\"counts\":{\"pages\":2,\"created\":0,\"updated\":0,\"blocked\":0,\"failures\":0,\"local_drafts\":0,\"held\":0,\"skipped\":0}")
         assert report.contains("\"elapsed\":")
         assert report.contains("\"not_run\":null")
         let pages = std.sys.Fs.read_text("${target}/pages.jsonl") ?? ""
-        assert pages.contains("\"title\": \"Item:Test Bow\"")
+        assert pages.contains("\"title\": \"Test Bow\"")
         assert pages.contains("\"text_bytes\":")
         let stream = std.sys.Fs.read("${target}/pages.stream") ?? Vec.new<u8>()
         assert stream.len() > 0u64
@@ -298,13 +298,13 @@ test "batch export --wiki-titles counts created and updated pages" {
         let root = td.join("data") ?? ""
         let target = td.join("out") ?? ""
         let snapshot = td.join("titles.json") ?? ""
-        std.sys.Fs.make_dir_all(root.clone()) ?? ()
-        assert bf_test_small_root(root.clone())
-        std.sys.Fs.write(snapshot.clone(), std.bytes.of_str("[\"Item:Test Bow\"]")) ?? ()
+        std.sys.Fs.make_dir_all(root) ?? ()
+        assert bf_test_small_root(root)
+        std.sys.Fs.write(snapshot, std.bytes.of_str("[\"Test Bow\"]")) ?? ()
         let names: Vec<str> = ["--wiki-titles"]
         let values: Vec<str> = [snapshot]
         let flags: Vec<bool> = [false]
-        let inv = bf_test_batch_inv(root, target.clone(), names, values, flags)
+        let inv = bf_test_batch_inv(root, target, names, values, flags)
         let rc = run_cli_map_module_batch(inv)
         assert rc == 1i64 || rc == 0i64
         let report = std.sys.Fs.read_text("${target}/report.json") ?? ""
@@ -325,9 +325,9 @@ test "batch export --fail-fast marks remaining jobs not run and rejects bad snap
         let td = std.test.TempDir.with_prefix("blood-batch-fast")?
         let empty_root = td.join("empty") ?? ""
         let target = td.join("out") ?? ""
-        std.sys.Fs.make_dir_all(empty_root.clone()) ?? ()
+        std.sys.Fs.make_dir_all(empty_root) ?? ()
         let names: Vec<str> = ["--fail-fast"]
-        let inv = bf_test_batch_inv(empty_root, target.clone(), names, [""], [true])
+        let inv = bf_test_batch_inv(empty_root, target, names, [""], [true])
         let rc = run_cli_map_module_batch(inv)
         assert rc == 1i64
         let report = std.sys.Fs.read_text("${target}/report.json") ?? ""
@@ -336,9 +336,9 @@ test "batch export --fail-fast marks remaining jobs not run and rejects bad snap
         assert report.contains("\"execution_complete\":false")
         let root2 = td.join("data") ?? ""
         let target2 = td.join("out2") ?? ""
-        std.sys.Fs.make_dir_all(root2.clone()) ?? ()
+        std.sys.Fs.make_dir_all(root2) ?? ()
         let bad = td.join("bad.json") ?? ""
-        std.sys.Fs.write(bad.clone(), std.bytes.of_str("{\"x\": 1}")) ?? ()
+        std.sys.Fs.write(bad, std.bytes.of_str("{\"x\": 1}")) ?? ()
         let n2: Vec<str> = ["--wiki-titles"]
         let v2: Vec<str> = [bad]
         let f2: Vec<bool> = [false]

@@ -3,6 +3,7 @@
 // Missing rows are never asserted as absent unless the inventory scope says so.
 namespace pypoe_blood.maintainer
 
+@derive(Copy)
 pub struct CoverageFamily {
     pub ids: i64 = 0,
     pub available: i64 = 0,
@@ -11,6 +12,7 @@ pub struct CoverageFamily {
     pub conflicted: i64 = 0,
 }
 
+@derive(Copy)
 pub struct CoverageEntity {
     pub family: i32 = 0,
     pub at: i32 = 0,

@@ -10,6 +10,7 @@ pub const locator_source_max: i64 = 8i64 * 1024i64 * 1024i64 * 1024i64
 @derive(Copy, Eq)
 pub enum LocatorError { InvalidMagic, Truncated, InvalidOffset, TooLarge, ChecksumMismatch }
 
+@derive(Copy)
 pub struct LocatorEntry { pub offset: i64 = 0i64, pub length: i64 = 0i64, pub line: i64 = 0i64 }
 
 pub struct LocatorShard {

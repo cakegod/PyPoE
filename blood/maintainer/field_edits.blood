@@ -5,6 +5,7 @@ namespace pypoe_blood.maintainer
 
 const FIELD_MAX_STREAM: i64 = 268435456i64
 
+@derive(Copy)
 pub struct FieldRange { pub start: i64 = 0, pub end: i64 = 0, pub line: i64 = 0 }
 
 pub struct FieldArgs {
@@ -18,6 +19,7 @@ pub struct FieldValue {
     pub range: FieldRange = FieldRange {},
 }
 
+@derive(Copy)
 pub struct DraftPosition { pub number: i64 = 0, pub offset: i64 = 0 }
 
 pub struct FieldRecord {
@@ -101,7 +103,7 @@ pub fn field_args(text: str, topic: str, mut args: FieldArgs, draft: bool) -> bo
             }
         }
         // Locate this argument's key at or after the previous argument.
-        let rel = text[cursor..].find(key.clone()) catch { std.NotFound { .. } => return false }
+        let rel = text[cursor..].find(key) catch { std.NotFound { .. } => return false }
         let key_at = cursor + rel
         let mut_pos = key_at + key.len()
         while mut_pos < text.len() && (text.byte(mut_pos) == ' ' || text.byte(mut_pos) == '\t') { mut_pos += 1u64 }
@@ -134,7 +136,7 @@ pub fn field_equal(a: FieldValue, b: FieldValue) -> bool {
     a.present == b.present && (!a.present || a.value == b.value)
 }
 
-pub fn field_numeric(value: str, decimal: bool, signed: bool) -> bool {
+priv fn field_numeric(value: str, decimal: bool, signed: bool) -> bool {
     if value.len() == 0u64 || value.len() > 16u64 { return false }
     let i = 0u64
     if value.byte(0u64) == '-' {

@@ -29,10 +29,9 @@ pub fn quoted(value: str) -> str {
 
 pub fn shell_argument(value: str) -> str {
     if value.len() > 0u64 {
-        let safe = true
-        for i in 0u64..value.len() {
-            if !cache_safe_byte(value.byte(i)) { safe = false; break }
-        }
+        let safe = for i in 0u64..value.len() {
+            if !cache_safe_byte(value.byte(i)) { break false }
+        } else { true }
         if safe { return "${value}" }
     }
     quoted(value)

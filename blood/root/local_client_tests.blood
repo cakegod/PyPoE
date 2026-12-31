@@ -31,9 +31,9 @@ test "localized data folders resolve before canonical names" {
             true
         } catch { std.sys.IoError { .. } => false }
         assert made
-        assert (pypoe_blood.tables.table_language("French", root.clone(), 2i64) ?? "") == "French"
-        assert (pypoe_blood.tables.table_language(" french ", root.clone(), 2i64) ?? "") == "French"
-        assert (pypoe_blood.tables.table_language("", root.clone(), 2i64) ?? "") == "English"
+        assert (pypoe_blood.tables.table_language("French", root, 2i64) ?? "") == "French"
+        assert (pypoe_blood.tables.table_language(" french ", root, 2i64) ?? "") == "French"
+        assert (pypoe_blood.tables.table_language("", root, 2i64) ?? "") == "English"
         assert (pypoe_blood.tables.table_language("French", "/does-not-exist", 1i64) ?? "") == "French"
         td.close_quiet()
     }

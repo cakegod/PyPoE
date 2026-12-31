@@ -4,6 +4,7 @@ namespace pypoe_blood.maintainer
 @derive(Copy, Eq)
 pub enum LuaScopeKind { Root, Function, Branch, Loop, Block, Repeat }
 
+@derive(Copy)
 pub struct LuaScope {
     pub parent: i64 = -1i64
     pub fn_scope: i64 = 0i64
@@ -12,6 +13,7 @@ pub struct LuaScope {
     pub ended: i64 = -1i64
 }
 
+@derive(Copy)
 pub struct LuaBinding {
     pub prev: i64 = -1i64
     pub scope: i64 = 0i64
@@ -36,10 +38,10 @@ fn lua_bind(mut a: LuaLocals, text: str, ts: Vec<CodeToken>, i: i64, scope: i64,
     init: CodeRange) {
     if i < 0i64 || i >= ts.len().to_i64() { return }
     a.declarations[i.to_u64()] = true
-    let name = code_raw(text.clone(), ts[i.to_u64()])
+    let name = code_raw(text, ts[i.to_u64()])
     let prev = a.names.lookup(name.clone()).unwrap_or(-1i64)
     let id = a.bindings.len().to_i64()
-    a.bindings.push(LuaBinding { prev: prev, scope: scope, visible: visible, name_token: i, init: init.clone() })
+    a.bindings.push(LuaBinding { prev: prev, scope: scope, visible: visible, name_token: i, init: init })
     a.names.insert(name, id)
 }
 
@@ -59,7 +61,7 @@ pub fn index_lua_locals(mut a: LuaLocals, text: str, ts: Vec<CodeToken>) {
         a.owner.push(scope)
         let t = ts[i]
         if t.kind != CodeTokenKind.Word { continue }
-        let name = code_raw(text.clone(), t)
+        let name = code_raw(text, t)
         if name == "function" {
             let id = a.scopes.len().to_i64()
             a.scopes.push(LuaScope {
@@ -68,15 +70,15 @@ pub fn index_lua_locals(mut a: LuaLocals, text: str, ts: Vec<CodeToken>) {
             scope = id
             let p = i.to_i64() + 1i64
             while p < n.to_i64() && ts[p.to_u64()].kind == CodeTokenKind.Word { p = p + 1i64 }
-            if p < n.to_i64() && token_is(text.clone(), ts.clone(), p, "(") && ts[p.to_u64()].mate > p {
+            if p < n.to_i64() && token_is(text, ts, p, "(") && ts[p.to_u64()].mate > p {
                 let close = ts[p.to_u64()].mate
                 let j = p + 1i64
                 while j < close {
-                    if token_is(text.clone(), ts.clone(), j, ",") { j = j + 1i64; continue }
+                    if token_is(text, ts, j, ",") { j = j + 1i64; continue }
                     let nt = ts[j.to_u64()]
                     if nt.kind == CodeTokenKind.Word
-                        && (j + 1i64 >= close || token_is(text.clone(), ts.clone(), j + 1i64, ",")) {
-                        lua_bind(mut a, text.clone(), ts.clone(), j, scope, close + 1i64, CodeRange { first: -1i64, end: -1i64 })
+                        && (j + 1i64 >= close || token_is(text, ts, j + 1i64, ",")) {
+                        lua_bind(mut a, text, ts, j, scope, close + 1i64, CodeRange { first: -1i64, end: -1i64 })
                     }
                     j = j + 1i64
                 }
@@ -114,11 +116,11 @@ pub fn index_lua_locals(mut a: LuaLocals, text: str, ts: Vec<CodeToken>) {
                 continue
             }
             a.scopes[scope.to_u64()].ended = i.to_i64()
-            let cur = a.scopes[scope.to_u64()].clone()
+            let cur = a.scopes[scope.to_u64()]
             scope = cur.parent
         } else if name == "local" {
             if i + 1u64 < n && ts[i + 1u64].kind == CodeTokenKind.Word {
-                lua_bind(mut a, text.clone(), ts.clone(), (i + 1u64).to_i64(), scope, (i + 2u64).to_i64(),
+                lua_bind(mut a, text, ts, (i + 1u64).to_i64(), scope, (i + 2u64).to_i64(),
                     CodeRange { first: -1i64, end: -1i64 })
             }
         }
@@ -142,8 +144,8 @@ pub fn binding_at(a: LuaLocals, text: str, ts: Vec<CodeToken>, i: i64) -> i64 {
     if hit.is_none() { return -1i64 }
     let id = hit.unwrap_or(-1i64)
     while id >= 0i64 {
-        let b = a.bindings[id.to_u64()].clone()
-        if b.visible <= i && scope_contains(a.clone(), b.scope, a.owner[i.to_u64()]) { return id }
+        let b = a.bindings[id.to_u64()]
+        if b.visible <= i && scope_contains(a, b.scope, a.owner[i.to_u64()]) { return id }
         id = b.prev
     }
     -1i64
@@ -152,9 +154,9 @@ pub fn binding_at(a: LuaLocals, text: str, ts: Vec<CodeToken>, i: i64) -> i64 {
 pub fn local_id(a: LuaLocals, text: str, ts: Vec<CodeToken>, r: CodeRange) -> i64 {
     if r.first < 0i64 || r.end != r.first + 1i64 || r.first >= a.uncertain.len().to_i64()
         || a.uncertain[r.first.to_u64()] { return -1i64 }
-    let id = binding_at(a.clone(), text.clone(), ts.clone(), r.first)
+    let id = binding_at(a, text, ts, r.first)
     if id < 0i64 { return -1i64 }
-    let b = a.bindings[id.to_u64()].clone()
+    let b = a.bindings[id.to_u64()]
     if a.scopes[b.scope.to_u64()].fn_scope != a.scopes[a.owner[r.first.to_u64()].to_u64()].fn_scope { return -1i64 }
     id
 }

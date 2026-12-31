@@ -45,7 +45,7 @@ pub fn raw_field(mut r: Rows, key: str, value: str) {
 }
 
 pub fn string_field(mut r: Rows, key: str, value: str) {
-    let rendered = if r.first { first_quote(value, true, false) } else { module_string(value, true) }
+    let rendered = if r.first { first_quote(value, QuoteFlags { br: true, key: false }) } else { module_string(value, true) }
     raw_field(mut r, key, rendered)
 }
 
@@ -58,9 +58,15 @@ pub fn close_rows(mut r: Rows) {
 }
 
 pub fn finish_rows(mut r: Rows, name: str) -> ModulePage {
+    finish_rows_at(mut r, "", name, "")
+}
+
+pub fn finish_rows_at(mut r: Rows, group: str, name: str, prefix: str) -> ModulePage {
     close_rows(mut r)
-    let label = if r.first { "$name.lua" } else { "lua_module_$name.lua" }
-    ModulePage { label, route: "", body: r.body.clone() }
+    let file = "${prefix}${name}"
+    let label = if r.first { "$file.lua" } else { "lua_module_$file.lua" }
+    let route = if group.len() > 0u64 { "Module:${group}/${name}" } else { "" }
+    ModulePage { label, route, body: r.body.clone() }
 }
 
 pub fn module_page(first: bool, file: str, route: str, body: str) -> ModulePage {
@@ -108,11 +114,18 @@ pub fn lua_key(text: str) -> str {
 }
 
 pub fn first_key(id: str) -> str {
-    lua_key(id)
+    let name = lua_key(id)
+    if !name.starts_with("[") { return name }
+    "[${first_quote(id, QuoteFlags { br: false, key: true })}]"
 }
 
 /// PoE 1 Lua uses double quotes and does not indent scalar sequences.
-pub fn first_quote(text: str, br: bool, key: bool) -> str {
+@derive(Copy)
+pub struct QuoteFlags { pub br: bool = false, pub key: bool = false }
+
+pub fn first_quote(text: str, flags: QuoteFlags) -> str {
+    let br = flags.br
+    let key = flags.key
     let out = "\""
     for i in 0u64..text.len() {
         let c = text.byte(i)
@@ -138,7 +151,7 @@ pub fn module_string(s: str, br: bool) -> str {
         if c == 13u8 { continue }
         if br && c == 10u8 { text.push("<br>") } else { std.text.push_scalar(mut text, c.to_u32()) }
     }
-    lua_quote(text)
+    m_single_quote(text)
 }
 
 pub fn keyed_start(mut data: str, key: str) {
@@ -251,13 +264,9 @@ fn text_contains(text: str, needle: str) -> bool {
     if needle.len() == 0u64 { return true }
     if needle.len() > text.len() { return false }
     for start in 0u64..(text.len() - needle.len() + 1u64) {
-        let same = true
-        for j in 0u64..needle.len() {
-            if text.byte(start + j) != needle.byte(j) {
-                same = false
-                break
-            }
-        }
+        let same = for j in 0u64..needle.len() {
+            if text.byte(start + j) != needle.byte(j) { break false }
+        } else { true }
         if same { return true }
     }
     false
@@ -310,10 +319,11 @@ pub fn minimap_pages(t: pypoe_blood.game.Table, first: bool) -> (ModulePage, Mod
         lookup.push("${row + 1i64}")
         lookup.push(if first { ", \n" } else { ",\n" })
     }
-    let icons_page = finish_rows(mut icons, "minimap_icons")
+    let icons_done = finish_rows_at(mut icons, "Minimap", "minimap_icons", "")
+    let icons_page = ModulePage { label: icons_done.label.clone(), route: "Module:Minimap/minimap_icons", body: icons_done.body }
     lookup.push("}\nreturn data")
     let lookup_page = module_page(first, "minimap_icons_lookup", "Minimap/minimap_icons_lookup", lookup)
-    (ModulePage { label: icons_page.label, route: "Minimap/minimap_icons", body: icons_page.body }, lookup_page)
+    (icons_page, lookup_page)
 }
 
 // ----------------------- full module exporters (Goose) -----------------------
@@ -327,7 +337,7 @@ fn m_int_at(t: pypoe_blood.game.Table, i: i64, key: str) -> i64 fails { RootErro
 }
 
 fn m_ref_at(t: pypoe_blood.game.Table, i: i64, key: str) -> i64 {
-    let col = t.column(key.clone())
+    let col = t.column(key)
     if col.size == 0i64 { return -1i64 }
     let xs = t.cells(i, col)
     if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
@@ -339,7 +349,12 @@ fn m_list_at(t: pypoe_blood.game.Table, i: i64, key: str) -> pypoe_blood.game.Ce
 }
 
 fn m_decimal_field(mut r: Rows, key: str, value: f64) {
-    raw_field(mut r, key, "${value}")
+    let text = "${value}"
+    if text.contains(".") || text.contains("e") || text.contains("E") {
+        raw_field(mut r, key, text)
+    } else {
+        raw_field(mut r, key, "${text}.0")
+    }
 }
 
 fn m_lua_stat_text(pairs: Vec<pypoe_blood.game.Stat>) -> str {
@@ -401,24 +416,24 @@ pub fn tag_module(t: pypoe_blood.game.Table, gem: bool) -> Vec<ModulePage> fails
                 seen.push(key)
             }
             body.push("\t")
-            body.push(m_lua_key(id.clone()))
+            body.push(m_lua_key(id))
             body.push(" = {\n\t\tid = ${i + 1i64},\n\t\ttag = ")
-            body.push(m_single_quote(label.clone()))
+            body.push(m_single_quote(label))
             body.push(",\n\t},\n")
             if label.len() > 0u64 {
                 lookup.push("\t")
-                lookup.push(m_lua_key(label.clone()))
+                lookup.push(m_lua_key(label))
                 lookup.push(" = ")
-                lookup.push(m_single_quote(id.clone()))
+                lookup.push(m_single_quote(id))
                 lookup.push(",\n")
             }
         } else {
             body.push("\t")
-            body.push(m_lua_key(id.clone()))
+            body.push(m_lua_key(id))
             body.push(" = {")
             if label.len() > 0u64 {
                 body.push("\n\t\tname = ")
-                body.push(m_single_quote(label.clone()))
+                body.push(m_single_quote(label))
                 body.push(",\n\t")
             }
             body.push("},\n")
@@ -434,23 +449,58 @@ pub fn tag_module(t: pypoe_blood.game.Table, gem: bool) -> Vec<ModulePage> fails
     pages
 }
 
-/// Keyword module (goose/modules.goose:keyword_module) including overrides.
-pub fn keyword_pages(t: pypoe_blood.game.Table) -> Vec<ModulePage> fails { RootError } {
+fn m_split_once(text: str, needle: str) -> (str, str, bool) {
+    let at = text.find(needle) catch { std.NotFound { .. } => u64.MAX }
+    if at == u64.MAX { return (text.clone(), "", false) }
+    ("${text[0u64..at]}", "${text[at + needle.len()..]}", true)
+}
+
+fn keyword_rules(ids: Vec<(str, i64)>, t: pypoe_blood.game.Table) -> (Vec<(i64, str)>, i64) needs { std.sys.Fs } fails { RootError } {
+    let rules: Vec<(i64, str)> = Vec.new<(i64, str)>()
+    let skipped: i64 = 0i64
+    let path = data_path("data/keywords.tsv")
+    let raw = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => return (rules, skipped),
+        std.Malformed { .. } => return (rules, skipped),
+    }
+    for line in raw.split("\n") {
+        if line.len() == 0u64 { continue }
+        let split = m_split_once("${line}", "\t")
+        if !split.2 { skipped += 1i64; continue }
+        let id = split.0
+        let values = split.1
+        let mut_row: i64 = -1i64
+        for entry in ids.clone() { if entry.0 == id { mut_row = entry.1 } }
+        if mut_row < 0i64 && (id == "HitDamage" || id == "SurpassChance") {
+            let alias = if id == "HitDamage" { "Hit" } else { "Surpassing" }
+            let term = if id == "HitDamage" { "Hit Damage" } else { "Surpassing Chance" }
+            for entry in ids.clone() {
+                if entry.0 == alias && m_text_at(t, entry.1, "Term")? == term { mut_row = entry.1 }
+            }
+        }
+        if mut_row < 0i64 { skipped += 1i64; continue }
+        rules.push((mut_row, values))
+    }
+    (rules, skipped)
+}
+
+pub fn keyword_pages_count(t: pypoe_blood.game.Table) -> (Vec<ModulePage>, i64) needs { std.sys.Fs } fails { RootError } {
     let pages: Vec<ModulePage> = Vec.new<ModulePage>()
     let ids: Vec<(str, i64)> = Vec.new<(str, i64)>()
     let lookup = "local data = {\n"
     for i in 0i64..t.count {
         let id = m_text_at(t, i, "Id")?
-        if "id".len() == 0u64 { }
         if "${id}".trim().len() == 0u64 { fail RootError.Failure { message: "Empty or duplicate keyword ID: ${id}" } }
         for entry in ids.clone() {
             if entry.0 == id { fail RootError.Failure { message: "Empty or duplicate keyword ID: ${id}" } }
         }
         ids.push((id.clone(), i))
         lookup.push("\t")
-        lookup.push(lua_key(id.clone()))
+        lookup.push(lua_key(id))
         lookup.push(" = ${i + 1i64},\n")
     }
+    let rule_result = keyword_rules(ids, t)?
+    let rules = rule_result.0
     let body = rows(false)
     for i in 0i64..t.count {
         begin_row(mut body)
@@ -459,13 +509,42 @@ pub fn keyword_pages(t: pypoe_blood.game.Table) -> Vec<ModulePage> fails { RootE
         if term.len() > 0u64 { raw_field(mut body, "title", module_string(term, true)) }
         let definition = m_text_at(t, i, "Definition")?
         if definition.len() > 0u64 { raw_field(mut body, "desc", module_string(definition, true)) }
+        for rule in rules.clone() {
+            if rule.0 != i { continue }
+            let values = rule.1.clone()
+            let split = m_split_once(values, "\t")
+            let base = split.0
+            let more = split.1
+            if base == "-" { raw_field(mut body, "no_link", "true") }
+            else if base.len() > 0u64 { string_field(mut body, "default", base) }
+            if split.2 {
+                let links = "{"
+                let parts = more.split("\t")
+                for j in 0u64..parts.len() {
+                    if j > 0u64 { links.push(",") }
+                    let pair = m_split_once("${parts[j]}", "|")
+                    if pair.2 {
+                        links.push("\n\t\t\t{\n\t\t\t\t${module_string(pair.0, false)},\n\t\t\t\t${module_string(pair.1, false)}\n\t\t\t}")
+                    } else {
+                        links.push("\n\t\t\t${module_string(pair.0, false)}")
+                    }
+                }
+                links.push("\n\t\t}")
+                raw_field(mut body, "links", links)
+            }
+        }
         end_row(mut body)
     }
     close_rows(mut body)
-    pages.push(ModulePage { label: "keywords.lua", route: "Keyword/keywords", body: body.body.clone() })
+    pages.push(ModulePage { label: "lua_module_keywords.lua", route: "Module:Keyword/keywords", body: body.body.clone() })
     lookup.push("}\nreturn data")
-    pages.push(ModulePage { label: "lua_module_keywords_lookup.lua", route: "Keyword/keywords_lookup", body: lookup.clone() })
-    pages
+    pages.push(ModulePage { label: "lua_module_keywords_lookup.lua", route: "Module:Keyword/keywords_lookup", body: lookup.clone() })
+    (pages, rule_result.1)
+}
+
+pub fn keyword_pages(t: pypoe_blood.game.Table) -> Vec<ModulePage> needs { std.sys.Fs } fails { RootError } {
+    let result = keyword_pages_count(t)?
+    result.0
 }
 
 fn m_strings_col(t: pypoe_blood.game.Table, key: str) -> Vec<str> fails { RootError } {
@@ -494,8 +573,8 @@ pub fn legacy_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { R
             if previous == key { fail RootError.Failure { message: "Empty or duplicate pack ID: ${key}" } }
         }
         keys.push(key.clone())
-        keyed_start(mut body, key.clone())
-        keyed_field(mut body, "id", first_quote(key.clone(), false, false))
+        keyed_start(mut body, key)
+        keyed_field(mut body, "id", first_quote(key, QuoteFlags { br: false, key: false }))
         let labels = ["min_count", "max_count", "additional_count", "boss_count", "boss_chance"]
         let cols = ["Unknown1", "Unknown2", "Unknown0", "BossMonsterCount", "BossMonsterSpawnChance"]
         for j in 0u64..labels.len() {
@@ -513,7 +592,7 @@ pub fn legacy_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { R
             let k = areas.integer(j)
             let area_id = m_text_at(t[3u64], k, "Id")?
             let area_name = m_text_at(t[3u64], k, "Name")?
-            places.push("\t\t\t{\n\t\t\t\tarea_id = ${first_quote(area_id, false, false)}, \n\t\t\t\tname = ${first_quote(area_name, false, false)}, \n\t\t\t\tweight = ${weights.integer(if weights.count == 1i64 { 0i64 } else { j })}, \n\t\t\t}")
+            places.push("\t\t\t{\n\t\t\t\tarea_id = ${first_quote(area_id, QuoteFlags { br: false, key: false })}, \n\t\t\t\tname = ${first_quote(area_name, QuoteFlags { br: false, key: false })}, \n\t\t\t\tweight = ${weights.integer(if weights.count == 1i64 { 0i64 } else { j })}, \n\t\t\t}")
         }
         places.push("}")
         keyed_field(mut body, "areas", places)
@@ -531,7 +610,7 @@ pub fn legacy_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { R
                 if list.len() > 1u64 { list.push(",\n") }
                 let mid = m_text_at(t[2u64], k, "Id")?
                 let mname = m_text_at(t[2u64], k, "Name")?
-                list.push("\t\t\t{\n\t\t\t\tmonster_id = ${first_quote(mid, false, false)}, \n\t\t\t\tname = ${first_quote(mname, false, false)}, \n\t\t\t}")
+                list.push("\t\t\t{\n\t\t\t\tmonster_id = ${first_quote(mid, QuoteFlags { br: false, key: false })}, \n\t\t\t\tname = ${first_quote(mname, QuoteFlags { br: false, key: false })}, \n\t\t\t}")
             }
             list.push("}")
             keyed_field(mut body, if group == 0i64 { "monsters" } else { "boss_monsters" }, list)
@@ -549,25 +628,25 @@ pub fn legacy_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { R
     let necro_body = "local data = {\n"
     for i in 0i64..necro.count {
         let key = m_text_at(necro, i, "Id")?
-        keyed_start(mut necro_body, key.clone())
-        keyed_field(mut necro_body, "id", first_quote(key.clone(), false, false))
-        keyed_field(mut necro_body, "name", first_quote(m_text_at(necro, i, "Name")?, false, false))
+        keyed_start(mut necro_body, key)
+        keyed_field(mut necro_body, "id", first_quote(key, QuoteFlags { br: false, key: false }))
+        keyed_field(mut necro_body, "name", first_quote(m_text_at(necro, i, "Name")?, QuoteFlags { br: false, key: false }))
         let cat_names = m_strings_col(t[5u64], "Name")?
         let cat_tags = m_strings_col(t[6u64], "Id")?
-        keyed_field(mut necro_body, "description", first_quote(pack_desc(m_text_at(necro, i, "Description")?, false, cat_names.clone(), cat_tags.clone()), false, false))
+        keyed_field(mut necro_body, "description", first_quote(pack_desc(m_text_at(necro, i, "Description")?, false, cat_names, cat_tags), QuoteFlags { br: false, key: false }))
         let leader = m_text_at(necro, i, "PackLeader2")?
         if leader.len() > 0u64 {
-            let desc = pack_desc(leader, true, cat_names.clone(), cat_tags.clone())
-            if desc.len() > 0u64 { keyed_field(mut necro_body, "leader", first_quote(desc, false, false)) }
+            let desc = pack_desc(leader, true, cat_names, cat_tags)
+            if desc.len() > 0u64 { keyed_field(mut necro_body, "leader", first_quote(desc, QuoteFlags { br: false, key: false })) }
         }
         let mod_row = m_ref_at(necro, i, "Mod")
-        if mod_row >= 0i64 { keyed_field(mut necro_body, "mod_id", first_quote(m_text_at(t[7u64], mod_row, "Id")?, false, false)) }
+        if mod_row >= 0i64 { keyed_field(mut necro_body, "mod_id", first_quote(m_text_at(t[7u64], mod_row, "Id")?, QuoteFlags { br: false, key: false })) }
         let related = mut_by_pack.lookup_int(i)
         if related.count > 0i64 {
             let id_list = "{"
             for j in 0i64..related.count {
                 if j > 0i64 { id_list.push(",\n") }
-                id_list.push(first_quote(m_text_at(packs, related.at(j).index, "Id")?, false, false))
+                id_list.push(first_quote(m_text_at(packs, related.at(j).index, "Id")?, QuoteFlags { br: false, key: false }))
             }
             id_list.push("}")
             keyed_field(mut necro_body, "monster_pack_ids", id_list)
@@ -582,8 +661,8 @@ pub fn legacy_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { R
         let pack = m_ref_at(embers, i, "Pack")
         let item_name = m_text_at(t[9u64], item, "Name")?
         keyed_start(mut lookup, item_name)
-        keyed_field(mut lookup, "item_id", first_quote(m_text_at(t[9u64], item, "Id")?, false, false))
-        keyed_field(mut lookup, "pack_id", first_quote(m_text_at(necro, pack, "Id")?, false, false))
+        keyed_field(mut lookup, "item_id", first_quote(m_text_at(t[9u64], item, "Id")?, QuoteFlags { br: false, key: false }))
+        keyed_field(mut lookup, "pack_id", first_quote(m_text_at(necro, pack, "Id")?, QuoteFlags { br: false, key: false }))
         keyed_end(mut lookup)
     }
     lookup.push("}\nreturn data")
@@ -603,13 +682,13 @@ pub fn bestiary_pages(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails {
     for i in 0i64..recipes.count {
         let id = m_text_at(recipes, i, "Id")?
         begin_row(mut a)
-        string_field(mut a, "id", id.clone())
+        string_field(mut a, "id", id)
         let cat_row = m_ref_at(recipes, i, "Category")
         string_field(mut a, "header", if cat_row >= 0i64 { m_text_at(t[2u64], cat_row, "Text")? } else { "" })
         let desc = m_text_at(recipes, i, "Description")?
         let note = m_text_at(recipes, i, "Notes")?
-        if desc.len() > 0u64 { string_field(mut a, "subheader", desc.clone()) }
-        if note.len() > 0u64 { string_field(mut a, "notes", note.clone()) }
+        if desc.len() > 0u64 { string_field(mut a, "subheader", desc) }
+        if note.len() > 0u64 { string_field(mut a, "notes", note) }
         raw_field(mut a, "game_mode", "${m_int_at(recipes, i, "GameMode")?}")
         end_row(mut a)
         let refs = m_list_at(recipes, i, "BestiaryRecipeComponentKeys")?
@@ -627,7 +706,7 @@ pub fn bestiary_pages(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails {
             let mut_amount: i64 = 0i64
             for entry in counts.clone() { if entry.0 == index { mut_amount = entry.1 } }
             begin_row(mut links)
-            string_field(mut links, "recipe_id", id.clone())
+            string_field(mut links, "recipe_id", id)
             string_field(mut links, "component_id", m_text_at(parts, index, "Id")?)
             raw_field(mut links, "amount", "${mut_amount}")
             end_row(mut links)
@@ -658,14 +737,15 @@ pub fn bestiary_pages(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails {
     pages
 }
 
+@derive(Copy)
 struct MLevelPair { level: i64, left: i64, right: i64 }
 
-fn m_scaling(a: pypoe_blood.game.Table, b: pypoe_blood.game.Table, first: bool, life: bool, mut out: Vec<ModulePage>) fails { RootError } {
+priv fn m_scaling(a: pypoe_blood.game.Table, b: pypoe_blood.game.Table, first: bool, life: bool, mut out: Vec<ModulePage>) fails { RootError } {
     let key = if life { "Level" } else { "MapLevel" }
     let levels: Vec<MLevelPair> = Vec.new<MLevelPair>()
     for side in 0i64..2i64 {
         let t = if side == 0i64 { a.clone() } else { b.clone() }
-        let col = t.column(key.clone())
+        let col = t.column(key)
         for i in 0i64..t.count {
             let xs = t.cells(i, col)
             let level = xs.integer(0i64)
@@ -690,8 +770,8 @@ fn m_scaling(a: pypoe_blood.game.Table, b: pypoe_blood.game.Table, first: bool, 
     for i in 1i64..n {
         let mut_j = i
         while mut_j > 0i64 && levels[mut_j.to_u64()].level < levels[(mut_j - 1i64).to_u64()].level {
-            let tmp = levels[mut_j.to_u64()].clone()
-            levels[mut_j.to_u64()] = levels[(mut_j - 1i64).to_u64()].clone()
+            let tmp = levels[mut_j.to_u64()]
+            levels[mut_j.to_u64()] = levels[(mut_j - 1i64).to_u64()]
             levels[(mut_j - 1i64).to_u64()] = tmp
             mut_j -= 1i64
         }
@@ -716,7 +796,7 @@ fn m_scaling(a: pypoe_blood.game.Table, b: pypoe_blood.game.Table, first: bool, 
         }
         end_row(mut r)
     }
-    out.push(finish_rows(mut r, if life { "monster_life_scaling" } else { "monster_map_multipliers" }))
+    out.push(finish_rows_at(mut r, "Monster", if life { "monster_life_scaling" } else { "monster_map_multipliers" }, ""))
 }
 
 fn local_parse_i(text: str) -> (i64, bool) {
@@ -766,7 +846,7 @@ pub fn monster_pages(t: Vec<pypoe_blood.game.Table>, first: bool) -> Vec<ModuleP
             for j in 0u64..3u64 {
                 for elem in elements {
                     let col = "${elem}${tiers[j]}"
-                    let field = "${prefixes[j]}${std.text.ascii_lower_str(elem.clone())}"
+                    let field = "${prefixes[j]}${std.text.ascii_lower_str(elem)}"
                     raw_field(mut res, field, "${m_int_at(resist, i, col)?}")
                 }
             }
@@ -774,7 +854,7 @@ pub fn monster_pages(t: Vec<pypoe_blood.game.Table>, first: bool) -> Vec<ModuleP
             for elem in elements {
                 for j in 0u64..5u64 {
                     let name = "${elem}${j + 1u64}"
-                    let xs = m_list_at(resist, i, name.clone())?
+                    let xs = m_list_at(resist, i, name)?
                     let vals = "{"
                     for k in 0i64..xs.count {
                         if k > 0i64 { vals.push(",") }
@@ -809,7 +889,7 @@ pub fn monster_pages(t: Vec<pypoe_blood.game.Table>, first: bool) -> Vec<ModuleP
             for j in 0i64..refs.count {
                 if j > 0i64 { values.push(",") }
                 values.push("\n\t\t\t")
-                values.push(lua_quote(m_text_at(resist, refs.integer(j), "Id")?))
+                values.push(module_string(m_text_at(resist, refs.integer(j), "Id")?, false))
             }
             if refs.count == 0i64 { values.push("\n") }
             values.push("\n\t\t}")
@@ -817,9 +897,9 @@ pub fn monster_pages(t: Vec<pypoe_blood.game.Table>, first: bool) -> Vec<ModuleP
         }
         end_row(mut classes)
     }
-    pages.push(finish_rows(mut classes, "monster_types"))
-    pages.push(finish_rows(mut res, "monster_resistances"))
-    pages.push(finish_rows(mut stats, "monster_base_stats"))
+    pages.push(finish_rows_at(mut classes, "Monster", "monster_types", ""))
+    pages.push(finish_rows_at(mut res, "Monster", "monster_resistances", ""))
+    pages.push(finish_rows_at(mut stats, "Monster", "monster_base_stats", ""))
     m_scaling(t[3u64], t[4u64], first, false, mut pages)?
     if first { m_scaling(t[5u64], t[6u64], first, true, mut pages)? }
     pages
@@ -832,7 +912,7 @@ fn m_empty_table() -> pypoe_blood.game.Table {
 }
 
 fn m_load_one(root: str, build: str, lang: str, game_id: i64, name: str, optional: bool) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
-    let loaded = try { cmb_load_table(root, build, lang, game_id, name.clone())? } catch {
+    let loaded = try { cmb_load_table(root, build, lang, game_id, name)? } catch {
         RootError.Failure { message } => {
             if optional { return m_empty_table() }
             fail RootError.Failure { message: message.clone() }
@@ -850,7 +930,7 @@ fn m_load_tables(root: str, build: str, lang: str, game_id: i64, names: Vec<str>
     let idx: i64 = 0i64
     for name in names {
         let optional = idx >= required
-        loaded.push(m_load_one(root, build, lang, game_id, name.clone(), optional)?)
+        loaded.push(m_load_one(root, build, lang, game_id, name, optional)?)
         idx += 1i64
     }
     loaded
@@ -867,7 +947,7 @@ pub fn module_export_pages(root: str, build: str, lang: str, game_id: i64, topic
     if topic == "tags" || topic == "gemtags" || topic == "keywords" {
         let name = if topic == "tags" { "Tags" } else if topic == "gemtags" { "GemTags" } else { "KeywordPopups" }
         let tables = m_load_tables(root, build, lang, game_id, [name.clone()], 1i64)?
-        if topic == "keywords" { return (keyword_pages(tables[0u64])?, 0i64) }
+        if topic == "keywords" { return (keyword_pages_count(tables[0u64])?) }
         return (tag_module(tables[0u64], topic == "gemtags")?, 0i64)
     }
     if topic == "synthesis" {
@@ -893,7 +973,7 @@ pub fn module_export_pages(root: str, build: str, lang: str, game_id: i64, topic
     if topic == "minimap" {
         let tables = m_load_tables(root, build, lang, game_id, ["MinimapIcons"], 1i64)?
         let pair = minimap_pages(tables[0u64], game_id == 1i64)?
-        mut_pages.push(ModulePage { label: "minimap_icons.lua", route: "Minimap/minimap_icons", body: pair.0.body.clone() })
+        mut_pages.push(pair.0.clone())
         mut_pages.push(pair.1)
         return (mut_pages, 0i64)
     }
@@ -912,7 +992,7 @@ pub fn module_export_pages(root: str, build: str, lang: str, game_id: i64, topic
             return (legacy_packs(tables)?, 0i64)
         }
         let tables = m_load_tables(root, build, lang, game_id, ["MonsterPacks", "MonsterPackEntries", "MonsterVarieties", "WorldAreas"], 4i64)?
-        return (modern_packs(tables)?, 0i64)
+        return (modern_packs(tables)?)
     }
     if topic == "heist" || topic == "pantheon" || (topic == "mercenaries" && game_id == 1i64) {
         let names = if topic == "heist" {
@@ -922,8 +1002,8 @@ pub fn module_export_pages(root: str, build: str, lang: str, game_id: i64, topic
         } else {
             m_text_names("MercenaryClasses,MercenaryAttributes,MercenaryBuilds,MercenarySkills,Tags,MercenaryWieldableTypes,ItemClasses,MercenaryBuildExtraStats,Stats,MercenaryBuildStatsCategories,GrantedEffects,MercenarySupportCounts,MercenarySupports,MercenarySkillFamilies,MercenarySupportFamilies")
         }
-        let tables = m_load_tables(root, build, lang, game_id, names.clone(), names.len().to_i64())?
-        return (translated_module_pages(tables, topic.clone())?, 0i64)
+        let tables = m_load_tables(root, build, lang, game_id, names, names.len().to_i64())?
+        return (translated_module_pages(tables, topic)?, 0i64)
     }
     if topic == "ot" {
         let pages = object_stats_pages(root, build, lang, game_id)?
@@ -932,8 +1012,46 @@ pub fn module_export_pages(root: str, build: str, lang: str, game_id: i64, topic
     fail RootError.Failure { message: "Unsupported PoE ${game_id} Lua module: ${topic}" }
 }
 
+struct MPackMembers {
+    count: i64 = 0
+    body: str = ""
+}
+
+fn mp_begin(mut list: MPackMembers) {
+    if list.count > 0i64 { list.body.push(",") }
+    list.body.push("\n\t\t\t{\n")
+    list.count += 1i64
+}
+
+fn mp_field(mut list: MPackMembers, key: str, value: str) {
+    list.body.push("\t\t\t\t")
+    list.body.push(key)
+    list.body.push(" = ")
+    list.body.push(value)
+    list.body.push(",\n")
+}
+
+fn mp_finish(mut list: MPackMembers) {
+    list.body.push("\t\t\t}")
+}
+
+fn mp_monster(mut list: MPackMembers, monsters: pypoe_blood.game.Table, row: i64) fails { RootError } {
+    mp_begin(mut list)
+    mp_field(mut list, "monster_id", module_string(m_text_at(monsters, row, "Id")?, false))
+    mp_field(mut list, "name", module_string(m_text_at(monsters, row, "Name")?, false))
+}
+
+fn mp_pack_list(mut body: str, key: str, list: MPackMembers) {
+    body.push("\t\t")
+    body.push(key)
+    body.push(" = {")
+    if list.count == 0i64 { body.push("\n") }
+    body.push(list.body)
+    body.push("\n\t\t},\n")
+}
+
 /// Modern (PoE 2) monster packs summary rows.
-fn modern_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> needs { std.sys.Fs } fails { RootError } {
+fn modern_packs(t: Vec<pypoe_blood.game.Table>) -> (Vec<ModulePage>, i64) fails { RootError } {
     if t.len() < 4u64 { fail RootError.Failure { message: "Modern packs need MonsterPacks, MonsterPackEntries, MonsterVarieties and WorldAreas" } }
     let pages: Vec<ModulePage> = Vec.new<ModulePage>()
     let packs = t[0u64]
@@ -946,52 +1064,87 @@ fn modern_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> needs { std.s
     if rel < 0i64 { fail RootError.Failure { message: "Missing MonsterPacksKey." } }
     mut_by_pack.build_index(rel)
     let body = "local data = {\n"
+    let keys: Vec<str> = Vec.new<str>()
     let skipped: i64 = 0i64
     for i in 0i64..packs.count {
         let id = m_text_at(packs, i, "Id")?
-        if id.trim().len() == 0u64 { fail RootError.Failure { message: "Empty or duplicate pack ID: ${id}" } }
+        if id.trim() == "" || keys.contains(id.clone()) { fail RootError.Failure { message: "Empty or duplicate pack ID: ${id}" } }
+        keys.push(id.clone())
         body.push("\t")
-        body.push(lua_key(id.clone()))
+        body.push(lua_key(id))
         body.push(" = {\n\t\tid = ")
-        body.push(module_string(id.clone(), false))
+        body.push(module_string(id, false))
         body.push(",\n")
         let labels = ["min_count", "max_count", "boss_count", "boss_chance"]
         let cols = ["MinCount", "MaxCount", "BossCount", "BossMonsterSpawnChance"]
         for j in 0u64..4u64 {
             body.push("\t\t${labels[j]} = ${m_int_at(packs, i, cols[j])?},\n")
         }
-        let area_list = m_list_at(packs, i, "WorldAreas")?
-        body.push("\t\tareas = {\n")
-        for j in 0i64..area_list.count {
-            let row = area_list.integer(j)
-            let area_id = m_text_at(areas, row, "Id")?
-            if area_id == "NULL" { continue }
-            body.push("\t\t\t{\n\t\t\t\tarea_id = ${module_string(area_id, false)},\n\t\t\t\tname = ${module_string(m_text_at(areas, row, "Name")?, false)},\n\t\t\t},\n")
+        let mut_places = MPackMembers {}
+        let area_rows = m_list_at(packs, i, "WorldAreas")?
+        for j in 0i64..area_rows.count {
+            let row = area_rows.integer(j)
+            let key = m_text_at(areas, row, "Id")?
+            if key == "NULL" { continue }
+            mp_begin(mut mut_places)
+            mp_field(mut mut_places, "area_id", module_string(key, false))
+            mp_field(mut mut_places, "name", module_string(m_text_at(areas, row, "Name")?, false))
+            mp_finish(mut mut_places)
         }
-        body.push("\t\t},\n")
+        mp_pack_list(mut body, "areas", mut_places)
+        let mut_members = MPackMembers {}
+        let mut_missing = MPackMembers {}
         let hits = mut_by_pack.lookup_int(i)
-        body.push("\t\tmonsters = {\n")
         for j in 0i64..hits.count {
             let row = hits.at(j).index
-            let monster_row = m_ref_at(entries, row, "MonsterVarietiesKey")
+            let monster = m_ref_at(entries, row, "MonsterVarietiesKey")
             let weight = m_int_at(entries, row, "Weight")?
-            if monster_row >= 0i64 {
-                body.push("\t\t\t{\n\t\t\t\tmonster_id = ${module_string(m_text_at(monsters, monster_row, "Id")?, false)},\n\t\t\t\tname = ${module_string(m_text_at(monsters, monster_row, "Name")?, false)},\n\t\t\t\tweight = ${weight},\n\t\t\t},\n")
+            if monster < 0i64 {
+                mp_begin(mut mut_missing)
+                mp_field(mut mut_missing, "position", "${j + 1i64}")
+                mp_field(mut mut_missing, "entry_id", module_string(m_text_at(entries, row, "Id")?, false))
+                mp_field(mut mut_missing, "weight", "${weight}")
+                mp_finish(mut mut_missing)
+                skipped += 1i64
+            } else {
+                mp_monster(mut mut_members, monsters, monster)?
+                mp_field(mut mut_members, "weight", "${weight}")
+                mp_finish(mut mut_members)
             }
         }
-        body.push("\t\t},\n")
+        mp_pack_list(mut body, "monsters", mut_members)
+        if mut_missing.count > 0i64 { mp_pack_list(mut body, "unresolved_monsters", mut_missing) }
+        let mut_bosses = MPackMembers {}
         let boss = m_list_at(packs, i, "BossMonsters")?
-        body.push("\t\tboss_monsters = {\n")
         for j in 0i64..boss.count {
-            let muscle = boss.integer(j)
-            body.push("\t\t\t{\n\t\t\t\tmonster_id = ${module_string(m_text_at(monsters, muscle, "Id")?, false)},\n\t\t\t\tname = ${module_string(m_text_at(monsters, muscle, "Name")?, false)},\n\t\t\t},\n")
+            mp_monster(mut mut_bosses, monsters, boss.integer(j))?
+            mp_finish(mut mut_bosses)
         }
-        body.push("\t\t},\n\t},\n")
+        mp_pack_list(mut body, "boss_monsters", mut_bosses)
+        let plus = m_list_at(packs, i, "AdditionalMonsters")?
+        let counts = m_list_at(packs, i, "AdditionalCounts")?
+        let mut_additional = MPackMembers {}
+        if plus.count != counts.count {
+            skipped += 1i64
+            body.push("\t\tunpaired_additional_counts = {")
+            for j in 0i64..counts.count {
+                if j > 0i64 { body.push(",") }
+                body.push("\n\t\t\t${counts.integer(j)}")
+            }
+            if counts.count == 0i64 { body.push("\n") }
+            body.push("\n\t\t},\n")
+        }
+        for j in 0i64..plus.count {
+            mp_monster(mut mut_additional, monsters, plus.integer(j))?
+            if plus.count == counts.count { mp_field(mut mut_additional, "count", "${counts.integer(j)}") }
+            mp_finish(mut mut_additional)
+        }
+        mp_pack_list(mut body, "additional_monsters", mut_additional)
+        body.push("\t},\n")
     }
     body.push("}\nreturn data")
     pages.push(module_page(false, "monster_packs", "Monster_packs/data", body))
-    let _ = skipped
-    pages
+    (pages, skipped)
 }
 
 /// Object stats module (Metadata/Characters/Character.ot and Monster.ot).

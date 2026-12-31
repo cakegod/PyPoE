@@ -74,7 +74,7 @@ pub fn reconstruct(root: str, specs: Vec<pypoe_blood.game.TableSpec>, inputs: Ve
     }
     for i in 0u64..inputs.len() {
         if inputs[i].rows < 0i64 { continue }
-        let ok = scan_input(root, inputs.clone(), idx, specs.clone(), i.to_i64(), mut totals, mut graph, mut ids)
+        let ok = scan_input(root, inputs, idx, specs, i.to_i64(), mut totals, mut graph, mut ids)
         if !ok { assert(false) }
     }
     totals

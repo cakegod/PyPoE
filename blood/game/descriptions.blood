@@ -103,10 +103,9 @@ priv fn index_utf16(mut book: Descriptions, path: str, data: [u8], language: str
             let e = mut_end.to_u64()
             if e >= 2u64 && data[e - 2u64] == 10u8 && data[e - 1u64] == 0u8 && e + 22u64 <= data.len() {
                 let marker = [100u8, 0u8, 101u8, 0u8, 115u8, 0u8, 99u8, 0u8, 114u8, 0u8, 105u8, 0u8, 112u8, 0u8, 116u8, 0u8, 105u8, 0u8, 111u8, 0u8, 110u8, 0u8]
-                let mut_match = true
-                for mi in 0u64..22u64 {
-                    if data[e + mi] != marker[mi] { mut_match = false; break }
-                }
+                let mut_match = for mi in 0u64..22u64 {
+                    if data[e + mi] != marker[mi] { break false }
+                } else { true }
                 if mut_match { break }
             }
             mut_end += 2i64
@@ -251,7 +250,7 @@ fn index_groups(mut book: Descriptions, text: str, language: str) -> bool {
         }
         if mut_english && mut_restricted && !mut_quality_only { continue }
         let group_index = book.groups.len().to_i64()
-        for id in ids { desc_link(mut book, file, id.clone(), group_index) }
+        for id in ids { desc_link(mut book, file, id, group_index) }
         let kept: Vec<StatRule> = Vec.new<StatRule>()
         for i in mut_first.to_u64()..rules.len() { kept.push(rules[i].clone()) }
         let start_u = start_line.to_u64()

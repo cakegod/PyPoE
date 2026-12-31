@@ -80,7 +80,7 @@ test "row index builds padded unsigned list keys and rejects duplicates" {
         gx_i64(mut data, value)
         gx_i64(mut data, 42i64)
     }
-    let table = open_dat(data.clone(), list_cols.clone(), 8i64)
+    let table = open_dat(data.clone(), list_cols, 8i64)
     let keys = RowIndex {}
     let built = index_build(mut keys, table, list_cols[0u64].clone())
     assert built
@@ -90,7 +90,7 @@ test "row index builds padded unsigned list keys and rejects duplicates" {
     assert index_lookup_number(keys, 1i64) == -1i64
     data[76u64] = 0u8
     let duplicates = RowIndex {}
-    assert !index_build(mut duplicates, open_dat(data, list_cols.clone(), 8i64), list_cols[0u64].clone())
+    assert !index_build(mut duplicates, open_dat(data, list_cols, 8i64), list_cols[0u64].clone())
 }
 
 test "row links retain client row order" {
@@ -135,10 +135,10 @@ test "equipment numbers and slots" {
 test "intervene copies and patches only valid roll columns" {
     let fields = layout("Stat1Min:int Stat1Max:int Id:uint", 8i64, "Intervene")?
     let raw = gx_ints(3i64, [14i64, 18i64, 23i64])
-    let table = open_dat(raw.clone(), fields.clone(), 8i64)
+    let table = open_dat(raw.clone(), fields, 8i64)
     let copy: Vec<u8> = Vec.new<u8>()
     assert intervene(table, 0i64, [Substitution { field: "Stat1Min", current: 14i64, old: 9i64 }], mut copy, false)
-    let changed = open_dat(copy.clone(), fields.clone(), 8i64)
+    let changed = open_dat(copy.clone(), fields, 8i64)
     assert integer(cells(changed, 0i64, fields[0u64].clone()), 0i64) == 9i64
     assert integer(cells(table, 0i64, fields[0u64].clone()), 0i64) == 14i64
     let bad: Vec<u8> = Vec.new<u8>()
@@ -147,7 +147,7 @@ test "intervene copies and patches only valid roll columns" {
     assert !intervene(table, 1i64, [Substitution { field: "Stat1Min", current: 14i64, old: 9i64 }], mut bad, false)
     let passive_fields = layout("Stat1Value:int Stat1Min:int Stat8Value:int", 8i64, "PassiveIntervene")?
     let passive_raw = gx_ints(3i64, [14i64, 18i64, 23i64])
-    let passive_table = open_dat(passive_raw.clone(), passive_fields.clone(), 8i64)
+    let passive_table = open_dat(passive_raw.clone(), passive_fields, 8i64)
     let edit = Substitution { field: "Stat1Value", current: 14i64, old: -2i64 }
     let copy2: Vec<u8> = Vec.new<u8>()
     assert !intervene(passive_table, 0i64, [edit.clone()], mut copy2, false)
@@ -155,7 +155,7 @@ test "intervene copies and patches only valid roll columns" {
     assert !intervene(passive_table, 0i64, [Substitution { field: "Stat8Value", current: 23i64, old: 0i64 }], mut copy2, true)
     assert !intervene(passive_table, 0i64, [edit.clone(), edit.clone()], mut copy2, true)
     assert intervene(passive_table, 0i64, [edit.clone()], mut copy2, true)
-    let changed2 = open_dat(copy2.clone(), passive_fields.clone(), 8i64)
+    let changed2 = open_dat(copy2.clone(), passive_fields, 8i64)
     assert integer(cells(changed2, 0i64, passive_fields[0u64].clone()), 0i64) == -2i64
     assert passive_raw[4u64] == 14u8
 }
@@ -180,7 +180,7 @@ fn gx_passive_dat(word: i64) -> Vec<u8> {
 fn gx_check_passive_word(word: i64) fails { GameError } {
     let bytes = gx_passive_dat(word)
     let cols = layout("Unused:byte PassiveSkillGraphId:ushort Id:ref|string", word, "PassiveRows")?
-    let table = open_dat(bytes.clone(), cols.clone(), word)
+    let table = open_dat(bytes.clone(), cols, word)
     let result = PassiveRows {}
     let wanted: Vec<u32> = [42u32, 0u32, 65535u32, 0u32, 3u32, 5u32]
     let err = select_passive_rows(table, wanted.view_of(), mut result)

@@ -106,7 +106,7 @@ test "source pinned index and archive precedence" {
     provide { std.sys.MemFs } {
         let payload = std.bytes.of_str("test")
         std.sys.Fs.make_dir_all("/root/Bundles2")?
-        std.sys.Fs.write("/root/Bundles2/_.index.bin", payload.clone())?
+        std.sys.Fs.write("/root/Bundles2/_.index.bin", payload)?
         let hash = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
         write_mem("/root/manifest.json", "{\"patch\":\"0.0.0\",\"files\":{\"Bundles2/_.index.bin\":{\"size\":4,\"sha256\":\"${hash}\"}},\"tables\":{}}")?
         let pinned = pinned_index("/root", "0.0.0")
@@ -171,10 +171,10 @@ test "source context resolves builds and schema fields from fixture data" {
         assert !schema_fields(2, legacy.spec_build, "GrantedEffects", "Unknown7")
 
         let bad = DataContext {}
-        assert init_context(mut bad, base.clone(), "English", "1.0.0.1", 3).contains("is not a valid game")
-        assert init_context(mut bad, base.clone(), "English", "1..2", 2).contains("Invalid patch version")
+        assert init_context(mut bad, base, "English", "1.0.0.1", 3).contains("is not a valid game")
+        assert init_context(mut bad, base, "English", "1..2", 2).contains("Invalid patch version")
         let fallback = DataContext {}
-        assert init_context(mut fallback, base.clone(), "", "", 2) == ""
+        assert init_context(mut fallback, base, "", "", 2) == ""
         assert fallback.language == "English"
 
         assert active_context_id() == 0i64
@@ -184,7 +184,7 @@ test "source context resolves builds and schema fields from fixture data" {
         assert active_context_id() == ctx.id && active_data_id() == ctx.id
         assert get_language("") == "English"
         let french = DataContext {}
-        assert init_context(mut french, base.clone(), "French", "", 2) == ""
+        assert init_context(mut french, base, "French", "", 2) == ""
         push_data_context(french)
         assert active_context_id() == french.id
         assert get_language("") == "French"

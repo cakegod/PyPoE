@@ -221,7 +221,7 @@ pub fn proofs(v: View, program: str, withdrawal: i64) -> str {
     let dst_kind = kind_of(v.specs[if clause.size == 2i64 { rel1.target.to_u64() } else { rel0.target.to_u64() }].name)
     for t in 0u64..tuples.len() {
         let tuple = tuples[t]
-        let a = k_node_symbol(db.symbols, src_kind.clone(), tuple.src - v.g.bases[rel0.source.to_u64()])
+        let a = k_node_symbol(db.symbols, src_kind, tuple.src - v.g.bases[rel0.source.to_u64()])
         let b = k_node_symbol(db.symbols, dst_kind.clone(), tuple.dst - v.g.bases[if clause.size == 2i64 { rel1.target.to_u64() } else { rel0.target.to_u64() }])
         out.push("tuple\t$t\t$a\t$pred_name\t$b\t${tuple.base}\ttrue\t${tuple.live}\t${tuple.count}\n")
     }

@@ -353,10 +353,9 @@ priv fn flavour_text(raw: str) -> str {
                 mut_end += 1u64
             }
             if mut_found {
-                let mut_has_lt = false
-                for k in mut_at + 1u64..mut_end {
-                    if bytes[k] == 60u8 { mut_has_lt = true; break }
-                }
+                let mut_has_lt = for k in mut_at + 1u64..mut_end {
+                    if bytes[k] == 60u8 { break true }
+                } else { false }
                 if !mut_has_lt {
                     mut_depth += 1i64
                     mut_at = mut_end + 2u64
@@ -381,8 +380,14 @@ pub fn Links.init_links(mut l: Links, first: bool) -> bool needs { std.sys.Fs } 
     init_links(mut l, first)
 }
 
-pub fn Links.keywords(l: Links, text: str, first: bool, strip: bool) -> str {
-    keywords(l, text, first, strip)
+@derive(Copy)
+pub struct KeywordFlags {
+    pub first: bool = false,
+    pub strip: bool = false,
+}
+
+pub fn Links.keywords(l: Links, text: str, flags: KeywordFlags) -> str {
+    keywords(l, text, flags.first, flags.strip)
 }
 
 pub fn Links.english(l: Links, text: str) -> str {

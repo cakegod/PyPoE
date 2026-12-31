@@ -11,11 +11,11 @@ test "english links and keyword markup preserve the fixture contract" {
         assert lang.init_links(false)
         lang.terms.insert("Buff", "Buff (effect)")
         let text = "[Buff]\r\n[Total|Sum] [[Page|Text]] [Missing|Missings]"
-        assert lang.keywords(text, false, false) == "[[Buff (effect)|Buff]]<br>Sum [[Page|Text]] [[Missing]]s"
+        assert lang.keywords(text, pypoe_blood.game.KeywordFlags {}) == "[[Buff (effect)|Buff]]<br>Sum [[Page|Text]] [[Missing]]s"
         let skip = "[DNT] ${text}"
-        assert lang.keywords(skip, false, false) == skip
+        assert lang.keywords(skip, pypoe_blood.game.KeywordFlags {}) == skip
         let fields = "[Attack|Attack] [Attack|] [Total|first|second] [[Page|Text]] []"
-        assert lang.keywords(fields, false, true) == "Attack  first|second [[Page|Text]] []"
+        assert lang.keywords(fields, pypoe_blood.game.KeywordFlags { strip: true }) == "Attack  first|second [[Page|Text]] []"
     }
 }
 
@@ -24,11 +24,11 @@ test "keyword overrides and strip modes follow Goose fixture" {
         let lang = pypoe_blood.game.Links {}
         assert lang.init_links(false)
         lang.overrides.insert("Armour", "Armour\tArm|Limb\tArmour|Gear")
-        assert lang.keywords("[Armour|Armour] [Armour|Armours] [Armour|Arm's] [Armour|Arm guard]", false, false)
+        assert lang.keywords("[Armour|Armour] [Armour|Armours] [Armour|Arm's] [Armour|Arm guard]", pypoe_blood.game.KeywordFlags {})
             == "[[Armour]] [[Gear|Armours]] [[Armour|Arm's]] [[Armour|Arm guard]]"
-        assert lang.keywords("[Fire|Burn] [[Page|Label]] [Cold]", false, true)
+        assert lang.keywords("[Fire|Burn] [[Page|Label]] [Cold]", pypoe_blood.game.KeywordFlags { strip: true })
             == "Burn [[Page|Label]] Cold"
-        assert lang.keywords("[Fire|Burn] [[Page|Label]] [Cold]", true, true)
+        assert lang.keywords("[Fire|Burn] [[Page|Label]] [Cold]", pypoe_blood.game.KeywordFlags { first: true, strip: true })
             == "Burn [[Page|Label]] Cold"
     }
 }

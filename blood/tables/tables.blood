@@ -358,7 +358,7 @@ fn select_requests(specs: Vec<pypoe_blood.game.TableSpec>, args: Vec<str>, every
             }
         }
         if found < 0i64 {
-            let choices = table_choices(specs.clone())
+            let choices = table_choices(specs)
             let hint = suggestion(choices, key)
             fail TableError.Failure { message: "Table(s) not in the specification: $path.$hint Run 'pypoe table find' to see available names." }
         }
@@ -396,15 +396,22 @@ fn columns_for(spec: pypoe_blood.game.TableSpec, word: i64) -> Vec<pypoe_blood.g
 
 /// Export loose `.dat` files from `root` into the exact JSON stream produced by
 /// Goose/Python, without the trailing array close (the CLI appends it).
-pub fn export_data(
-    opts: TableOptions,
-    args: Vec<str>,
-    every: bool,
-    root: str,
-    language: str,
-    build: str,
-    folder: bool,
-) -> ExportData needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
+pub struct TableExportRequest {
+    pub args: Vec<str> = [],
+    pub every: bool = false,
+    pub root: str = "",
+    pub language: str = "",
+    pub build: str = "",
+    pub folder: bool = false,
+}
+
+pub fn export_data(opts: TableOptions, request: TableExportRequest) -> ExportData needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
+    let args = request.args.clone()
+    let every = request.every
+    let root = request.root.clone()
+    let language = request.language.clone()
+    let build = request.build.clone()
+    let folder = request.folder
     if every == (args.len() > 0u64) {
         fail TableError.Usage { route: "table export", message: "Give one or more table names, or use --all" }
     }
@@ -448,9 +455,8 @@ pub fn export_data(
     let count: i64 = 0i64
     for req in requests {
         let candidates = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
-        let found = false
-        for path in candidates {
-            let loaded = pypoe_blood.storage.load(root, path.clone(), idx)
+        let found = for path in candidates {
+            let loaded = pypoe_blood.storage.load(root, path, idx)
             let data = loaded.0
             if !loaded.1 { continue }
             let word = if path.ends_with(".dat") { 4i64 } else { 8i64 }
@@ -465,9 +471,8 @@ pub fn export_data(
                 TableJsonError.Failure { message } => fail TableError.Failure { message: message }
             }
             count = count + 1i64
-            found = true
-            break
-        }
+            break true
+        } else { false }
         if !found && !every {
             let message = "Table \"${req.path}\" not found. Looked for: "
             let candidates = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
@@ -619,17 +624,25 @@ fn table_not_found(req: Request, opts: TableOptions, root: str, language: str) f
 
 /// Full `table export` command: bundle/GGPK indexed reads, shadow checks,
 /// staged JSON output or real Parquet files in a staged directory.
-pub fn export_command(
-    opts: TableOptions,
-    args: Vec<str>,
-    every: bool,
-    root: str,
-    language: str,
-    build: str,
-    target: str,
-    folder: bool,
-    quiet: bool,
-) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo } fails { TableError } {
+pub struct TableCommandRequest {
+    pub args: Vec<str> = [],
+    pub every: bool = false,
+    pub root: str = "",
+    pub language: str = "",
+    pub build: str = "",
+    pub target: str = "",
+    pub folder: bool = false,
+    pub quiet: bool = false,
+}
+
+pub fn export_command(opts: TableOptions, request: TableCommandRequest) -> i64 needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo } fails { TableError } {
+    let args = request.args.clone()
+    let every = request.every
+    let root = request.root.clone()
+    let language = request.language.clone()
+    let build = request.build.clone()
+    let target = request.target.clone()
+    let folder = request.folder
     if every == (args.len() > 0u64) {
         fail TableError.Usage { route: "table export", message: "Give one or more table names, or use --all" }
     }
@@ -645,7 +658,7 @@ pub fn export_command(
     let specs = catalog_specs(opts.game_id, build)?
     let requests = select_requests(specs, args, every)?
     let printing = target == "-" && !folder
-    let target_bytes = std.bytes.of_str(target.clone())
+    let target_bytes = std.bytes.of_str(target)
     let directory: i32 = if folder { 1i32 } else { 0i32 }
     if !printing {
         let protect = Vec.new<str>()
@@ -671,7 +684,7 @@ pub fn export_command(
         fail TableError.Failure { message: "Cannot stage table output." }
     }
     if !folder {
-        let data = export_data(opts, args, every, root, language, build, false)?
+        let data = export_data(opts, TableExportRequest { args: args.clone(), every: every, root: root.clone(), language: language.clone(), build: build.clone(), folder: false })?
         if TableIo.emit(data.bytes.view_of()) == 0 {
             fail TableError.Failure { message: "Could not publish $target" }
         }
@@ -698,9 +711,8 @@ pub fn export_command(
     let count: i64 = 0i64
     for req in requests {
         let candidates = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
-        let found = false
-        for path in candidates {
-            let loaded = pypoe_blood.storage.load(root, path.clone(), idx)
+        let found = for path in candidates {
+            let loaded = pypoe_blood.storage.load(root, path, idx)
             let data = loaded.0
             if !loaded.1 { continue }
             let word = if path.ends_with(".dat") { 4i64 } else { 8i64 }
@@ -711,9 +723,8 @@ pub fn export_command(
             }
             write_parquet(table, req.spec.name)?
             count = count + 1i64
-            found = true
-            break
-        }
+            break true
+        } else { false }
         if !found && !every { table_not_found(req, opts, root, language)? }
     }
     if count == 0i64 {

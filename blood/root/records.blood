@@ -13,7 +13,7 @@ pub struct RowOptions {
 }
 
 /// Check the shape of a row selection before any table is read.
-pub fn validate_row_selection(topic: str, names_len: u64, ids_len: u64,
+priv fn validate_row_selection(topic: str, names_len: u64, ids_len: u64,
     every: bool, filter: str, rows: RowOptions, domain_field: bool) -> str {
     let route = "$topic export"
     let has_rows = rows.start != 0i64 || rows.stop != 0i64
@@ -44,10 +44,9 @@ pub fn has_issue(issues: str, reason: str) -> bool {
         let offset = history_find("${issues[start..]}", ". ")
         let stop = if offset < 0i64 { issues.len() } else { start + offset.to_u64() }
         if stop - start == reason.len() {
-            let same = true
-            for i in 0u64..reason.len() {
-                if issues.byte(start + i) != reason.byte(i) { same = false; break }
-            }
+            let same = for i in 0u64..reason.len() {
+                if issues.byte(start + i) != reason.byte(i) { break false }
+            } else { true }
             if same { return true }
         }
         if offset < 0i64 { break }
@@ -72,7 +71,7 @@ fn record_json_string(text: str) -> str {
     out
 }
 
-pub fn draft_record(row: i64, id: str, text: str, reason: str, unused: bool,
+priv fn draft_record(row: i64, id: str, text: str, reason: str, unused: bool,
     placeholder: bool, ranges: Vec<(i64, i64, i64)>) -> str {
     let line = "[$row,"
     line.push(record_json_string(id))

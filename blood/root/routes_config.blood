@@ -26,7 +26,7 @@ pub fn rl_config(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio,
                 if i > 0u64 { words.push(" ") }
                 words.push(prefs[i].key.clone())
             }
-            let hint = command_hint(words, key.clone(), "")
+            let hint = command_hint(words, key, "")
             if hint.len() > 0u64 {
                 rl_write_err("pypoe config ${action}: invalid KEY: '$key'${hint}")
                 return 2i64
@@ -34,9 +34,9 @@ pub fn rl_config(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio,
             return rl_usage("config ${action}", "argument KEY: invalid choice: '$key' (choose from $names)")
         }
     }
-    let file = rl_value(inv.options.clone(), "--config")
+    let file = rl_value(inv.options, "--config")
     let path = rl_absolute_user_path(if file.len() > 0u64 { file.clone() } else { "~/.PyPoE/exporter.conf" })
-    let (profile, err, exists) = rl_read_config(path.clone())
+    let (profile, err, exists) = rl_read_config(path)
     if err.len() > 0u64 { return rl_failure(err) }
     if action == "show" {
         let suffix = if exists { "" } else { " (using defaults)" }
@@ -54,7 +54,7 @@ pub fn rl_config(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio,
         let raw = if action == "set" { inv.operands[1].clone() }
             else if action == "unset" || !saved { pref.initial.clone() }
             else { entry.value.clone() }
-        let norm = normalized(pref.clone(), raw)
+        let norm = normalized(pref, raw)
         let value = norm.0
         let ok = norm.1
         let display = if value.len() == 0u64 { "(auto)" } else { value.clone() }
@@ -70,7 +70,7 @@ pub fn rl_config(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio,
             }
             rl_out(field)
             if !ok {
-                let opt = if file.len() == 0u64 { "" } else { " --config ${quoted(path.clone())}" }
+                let opt = if file.len() == 0u64 { "" } else { " --config ${quoted(path)}" }
                 rl_out("  Reset with pypoe${opt} config unset ${pref.key}\n")
             }
             continue
@@ -80,8 +80,8 @@ pub fn rl_config(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio,
             rl_out("${value}\n")
             return 0i64
         }
-        let document = if exists { std.sys.Fs.read_text(path.clone()) ?? "" } else { "" }
-        let (saved_ok, save_err) = rl_save_config(path.clone(), document, profile.clone(), i, value.clone(), action == "unset")
+        let document = if exists { std.sys.Fs.read_text(path) ?? "" } else { "" }
+        let (saved_ok, save_err) = rl_save_config(path, document, profile, i, value, action == "unset")
         if !saved_ok { return rl_failure(save_err) }
         if action == "unset" { rl_out("Restored ${pref.key} to ${display}.\n") }
         else { rl_out("Saved ${pref.key} = ${value}\n") }

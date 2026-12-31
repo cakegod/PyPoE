@@ -30,7 +30,7 @@ fn mp_text_table(description: str, rows: Vec<Vec<str>>) -> pypoe_blood.game.Tabl
             while tail.len() % 2u64 != 0u64 { tail.push(0u8) }
             let at = tail.len()
             row_offsets.push(at.to_i64())
-            let encoded = pypoe_blood.formats.encode_utf16le(value.clone(), false)
+            let encoded = pypoe_blood.formats.encode_utf16le(value, false)
             tail.push_bytes(encoded.view_of())
             mp_write_u16(mut tail, 0i64)
             mp_write_u16(mut tail, 0i64)
@@ -81,7 +81,7 @@ test "price cache stays empty for unknown and partial prices" {
     let items = mp_text_table("Id:ref|string Name:ref|string", [["Metadata/Items/Currency/CurrencyRerollMagicShard", "Shard"]])?
     let cache = ModPrices {}
     let currency = CurrencyIndex {}
-    let none = cache.resolve(prices.clone(), items.clone(), mut currency, 0)
+    let none = cache.resolve(prices, items, mut currency, 0)
     assert none.1 == "" && none.0.start == none.0.stop
     assert cache.items.len() == 0u64 && currency.count() == 0i64
     let resolved = cache.resolve(prices, items, mut currency, 1)

@@ -84,6 +84,7 @@ pub fn Guess.hit(g: Guess, target: i64, k: i64) -> bool {
     false
 }
 
+@derive(Copy)
 pub struct Metrics {
     pub skipped: i64 = 0i64,
     pub tested: i64 = 0i64,

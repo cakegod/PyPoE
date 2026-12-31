@@ -15,7 +15,7 @@ pub fn SkillLines.joined(lines: SkillLines) -> str {
     let out = ""
     for text in lines.rows {
         if out.len() > 0u64 { out.push("<br>") }
-        out.push(text.clone())
+        out.push(text)
     }
     out
 }
@@ -32,11 +32,10 @@ pub fn quality_pairs(ids: pypoe_blood.game.Cells, values: pypoe_blood.game.Cells
             return "missing or duplicate stat ID at slot ${i}: None"
         }
         let id = names[n.to_u64()].clone()
-        let duplicate = false
-        for j in 0i64..i {
+        let duplicate = for j in 0i64..i {
             let prior = ids.integer(j)
-            if prior >= 0i64 && prior < names.len().to_i64() && names[prior.to_u64()] == id { duplicate = true; break }
-        }
+            if prior >= 0i64 && prior < names.len().to_i64() && names[prior.to_u64()] == id { break true }
+        } else { false }
         if id.len() == 0u64 || duplicate {
             return "missing or duplicate stat ID at slot ${i}: ${gem_repr(id)}"
         }
@@ -106,7 +105,7 @@ fn partial_inputs(mut page: SkillPage, ids: Vec<str>, values: Vec<pypoe_blood.ga
     for id in ids {
         let covered = false
         for stat in values.clone() {
-            if pypoe_blood.game.stat_alias_public(stat.id.clone()) == id.clone() { covered = true }
+            if pypoe_blood.game.stat_alias_public(stat.id) == id.clone() { covered = true }
         }
         if !covered && !page.partial.contains(id.clone()) { page.partial.push(id.clone()) }
     }
@@ -131,27 +130,27 @@ fn quality_lines(
         let restricted = restricted_i == 0i64
         let mut_used: Vec<i64> = []
         for stat in bonus.clone() {
-            let id = pypoe_blood.game.stat_alias_public(stat.id.clone())
+            let id = pypoe_blood.game.stat_alias_public(stat.id)
             if !restricted && covered.contains(id.clone()) { continue }
             let hits: Vec<i64> = []
-            let _ = book.clone().lookup_groups(file, id.clone(), restricted, mut hits)
+            let _ = book.lookup_groups(file, id, restricted, mut hits)
             for hit in hits {
                 if mut_used.contains(hit) { continue }
                 mut_used.push(hit)
                 if hit < 0i64 || hit >= book.groups.len().to_i64() { continue }
                 let ids = book.groups[hit.to_u64()].ids.clone()
-                partial_inputs(mut page, ids.clone(), inputs.clone())
+                partial_inputs(mut page, ids, inputs)
                 let mask: u64 = 0u64
                 for i in 0u64..ids.len() {
                     let present = false
                     for b in bonus.clone() {
-                        if pypoe_blood.game.stat_alias_public(b.id.clone()) == ids[i] { present = true }
+                        if pypoe_blood.game.stat_alias_public(b.id) == ids[i] { present = true }
                     }
                     if present { mask |= 1u64 << i }
                 }
-                let text = gem_stat_line(book.clone(), hit, inputs.clone(), mut page.error, restricted, true, mask, standard)
+                let text = gem_stat_line(book, hit, inputs, mut page.error, restricted, true, mask, standard)
                 if text.len() > 0u64 {
-                    lines.unique_line(text.clone())
+                    lines.unique_line(text)
                     if restricted { for id2 in ids.clone() { if !covered.contains(id2.clone()) { covered.push(id2.clone()) } } }
                 }
             }
@@ -164,7 +163,7 @@ fn quality_lines(
 }
 
 pub fn hidden_set(labels: pypoe_blood.game.Table, s: SkillData, stat_set: i64) -> bool {
-    let row = gem_table_ref(s.sets.clone(), stat_set, "Label")
+    let row = gem_table_ref(s.sets, stat_set, "Label")
     row >= 0i64 && row < labels.count && gem_table_text(labels, row, "Id") == "Hidden"
 }
 
@@ -181,9 +180,9 @@ fn bonus_lines(
 ) {
     if bonus.len() == 0u64 { return }
     let lines = SkillLines {}
-    quality_lines(mut page, book.clone(), file, bonus.clone(), companions.clone(), mut lines, standard)
-    if gem_table_ref(s.effects.clone(), effect, "ActiveSkill") >= 0i64 {
-        let sets = gem_table_list(s.effects.clone(), effect, "AdditionalStatSets")
+    quality_lines(mut page, book, file, bonus, companions, mut lines, standard)
+    if gem_table_ref(s.effects, effect, "ActiveSkill") >= 0i64 {
+        let sets = gem_table_list(s.effects, effect, "AdditionalStatSets")
         if !sets.1 {
             if page.error.len() == 0u64 { page.error.push("Invalid additional stat sets.") }
             return
@@ -191,17 +190,17 @@ fn bonus_lines(
         for i in 0i64..sets.0.count {
             if sets.0.missing(i) { continue }
             let owner = sets.0.integer(i)
-            let labels = gem_table(s.client.clone(), "GrantedEffectLabels")
-            if hidden_set(labels, s.clone(), owner) { continue }
-            let local = skill_file(s.clone(), effect, book.clone(), i + 1i64)
-            if local != file { quality_lines(mut page, book.clone(), local, bonus.clone(), companions.clone(), mut lines.clone(), standard) }
+            let labels = gem_table(s.client, "GrantedEffectLabels")
+            if hidden_set(labels, s, owner) { continue }
+            let local = skill_file(s, effect, book, i + 1i64)
+            if local != file { quality_lines(mut page, book, local, bonus, companions, mut lines.clone(), standard) }
         }
     }
     if standard && lines.rows.len() == 0u64 {
-        let fallback = quality_fallback(gem_table_text(s.effects.clone(), effect, "Id"), bonus.clone(), s.client.lang.clone())
+        let fallback = quality_fallback(gem_table_text(s.effects, effect, "Id"), bonus, s.client.lang)
         out.unique_line(fallback)
     }
-    for text in lines.rows.clone() { out.unique_line(text.clone()) }
+    for text in lines.rows.clone() { out.unique_line(text) }
 }
 
 fn read_quality(
@@ -218,22 +217,22 @@ fn read_quality(
 ) {
     let key = if standard { "Stats" } else { "AltStats" }
     let source = if standard { "StatsValuesPermille" } else { "AltStatValuesPermille" }
-    let ids = gem_table_list(s.quality.clone(), row, key.clone())
-    let amounts = gem_table_list(s.quality.clone(), row, source.clone())
+    let ids = gem_table_list(s.quality, row, key)
+    let amounts = gem_table_list(s.quality, row, source)
     if !ids.1 || !amounts.1 {
         if page.error.len() == 0u64 {
-            page.error.push("${gem_table_text(s.effects.clone(), effect, "Id")}: invalid quality ${key}")
+            page.error.push("${gem_table_text(s.effects, effect, "Id")}: invalid quality ${key}")
         }
         return
     }
-    let problem = quality_pairs(ids.0, amounts.0, s.index.stats.clone(), mut target)
+    let problem = quality_pairs(ids.0, amounts.0, s.index.stats, mut target)
     if problem.len() > 0u64 {
         if page.error.len() == 0u64 {
-            page.error.push("${gem_table_text(s.effects.clone(), effect, "Id")}: ${key}/${source} ${problem}")
+            page.error.push("${gem_table_text(s.effects, effect, "Id")}: ${key}/${source} ${problem}")
         }
         return
     }
-    bonus_lines(mut page, s, effect, file, book, target.clone(), companions, standard, mut dest)
+    bonus_lines(mut page, s, effect, file, book, target, companions, standard, mut dest)
 }
 
 fn effect_quality(
@@ -249,13 +248,13 @@ fn effect_quality(
     let values: Vec<pypoe_blood.game.Stat> = []
     let companions: Vec<pypoe_blood.game.Stat> = []
     let file: i64 = -1i64
-    let id = gem_table_text(s.effects.clone(), effect, "Id")
+    let id = gem_table_text(s.effects, effect, "Id")
     for row in 0i64..s.quality.count {
-        if gem_table_ref(s.quality.clone(), row, "GrantedEffect") != effect { continue }
+        if gem_table_ref(s.quality, row, "GrantedEffect") != effect { continue }
         if file < 0i64 {
-            file = skill_file(s.clone(), effect, book.clone(), 0i64)
-            if !primary && gem_table_ref(s.effects.clone(), effect, "ActiveSkill") < 0i64 {
-                file = gem_book_source(book.clone(), "Data/StatDescriptions/meta_gem_stat_descriptions.csd")
+            file = skill_file(s, effect, book, 0i64)
+            if !primary && gem_table_ref(s.effects, effect, "ActiveSkill") < 0i64 {
+                file = gem_book_source(book, "Data/StatDescriptions/meta_gem_stat_descriptions.csd")
             }
             if file < 0i64 {
                 if page.error.len() == 0u64 { page.error.push("Missing quality descriptions for ${id}") }
@@ -264,17 +263,17 @@ fn effect_quality(
             let special = id == "ArcticArmourPlayer" || id == "PlagueBearerPlayer" || id == "StoneWardPlayer" || id == "SelfSacrificePlayer"
             if rows.len() > 0u64 && special {
                 let empty: Vec<Vec<pypoe_blood.game.Stat>> = []
-                let _ = section_ranges(rows.clone(), empty, Vec.new<str>(), mut companions)
+                let _ = section_ranges(rows, empty, Vec.new<str>(), mut companions)
             }
         }
-        read_quality(mut page, s.clone(), effect, row, file, book.clone(), companions.clone(), true, mut values, mut out)
+        read_quality(mut page, s, effect, row, file, book, companions, true, mut values, mut out)
         if page.error.len() > 0u64 { return }
         let alternate: Vec<pypoe_blood.game.Stat> = []
-        read_quality(mut page, s.clone(), effect, row, file, book.clone(), companions.clone(), false, mut alternate, mut thaum)
+        read_quality(mut page, s, effect, row, file, book, companions, false, mut alternate, mut thaum)
         if page.error.len() > 0u64 { return }
     }
     if primary {
-        let breaks = append_quality(mut page.progression, values.clone())
+        let breaks = append_quality(mut page.progression, values)
         if breaks.len() > 0u64 { page.field("quality_type1_breakpoints", breaks) }
     }
 }
@@ -289,8 +288,8 @@ pub fn skill_quality(
 ) -> bool {
     let lines = SkillLines {}
     let thaum = SkillLines {}
-    effect_quality(mut page, s.clone(), pick.effect, book.clone(), visible.clone(), true, mut lines.clone(), mut thaum.clone())
-    let additional = gem_table_list(s.variants.clone(), pick.variant, "AdditionalGrantedEffects")
+    effect_quality(mut page, s, pick.effect, book, visible, true, mut lines.clone(), mut thaum.clone())
+    let additional = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
     if !additional.1 {
         if page.error.len() == 0u64 { page.error.push("Invalid additional effects.") }
         return false
@@ -303,22 +302,22 @@ pub fn skill_quality(
         let effect = if i == 0i64 { pick.effect } else { additional.0.integer(i - 1i64) }
         if i > 0i64 {
             let empty: Vec<Vec<pypoe_blood.game.Stat>> = []
-            effect_quality(mut page, s.clone(), effect, book.clone(), empty, false, mut all_lines.clone(), mut all_thaum.clone())
+            effect_quality(mut page, s, effect, book, empty, false, mut all_lines.clone(), mut all_thaum.clone())
         }
-        let target = command_target(s.clone(), effect)
+        let target = command_target(s, effect)
         if target >= 0i64 { actions.push(target) }
     }
     for target in actions.clone() {
         let empty: Vec<Vec<pypoe_blood.game.Stat>> = []
-        effect_quality(mut page, s.clone(), target, book.clone(), empty, false, mut all_lines.clone(), mut all_thaum.clone())
+        effect_quality(mut page, s, target, book, empty, false, mut all_lines.clone(), mut all_thaum.clone())
     }
     if page.error.len() > 0u64 { return false }
     // Recompute lines/thaum cleanly: effect_quality clones markers, so use a
     // helper pass that mutates local line holders through the same functions.
-    let lns = collect_quality_lines(s.clone(), pick.clone(), book.clone(), visible.clone(), false)
-    let thm = collect_quality_lines(s.clone(), pick.clone(), book.clone(), Vec.new<Vec<pypoe_blood.game.Stat>>(), true)
-    emit_quality_fields(mut page, links.clone(), lns, "quality_type1_stat_text")
-    emit_quality_fields(mut page, links.clone(), thm, "advanced_thaumaturgy_stat_text")
+    let lns = collect_quality_lines(s, pick, book, visible, false)
+    let thm = collect_quality_lines(s, pick, book, Vec.new<Vec<pypoe_blood.game.Stat>>(), true)
+    emit_quality_fields(mut page, links, lns, "quality_type1_stat_text")
+    emit_quality_fields(mut page, links, thm, "advanced_thaumaturgy_stat_text")
     page.error.len() == 0u64
 }
 
@@ -327,20 +326,19 @@ fn collect_quality_lines(s: SkillData, pick: GemChoice, book: pypoe_blood.game.D
     let mut_page = SkillPage {}
     for row in 0i64..s.quality.count {
         let effect = pick.effect
-        if gem_table_ref(s.quality.clone(), row, "GrantedEffect") != effect { continue }
+        if gem_table_ref(s.quality, row, "GrantedEffect") != effect { continue }
         let key = if alt { "AltStats" } else { "Stats" }
         let source = if alt { "AltStatValuesPermille" } else { "StatsValuesPermille" }
-        let ids = gem_table_list(s.quality.clone(), row, key)
-        let amounts = gem_table_list(s.quality.clone(), row, source)
+        let ids = gem_table_list(s.quality, row, key)
+        let amounts = gem_table_list(s.quality, row, source)
         if !ids.1 || !amounts.1 { continue }
         let stats: Vec<pypoe_blood.game.Stat> = []
-        let problem = quality_pairs(ids.0, amounts.0, s.index.stats.clone(), mut stats)
+        let problem = quality_pairs(ids.0, amounts.0, s.index.stats, mut stats)
         if problem.len() > 0u64 { continue }
-        let file = skill_file(s.clone(), effect, book.clone(), 0i64)
+        let file = skill_file(s, effect, book, 0i64)
         let lines = SkillLines {}
-        quality_lines(mut mut_page, book.clone(), file, stats, Vec.new<pypoe_blood.game.Stat>(), mut lines, !alt)
+        quality_lines(mut mut_page, book, file, stats, Vec.new<pypoe_blood.game.Stat>(), mut lines, !alt)
         for line in lines.rows.clone() { if !mut_lines.contains(line.clone()) { mut_lines.push(line.clone()) } }
-        if !alt && visible.len() == 0u64 { let _ = visible.clone() }
     }
     mut_lines
 }
@@ -350,9 +348,9 @@ fn emit_quality_fields(mut page: SkillPage, links: pypoe_blood.game.Links, rows:
     let joined = ""
     for text in rows.clone() {
         if joined.len() > 0u64 { joined.push("<br>") }
-        joined.push(text.clone())
+        joined.push(text)
     }
-    let marked = links.keywords(joined.clone(), false, false)
+    let marked = links.keywords(joined, pypoe_blood.game.KeywordFlags {})
     let unique: Vec<str> = []
     for line in marked.split("<br>") {
         if line.len() > 0u64 && !unique.contains(line) { unique.push(line.clone()) }

@@ -16,17 +16,17 @@ fn cst_inv() -> RouteInvocation {
 
 test "shared option accessors and numeric parsing" {
     let inv = cst_inv()
-    assert cs_has(inv.clone(), "--id")
-    assert !cs_has(inv.clone(), "--all")
-    assert cs_opt(inv.clone(), "--game") == "2"
-    let ids = cs_vals(inv.clone(), "--id")
+    assert cs_has(inv, "--id")
+    assert !cs_has(inv, "--all")
+    assert cs_opt(inv, "--game") == "2"
+    let ids = cs_vals(inv, "--id")
     assert ids.len() == 2u64 && ids[0u64] == "one" && ids[1u64] == "two"
     assert cs_parse_i64("42") == (42i64, true)
     assert cs_parse_i64("-7") == (-7i64, true)
     assert cs_parse_i64("") == (0i64, false)
     assert cs_parse_i64("12x") == (0i64, false)
     assert cs_parse_i64("999999999999999999999") == (0i64, false)
-    assert cs_rows(inv.clone()) == (5i64, 9i64)
+    assert cs_rows(inv) == (5i64, 9i64)
     let single_names: Vec<str> = ["--rows"]
     let single_values: Vec<str> = ["3"]
     let single_flags: Vec<bool> = [false]
@@ -53,11 +53,11 @@ test "shared table spec lookup accepts all DAT suffixes" {
         pypoe_blood.game.TableSpec { name: "ItemClasses.datc64", header: 0i64, description: "BaseItemTypes" },
         pypoe_blood.game.TableSpec { name: "Stats.dat", header: 1i64, description: "Stats" },
     ]
-    let a = cs_spec_for(specs.clone(), "ItemClasses")
+    let a = cs_spec_for(specs, "ItemClasses")
     assert a.0 && a.1.name == "ItemClasses.datc64"
-    let b = cs_spec_for(specs.clone(), "ItemClasses.datc64")
+    let b = cs_spec_for(specs, "ItemClasses.datc64")
     assert b.0
-    let c = cs_spec_for(specs.clone(), "Stats")
+    let c = cs_spec_for(specs, "Stats")
     assert c.0 && c.1.header == 1i64
     let d = cs_spec_for(specs, "Missing")
     assert !d.0 && d.1.name == "Missing.dat"
@@ -73,21 +73,21 @@ test "shared publish writes files, refuses overwrite and allows existing directo
             CsOutPage { label: "two.txt", body: "second" },
         ]
         let folder = td.join("out") ?? ""
-        assert cs_publish_pages(pages.clone(), folder.clone(), true, true, false) == 0i64
+        assert cs_publish_pages(pages, folder, true, true, false) == 0i64
         assert (std.sys.Fs.read_text("${folder}/one.txt") ?? "") == "first"
         assert (std.sys.Fs.read_text("${folder}/two.txt") ?? "") == "second"
-        assert cs_publish_pages(pages.clone(), folder.clone(), true, true, false) == 1i64
+        assert cs_publish_pages(pages, folder, true, true, false) == 1i64
         let extra: Vec<CsOutPage> = [CsOutPage { label: "three.txt", body: "third" }]
-        assert cs_publish_pages(extra, folder.clone(), true, true, true) == 0i64
+        assert cs_publish_pages(extra, folder, true, true, true) == 0i64
         assert (std.sys.Fs.read_text("${folder}/three.txt") ?? "") == "third"
         let single = td.join("single.txt") ?? ""
-        assert cs_publish_pages(pages.clone(), single.clone(), false, true, true) == 0i64
-        assert (std.sys.Fs.read_text(single.clone()) ?? "") == "first\n\nsecond\n"
+        assert cs_publish_pages(pages, single, false, true, true) == 0i64
+        assert (std.sys.Fs.read_text(single) ?? "") == "first\n\nsecond\n"
         assert cs_publish_pages(pages, single, false, true, true) == 1i64
         let nested = td.join("a/b/nested.txt") ?? ""
         let one: Vec<CsOutPage> = [CsOutPage { label: "nested.txt", body: "ok" }]
-        assert cs_publish_pages(one, nested.clone(), false, true, false) == 0i64
-        assert cs_exists(nested.clone())
+        assert cs_publish_pages(one, nested, false, true, false) == 0i64
+        assert cs_exists(nested)
         assert cs_missing_data_poe2_text().contains("No local PoE 2 data found")
         td.close_quiet()
     }

@@ -68,21 +68,20 @@ pub struct SkillData {
 }
 
 pub fn gem_skill_data(d: GemData, idx: SkillIndex) -> SkillData {
-    let built = if idx.stats.len() == 0u64 { gem_build_index(d.clone()) } else { idx }
-    let idx = built
-    SkillData { client: d.clone(), index: idx.clone(),
-        summons: gem_table(d.clone(), "MinionType"),
-        skills: gem_table(d.clone(), "SkillGems"),
-        variants: gem_table(d.clone(), "GemEffects"),
-        effects: gem_table(d.clone(), "GrantedEffects"),
-        active: gem_table(d.clone(), "ActiveSkills"),
-        sets: gem_table(d.clone(), "GrantedEffectStatSets"),
-        rows: gem_table(d.clone(), "GrantedEffectStatSetsPerLevel"),
-        timing: gem_table(d.clone(), "GrantedEffectsPerLevel"),
-        xp: gem_table(d.clone(), "ItemExperiencePerLevel"),
-        types: gem_table(d.clone(), "ItemExperienceTypes"),
-        quality: gem_table(d.clone(), "GrantedEffectQualityStats"),
-        costs: gem_table(d.clone(), "CostTypes"),
+    let chosen = if idx.stats.len() == 0u64 { gem_build_index(d) } else { idx }
+    SkillData { client: d.clone(), index: chosen.clone(),
+        summons: gem_table(d, "MinionType"),
+        skills: gem_table(d, "SkillGems"),
+        variants: gem_table(d, "GemEffects"),
+        effects: gem_table(d, "GrantedEffects"),
+        active: gem_table(d, "ActiveSkills"),
+        sets: gem_table(d, "GrantedEffectStatSets"),
+        rows: gem_table(d, "GrantedEffectStatSetsPerLevel"),
+        timing: gem_table(d, "GrantedEffectsPerLevel"),
+        xp: gem_table(d, "ItemExperiencePerLevel"),
+        types: gem_table(d, "ItemExperienceTypes"),
+        quality: gem_table(d, "GrantedEffectQualityStats"),
+        costs: gem_table(d, "CostTypes"),
         supports: gem_table(d, "SupportGems") }
 }
 
@@ -299,7 +298,9 @@ pub fn gem_mechanics(s: SkillData, pick: GemChoice, levels: GemLevels, mut p: Ge
         for i in 0i64..levels.count {
             let n = gem_level(levels, i)
             let row = if field.stats { gem_axis_get(levels.primary, n) } else { gem_axis_get(levels.timing, n) }
-            let cells = if field.stats { s.rows.cells(row, col) } else { s.timing.cells(row, col) }
+            let cells = if field.source == "CostAmounts" {
+                gem_table_list(s.timing, row, "CostAmounts").0
+            } else if field.stats { s.rows.cells(row, col) } else { s.timing.cells(row, col) }
             if i > 0i64 && (row < 0i64 || values[0u64].data != cells.data) { common = false }
             values.push(cells)
         }

@@ -22,29 +22,29 @@ test "index cache manifest round trips records and rejects corruption" {
     build.ids.insert(10i64, true)
     assert index_identity("Item", 0i64, 10i64, 2i64, "wikitext")
     assert !index_identity("Item", 0i64, -1i64, 2i64, "wikitext")
-    assert index_title_build(build.clone(), build.records[0u64]) == "Item"
-    assert index_model_build(build.clone(), build.records[0u64]) == "wikitext"
-    assert index_unique_build(build.clone(), "Other", 11i64, 3i64)
-    assert !index_unique_build(build.clone(), "Item", 11i64, 3i64)
-    assert !index_unique_build(build.clone(), "Other", 10i64, 2i64)
+    assert index_title_build(build, build.records[0u64]) == "Item"
+    assert index_model_build(build, build.records[0u64]) == "wikitext"
+    assert index_unique_build(build, "Other", 11i64, 3i64)
+    assert !index_unique_build(build, "Item", 11i64, 3i64)
+    assert !index_unique_build(build, "Other", 10i64, 2i64)
 
-    let manifest = index_cache_manifest_bytes(build.clone(), "enwiki")
+    let manifest = index_cache_manifest_bytes(build, "enwiki")
     assert manifest.len() > 0u64
     let bytes = manifest.view_of()
     let cache = IndexCache {}
     assert index_cache_read_table(mut cache, bytes, "enwiki")
     assert cache.records.len() == 1u64 && cache.evidence_bytes == 4i64
     assert cache.key == "enwiki" && cache.records[0u64].pageid == 10i64
-    assert index_title(cache.clone(), cache.records[0u64]) == "Item"
-    assert index_model(cache.clone(), cache.records[0u64]) == "wikitext"
-    assert index_title_build(build.clone(), cache.records[0u64]) == "Item"
-    assert index_model_build(build.clone(), cache.records[0u64]) == "wikitext"
+    assert index_title(cache, cache.records[0u64]) == "Item"
+    assert index_model(cache, cache.records[0u64]) == "wikitext"
+    assert index_title_build(build, cache.records[0u64]) == "Item"
+    assert index_model_build(build, cache.records[0u64]) == "wikitext"
     // A cache accepts one manifest only, and wrong keys / tampering fail.
     assert !index_cache_read_table(mut cache, bytes, "enwiki")
     let wrong = IndexCache {}
     assert !index_cache_read_table(mut wrong, bytes, "other")
     let bad = IndexCache {}
-    let manifest2 = index_cache_manifest_bytes(build.clone(), "enwiki")
+    let manifest2 = index_cache_manifest_bytes(build, "enwiki")
     let tmp: Vec<u8> = Vec.new<u8>()
     tmp.push_bytes(manifest2.view_of()[0u64..manifest2.len() - 1u64])
     tmp.push(manifest2[manifest2.len() - 1u64] ^ 1u8)

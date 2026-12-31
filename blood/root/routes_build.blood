@@ -13,13 +13,13 @@ pub fn rl_build_default_patch(game_id: i64) -> str needs { std.sys.Fs } {
 
 pub fn rl_build_verify(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     let req = CacheRequest {}
-    let game = rl_value(inv.options.clone(), "--game")
+    let game = rl_value(inv.options, "--game")
     req.game_id = if game == "1" { 1i64 } else { 2i64 }
-    req.patch = rl_value(inv.options.clone(), "--patch")
+    req.patch = rl_value(inv.options, "--patch")
     if req.patch.len() == 0u64 { req.patch = rl_build_default_patch(req.game_id) }
-    req.directory = rl_value(inv.options.clone(), "--cache-dir")
-    for table in rl_values(inv.options.clone(), "--table") { req.tables.push(table.clone()) }
-    let root = cache_root(req.clone())
+    req.directory = rl_value(inv.options, "--cache-dir")
+    for table in rl_values(inv.options, "--table") { req.tables.push(table.clone()) }
+    let root = cache_root(req)
     let has_index = try { std.sys.Fs.exists("${root}/Bundles2/_.index.bin")? } catch { std.sys.IoError { .. } => false }
     let has_ggpk = try { std.sys.Fs.exists("${root}/Content.ggpk")? } catch { std.sys.IoError { .. } => false }
     let has_balance = try { std.sys.Fs.exists("${root}/Data/Balance")? } catch { std.sys.IoError { .. } => false }

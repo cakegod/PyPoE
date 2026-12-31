@@ -16,7 +16,7 @@ fn rd_put(mut raw: Vec<u8>, at: u64, value: u64, size: i64) {
 }
 
 fn rd_write_path(path: str, bytes: Vec<u8>) -> bool needs { std.sys.Fs } {
-    let parent = pypoe_blood.source.parent_path(path.clone())
+    let parent = pypoe_blood.source.parent_path(path)
     if parent.len() > 0u64 {
         let made = try { std.sys.Fs.make_dir_all(parent)?; true } catch { std.sys.IoError { .. } => false }
         if !made { return false }
@@ -28,7 +28,7 @@ fn rd_write_path(path: str, bytes: Vec<u8>) -> bool needs { std.sys.Fs } {
 /// columns and leaving all other fields nil/zero. This lets route tests use the
 /// same schema parser as the real game data.
 fn rd_schema_raw(game: i64, patch: str, table: str, rows: Vec<Vec<(str, RdValue)>>) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, pypoe_blood.game.GameError } {
-    let cols = pypoe_blood.game.schema(game, patch.clone(), table.clone(), 8i64)?
+    let cols = pypoe_blood.game.schema(game, patch, table, 8i64)?
     let width: i64 = 0i64
     for col in cols.clone() {
         let end = col.offset + col.size
@@ -67,7 +67,7 @@ fn rd_schema_raw(game: i64, patch: str, table: str, rows: Vec<Vec<(str, RdValue)
 }
 
 fn rd_put_table(root: str, table: str, raw: Vec<u8>) -> bool needs { std.sys.Fs } {
-    let a = rd_write_path("${root}/Data/${table}.datc64", raw.clone())
+    let a = rd_write_path("${root}/Data/${table}.datc64", raw)
     let b = rd_write_path("${root}/Data/Balance/${table}.datc64", raw)
     a && b
 }
@@ -78,15 +78,15 @@ test "schema, guide, help and completion routes succeed through run_routes" {
         let source = td.join("schema.json") ?? ""
         let target = td.join("schema.py") ?? ""
         let doc = "{\"tables\":[{\"name\":\"Foo\",\"validFor\":2,\"columns\":[{\"name\":\"Id\",\"type\":\"string\",\"array\":false,\"interval\":false,\"unique\":true}]}]}"
-        assert rd_write_path(source.clone(), std.bytes.of_str(doc))
-        let rc_schema = run_routes(["pypoe", "schema", "generate", source.clone(), "-o", target.clone()]) ?? -1i64
+        assert rd_write_path(source, std.bytes.of_str(doc))
+        let rc_schema = run_routes(["pypoe", "schema", "generate", source.clone(), "-o", target.clone()])
         assert rc_schema == 0i64
-        let generated = std.sys.Fs.read_text(target.clone()) ?? ""
+        let generated = std.sys.Fs.read_text(target) ?? ""
         assert generated.contains("'Foo.dat': table(UNIQUE_ID)")
-        assert (run_routes(["pypoe", "start"]) ?? -1i64) == 0i64
-        assert (run_routes(["pypoe", "--completion", "bash"]) ?? -1i64) == 0i64
-        assert (run_routes(["pypoe", "item", "export", "--help"]) ?? -1i64) == 0i64
-        assert (run_routes(["pypoe", "table", "catalog", "--help"]) ?? -1i64) == 0i64
+        assert (run_routes(["pypoe", "start"])) == 0i64
+        assert (run_routes(["pypoe", "--completion", "bash"])) == 0i64
+        assert (run_routes(["pypoe", "item", "export", "--help"])) == 0i64
+        assert (run_routes(["pypoe", "table", "catalog", "--help"])) == 0i64
         td.close_quiet()
     }
 }
@@ -101,7 +101,7 @@ test "table find and export succeed through the root table forwarder" {
             "--data-dir", "../tests/fixtures/minimal_data", "ItemClasses", "-o", out_file.clone(),
         ]) ?? -1i64
         assert rc_export == 0i64
-        let exported = std.sys.Fs.read_text(out_file.clone()) ?? ""
+        let exported = std.sys.Fs.read_text(out_file) ?? ""
         assert exported.contains("\"filename\": \"ItemClasses.dat\"")
         td.close_quiet()
     }
@@ -145,22 +145,22 @@ test "map and item discovery routes complete on synthetic schema data" {
         assert classes_raw.len() > 0u64 && base_raw.len() > 0u64
         let td = std.test.TempDir.with_prefix("blood-rd-map-item")?
         let root = td.path().clone()
-        assert rd_put_table(root.clone(), "MapSeries", series_raw)
+        assert rd_put_table(root, "MapSeries", series_raw)
         let map_out = td.join("map_series.lua") ?? ""
         let map_rc = run_routes([
             "pypoe", "map", "export", "--kind", "series", "--data-dir", root.clone(),
             "-o", map_out.clone(),
-        ]) ?? -1i64
+        ])
         assert map_rc == 0i64
-        let map_text = std.sys.Fs.read_text(map_out.clone()) ?? ""
+        let map_text = std.sys.Fs.read_text(map_out) ?? ""
         assert map_text.contains("id = \"Map\"")
         assert map_text.contains("id = \"Map2\"")
 
-        assert rd_put_table(root.clone(), "ItemClasses", classes_raw)
-        assert rd_put_table(root.clone(), "BaseItemTypes", base_raw)
+        assert rd_put_table(root, "ItemClasses", classes_raw)
+        assert rd_put_table(root, "BaseItemTypes", base_raw)
         let find_rc = run_routes([
             "pypoe", "item", "find", "--data-dir", root.clone(), "--patch", "1.0.0.5.2", "Test Bow",
-        ]) ?? -1i64
+        ])
         assert find_rc == 0i64
         td.close_quiet()
     }
@@ -179,12 +179,12 @@ test "table catalog writes a ready catalog on synthetic PoE 2 data" {
         assert raw.len() > 0u64
         let td = std.test.TempDir.with_prefix("blood-rd-catalog")?
         let root = td.path().clone()
-        assert rd_put_table(root.clone(), "RogueExileVisualArmourOverride", raw)
+        assert rd_put_table(root, "RogueExileVisualArmourOverride", raw)
         let dest = td.join("catalog") ?? ""
         let rc = run_routes([
             "pypoe", "table", "catalog", "--data-dir", root.clone(),
             "--patch", "1.0.1.1", "--output-dir", dest.clone(),
-        ]) ?? -1i64
+        ])
         assert rc == 0i64
         let manifest = std.sys.Fs.read_text("${dest}/tables.json") ?? ""
         assert manifest.contains("\"RogueExileVisualArmourOverride\"")
@@ -197,30 +197,30 @@ test "route families dispatch to real drivers or exact native errors" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         // Missing data still reaches each route-specific driver, not a generic
         // unavailable-build placeholder.
-        assert (run_routes(["pypoe", "area", "export"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "monster", "export"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "skill", "export"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "incursion", "export"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "mod", "export"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "passive", "export"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "mastery", "export", "--all"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "ascendancy", "export"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "batch", "export"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "module", "export"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "gem", "find"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "gem", "check"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "gem", "export"]) ?? -1i64) == 2i64
-        assert (run_routes(["pypoe", "gem", "inspect"]) ?? -1i64) == 2i64
-        assert (run_routes(["pypoe", "gem", "package"]) ?? -1i64) == 2i64
-        assert (run_routes(["pypoe", "wiki", "login"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "wiki", "compare", "--live"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "wiki", "review"]) ?? -1i64) == 2i64
-        assert (run_routes(["pypoe", "wiki", "audit", "--live"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "wiki", "publish", "--sha256", "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "run"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "wiki", "verify", "run"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "build", "verify", "--offline", "--patch", "1.2.0", "--cache-dir", "/tmp/blood-rd-no-cache"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "tui"]) ?? -1i64) == 1i64
-        assert (run_routes(["pypoe", "tui", "table"]) ?? -1i64) == 2i64
+        assert (run_routes(["pypoe", "area", "export"])) == 1i64
+        assert (run_routes(["pypoe", "monster", "export"])) == 1i64
+        assert (run_routes(["pypoe", "skill", "export"])) == 1i64
+        assert (run_routes(["pypoe", "incursion", "export"])) == 1i64
+        assert (run_routes(["pypoe", "mod", "export"])) == 1i64
+        assert (run_routes(["pypoe", "passive", "export"])) == 1i64
+        assert (run_routes(["pypoe", "mastery", "export", "--all"])) == 1i64
+        assert (run_routes(["pypoe", "ascendancy", "export"])) == 1i64
+        assert (run_routes(["pypoe", "batch", "export"])) == 1i64
+        assert (run_routes(["pypoe", "module", "export"])) == 1i64
+        assert (run_routes(["pypoe", "gem", "find"])) == 1i64
+        assert (run_routes(["pypoe", "gem", "check"])) == 1i64
+        assert (run_routes(["pypoe", "gem", "export"])) == 2i64
+        assert (run_routes(["pypoe", "gem", "inspect"])) == 2i64
+        assert (run_routes(["pypoe", "gem", "package"])) == 2i64
+        assert (run_routes(["pypoe", "wiki", "login"])) == 1i64
+        assert (run_routes(["pypoe", "wiki", "compare", "--live"])) == 1i64
+        assert (run_routes(["pypoe", "wiki", "review"])) == 2i64
+        assert (run_routes(["pypoe", "wiki", "audit", "--live"])) == 1i64
+        assert (run_routes(["pypoe", "wiki", "publish", "--sha256", "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "run"])) == 1i64
+        assert (run_routes(["pypoe", "wiki", "verify", "run"])) == 1i64
+        assert (run_routes(["pypoe", "build", "verify", "--offline", "--patch", "1.2.0", "--cache-dir", "/tmp/blood-rd-no-cache"])) == 1i64
+        assert (run_routes(["pypoe", "tui"])) == 1i64
+        assert (run_routes(["pypoe", "tui", "table"])) == 2i64
         let source = try { std.sys.Fs.read_text("root/routes.blood")? } catch {
             std.sys.IoError { .. } => "unreadable routes.blood",
             std.Malformed { .. } => "invalid routes.blood",
@@ -231,7 +231,7 @@ test "route families dispatch to real drivers or exact native errors" {
 }
 
 fn rd_safe(game: i64, patch: str, table: str, rows: Vec<Vec<(str, RdValue)>>) -> Vec<u8> needs { std.sys.Fs } {
-    try { rd_schema_raw(game, patch.clone(), table.clone(), rows)? } catch {
+    try { rd_schema_raw(game, patch, table, rows)? } catch {
         std.sys.IoError { .. } => Vec.new<u8>(),
         std.Malformed { .. } => Vec.new<u8>(),
         pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
@@ -253,11 +253,11 @@ test "export route drivers emit drafts from synthetic tables" {
             ("GameMode", RdValue.Int(1i64)), ("Stat1", RdValue.Int(0i64)),
             ("Stat1Min", RdValue.Int(10i64)), ("Stat1Max", RdValue.Int(20i64)),
         ]]
-        assert rd_put_table(root.clone(), "Mods", rd_safe(2i64, g2, "Mods", mods))
+        assert rd_put_table(root, "Mods", rd_safe(2i64, g2, "Mods", mods))
         let stats: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("fire_damage"))]]
-        assert rd_put_table(root.clone(), "Stats", rd_safe(2i64, g2, "Stats", stats))
+        assert rd_put_table(root, "Stats", rd_safe(2i64, g2, "Stats", stats))
         let mod_out = td.join("mods") ?? ""
-        let rc_mod = run_routes(["pypoe", "mod", "export", "--data-dir", root.clone(), "--id", "ModFire", "--output-dir", mod_out.clone()]) ?? -1i64
+        let rc_mod = run_routes(["pypoe", "mod", "export", "--data-dir", root.clone(), "--id", "ModFire", "--output-dir", mod_out.clone()])
         assert rc_mod == 0i64
         assert (std.sys.Fs.exists("${mod_out}/mod_ModFire - review.txt") ?? false)
 
@@ -266,11 +266,11 @@ test "export route drivers emit drafts from synthetic tables" {
             ("Id", RdValue.Str("passive_fire")), ("Name", RdValue.Str("Fire Node")),
             ("Icon_DDSFile", RdValue.Str("Art/2DArt/SkillIcons/passives/fire.dds")),
         ]]
-        assert rd_put_table(root.clone(), "PassiveSkills", rd_safe(2i64, g2, "PassiveSkills", passives))
+        assert rd_put_table(root, "PassiveSkills", rd_safe(2i64, g2, "PassiveSkills", passives))
         let pass_out = td.join("passives") ?? ""
-        let rc_pass = run_routes(["pypoe", "passive", "export", "--data-dir", root.clone(), "--id", "passive_fire", "--output-dir", pass_out.clone()]) ?? -1i64
+        let rc_pass = run_routes(["pypoe", "passive", "export", "--data-dir", root.clone(), "--id", "passive_fire", "--output-dir", pass_out.clone()])
         assert rc_pass == 0i64
-        assert (std.sys.Fs.exists("${pass_out}/passive_skill_passive_fire.txt") ?? false)
+        assert (std.sys.Fs.exists("${pass_out}/passive_skill_passive_fire - review.txt") ?? false)
 
         // monster export
         let monsters: Vec<Vec<(str, RdValue)>> = [[
@@ -279,11 +279,11 @@ test "export route drivers emit drafts from synthetic tables" {
             ("MovementSpeed", RdValue.Int(100i64)), ("ObjectSize", RdValue.Int(1i64)),
             ("MinimumAttackDistance", RdValue.Int(0i64)), ("MaximumAttackDistance", RdValue.Int(0i64)),
         ]]
-        assert rd_put_table(root.clone(), "MonsterVarieties", rd_safe(2i64, g2, "MonsterVarieties", monsters))
+        assert rd_put_table(root, "MonsterVarieties", rd_safe(2i64, g2, "MonsterVarieties", monsters))
         let mtypes: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("MonsterType1"))]]
-        assert rd_put_table(root.clone(), "MonsterTypes", rd_safe(2i64, g2, "MonsterTypes", mtypes))
+        assert rd_put_table(root, "MonsterTypes", rd_safe(2i64, g2, "MonsterTypes", mtypes))
         let mon_out = td.join("monsters") ?? ""
-        let rc_mon = run_routes(["pypoe", "monster", "export", "--data-dir", root.clone(), "--id", "Metadata/Monsters/Goblin", "--output-dir", mon_out.clone()]) ?? -1i64
+        let rc_mon = run_routes(["pypoe", "monster", "export", "--data-dir", root.clone(), "--id", "Metadata/Monsters/Goblin", "--output-dir", mon_out.clone()])
         assert rc_mon == 0i64
         assert (std.sys.Fs.exists("${mon_out}/monster_Metadata_Monsters_Goblin.txt") ?? false)
 
@@ -292,34 +292,34 @@ test "export route drivers emit drafts from synthetic tables" {
             ("Id", RdValue.Str("Deadeye")), ("Name", RdValue.Str("Deadeye")),
             ("FlavourText", RdValue.Str("A marksman")), ("Disabled", RdValue.Int(0i64)),
         ]]
-        assert rd_put_table(root.clone(), "Ascendancy", rd_safe(2i64, g2, "Ascendancy", asc))
+        assert rd_put_table(root, "Ascendancy", rd_safe(2i64, g2, "Ascendancy", asc))
         let asc_file = td.join("deadeye.txt") ?? ""
-        let rc_asc = run_routes(["pypoe", "ascendancy", "export", "--data-dir", root.clone(), "--all", "-o", asc_file.clone()]) ?? -1i64
+        let rc_asc = run_routes(["pypoe", "ascendancy", "export", "--data-dir", root.clone(), "--all", "-o", asc_file.clone()])
         assert rc_asc == 0i64
-        let asc_text = std.sys.Fs.read_text(asc_file.clone()) ?? ""
+        let asc_text = std.sys.Fs.read_text(asc_file) ?? ""
         assert asc_text.contains("{{Ascendancy class")
         assert asc_text.contains("|name = Deadeye")
 
         // module export
         let tags: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("TagFire")), ("DisplayString", RdValue.Str("Fire"))]]
-        assert rd_put_table(root.clone(), "Tags", rd_safe(2i64, g2, "Tags", tags))
+        assert rd_put_table(root, "Tags", rd_safe(2i64, g2, "Tags", tags))
         let tag_file = td.join("lua_module_tags.lua") ?? ""
-        let rc_modtag = run_routes(["pypoe", "module", "export", "tags", "--data-dir", root.clone(), "-o", tag_file.clone()]) ?? -1i64
+        let rc_modtag = run_routes(["pypoe", "module", "export", "tags", "--data-dir", root.clone(), "-o", tag_file.clone()])
         assert rc_modtag == 0i64
-        let tag_text = std.sys.Fs.read_text(tag_file.clone()) ?? ""
+        let tag_text = std.sys.Fs.read_text(tag_file) ?? ""
         assert tag_text.contains("TagFire")
 
         // area export (PoE 2)
         let areas: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("G1_1")), ("Name", RdValue.Str("The Coast"))]]
         let pins: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Pin1")), ("WorldArea", RdValue.Int(0i64)), ("Name", RdValue.Str("The Coast"))]]
         let endgame: Vec<Vec<(str, RdValue)>> = [[("WorldArea", RdValue.Int(0i64))]]
-        assert rd_put_table(root.clone(), "WorldAreas", rd_safe(2i64, g2, "WorldAreas", areas))
-        assert rd_put_table(root.clone(), "MapPins", rd_safe(2i64, g2, "MapPins", pins))
-        assert rd_put_table(root.clone(), "EndgameMaps", rd_safe(2i64, g2, "EndgameMaps", endgame))
+        assert rd_put_table(root, "WorldAreas", rd_safe(2i64, g2, "WorldAreas", areas))
+        assert rd_put_table(root, "MapPins", rd_safe(2i64, g2, "MapPins", pins))
+        assert rd_put_table(root, "EndgameMaps", rd_safe(2i64, g2, "EndgameMaps", endgame))
         let area_file = td.join("area.txt") ?? ""
-        let rc_area = run_routes(["pypoe", "area", "export", "--data-dir", root.clone(), "--id", "G1_1", "-o", area_file.clone()]) ?? -1i64
+        let rc_area = run_routes(["pypoe", "area", "export", "--data-dir", root.clone(), "--id", "G1_1", "-o", area_file.clone()])
         assert rc_area == 0i64
-        assert (std.sys.Fs.read_text(area_file.clone()) ?? "").contains("{{Area")
+        assert (std.sys.Fs.read_text(area_file) ?? "").contains("{{Area")
 
         // skill export (PoE 1)
         let effects: Vec<Vec<(str, RdValue)>> = [[
@@ -331,12 +331,12 @@ test "export route drivers emit drafts from synthetic tables" {
             ("Id", RdValue.Str("FireballPlayer")), ("DisplayedName", RdValue.Str("Fireball")),
             ("Description", RdValue.Str("Hurls a fiery ball")),
         ]]
-        assert rd_put_table(root.clone(), "GrantedEffects", rd_safe(1i64, g1, "GrantedEffects", effects))
-        assert rd_put_table(root.clone(), "ActiveSkills", rd_safe(1i64, g1, "ActiveSkills", active))
+        assert rd_put_table(root, "GrantedEffects", rd_safe(1i64, g1, "GrantedEffects", effects))
+        assert rd_put_table(root, "ActiveSkills", rd_safe(1i64, g1, "ActiveSkills", active))
         let skill_file = td.join("skill.txt") ?? ""
-        let rc_skill = run_routes(["pypoe", "skill", "export", "--game", "1", "--data-dir", root.clone(), "--id", "FireballPlayer", "-o", skill_file.clone()]) ?? -1i64
+        let rc_skill = run_routes(["pypoe", "skill", "export", "--game", "1", "--data-dir", root.clone(), "--id", "FireballPlayer", "-o", skill_file.clone()])
         assert rc_skill == 0i64
-        assert (std.sys.Fs.read_text(skill_file.clone()) ?? "").contains("{{Skill")
+        assert (std.sys.Fs.read_text(skill_file) ?? "").contains("{{Skill")
 
         // incursion export (PoE 1)
         let rooms: Vec<Vec<(str, RdValue)>> = [[
@@ -347,12 +347,12 @@ test "export route drivers emit drafts from synthetic tables" {
         let arch: Vec<Vec<(str, RdValue)>> = [[("MonsterVarietiesKey", RdValue.Int(0i64)), ("MinLevel", RdValue.Int(1i64))]]
         let inc_mon: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Metadata/Monsters/Architect")), ("Name", RdValue.Str("Architect"))]]
         let inc_mods: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("ModA"))]]
-        assert rd_put_table(root.clone(), "Mods", rd_safe(1i64, g1, "Mods", inc_mods))
-        assert rd_put_table(root.clone(), "IncursionRooms", rd_safe(1i64, g1, "IncursionRooms", rooms))
-        assert rd_put_table(root.clone(), "IncursionArchitect", rd_safe(1i64, g1, "IncursionArchitect", arch))
-        assert rd_put_table(root.clone(), "MonsterVarieties", rd_safe(1i64, g1, "MonsterVarieties", inc_mon))
+        assert rd_put_table(root, "Mods", rd_safe(1i64, g1, "Mods", inc_mods))
+        assert rd_put_table(root, "IncursionRooms", rd_safe(1i64, g1, "IncursionRooms", rooms))
+        assert rd_put_table(root, "IncursionArchitect", rd_safe(1i64, g1, "IncursionArchitect", arch))
+        assert rd_put_table(root, "MonsterVarieties", rd_safe(1i64, g1, "MonsterVarieties", inc_mon))
         let inc_out = td.join("incursion") ?? ""
-        let rc_inc = run_routes(["pypoe", "incursion", "export", "--data-dir", root.clone(), "--id", "QueensChambersI", "--output-dir", inc_out.clone()]) ?? -1i64
+        let rc_inc = run_routes(["pypoe", "incursion", "export", "--data-dir", root.clone(), "--id", "QueensChambersI", "--output-dir", inc_out.clone()])
         assert rc_inc == 0i64
         assert (std.sys.Fs.exists("${inc_out}/incursion_room_QueensChambersI.txt") ?? false)
 
@@ -364,14 +364,14 @@ test "export route drivers emit drafts from synthetic tables" {
         ]]
         let marts: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("ArtFire")), ("InactiveIcon", RdValue.Str("Art/2DArt/Mastery/fire.dds"))]]
         let meffects: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("EffectFire"))]]
-        assert rd_put_table(root.clone(), "PassiveSkillMasteryGroups", rd_safe(1i64, g1, "PassiveSkillMasteryGroups", mgroups))
-        assert rd_put_table(root.clone(), "PassiveSkills", rd_safe(1i64, g1, "PassiveSkills", mpassives))
-        assert rd_put_table(root.clone(), "PassiveSkillMasteryArt", rd_safe(1i64, g1, "PassiveSkillMasteryArt", marts))
-        assert rd_put_table(root.clone(), "PassiveSkillMasteryEffects", rd_safe(1i64, g1, "PassiveSkillMasteryEffects", meffects))
+        assert rd_put_table(root, "PassiveSkillMasteryGroups", rd_safe(1i64, g1, "PassiveSkillMasteryGroups", mgroups))
+        assert rd_put_table(root, "PassiveSkills", rd_safe(1i64, g1, "PassiveSkills", mpassives))
+        assert rd_put_table(root, "PassiveSkillMasteryArt", rd_safe(1i64, g1, "PassiveSkillMasteryArt", marts))
+        assert rd_put_table(root, "PassiveSkillMasteryEffects", rd_safe(1i64, g1, "PassiveSkillMasteryEffects", meffects))
         let mfile = td.join("mastery.txt") ?? ""
-        let rc_mast = run_routes(["pypoe", "mastery", "export", "--data-dir", root.clone(), "--id", "fire_mastery", "-o", mfile.clone()]) ?? -1i64
+        let rc_mast = run_routes(["pypoe", "mastery", "export", "--data-dir", root.clone(), "--id", "fire_mastery", "-o", mfile.clone()])
         assert rc_mast == 0i64
-        assert (std.sys.Fs.read_text(mfile.clone()) ?? "").contains("{{Mastery")
+        assert (std.sys.Fs.read_text(mfile) ?? "").contains("{{Mastery")
         td.close_quiet()
     }
 }

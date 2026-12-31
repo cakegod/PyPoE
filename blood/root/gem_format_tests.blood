@@ -16,15 +16,15 @@ test "gem pack writes static, level and stat tables with sorted rows" {
     ]
     assert pypoe_blood.gems.pack_gem(mut p, mut fields) == ""
     assert fields.len() == 7u64
-    assert pypoe_blood.gems.gem_value(fields.clone(), "name") == "Gem"
-    assert pypoe_blood.gems.gem_value(fields.clone(), "gem_format") == "1"
-    assert pypoe_blood.gems.gem_value(fields.clone(), "gem_level_count") == "2"
-    assert pypoe_blood.gems.gem_value(fields.clone(), "quality_type1_stat_text") == "Quality (+0.5%)"
-    assert pypoe_blood.gems.gem_value(fields.clone(), "gem_levels")
+    assert pypoe_blood.gems.gem_value(fields, "name") == "Gem"
+    assert pypoe_blood.gems.gem_value(fields, "gem_format") == "1"
+    assert pypoe_blood.gems.gem_value(fields, "gem_level_count") == "2"
+    assert pypoe_blood.gems.gem_value(fields, "quality_type1_stat_text") == "Quality (+0.5%)"
+    assert pypoe_blood.gems.gem_value(fields, "gem_levels")
         == "\nlevel; field; value\n1; level_requirement; 0\n1; cost_amounts; 11, 0\n2; cost_amounts; 13, 2"
-    assert pypoe_blood.gems.gem_value(fields.clone(), "gem_stats")
+    assert pypoe_blood.gems.gem_value(fields, "gem_stats")
         == "\nlevel; slot; value; stat_id\nstatic; 1; 0; hidden\n2; 1; -9; some_stat_+%"
-    assert pypoe_blood.gems.gem_value(fields.clone(), "gem_level_text")
+    assert pypoe_blood.gems.gem_value(fields, "gem_level_text")
         == "\nlevel; text\n1; [[Link|text]]; {{Template|a=b}}"
 }
 

@@ -109,7 +109,7 @@ pub fn run(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood
                     operands.push(arg)
                     continue
                 }
-                let found = pypoe_blood.gems.gem_suggestion(["find", "export"], arg.clone())
+                let found = pypoe_blood.gems.gem_suggestion(["find", "export"], arg)
                 let hint = ""
                 if found.len() > 14u64 {
                     let tail = "${found[14u64..]}"
@@ -339,7 +339,7 @@ pub fn run(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood
     }
     let count = try {
         pypoe_blood.tables.export_command(
-            opts, table_args, every, root_path, resolved_language, build, target, folder, quiet
+            opts, pypoe_blood.tables.TableCommandRequest { args: table_args, every: every, root: root_path, language: resolved_language, build: build, target: target.clone(), folder: folder, quiet: quiet }
         )?
     } catch {
         pypoe_blood.tables.TableError.Usage { route, message } => return usage_line(route, message),

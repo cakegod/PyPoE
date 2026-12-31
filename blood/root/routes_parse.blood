@@ -115,8 +115,8 @@ pub fn rl_option_spec(command: Command, raw: str) -> (bool, str, bool) {
         }
         if mut_found {
             let canonical = if mut_canonical.len() == 0u64 { raw.clone() } else { mut_canonical }
-            let rule = option_rule(command, raw.clone())
-            let canonical_rule = if rule.found { rule } else { option_rule(command, canonical.clone()) }
+            let rule = option_rule(command, raw)
+            let canonical_rule = if rule.found { rule } else { option_rule(command, canonical) }
             let takes_value = if canonical_rule.found { canonical_rule.kind != "flag" } else {
                 !(canonical == "--help" || canonical == "--version" || canonical == "-h" || canonical == "-V"
                     || canonical == "--quiet" || canonical == "--debug" || canonical == "--offline")
@@ -141,7 +141,7 @@ pub fn rl_unknown_error(command: Command, raw: str) -> RootError {
     let err = unknown_option(command, raw)
     match err {
         RootError.Usage { route, message } => RootError.Usage {
-            route: rl_route_label(route.clone()), message: message.clone() },
+            route: rl_route_label(route), message: message.clone() },
         RootError.Failure { message } => RootError.Failure { message: message.clone() },
     }
 }
@@ -154,7 +154,7 @@ pub fn rl_parse_command(args: Vec<str>, index: CommandIndex) -> (i64, RouteInvoc
         RootError.Failure { message } => return (1i64, inv, RootError.Failure { message }),
         RootError.Usage { route, message } => return (2i64, inv, RootError.Usage { route, message }),
     }
-    return rl_parse_level(args, index, root, inv.clone(), 1u64, true)
+    return rl_parse_level(args, index, root, inv, 1u64, true)
 }
 
 pub fn rl_option_duplicate_error(route: str, name: str) -> RootError {
@@ -185,13 +185,13 @@ pub fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Comman
                 let eq = arg.find("=") catch { std.NotFound { .. } => u64.MAX }
                 let name = if eq != u64.MAX { "${arg[0..eq]}" } else { arg.clone() }
                 let inline = if eq != u64.MAX { "${arg[eq + 1u64..]}" } else { "" }
-                let spec = rl_option_spec(command.clone(), name.clone())
+                let spec = rl_option_spec(command, name)
                 if !spec.0 {
-                    return (2i64, inv, rl_unknown_error(command, arg.clone()))
+                    return (2i64, inv, rl_unknown_error(command, arg))
                 }
                 let canonical = spec.1
                 let takes = spec.2
-                if !rl_repeatable(command.clone(), canonical.clone()) && rl_has(inv.options, canonical.clone()) {
+                if !rl_repeatable(command, canonical) && rl_has(inv.options, canonical) {
                     if inv.pending_duplicate.len() == 0u64 { inv.pending_duplicate = canonical.clone() }
                 }
                 if canonical == "--id" && inv.id_pos < 0i64 { inv.id_pos = i.to_i64() }
@@ -216,9 +216,9 @@ pub fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Comman
                     rl_add(mut inv.options, canonical, value, false)
                 } else {
                     if eq != u64.MAX {
-                        return (2i64, inv, rl_unknown_error(command, arg.clone()))
+                        return (2i64, inv, rl_unknown_error(command, arg))
                     }
-                    rl_add(mut inv.options, canonical.clone(), "", true)
+                    rl_add(mut inv.options, canonical, "", true)
                     if canonical == "--quiet" { inv.quiet = true }
                 }
                 continue
@@ -247,7 +247,7 @@ pub fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Comman
                     continue
                 }
                 if c == 111u8 {
-                    let spec = rl_option_spec(command.clone(), "-o")
+                    let spec = rl_option_spec(command, "-o")
                     if !spec.0 { return (2i64, inv, rl_unknown_error(command, "-o")) }
                     if rl_has(inv.options, "--output") {
                         if inv.pending_duplicate.len() == 0u64 { inv.pending_duplicate = "--output" }
@@ -275,7 +275,7 @@ pub fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Comman
         // operand has already been seen, or flags were disabled by `--`.
         let has_children = command.children.len() > 0u64
         if has_children && inv.operands.len() == 0u64 && !operands_started && flags {
-            if command_word(command.children, arg.clone()) {
+            if command_word(command.children, arg) {
                 let next_program = "${command.program} ${arg}"
                 let next = try { command_info(index, next_program)? } catch {
                     RootError.Failure { .. } => command.clone(),
@@ -286,11 +286,11 @@ pub fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Comman
                 continue
             }
             if command.program == "pypoe" {
-                let hint = command_hint(command.children.clone(), arg.clone(), "pypoe ")
+                let hint = command_hint(command.children, arg, "pypoe ")
                 return (2i64, inv, RootError.Usage { route: "",
                     message: "argument COMMAND: invalid choice: '$arg'$hint" })
             }
-            let hint = command_hint(command.children.clone(), arg.clone(), "${command.program} ")
+            let hint = command_hint(command.children, arg, "${command.program} ")
             return (2i64, inv, RootError.Usage { route: rl_route_label(command.program),
                 message: "argument COMMAND: invalid choice: '$arg'$hint" })
         }
@@ -359,13 +359,16 @@ pub fn rl_read_config(path: str) -> (Profile, str, bool) needs { std.sys.Fs } {
         std.Malformed { .. } => return (profile_values("", path).0,
             "Could not read config $path.\nUse --config PATH to select another file.", true),
     }
-    let (prof, err) = profile_values(doc.clone(), path)
+    let (prof, err) = profile_values(doc, path)
     (prof, err, true)
 }
 
-pub fn rl_write_setting_part(out: str, key: str, value: str, comment: str) -> (str, bool) {
+pub struct SettingOut { pub text: str }
+
+priv fn rl_write_setting_part(out_wrap: SettingOut, key: str, value: str, comment: str) -> (str, bool) {
+    let out = out_wrap.text
     let scratch = out.clone()
-    write_setting(mut scratch, key.clone(), value.clone(), comment.clone())
+    write_setting(mut scratch, key, value, comment)
 }
 
 pub fn rl_save_config(path: str, document: str, profile: Profile, selected: u64, value: str, clear: bool) -> (bool, str) needs { std.sys.Fs } {
@@ -374,7 +377,7 @@ pub fn rl_save_config(path: str, document: str, profile: Profile, selected: u64,
     let out = ""
     let stale = ""
     if pref.choices == "path" {
-        let old_norm = normalized(pref.clone(), profile.saved[selected].value.clone())
+        let old_norm = normalized(pref, profile.saved[selected].value.clone())
         let old = old_norm.0
         if clear || !old_norm.1 || value.len() == 0u64 || old != value {
             stale = if pref.key == "ggpk_path" { "build1" } else { "build2" }
@@ -396,13 +399,13 @@ pub fn rl_save_config(path: str, document: str, profile: Profile, selected: u64,
             } else if j == selected {
                 keep = false
                 if !clear {
-                    let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), value.clone(), entry.comment.clone())
+                    let (next, ok) = rl_write_setting_part(SettingOut { text: out }, p.key, value, entry.comment)
                     if !ok { return (false, "Cannot quote value for ${p.key}") }
                     out = next
                 }
             } else if profile.old[j].line >= 0i64 && entry.value.len() > 0u64 {
                 keep = false
-                let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), entry.value.clone(), entry.comment.clone())
+                let (next, ok) = rl_write_setting_part(SettingOut { text: out }, p.key, entry.value, entry.comment)
                 if !ok { return (false, "Cannot quote value for ${p.key}") }
                 out = next
             }
@@ -415,12 +418,12 @@ pub fn rl_save_config(path: str, document: str, profile: Profile, selected: u64,
                 if p.key == stale || profile.saved[j].line >= 0i64 { continue }
                 if j == selected {
                     if !clear {
-                        let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), value.clone(), "")
+                        let (next, ok) = rl_write_setting_part(SettingOut { text: out }, p.key, value, "")
                         if !ok { return (false, "Cannot quote value for ${p.key}") }
                         out = next
                     }
                 } else if profile.saved[j].value.len() > 0u64 {
-                    let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), profile.saved[j].value.clone(), profile.old[j].comment.clone())
+                    let (next, ok) = rl_write_setting_part(SettingOut { text: out }, p.key, profile.saved[j].value.clone(), profile.old[j].comment.clone())
                     if !ok { return (false, "Cannot quote value for ${p.key}") }
                     out = next
                 }
@@ -434,18 +437,18 @@ pub fn rl_save_config(path: str, document: str, profile: Profile, selected: u64,
             if p.key == stale || profile.saved[j].line >= 0i64 { continue }
             if j == selected {
                 if !clear {
-                    let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), value.clone(), "")
+                    let (next, ok) = rl_write_setting_part(SettingOut { text: out }, p.key, value, "")
                     if !ok { return (false, "Cannot quote value for ${p.key}") }
                     out = next
                 }
             } else if profile.saved[j].value.len() > 0u64 {
-                let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), profile.saved[j].value.clone(), profile.old[j].comment.clone())
+                let (next, ok) = rl_write_setting_part(SettingOut { text: out }, p.key, profile.saved[j].value.clone(), profile.old[j].comment.clone())
                 if !ok { return (false, "Cannot quote value for ${p.key}") }
                 out = next
             }
         }
     }
-    let parent = pypoe_blood.source.parent_path(path.clone())
+    let parent = pypoe_blood.source.parent_path(path)
     if parent.len() > 0u64 && parent != "." && parent != "/" {
         try { std.sys.Fs.make_dir_all(parent)? } catch {
             std.sys.IoError { .. } => return (false, "Cannot create settings folder.")

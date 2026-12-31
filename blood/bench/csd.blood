@@ -15,6 +15,7 @@ fn csd_hash_text(text: str) -> u64 {
     hash
 }
 
+@derive(Copy)
 pub struct CsdResult {
     pub groups: i64 = 0i64
     pub digest: u64 = 0u64

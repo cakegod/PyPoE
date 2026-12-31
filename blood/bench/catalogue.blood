@@ -3,6 +3,7 @@
 // table inventory. The renderer's prose passes live in the profiling area.
 namespace pypoe_blood.bench
 
+@derive(Copy)
 pub struct RowLink {
     pub row: i32 = 0i32
     pub next: i32 = -1i32

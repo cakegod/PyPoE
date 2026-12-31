@@ -7,11 +7,11 @@ test "quality pairs append only nonzero values and reject mismatched lengths" {
     let values = pypoe_blood.game.Cells { data: [10u8, 0u8], kind: pypoe_blood.game.Kind.Signed, count: 2i64, size: 1i64, word: 1i64 }
     let names: Vec<str> = ["bonus", "other"]
     let one: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
-    assert quality_pairs(ids, values, names.clone(), mut one) == ""
+    assert quality_pairs(ids, values, names, mut one) == ""
     assert one.len() == 1u64
     assert one[0u64].id == "bonus" && one[0u64].high == 10i64
     let two: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
-    assert quality_pairs(ids, values, names.clone(), mut two) == ""
+    assert quality_pairs(ids, values, names, mut two) == ""
     let short = pypoe_blood.game.Cells { data: [10u8], kind: pypoe_blood.game.Kind.Signed, count: 1i64, size: 1i64, word: 1i64 }
     let three: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
     assert quality_pairs(ids, short, names, mut three) == "IDs and values have different lengths: 2, 1"
@@ -23,7 +23,7 @@ test "quality pairs reject duplicate IDs, missing IDs and non-integer amounts" {
     let dup = pypoe_blood.game.Cells { data: [1u8, 1u8], kind: pypoe_blood.game.Kind.Ref, count: 2i64, size: 1i64, word: 1i64 }
     let values = pypoe_blood.game.Cells { data: [5u8, 5u8], kind: pypoe_blood.game.Kind.Signed, count: 2i64, size: 1i64, word: 1i64 }
     let out: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
-    assert quality_pairs(dup, values, names.clone(), mut out) == "missing or duplicate stat ID at slot 1: 'other'"
+    assert quality_pairs(dup, values, names, mut out) == "missing or duplicate stat ID at slot 1: 'other'"
     let missing = pypoe_blood.game.Cells { data: [254u8], kind: pypoe_blood.game.Kind.Ref, count: 1i64, size: 1i64, word: 1i64 }
     let one = pypoe_blood.game.Cells { data: [5u8], kind: pypoe_blood.game.Kind.Signed, count: 1i64, size: 1i64, word: 1i64 }
     assert quality_pairs(missing, one, names, mut out) == "missing or duplicate stat ID at slot 0: None"

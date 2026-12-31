@@ -46,7 +46,7 @@ pub fn inference(args: Vec<str>) needs { std.sys.Fs, std.sys.Stdio } {
 @derive(Copy)
 pub struct Confusion { pub tp: i64 = 0i64, pub fp: i64 = 0i64, pub fn_count: i64 = 0i64, pub tn: i64 = 0i64 }
 
-pub fn outcome(mut m: Confusion, guess: bool, positive: bool) {
+priv fn outcome(mut m: Confusion, guess: bool, positive: bool) {
     if guess {
         if positive { m.tp = m.tp + 1i64 } else { m.fp = m.fp + 1i64 }
     } else if positive {

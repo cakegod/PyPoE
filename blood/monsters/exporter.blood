@@ -140,14 +140,20 @@ fn mn_decimal(mut out: str, v: i64, scale: i64) -> bool {
 
 // The client uses integers. Dividing by 100 or 1,000 produces a Python float,
 // including a trailing .0 for whole numbers in both template and Lua output.
-pub fn monster_number(
-    mut body: str,
-    lua: bool,
-    key: str,
-    v: i64,
-    scale: i64,
-    omit_zero: bool,
-) fails { MonsterError } {
+pub struct MonsterNumberOptions {
+    pub lua: bool = false,
+    pub key: str = "",
+    pub value: i64 = 0i64,
+    pub scale: i64 = 1i64,
+    pub omit_zero: bool = false,
+}
+
+pub fn monster_number(mut body: str, number: MonsterNumberOptions) fails { MonsterError } {
+    let lua = number.lua
+    let key = number.key.clone()
+    let v = number.value
+    let scale = number.scale
+    let omit_zero = number.omit_zero
     if v == 0i64 && omit_zero { return }
     if scale == 1i64 {
         mn_emit(mut body, lua, key, "${v}")
@@ -195,12 +201,19 @@ pub fn monster_filename(value: str) -> str {
     out
 }
 
+@derive(Copy)
+pub struct MonsterPageFlags {
+    pub first: bool = false,
+    pub lua: bool = false,
+}
+
 pub fn monster_page_body(
     tables: Vec<pypoe_blood.game.Table>,
     row: i64,
-    first: bool,
-    lua: bool,
+    flags: MonsterPageFlags,
 ) -> (str, str, str) fails { MonsterError } {
+    let first = flags.first
+    let lua = flags.lua
     let source = tables[0u64].clone()
     let id_opt = mn_text_opt(source, row, "Id")
     if !id_opt.1 { fail MonsterError.MissingId { row: row } }
@@ -220,6 +233,13 @@ pub fn monster_page_body(
         }
     }
 
+    if !first {
+        let name_col_early = source.column("Name")
+        if name_col_early.size > 0i64 {
+            let value = mn_text_opt(source, row, "Name")
+            if value.1 && value.0.len() > 0u64 { mn_emit(mut body, lua, "name", value.0) }
+        }
+    }
     let list_fields: [(str, str, i64)] = if first {
         [
             ("ModsKeys", "mod_ids", 4i64),
@@ -271,12 +291,12 @@ pub fn monster_page_body(
         }
     }
 
-    let name_col = source.column("Name")
-    if name_col.size > 0i64 {
-        let value = mn_text_opt(source, row, "Name")
-        if value.1 && value.0.len() > 0u64 { mn_emit(mut body, lua, "name", value.0) }
-    } else if first {
-        // First-game records may omit Name entirely.
+    if first {
+        let name_col = source.column("Name")
+        if name_col.size > 0i64 {
+            let value = mn_text_opt(source, row, "Name")
+            if value.1 && value.0.len() > 0u64 { mn_emit(mut body, lua, "name", value.0) }
+        }
     }
 
     let numbers: [(str, str, i64, bool)] = [
@@ -307,7 +327,7 @@ pub fn monster_page_body(
                 fail MonsterError.MissingField { field: from_name, row: row }
             }
             if !positive || value.0 > 0i64 {
-                monster_number(mut body, lua, to_name, value.0, scale, first)?
+                monster_number(mut body, MonsterNumberOptions { lua: lua, key: to_name, value: value.0, scale: scale, omit_zero: first })?
             }
         }
         ni = ni + 1u64

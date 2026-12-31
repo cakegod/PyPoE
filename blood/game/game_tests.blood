@@ -24,7 +24,7 @@ fn t_write_i32(mut out: Vec<u8>, value: i64) {
     t_write_u32(mut out, unsigned)
 }
 
-fn t_check_text(raw: [u8], doubled: bool, terminated: bool, expected: str, consumed: i64, valid: bool) {
+priv fn t_check_text(raw: [u8], doubled: bool, terminated: bool, expected: str, consumed: i64, valid: bool) {
     let result = utf16(raw, 0i64, doubled, terminated)
     assert result.0 == expected
     assert result.1 == consumed
@@ -102,7 +102,7 @@ test "dat pointer layouts" {
         for unit in [0x5217i64, 0xd83ci64, 0xdf39i64, 0i64, 0i64] { t_write_u16(mut data, unit) }
         t_write_i32(mut data, -10i64)
         t_write_i32(mut data, -16843010i64)
-        let sample = open_dat(data, columns.clone(), word)
+        let sample = open_dat(data, columns, word)
         let label = text(sample, 0i64, columns[0u64])
         assert label.1
         assert label.0 == "列🌹"
@@ -111,7 +111,7 @@ test "dat pointer layouts" {
         assert integer(values.0, 0i64) == -10i64
         assert missing(values.0, 1i64)
         let shortened = data[0u64..data.len() - 1u64].to_vec()
-        let short = open_dat(shortened, columns.clone(), word)
+        let short = open_dat(shortened, columns, word)
         assert !valid(short, 0i64, columns[1u64])
         sample.data[4u64] = 7u8
         assert !valid(sample, 0i64, columns[0u64])
@@ -133,7 +133,7 @@ test "dat minimal ItemClasses fixture" {
     provide { std.sys.Host } {
         let raw = std.sys.Fs.read("../tests/fixtures/minimal_data/Data/ItemClasses.datc64")?
         let fields = schema(1i64, "", "ItemClasses", 8i64)?
-        let table = open_dat(raw, fields.clone(), 8i64)
+        let table = open_dat(raw, fields, 8i64)
         assert table.count == 105i64
         assert table.width == 153i64
         let id = column(table, "Id")
@@ -155,8 +155,8 @@ test "dat minimal ItemClasses fixture" {
         assert items.1
         assert items.0.count == 1i64
         assert integer(items.0, 0i64) == 9539i64
-        assert open_dat(raw[0u64..3u64].to_vec(), fields.clone(), 8i64).width == 0i64
-        assert open_dat(raw[0u64..100u64].to_vec(), fields.clone(), 8i64).width == 0i64
+        assert open_dat(raw[0u64..3u64].to_vec(), fields, 8i64).width == 0i64
+        assert open_dat(raw[0u64..100u64].to_vec(), fields, 8i64).width == 0i64
     }
 }
 
@@ -179,49 +179,49 @@ test "dat checked layout errors and clones" {
 
 test "dat checked_dat error codes and trailing" {
     let cols = layout("Value:int", 4i64, "")?
-    let empty = checked_dat([], cols.clone(), 4i64, false)
+    let empty = checked_dat([], cols, 4i64, false)
     assert empty.0.width == 0i64
     assert empty.1 == -1i64
     let no_cols = checked_dat([], [], 4i64, false)
     assert no_cols.1 == 3000i64
-    let tiny = checked_dat([0u8, 0u8, 0u8], cols.clone(), 4i64, false)
+    let tiny = checked_dat([0u8, 0u8, 0u8], cols, 4i64, false)
     assert tiny.1 == -1i64
-    let bad_word = checked_dat([0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8], cols.clone(), 2i64, false)
+    let bad_word = checked_dat([0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8], cols, 2i64, false)
     assert bad_word.1 == -1i64
     let header: Vec<u8> = []
     t_write_u32(mut header, 2i64)
     for i in 0..8i64 { header.push(1u8) }
     for i in 0..8i64 { header.push(0xbbu8) }
-    let good = checked_dat(header, cols.clone(), 4i64, false)
+    let good = checked_dat(header, cols, 4i64, false)
     assert good.1 == 0i64
     assert good.0.count == 2i64
     assert good.0.width == 4i64
     assert good.0.base == 12i64
     let cut = header[0u64..header.len() - 1u64].to_vec()
-    assert checked_dat(cut, cols.clone(), 4i64, false).1 == 3002i64
+    assert checked_dat(cut, cols, 4i64, false).1 == 3002i64
     let bad_magic: Vec<u8> = []
     t_write_u32(mut bad_magic, 1i64)
     for i in 0..8i64 { bad_magic.push(2u8) }
     for i in 0..8i64 { bad_magic.push(0u8) }
-    assert checked_dat(bad_magic, cols.clone(), 4i64, false).1 == 3002i64
+    assert checked_dat(bad_magic, cols, 4i64, false).1 == 3002i64
     let trailing: Vec<u8> = []
     t_write_u32(mut trailing, 2i64)
     for i in 0..8i64 { trailing.push(1u8) }
     for i in 0..8i64 { trailing.push(0u8) }
     for i in 0..8i64 { trailing.push(0xbbu8) }
-    let allowed = checked_dat(trailing, cols.clone(), 4i64, true)
+    let allowed = checked_dat(trailing, cols, 4i64, true)
     assert allowed.1 == 0i64
     assert allowed.0.width == 8i64
     assert allowed.0.base == 20i64
-    let not_allowed = checked_dat(trailing, cols.clone(), 4i64, false)
+    let not_allowed = checked_dat(trailing, cols, 4i64, false)
     assert not_allowed.1 == 3002i64
     let empty_rows: Vec<u8> = []
     t_write_u32(mut empty_rows, 0i64)
     for i in 0..8i64 { empty_rows.push(0xbbu8) }
-    let empty_table = checked_dat(empty_rows, cols.clone(), 4i64, false)
+    let empty_table = checked_dat(empty_rows, cols, 4i64, false)
     assert empty_table.1 == 0i64
     assert empty_table.0.count == 0i64
-    assert checked_dat(empty_rows, cols.clone(), 4i64, true).1 == 0i64
+    assert checked_dat(empty_rows, cols, 4i64, true).1 == 0i64
 }
 
 test "dat patch ordering and version logic" {

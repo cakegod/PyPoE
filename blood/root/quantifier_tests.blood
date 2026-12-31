@@ -36,7 +36,7 @@ test "lookup slots resolves fallback labels and passes unknown tokens to numeric
     let labels: Vec<pypoe_blood.game.StatLabel> = Vec.new<pypoe_blood.game.StatLabel>()
     let bytes = ""
     let numeric = ""
-    let err = lookup_slots(q.clone(), "fire_damage mod_value_to_item_class 1 divide_by_one_thousand 2", low, high, mut labels, mut bytes, mut numeric)
+    let err = lookup_slots(q, "fire_damage mod_value_to_item_class 1 divide_by_one_thousand 2", low, high, mut labels, mut bytes, mut numeric)
     assert err == ""
     assert numeric == "fire_damage divide_by_one_thousand 2"
     assert labels.len() == 1u64

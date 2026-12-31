@@ -6,6 +6,7 @@ namespace pypoe_blood.maintainer
 @derive(Copy, Eq)
 pub enum ReplayStatus { Pending, Reproduced, Mismatch, Unsupported, ExtractionFailed }
 
+@derive(Copy)
 pub struct CoveragePartition {
     pub status: ReplayStatus = ReplayStatus.Pending,
     pub expected: i64 = 0,

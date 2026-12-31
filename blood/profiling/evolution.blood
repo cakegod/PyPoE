@@ -1,5 +1,6 @@
 // Goose source: goose/profiling/evolution.goose
 // Ported core declarations; the full Goose editor pipeline is tracked in the report.
 namespace pypoe_blood.profiling
+@derive(Copy)
 pub struct Change { pub offset: i64 = 0i64, pub done: bool = false }
 pub fn plausible(dim: i64) -> bool { dim > 0i64 }

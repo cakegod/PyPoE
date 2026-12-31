@@ -30,7 +30,7 @@ test "dependency entities, lexical roles and bounded frontier validation" {
     assert !dependency_intent("all")
 
     let q = DependencyQuery { entity: "Page:A", intent: "default", first_line: 1i64, last_line: 10i64 }
-    assert dependency_query_scope(q.clone())
+    assert dependency_query_scope(q)
     assert !dependency_query_scope(DependencyQuery { entity: "Page:A", first_line: 10i64, last_line: 1i64 })
     assert !dependency_query_scope(DependencyQuery { entity: "Page:A", content_sha256: "short" })
     let edge = DependencyEdge { src: "Page:A", role: "transcludes", target: "Template:B", line: 2i32, kind: DependencyKind.Candidate }
@@ -41,8 +41,8 @@ test "dependency entities, lexical roles and bounded frontier validation" {
     let queries: Vec<DependencyQuery> = Vec.new<DependencyQuery>()
     queries.push(q.clone())
     // Traversal is deliberately fail-closed until the shared lexical index is wired.
-    assert plan_dependencies(queries.clone(), 2i64, 100i64, 4096i64).is_none()
-    assert plan_dependencies(queries.clone(), 7i64, 100i64, 4096i64).is_none()
+    assert plan_dependencies(queries, 2i64, 100i64, 4096i64).is_none()
+    assert plan_dependencies(queries, 7i64, 100i64, 4096i64).is_none()
     assert plan_dependencies(Vec.new<DependencyQuery>(), 1i64, 100i64, 4096i64).is_none()
     assert plan_dependencies(queries, 1i64, 100i64, 1i64).is_none()
 }

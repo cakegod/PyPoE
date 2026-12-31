@@ -6,7 +6,7 @@ namespace pypoe_blood.game
 test "client mod helpers map tablet and chart description files" {
     let patches = ["0.5.5.10", "1.0.0.1", "1.0.0.2.8"]
     for patch in patches {
-        let codes = mod_domains(false, patch.clone())
+        let codes = mod_domains(false, patch)
         let tablet = if patch == "0.5.5.10" { 34i64 } else { 36i64 }
         assert mod_code(codes.view_of(), "tablet") == tablet
         assert mod_code(codes.view_of(), "Vault Key") == tablet + 2i64

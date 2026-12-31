@@ -161,6 +161,7 @@ pub struct Totals {
     pub invalid: i64 = 0i64,
 }
 
+@derive(Copy)
 pub struct Span { pub start: i64 = 0i64, pub end: i64 = 0i64, pub same: i64 = -1i64, pub from: i64 = 0i64, pub until: i64 = 0i64 }
 
 pub struct History {
@@ -171,6 +172,7 @@ pub struct History {
     pub stable: Vec<i64> = [],
 }
 
+@derive(Copy)
 pub struct IdentityField { pub unique: bool = false, pub target: i64 = -1i64 }
 
 pub struct Patch {

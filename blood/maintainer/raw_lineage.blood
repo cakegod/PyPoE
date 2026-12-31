@@ -59,8 +59,22 @@ pub fn raw_lineage_row(kinds: [str], table: i64, row: i64) -> str {
 
 pub fn raw_lineage_key(table: i64, row: i64) -> i64 { table * 1000000i64 + row }
 
-pub fn raw_lineage_emit(mut out: str, src: i64, loc: str, entity: str, key: str, value: str,
-    detail: str = "", certainty: str = "raw") -> bool {
+pub struct RawLineageFields {
+    pub loc: str = ""
+    pub entity: str = ""
+    pub key: str = ""
+    pub value: str = ""
+    pub detail: str = ""
+    pub certainty: str = "raw"
+}
+
+pub fn raw_lineage_emit(mut out: str, src: i64, fields: RawLineageFields) -> bool {
+    let loc = fields.loc.clone()
+    let entity = fields.entity.clone()
+    let key = fields.key.clone()
+    let value = fields.value.clone()
+    let detail = fields.detail.clone()
+    let certainty = fields.certainty.clone()
     let n = loc.len() + entity.len() + key.len() + value.len() + detail.len() + certainty.len() + 32u64
     if out.len() > topology_limit.to_u64() - n { return false }
     out.push("${src}\t${loc}\t${entity}\t${key}\t${value}\t${detail}\t${certainty}\n")

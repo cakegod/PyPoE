@@ -17,10 +17,10 @@ test "gem decode and pack round trip the format and level keys" {
         pypoe_blood.gems.GemField { key: "name", value: "Round Trip" },
     ]
     assert pypoe_blood.gems.pack_gem(mut p, mut out) == ""
-    assert pypoe_blood.gems.gem_value(out.clone(), "gem_format") == "1"
-    assert pypoe_blood.gems.gem_value(out.clone(), "gem_level_count") == "1"
-    assert pypoe_blood.gems.gem_value(out.clone(), "gem_levels") == "\nlevel; field; value\n1; level_requirement; 1"
-    assert pypoe_blood.gems.gem_value(out.clone(), "gem_stats") == "\nlevel; slot; value; stat_id\n1; 1; 7; fire_damage"
+    assert pypoe_blood.gems.gem_value(out, "gem_format") == "1"
+    assert pypoe_blood.gems.gem_value(out, "gem_level_count") == "1"
+    assert pypoe_blood.gems.gem_value(out, "gem_levels") == "\nlevel; field; value\n1; level_requirement; 1"
+    assert pypoe_blood.gems.gem_value(out, "gem_stats") == "\nlevel; slot; value; stat_id\n1; 1; 7; fire_damage"
 }
 
 test "gem decode and pack reject missing format invalid counts and fixed levels" {

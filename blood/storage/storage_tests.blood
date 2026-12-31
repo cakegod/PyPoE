@@ -125,19 +125,19 @@ test "storage reads GGPK file records and falls back to loose" {
         let root = td.path().clone()
         let archive_data = st_build_ggpk("hello world")
         std.sys.Fs.write("${root}/Content.ggpk", archive_data) ?? ()
-        let hit = load_unindexed(root.clone(), "Data/Foo.dat")
+        let hit = load_unindexed(root, "Data/Foo.dat")
         assert hit.present && hit.readable
         assert (std.text.from_utf8(hit.data) ?? "") == "hello world"
         // Folded lookup resolves a case-insensitive path.
-        let folded = load_unindexed(root.clone(), "data/foo.dat")
+        let folded = load_unindexed(root, "data/foo.dat")
         assert folded.present && folded.readable
         assert (std.text.from_utf8(folded.data) ?? "") == "hello world"
-        let miss = load_unindexed(root.clone(), "Data/Nope.dat")
+        let miss = load_unindexed(root, "Data/Nope.dat")
         assert !miss.present && !miss.readable
         // A loose file appears only when the archive does not contain the file.
         std.sys.Fs.make_dir_all("${root}/Data") ?? ()
         std.sys.Fs.write("${root}/Data/Loose.dat", [1u8, 2u8, 3u8]) ?? ()
-        let loose = load_unindexed(root.clone(), "Data/Loose.dat")
+        let loose = load_unindexed(root, "Data/Loose.dat")
         assert loose.present && loose.readable && loose.data.len() == 3u64
         td.close_quiet()
     }
@@ -148,18 +148,18 @@ test "storage extraction rejects unsafe trees before writing" {
         let td = std.test.TempDir.with_prefix("bloodextract")?
         let base = td.path().clone()
         let bad: Vec<ExtractEntry> = [ExtractEntry { path: "a/../b", data: [], is_file: true }]
-        let err = extract_tree(base.clone(), "root", bad)
+        let err = extract_tree(base, "root", bad)
         assert err.contains("Unsafe file system node name")
         assert !(std.sys.Fs.exists("${base}/root") ?? true)
         let bad_root: Vec<ExtractEntry> = []
-        let err2 = extract_tree(base.clone(), "..", bad_root)
+        let err2 = extract_tree(base, "..", bad_root)
         assert err2 == "Unsafe file system node name: '..'"
         let good: Vec<ExtractEntry> = [
             ExtractEntry { path: "sub/one.txt", data: [65u8, 66u8], is_file: true },
             ExtractEntry { path: "empty", data: [], is_file: false },
             ExtractEntry { path: "two.txt", data: [67u8], is_file: true },
         ]
-        assert extract_tree(base.clone(), "root", good) == ""
+        assert extract_tree(base, "root", good) == ""
         let one: Vec<u8> = std.sys.Fs.read("${base}/root/sub/one.txt") ?? []
         assert (std.text.from_utf8(one) ?? "") == "AB"
         assert std.sys.Fs.exists("${base}/root/empty") ?? false

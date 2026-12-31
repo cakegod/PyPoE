@@ -8,9 +8,9 @@ fn inv_test_accept(text: str) -> bool {
 
 test "investigation requests enforce bounds and validated envelopes" {
     let requests: Vec<InvestigationQuery> = Vec.new<InvestigationQuery>()
-    assert !investigation_requests_valid(requests.clone())
+    assert !investigation_requests_valid(requests)
     requests.push(InvestigationQuery { query: "Page:A | links", limit: 10i64 })
-    assert investigation_requests_valid(requests.clone())
+    assert investigation_requests_valid(requests)
     let too_many: Vec<InvestigationQuery> = Vec.new<InvestigationQuery>()
     for _ in 0..33u64 { too_many.push(InvestigationQuery { limit: 1i64 }) }
     assert !investigation_requests_valid(too_many)

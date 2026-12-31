@@ -4,7 +4,7 @@ namespace pypoe_blood.release
 // Idempotent Scribunto catalog writer. Shards are content addressed Lua data
 // literals; no Lua code is executed while reading or validating them.
 
-@derive(Eq)
+@derive(Eq, Copy)
 pub enum CatalogIssue { Absent, Unknown, Error }
 
 pub struct Dataset {
@@ -151,9 +151,8 @@ fn rel_find(text: str, needle: str) -> i64 {
     code - 1i64
 }
 
-pub fn catalog_digest(text: str) -> str {
-    let sb: [u8] = text
-    let digest = std.crypto.sha256(sb)
+pub fn catalog_digest_bytes(data: [u8]) -> str {
+    let digest = std.crypto.sha256(data)
     let hex = "0123456789abcdef"
     let out: str = ""
     for c in digest {
@@ -162,6 +161,10 @@ pub fn catalog_digest(text: str) -> str {
         std.text.push_scalar(mut out, hex.byte(n % 16u64).to_u32())
     }
     out
+}
+
+pub fn catalog_digest(text: str) -> str {
+    catalog_digest_bytes(std.bytes.of_str(text))
 }
 
 pub fn append_i64(mut out: str, value: i64) {
@@ -345,7 +348,7 @@ pub fn find_shard(cat: Catalog, digest: str) -> i64 {
 }
 
 pub fn remove_shard(mut cat: Catalog, digest: str) {
-    let at = find_shard(cat.clone(), digest)
+    let at = find_shard(cat, digest)
     if at < 0i64 { return }
     let idx = at.to_u64()
     let _removed = cat.shards.remove(idx) ?? Shard {}
@@ -390,7 +393,7 @@ pub fn store(mut cat: Catalog, body: str, mut out: Vec<u8>) -> str needs { std.s
         return "A single row or table directory exceeds the module size budget"
     }
     let digest = catalog_digest(data)
-    if find_shard(cat.clone(), digest) < 0i64 {
+    if find_shard(cat, digest) < 0i64 {
         if !ensure_directory(cat.directory) {
             return "Cannot create catalog directory: ${cat.directory}"
         }
@@ -418,9 +421,9 @@ pub fn record_dataset(mut cat: Catalog, name: str, ds: Dataset) -> str {
     for o in cat.outcomes {
         if o.name == name { return "Duplicate table outcome: $name" }
     }
-    let invalid = dataset_error(ds.clone())
+    let invalid = dataset_error(ds)
     if invalid.len() > 0u64 { return invalid }
-    if ds.name != name || ds.build != cat.build || find_shard(cat.clone(), ds.digest) < 0i64 {
+    if ds.name != name || ds.build != cat.build || find_shard(cat, ds.digest) < 0i64 {
         return "Dataset does not belong to this catalog: $name"
     }
     cat.outcomes.push(Outcome { name: name.clone(), issue: 0i64, dataset: ds.clone() })
@@ -514,7 +517,7 @@ fn index_id(mut ids: AddIds, mut groups: AddGroups, cell: Cell, number: i64) {
     let raw = ""
     if cell.kind == 2i64 { raw.push("${cell.n}") }
     else if cell.kind == 3i64 { raw.push("${cell.u}") }
-    else if cell.kind == 4i64 && cell.text.len() > 0u64 { raw.push(cell.text.clone()) }
+    else if cell.kind == 4i64 && cell.text.len() > 0u64 { raw.push(cell.text) }
     else { add_group(mut groups, "", number - 1i64); return }
     let key = "${raw}"
     match ids.index.lookup(key) {
@@ -592,7 +595,7 @@ fn fields_literal(mut out: str, values: Vec<str>) {
     out.push_byte(125u8)
 }
 
-fn directory_literal(fields: Vec<str>, types: Vec<str>, key: str, count: i64, groups: AddGroups, has_groups: bool, parts: Vec<Part>, has_parts: bool, links: Vec<ColumnLink>) -> str {
+priv fn directory_literal(fields: Vec<str>, types: Vec<str>, key: str, count: i64, groups: AddGroups, has_groups: bool, parts: Vec<Part>, has_parts: bool, links: Vec<ColumnLink>) -> str {
     let out = ""
     out.push("{[\"fields\"]=")
     fields_literal(mut out, fields)
@@ -704,18 +707,18 @@ pub fn add_rows(mut cat: Catalog, name: str, fields: Vec<str>, types: Vec<str>, 
     }
     if expected >= 0i64 && count != expected { return "${name}: decoded row count differs from the DAT header" }
     let has_groups = groups.keys.len() > 0u64
-    let directory = directory_literal(fields.clone(), types.clone(), key.clone(), count, groups.clone(), has_groups, parts.clone(), false, links.clone())
+    let directory = directory_literal(fields, types, key, count, groups, has_groups, parts, false, links)
     let inline = ""
     if size < cat.page_bytes {
         let body = ""
         body.push("${directory[0u64..directory.len() - 1u64]}")
-        body.push(",\"rows\"={")
+        body.push(",[\"rows\"]={")
         for j in 0u64..lines.len() {
             if j > 0u64 { body.push_byte(44u8); body.push_byte(10u8) }
             body.push(lines[j].line)
         }
         body.push("},[\"ids\"]=")
-        body.push(ids_literal(ids.clone()))
+        body.push(ids_literal(ids))
         body.push_byte(125u8)
         if 7i64 + body.len().to_i64() <= cat.page_bytes { inline = "${body}" }
     }
@@ -760,12 +763,12 @@ pub fn add_rows(mut cat: Catalog, name: str, fields: Vec<str>, types: Vec<str>, 
         let key_error = ""
         emit_parts(mut cat, key_entries, 1i64, mut parts, mut key_error)
         if key_error.len() > 0u64 { return key_error }
-        directory = directory_literal(fields.clone(), types.clone(), key.clone(), count, groups.clone(), has_groups, parts, true, links)
+        directory = directory_literal(fields, types, key, count, groups, has_groups, parts, true, links)
         let err2 = store(mut cat, directory, mut digest)
         if err2.len() > 0u64 { return err2 }
     }
     let ds = Dataset { name: name.clone(), digest: out_text(digest), count: count, key: key.clone(), build: cat.build.clone() }
-    let err = record_dataset(mut cat, name, ds.clone())
+    let err = record_dataset(mut cat, name, ds)
     if err.len() > 0u64 { return err }
     if has_groups {
         for g in 0u64..groups.keys.len() {
@@ -810,12 +813,11 @@ fn collect_tables(cat: Catalog, mut out: Vec<Dataset>) {
 
 pub fn manifest(cat: Catalog, previous: Manifest) -> str {
     let retained: Vec<Dataset> = []
-    collect_retained(cat.clone(), previous, mut retained)
+    collect_retained(cat, previous, mut retained)
     let tables: Vec<Dataset> = []
-    collect_tables(cat.clone(), mut tables)
+    collect_tables(cat, mut tables)
     for old in retained {
-        let found = false
-        for t in tables { if t.name == old.name { found = true; break } }
+        let found = for t in tables { if t.name == old.name { break true } } else { false }
         if !found { tables.push(old.clone()) }
     }
     for i in 1u64..tables.len() {
@@ -913,7 +915,7 @@ pub fn read_manifest(text: str, mut out: Manifest) -> str {
         at = a2.to_u64()
         if at + 2u64 != line.len() || line.byte(at) != 125u8 || line.byte(at + 1u64) != 44u8 { return bad }
         let ds = Dataset { name: name.clone(), digest: digest.clone(), count: count, key: key.clone(), build: entry_build.clone() }
-        let invalid = dataset_error(ds.clone())
+        let invalid = dataset_error(ds)
         if invalid.len() > 0u64 { return invalid }
         let lower = ascii_lower(name)
         if seen.contains(lower) { return "Duplicate table entry in existing catalog: $name" }
@@ -965,7 +967,7 @@ fn check_audit(cat: Catalog, index_digest: str) -> str {
         if o.issue == 0i64 { tables += 1i64; rows += o.dataset.count }
         else if o.issue == 1i64 { absent += 1i64 }
     }
-    let actual = coverage_text(cat.clone(), tables, absent, rows, cat.shards.len().to_i64())
+    let actual = coverage_text(cat, tables, absent, rows, cat.shards.len().to_i64())
     if build == "1.0.0.4.3" {
         let expected = "CatalogCoverage(tables=1107, absent=302, rows=1019943, shards=2130, unindexed_tables=18, unindexed_rows=5402)"
         if actual != expected { return "Incomplete catalog for $build: expected $expected, found $actual" }
@@ -1101,7 +1103,7 @@ fn check_required_shards(mut cat: Catalog, root_digests: Vec<str>, root_counts: 
         if !required.contains(shard.digest) { return "Missing or unreferenced catalog shards: ${shard.digest}" }
     }
     for digest in required_list {
-        if find_shard(cat.clone(), digest) < 0i64 { return "Missing or unreferenced catalog shards: $digest" }
+        if find_shard(cat, digest) < 0i64 { return "Missing or unreferenced catalog shards: $digest" }
     }
     ""
 }
@@ -1113,8 +1115,7 @@ pub fn validate_release(mut cat: Catalog, previous: Manifest, build: str, index_
         return "Catalog does not account for every discovered table"
     }
     for expected_name in cat.expected {
-        let found = false
-        for o in cat.outcomes { if o.name == expected_name { found = true; break } }
+        let found = for o in cat.outcomes { if o.name == expected_name { break true } } else { false }
         if !found { return "Catalog does not account for every discovered table" }
     }
     let lower_seen: Map<str, bool> = Map.new<str, bool>()
@@ -1124,7 +1125,7 @@ pub fn validate_release(mut cat: Catalog, previous: Manifest, build: str, index_
         lower_seen.insert(lower, true)
     }
     let retained: Vec<Dataset> = []
-    collect_retained(cat.clone(), previous, mut retained)
+    collect_retained(cat, previous, mut retained)
     let covered: Map<str, bool> = Map.new<str, bool>()
     for ds in retained { covered.insert(ascii_lower(ds.name), true) }
     let missing: Vec<str> = []
@@ -1151,12 +1152,12 @@ pub fn validate_release(mut cat: Catalog, previous: Manifest, build: str, index_
         return "Unreadable tables without a prior version: $text"
     }
     let tables: Vec<Dataset> = []
-    collect_tables(cat.clone(), mut tables)
+    collect_tables(cat, mut tables)
     if tables.len() == 0u64 { return "Missing catalog table directories" }
     for ds in tables {
-        if find_shard(cat.clone(), ds.digest) < 0i64 { return "Missing catalog table directories" }
+        if find_shard(cat, ds.digest) < 0i64 { return "Missing catalog table directories" }
     }
-    let audit = check_audit(cat.clone(), index_digest)
+    let audit = check_audit(cat, index_digest)
     if audit.len() > 0u64 { return audit }
     let root_digests: Vec<str> = []
     let root_counts: Vec<i64> = []
@@ -1166,7 +1167,7 @@ pub fn validate_release(mut cat: Catalog, previous: Manifest, build: str, index_
     }
     let shard_error = check_required_shards(mut cat, root_digests, root_counts)
     if shard_error.len() > 0u64 { return shard_error }
-    let text = manifest(cat.clone(), previous)
+    let text = manifest(cat, previous)
     let roundtrip = Manifest {}
     let parse_error = read_manifest(text, mut roundtrip)
     if parse_error.len() > 0u64 { return parse_error }
@@ -1174,13 +1175,12 @@ pub fn validate_release(mut cat: Catalog, previous: Manifest, build: str, index_
     let expected_mut = expected_tables
     for item in retained.clone() { expected_mut.push(item.clone()) }
     for ds in tables {
-        let found = false
-        for e in expected_mut { if e.name == ds.name { found = true; break } }
+        let found = for e in expected_mut { if e.name == ds.name { break true } } else { false }
         if !found { expected_mut.push(ds.clone()) }
     }
     if roundtrip.datasets.len() != expected_mut.len() { return "Catalog manifest failed its round trip" }
     for ds in expected_mut {
-        let at = find_dataset(roundtrip.datasets.clone(), ds.name)
+        let at = find_dataset(roundtrip.datasets, ds.name)
         if at < 0i64 { return "Catalog manifest failed its round trip" }
         let other = roundtrip.datasets[at.to_u64()].clone()
         if other.digest != ds.digest || other.count != ds.count || other.key != ds.key || other.build != ds.build {

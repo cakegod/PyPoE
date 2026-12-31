@@ -9,6 +9,7 @@ pub struct PassiveGraph {
     pub group_count: u32 = 0u32
 }
 
+@derive(Copy)
 pub struct PassiveGroup {
     pub x: f32
     pub y: f32

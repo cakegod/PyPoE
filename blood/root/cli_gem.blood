@@ -3,12 +3,12 @@
 namespace pypoe_blood.root
 
 fn cg_language(inv: RouteInvocation) -> str needs { std.sys.Fs } {
-    let req = cs_opt(inv.clone(), "--language")
+    let req = cs_opt(inv, "--language")
     if req.len() > 0u64 { return language_name(req) }
-    let config = cs_opt(inv.clone(), "--config")
+    let config = cs_opt(inv, "--config")
     if config.len() > 0u64 {
-        let loaded = load_profile(config.clone())
-        return language_name(setting(loaded.0.clone(), "language"))
+        let loaded = load_profile(config)
+        return language_name(setting(loaded.0, "language"))
     }
     "English"
 }
@@ -28,8 +28,8 @@ fn cg_has_bundle_index(root: str) -> bool needs { std.sys.Fs } {
 
 fn cg_digest(root: str) -> str needs { std.sys.Fs } {
     let p = "${root}/Bundles2/_.index.bin"
-    if cs_exists(p.clone()) {
-        let hit = pypoe_blood.source.file_sha256_hex(p.clone())
+    if cs_exists(p) {
+        let hit = pypoe_blood.source.file_sha256_hex(p)
         if hit.is_some() { return hit.unwrap_or("") }
     }
     ""
@@ -39,27 +39,27 @@ fn cg_selector(route: str, inv: RouteInvocation) -> (GemArguments, str) {
     let g = GemArguments {}
     let mut_g = g
     let name = if inv.operands.len() > 0u64 { inv.operands[0u64].clone() } else { "" }
-    let id = cs_opt(inv.clone(), "--id")
-    let all = cs_has(inv.clone(), "--all")
+    let id = cs_opt(inv, "--id")
+    let all = cs_has(inv, "--all")
     if all {
         mut_g.selector = GemSelector.All
     }
     if id.len() > 0u64 {
-        let err = choose_gem(mut mut_g, route.clone(), GemSelector.Id { value: id.clone() })
+        let err = choose_gem(mut mut_g, route, GemSelector.Id { value: id.clone() })
         if err.len() > 0u64 { return (mut_g, err) }
     }
     if name.len() > 0u64 {
-        let err = choose_gem(mut mut_g, route.clone(), GemSelector.Name { value: name.clone() })
+        let err = choose_gem(mut mut_g, route, GemSelector.Name { value: name.clone() })
         if err.len() > 0u64 { return (mut_g, err) }
     }
-    mut_g.effect = cs_opt(inv.clone(), "--effect")
-    mut_g.article = cs_opt(inv.clone(), "--article")
-    mut_g.revision = cs_opt(inv.clone(), "--base-revision")
+    mut_g.effect = cs_opt(inv, "--effect")
+    mut_g.article = cs_opt(inv, "--article")
+    mut_g.revision = cs_opt(inv, "--base-revision")
     (mut_g, "")
 }
 
 fn cg_validate_query(route: str, g: GemArguments, target: str, folder: bool) -> (str, str) needs { std.sys.Fs } {
-    let (query, err) = gem_query(g.clone(), route.clone())
+    let (query, err) = gem_query(g, route)
     if err.len() > 0u64 { return (query, err) }
     let every = query.len() == 0u64
     let package = route == "gem package"
@@ -72,7 +72,7 @@ fn cg_validate_query(route: str, g: GemArguments, target: str, folder: bool) -> 
     if !package && !every && folder {
         return (query, "pypoe ${route}: --output-dir requires --all. For one gem, use -o FILE.")
     }
-    if !package && !every && target != "-" && target.len() > 0u64 && cs_is_dir(target.clone()) {
+    if !package && !every && target != "-" && target.len() > 0u64 && cs_is_dir(target) {
         return (query, "Expected an output file, found a directory: ${target}")
     }
     (query, "")
@@ -80,137 +80,140 @@ fn cg_validate_query(route: str, g: GemArguments, target: str, folder: bool) -> 
 
 fn cg_check(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let target = {
-        let o = cs_opt(inv.clone(), "--output")
+        let o = cs_opt(inv, "--output")
         if o.len() == 0u64 { "-" } else { o }
     }
-    let baseline = cs_opt(inv.clone(), "--baseline")
-    let fail_change = cs_has(inv.clone(), "--fail-on-change")
+    let baseline = cs_opt(inv, "--baseline")
+    let fail_change = cs_has(inv, "--fail-on-change")
     if fail_change && baseline.len() == 0u64 {
         return rl_usage("gem check", "--fail-on-change requires --baseline")
     }
     if target != "-" && baseline.len() > 0u64 && target == baseline {
         return rl_failure("The audit output must be separate from --baseline")
     }
-    let root = cs_opt(inv.clone(), "--data-dir")
+    let root = cs_opt(inv, "--data-dir")
     if root.len() == 0u64 { return cg_missing_data() }
-    let patch = cs_opt(inv.clone(), "--patch")
-    if patch.len() == 0u64 && !cg_has_bundle_index(root.clone()) {
+    let patch = cs_opt(inv, "--patch")
+    if patch.len() == 0u64 && !cg_has_bundle_index(root) {
         return cg_unknown_build(root)
     }
-    if target != "-" && cs_exists(target.clone()) {
+    if target != "-" && cs_exists(target) {
         return rl_failure("${target} already exists. Choose a new destination.")
     }
-    let language = cg_language(inv.clone())
+    let language = cg_language(inv)
     if language.starts_with("Invalid language") { return rl_failure(language) }
     let build = if patch.len() > 0u64 { patch.clone() } else { cs_default_build(2i64) }
-    let client = GemBuild { root: root.clone(), build: build.clone(), lang: language.clone(), digest: cg_digest(root.clone()) }
+    let client = GemBuild { root: root.clone(), build: build.clone(), lang: language.clone(), digest: cg_digest(root) }
     let old = GemBaseline {}
     let language_for_load = language.clone()
     if baseline.len() > 0u64 {
-        let err = try { load_previous(mut old, baseline.clone(), language_for_load)? } catch {
+        let err = try { load_previous(mut old, baseline, language_for_load)? } catch {
             std.sys.IoError { .. } => "Cannot read gem audit baseline.",
             std.Malformed { .. } => "Invalid gem audit baseline.",
         }
         if err.len() > 0u64 { return rl_failure(err) }
     }
-    let quiet = inv.quiet || cs_has(inv.clone(), "--quiet")
+    let quiet = inv.quiet || cs_has(inv, "--quiet")
     if !quiet {
         std.sys.Stdio.write_err_bytes(std.bytes.of_str("Checking PoE 2 gems · ${build} · ${language}\n").view_of()) ?? ()
     }
     let batch = GemBatch {}
-    let err = project_catalogue(mut batch, client.clone(), false, cs_has(inv.clone(), "--debug") && !quiet)
+    let err = project_catalogue(mut batch, client.clone(), false, cs_has(inv, "--debug") && !quiet)
     if err.len() > 0u64 { return rl_failure(err) }
     let comparison = ""
     let changed = false
     if baseline.len() > 0u64 {
-        changed = compare_gems(old, batch.clone(), mut comparison, quiet)
+        changed = compare_gems(old, batch, mut comparison, quiet)
     }
-    let check = GemCheckOptions { json: cs_opt(inv.clone(), "--format") == "json", baseline: baseline.clone(), fail_change: fail_change }
+    let check = GemCheckOptions { json: cs_opt(inv, "--format") == "json", baseline: baseline.clone(), fail_change: fail_change }
     let out = ""
-    let code = gem_check_result(batch.clone(), client.clone(), check, comparison.clone(), mut out)
+    let code = gem_check_result(batch, client, check, comparison, mut out)
     if target == "-" {
         cs_out(out)
-    } else if !cs_write_file(target.clone(), out.clone()) {
-        return rl_failure("Cannot write ${target}")
+    } else {
+        if !cs_write_file(target, out) { return rl_failure("Cannot write ${target}") }
+        if !quiet { std.sys.Stdio.eprintln("Saved to ${target}") }
     }
     let _ = changed
     code
 }
 
 fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
-    let target_opt = cs_opt(inv.clone(), "--output")
+    let target_opt = cs_opt(inv, "--output")
     let device = if target_opt.len() == 0u64 { "-" } else { target_opt.clone() }
-    let folder_opt = cs_opt(inv.clone(), "--output-dir")
+    let folder_opt = cs_opt(inv, "--output-dir")
     let folder = folder_opt.len() > 0u64
     let target = if folder { folder_opt.clone() } else { device.clone() }
-    let (g, sel_err) = cg_selector(route.clone(), inv.clone())
-    if sel_err.len() > 0u64 { return rl_usage(route.clone(), sel_err.clone()) }
-    let (query, qerr) = cg_validate_query(route.clone(), g.clone(), target.clone(), folder)
+    let (g, sel_err) = cg_selector(route, inv)
+    if sel_err.len() > 0u64 { return rl_usage(route, sel_err) }
+    let (query, qerr) = cg_validate_query(route, g, target, folder)
     if qerr.len() > 0u64 {
-        if qerr.starts_with("pypoe ") { return rl_usage(route.clone(), "${qerr[("pypoe ${route}: ".len())..]}") }
+        if qerr.starts_with("pypoe ") { return rl_usage(route, "${qerr[("pypoe ${route}: ".len())..]}") }
         return rl_failure(qerr)
     }
     if route == "gem inspect" {
-        let aerr = validate_inspect_arguments(g.article.clone(), g.revision.clone())
+        let aerr = validate_inspect_arguments(g.article, g.revision)
         if aerr.len() > 0u64 {
-            if aerr.starts_with("pypoe ") { return rl_usage(route.clone(), "${aerr[("pypoe ${route}: ".len())..]}") }
-            return rl_usage(route.clone(), aerr)
+            if aerr.starts_with("pypoe ") { return rl_usage(route, "${aerr[("pypoe ${route}: ".len())..]}") }
+            return rl_usage(route, aerr)
         }
         if g.article.len() > 0u64 {
-            if !cs_exists(g.article.clone()) { return rl_failure("Cannot read ${g.article}") }
-            let text = std.sys.Fs.read_text(g.article.clone()) ?? ""
+            if !cs_exists(g.article) { return rl_failure("Cannot read ${g.article}") }
+            let text = std.sys.Fs.read_text(g.article) ?? ""
             if !valid_utf8_bytes(std.bytes.of_str(text)) {
                 return rl_failure("Article must be valid UTF-8.")
             }
         }
     }
-    let root = cs_opt(inv.clone(), "--data-dir")
+    let root = cs_opt(inv, "--data-dir")
     if root.len() == 0u64 { return cg_missing_data() }
-    let patch = cs_opt(inv.clone(), "--patch")
-    if patch.len() == 0u64 && !cg_has_bundle_index(root.clone()) {
+    let patch = cs_opt(inv, "--patch")
+    if patch.len() == 0u64 && !cg_has_bundle_index(root) {
         return cg_unknown_build(root)
     }
     let every = query.len() == 0u64
     let package = route == "gem package"
     if (every || package) && !folder {
-        return rl_usage(route.clone(), "Choose --output-dir DIR for this export.")
+        return rl_usage(route, "Choose --output-dir DIR for this export.")
     }
-    if (every || package) && target != "-" && cs_exists(target.clone()) {
+    if (every || package) && target != "-" && cs_exists(target) {
         return rl_failure("Gem output already exists: ${target}")
     }
-    let quiet = inv.quiet || cs_has(inv.clone(), "--quiet")
+    let quiet = inv.quiet || cs_has(inv, "--quiet")
     let build = if patch.len() > 0u64 { patch.clone() } else { cs_default_build(2i64) }
-    let language = cg_language(inv.clone())
+    let language = cg_language(inv)
     if language.starts_with("Invalid language") { return rl_failure(language) }
-    let client = GemBuild { root: root.clone(), build: build.clone(), lang: language.clone(), digest: cg_digest(root.clone()) }
+    let client = GemBuild { root: root.clone(), build: build.clone(), lang: language.clone(), digest: cg_digest(root) }
     if route == "gem inspect" {
-        let (report, err) = gem_inspect_client(client.clone(), query.clone(), "", "", false)
+        let (report, err) = gem_inspect_client(client, query, "", "", false)
         if err.len() > 0u64 { return rl_failure(err) }
-        if device == "-" { cs_out(report) } else if !cs_write_file(device.clone(), report) {
-            return rl_failure("Cannot write ${device}")
+        if device == "-" { cs_out(report) } else {
+            if !cs_write_file(device, report) { return rl_failure("Cannot write ${device}") }
+            if !quiet { std.sys.Stdio.eprintln("Saved to ${device}") }
         }
         return 0i64
     }
     if route == "gem package" {
-        let (code, err_text) = gem_package_bundle(client.clone(), query.clone(), g.effect.clone(), target.clone(), quiet, cs_has(inv.clone(), "--allow-download"))
+        let (code, err_text) = gem_package_bundle(client, query, g.effect, target, GemPackageOptions { quiet: quiet, download: cs_has(inv, "--allow-download") })
         if code != 0i64 { return rl_failure(err_text) }
         return 0i64
     }
     if every {
         let mut_target = target.clone()
-        let (code, out) = export_all_gems(client.clone(), mut mut_target, Vec.new<GemFile>(), quiet, cs_has(inv.clone(), "--debug"))
+        let (code, out) = export_all_gems(client, mut mut_target, Vec.new<GemFile>(), GemExportAllOptions { quiet: quiet, debug: cs_has(inv, "--debug") })
         if code != 0i64 { return rl_failure(out) }
         return 0i64
     }
-    let (code, out) = gem_export(client.clone(), query.clone(), g.effect.clone(), quiet)
+    let (code, out) = gem_export(client, query, g.effect, quiet)
     if code != 0i64 { return rl_failure(out) }
-    if device == "-" { cs_out(out) } else if !cs_write_file(device.clone(), out) {
-        return rl_failure("Cannot write ${device}")
+    if device == "-" { cs_out(out) } else {
+        if !cs_write_file(device, out) { return rl_failure("Cannot write ${device}") }
+        if !quiet { std.sys.Stdio.eprintln("Saved to ${device}") }
     }
     0i64
 }
 
-pub fn run_cli_gem(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } fails { std.sys.IoError } {
+pub fn run_cli_gem(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
     let route = inv.route.clone()
     if route == "gem check" { return cg_check(inv) }
     if route == "gem inspect" || route == "gem export" || route == "gem package" {

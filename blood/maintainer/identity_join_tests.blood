@@ -4,53 +4,53 @@ namespace pypoe_blood.maintainer
 test "identity index enforces unique keys, held duplicates and owner agreement" {
     let sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
     let index = IdentityIndex {}
-    let src = identity_source(mut index, "official", "BaseItemTypes", sha.clone())
+    let src = identity_source(mut index, "official", "BaseItemTypes", sha)
     assert src == 0i64
-    assert identity_source(mut index, "official", "BaseItemTypes", sha.clone()) == -1i64
+    assert identity_source(mut index, "official", "BaseItemTypes", sha) == -1i64
     assert index.failed
     let bad = IdentityIndex {}
-    assert identity_source(mut bad, "", "artifact", sha.clone()) == -1i64
+    assert identity_source(mut bad, "", "artifact", sha) == -1i64
     assert bad.failed
 
     let idx = IdentityIndex {}
-    let source = identity_source(mut idx, "official", "BaseItemTypes", sha.clone())
+    let source = identity_source(mut idx, "official", "BaseItemTypes", sha)
     assert source == 0i64
     assert !identity_add(mut idx, source, "bad key", "record", "locator", 0i64)
     let good = IdentityIndex {}
-    let s = identity_source(mut good, "official", "BaseItemTypes", sha.clone())
+    let s = identity_source(mut good, "official", "BaseItemTypes", sha)
     assert identity_add(mut good, s, "Item:Metadata/Items/Bow", "row-1", "loc-1", 0i64, false, "PageId:10")
-    assert identity_lookup(good.clone(), "official", "Item:Metadata/Items/Bow").status == .Unique
-    assert identity_lookup(good.clone(), "other", "Item:Metadata/Items/Bow").status == .Invalid
-    assert identity_lookup(good.clone(), "official", "bad").status == .Invalid
+    assert identity_lookup(good, "official", "Item:Metadata/Items/Bow").status == .Unique
+    assert identity_lookup(good, "other", "Item:Metadata/Items/Bow").status == .Invalid
+    assert identity_lookup(good, "official", "bad").status == .Invalid
     assert identity_add(mut good, s, "Item:Metadata/Items/Bow", "row-2", "loc-2", 1i64, false, "PageId:10")
-    let ambiguous = identity_lookup(good.clone(), "official", "Item:Metadata/Items/Bow")
+    let ambiguous = identity_lookup(good, "official", "Item:Metadata/Items/Bow")
     assert ambiguous.status == .Ambiguous && ambiguous.count == 2i64
 
     // Same source/record remains one record; a conflicting key fails closed.
     assert identity_add(mut good, s, "Item:Metadata/Items/Bow", "row-1", "loc-3", 0i64, false, "PageId:10")
-    assert identity_lookup(good.clone(), "official", "Item:Metadata/Items/Bow").count == 2i64
+    assert identity_lookup(good, "official", "Item:Metadata/Items/Bow").count == 2i64
     assert !identity_add(mut good, s, "Item:Other", "row-1", "loc-4", 0i64)
 
     let held = IdentityIndex {}
-    let hs = identity_source(mut held, "official", "BaseItemTypes", sha.clone())
+    let hs = identity_source(mut held, "official", "BaseItemTypes", sha)
     assert identity_add(mut held, hs, "Item:Key", "row-1", "loc-1", 0i64, true, "PageId:10")
-    assert identity_lookup(held.clone(), "official", "Item:Key").status == .Held
+    assert identity_lookup(held, "official", "Item:Key").status == .Held
     assert identity_add(mut held, hs, "Item:Key2", "row-2", "loc-2", 1i64, false, "PageId:11")
 
     // Owner comparison distinguishes agreement, conflict, and namespace mismatch.
     let owners = IdentityIndex {}
-    let os = identity_source(mut owners, "official", "BaseItemTypes", sha.clone())
+    let os = identity_source(mut owners, "official", "BaseItemTypes", sha)
     assert identity_add(mut owners, os, "Item:Same", "a", "loc-a", 0i64, false, "PageId:10")
     assert identity_add(mut owners, os, "Item:Same", "b", "loc-b", 1i64, false, "PageId:10")
     assert identity_add(mut owners, os, "Item:Same", "c", "loc-c", 2i64, false, "PageId:11")
     assert identity_add(mut owners, os, "Item:Same", "d", "loc-d", 3i64, false, "CargoRow:7")
-    assert identity_compare(owners.clone(), 0i64, 1i64) == .Agreement
-    assert identity_compare(owners.clone(), 0i64, 2i64) == .Conflict
-    assert identity_compare(owners.clone(), 0i64, 3i64) == .DistinctNamespaces
-    assert identity_compare(owners.clone(), 0i64, 99i64) == .Invalid
+    assert identity_compare(owners, 0i64, 1i64) == .Agreement
+    assert identity_compare(owners, 0i64, 2i64) == .Conflict
+    assert identity_compare(owners, 0i64, 3i64) == .DistinctNamespaces
+    assert identity_compare(owners, 0i64, 99i64) == .Invalid
     assert identity_compare(idx, 0i64, 1i64) == .Invalid
     let none = IdentityIndex {}
-    let ns = identity_source(mut none, "official", "Table", sha.clone())
+    let ns = identity_source(mut none, "official", "Table", sha)
     assert identity_add(mut none, ns, "Item:NoOwner", "a", "loc-a", 0i64)
     assert identity_compare(none, 0i64, 0i64) == .Unavailable
 }
@@ -61,7 +61,7 @@ test "identity source and record validation fail closed" {
     assert !identity_add(mut idx, -1i64, "Item:A", "row", "loc", 0i64)
     assert idx.failed
     let bad = IdentityIndex {}
-    let s = identity_source(mut bad, "official", "BaseItemTypes", sha.clone())
+    let s = identity_source(mut bad, "official", "BaseItemTypes", sha)
     assert s == 0i64
     assert !identity_add(mut bad, s, "Item:A", "row", "loc", -1i64)
     assert bad.failed

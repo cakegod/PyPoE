@@ -29,6 +29,7 @@ pub struct TriageReview {
     pub new_binding: i64 = -1i64
 }
 
+@derive(Copy)
 pub struct TriageCounts {
     pub groups: i64 = 0i64
     pub reviews: i64 = 0i64
@@ -45,7 +46,7 @@ pub fn triage_key(row: str) -> str {
 }
 
 pub fn triage_input(text: str) -> bool {
-    (text.len() == 0u64 || plan_text(text.clone(), true))
+    (text.len() == 0u64 || plan_text(text, true))
         && std.bytes.is_valid_utf8(std.bytes.of_str(text).view_of())
 }
 
@@ -55,7 +56,7 @@ pub fn triage_build_label(label: str) -> bool {
 }
 
 pub fn triage_capture_valid(c: TriageCapture) -> bool {
-    triage_build_label(c.old_build.clone()) && triage_build_label(c.new_build.clone())
+    triage_build_label(c.old_build) && triage_build_label(c.new_build)
         && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.old_sha256).view_of())
         && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.new_sha256).view_of())
         && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.wiki_sha256).view_of())
@@ -68,14 +69,24 @@ pub fn triage_footer(groups: i64, reviews: i64, before: i64, after: i64) -> str 
     "{\"groups\":${groups},\"reviews\":${reviews},\"removed\":${before},\"added\":${after}}"
 }
 
-pub fn plan_triage(capture: TriageCapture, old_facts: str, new_facts: str, wiki_facts: str,
-    evidence: str, mut out: str) -> bool {
-    if !triage_capture_valid(capture.clone()) { return false }
-    if !plan_game(old_facts.clone()) || !plan_game(new_facts.clone()) { return false }
-    if pypoe_blood.source.sha256_hex_str(old_facts.clone()) != capture.old_sha256 { return false }
-    if pypoe_blood.source.sha256_hex_str(new_facts.clone()) != capture.new_sha256 { return false }
-    if pypoe_blood.source.sha256_hex_str(wiki_facts.clone()) != capture.wiki_sha256 { return false }
-    if pypoe_blood.source.sha256_hex_str(evidence.clone()) != capture.evidence_sha256 { return false }
+pub struct TriageInputs {
+    pub old_facts: str = ""
+    pub new_facts: str = ""
+    pub wiki_facts: str = ""
+    pub evidence: str = ""
+}
+
+pub fn plan_triage(capture: TriageCapture, inputs: TriageInputs, mut out: str) -> bool {
+    let old_facts = inputs.old_facts.clone()
+    let new_facts = inputs.new_facts.clone()
+    let wiki_facts = inputs.wiki_facts.clone()
+    let evidence = inputs.evidence.clone()
+    if !triage_capture_valid(capture) { return false }
+    if !plan_game(old_facts) || !plan_game(new_facts) { return false }
+    if pypoe_blood.source.sha256_hex_str(old_facts) != capture.old_sha256 { return false }
+    if pypoe_blood.source.sha256_hex_str(new_facts) != capture.new_sha256 { return false }
+    if pypoe_blood.source.sha256_hex_str(wiki_facts) != capture.wiki_sha256 { return false }
+    if pypoe_blood.source.sha256_hex_str(evidence) != capture.evidence_sha256 { return false }
     let wiki = PlanWiki {}
     if !plan_load_wiki(mut wiki, wiki_facts, evidence) { return false }
     let old_rows = old_facts.split("\n")

@@ -6,14 +6,38 @@ pub fn fact_id(mut out: Vec<u8>, kind: str, id: str) {
     out.push_str("${kind}:${id}")
 }
 
-pub fn Facts.fact_link(mut f: Facts, kind: str, id: str, rel: str, target: str, key: str) {
+pub struct FactLink {
+    pub kind: str = ""
+    pub id: str = ""
+    pub rel: str = ""
+    pub target: str = ""
+    pub key: str = ""
+}
+
+pub struct FactNote {
+    pub kind: str = ""
+    pub id: str = ""
+    pub field: str = ""
+    pub value: str = ""
+}
+
+pub fn Facts.fact_link(mut f: Facts, link: FactLink) {
+    let kind = link.kind.clone()
+    let id = link.id.clone()
+    let rel = link.rel.clone()
+    let target = link.target.clone()
+    let key = link.key.clone()
     fact_id(mut f.rows, kind, id)
     f.rows.push_str("\t${rel}\t")
     fact_id(mut f.rows, target, key)
     f.rows.push(10u8)
 }
 
-pub fn Facts.note(mut f: Facts, kind: str, id: str, field: str, value: str) {
+pub fn Facts.note(mut f: Facts, note: FactNote) {
+    let kind = note.kind.clone()
+    let id = note.id.clone()
+    let field = note.field.clone()
+    let value = note.value.clone()
     if value.len() == 0u64 { return }
     fact_id(mut f.rows, kind, id)
     f.rows.push_str("\t${field}\t=")
@@ -30,14 +54,14 @@ pub fn Facts.attributes(mut f: Facts, kind: str, id: str, fields: DraftFields) {
         let value = fields.values[i].clone()
         if p_starts(key, "stat") && p_ends(key, "_id") {
             let rel = p_slice(key, 0u64, key.len() - 3u64)
-            f.fact_link(kind, id, rel, "Stat", value)
+            f.fact_link(FactLink { kind: kind.clone(), id: id.clone(), rel: rel.clone(), target: "Stat", key: value.clone() })
         } else if key == "name" || key == "stat_text"
             || (p_starts(key, "stat") && (p_ends(key, "_min") || p_ends(key, "_max") || p_ends(key, "_value"))) {
-            f.note(kind, id, key, value)
+            f.note(FactNote { kind: kind.clone(), id: id.clone(), field: key.clone(), value: value.clone() })
         } else if key == "granted_skill" {
             for entry in value.split(",") {
                 let skill = entry.trim()
-                if skill.len() > 0u64 { f.fact_link(kind, id, "grants", "Skill", skill) }
+                if skill.len() > 0u64 { f.fact_link(FactLink { kind: kind.clone(), id: id.clone(), rel: "grants", target: "Skill", key: skill.clone() }) }
             }
         }
     }

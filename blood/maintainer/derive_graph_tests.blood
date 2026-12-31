@@ -15,18 +15,18 @@ test "rooted diamond graph has two shortest paths and stable predecessors" {
     assert reverse_arc.src == 1i32 && reverse_arc.dst == 0i32 && reverse_arc.witness == 0i32
     let roots: Vec<i32> = Vec.new<i32>()
     roots.push(0i32)
-    let paths = derive_rooted(graph.clone(), roots.clone()).unwrap_or(DerivedPaths {})
+    let paths = derive_rooted(graph, roots).unwrap_or(DerivedPaths {})
     assert paths.states[0u64].distance == 0i32
     assert paths.states[1u64].distance == 1i32 && paths.states[2u64].distance == 1i32
     assert paths.states[3u64].distance == 2i32
     assert paths.states[3u64].paths == 2u8
-    assert derive_predecessors(graph.clone(), paths.clone(), 3i32).len() == 2u64
+    assert derive_predecessors(graph, paths, 3i32).len() == 2u64
     let marks: Vec<bool> = Vec.new<bool>()
     marks.push(false)
     marks.push(true)
     marks.push(false)
     marks.push(false)
-    let marked = derive_marked(graph.clone(), paths.clone(), marks).unwrap_or(Vec.new<DerivedMark>())
+    let marked = derive_marked(graph, paths, marks).unwrap_or(Vec.new<DerivedMark>())
     assert marked[1u64].candidate == -1i32 && marked[1u64].count == 0u8 && marked[1u64].unmarked
     assert marked[3u64].count == 1u8 && marked[3u64].candidate == 1i32 && marked[3u64].unmarked
     // Unknown roots, invalid vertices and tight budgets are rejected.
@@ -54,7 +54,7 @@ test "directed cycle keeps one shortest path per node" {
     assert derive_node_count(graph) == 3i64
     let roots: Vec<i32> = Vec.new<i32>()
     roots.push(0i32)
-    let paths = derive_rooted(graph.clone(), roots).unwrap_or(DerivedPaths {})
+    let paths = derive_rooted(graph, roots).unwrap_or(DerivedPaths {})
     assert paths.states[0u64].distance == 0i32
     assert paths.states[1u64].distance == 1i32 && paths.states[1u64].paths == 1u8
     assert paths.states[2u64].distance == 2i32 && paths.states[2u64].paths == 1u8

@@ -16,7 +16,7 @@ enum IsrValue {
 }
 
 fn isr_table(description: str, rows: Vec<Vec<IsrValue>>) -> pypoe_blood.game.Table {
-    let cols = pypoe_blood.game.layout(description.clone(), 8i64, "isr") ?? []
+    let cols = pypoe_blood.game.layout(description, 8i64, "isr") ?? []
     let mut_width: i64 = 0i64
     for col in cols.clone() {
         let end = col.offset + col.size
@@ -78,14 +78,14 @@ test "outcome mod rendering uses CSD descriptions and detects conflicting ranges
         let td = std.test.TempDir.with_prefix("blood-item-csd")?
         let root = td.path().clone()
         let source = "description\n1 local_fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"
-        assert isr_csd(root.clone(), "stat_descriptions.csd", source)
+        assert isr_csd(root, "stat_descriptions.csd", source)
         let stats = isr_table("Id:ref|string", [[IsrValue.Str("local_fire_damage_+%")]])
         let mods = isr_table(
             "Id:ref|string Stat1:int Stat1Min:int Stat1Max:int",
             [[IsrValue.Str("ModFire"), IsrValue.Int(0i64), IsrValue.Int(15i64), IsrValue.Int(15i64)]],
         )
         let issue = ""
-        let text = outcome_render_mod(root.clone(), "English", mods.clone(), stats.clone(), 0i64, false, mut issue)
+        let text = outcome_render_mod(root, "English", mods, stats, 0i64, false, mut issue)
         assert text == "15% increased [[Fire Damage]]"
         assert issue == ""
         let inverted = isr_table(
@@ -93,14 +93,14 @@ test "outcome mod rendering uses CSD descriptions and detects conflicting ranges
             [[IsrValue.Str("ModInvertedFire"), IsrValue.Int(0i64), IsrValue.Int(15i64), IsrValue.Int(15i64)]],
         )
         let inv_issue = ""
-        let inv_text = outcome_render_mod(root.clone(), "English", inverted, stats.clone(), 0i64, false, mut inv_issue)
+        let inv_text = outcome_render_mod(root, "English", inverted, stats, 0i64, false, mut inv_issue)
         assert inv_text == "-15% increased [[Fire Damage]]"
         let conflict = isr_table(
             "Id:ref|string Stat1:int Stat1Min:int Stat1Max:int Stat2:int Stat2Min:int Stat2Max:int",
             [[IsrValue.Str("ModDup"), IsrValue.Int(0i64), IsrValue.Int(5i64), IsrValue.Int(5i64), IsrValue.Int(0i64), IsrValue.Int(9i64), IsrValue.Int(9i64)]],
         )
         let dup_issue = ""
-        let dup_text = outcome_render_mod(root.clone(), "English", conflict, stats, 0i64, false, mut dup_issue)
+        let dup_text = outcome_render_mod(root, "English", conflict, stats, 0i64, false, mut dup_issue)
         assert dup_text == ""
         assert dup_issue.contains("conflicting ranges")
         td.close_quiet()
@@ -112,14 +112,14 @@ test "soulcore stat lines use CSD translation" {
         let td = std.test.TempDir.with_prefix("blood-soulcore-csd")?
         let root = td.path().clone()
         let source = "description\n1 fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"
-        assert isr_csd(root.clone(), "stat_descriptions.csd", source)
+        assert isr_csd(root, "stat_descriptions.csd", source)
         let stats = isr_table("Id:ref|string", [[IsrValue.Str("fire_damage_+%")]])
         let effects = isr_table(
             "Stats:ref|list|int StatsValues:ref|list|int",
             [[IsrValue.List([0i64]), IsrValue.List([12i64])]],
         )
         let issue = ""
-        let text = soulcore_simple_line(root.clone(), "English", stats, effects, 0i64, "Stats", mut issue)
+        let text = soulcore_simple_line(root, "English", stats, effects, 0i64, "Stats", mut issue)
         assert text == "12% increased [[Fire Damage]]"
         assert issue == ""
         td.close_quiet()

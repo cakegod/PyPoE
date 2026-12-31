@@ -38,22 +38,26 @@ pub struct Passage {
     pub emitted: i64 = 0i64
 }
 
+@derive(Copy)
 pub struct Window {
     pub first: i64 = 0i64
     pub last: i64 = 0i64
     pub passage: i64 = 0i64
 }
 
+@derive(Copy)
 pub struct ReviewedClaim {
     pub confidence: u8 = 0u8
     pub revision_status: u8 = 0u8
 }
 
+@derive(Copy)
 pub struct ContextRevision {
     pub revision: i64 = 0i64
     pub conflict: bool = false
 }
 
+@derive(Copy)
 pub struct PackCounts {
     pub facts: i64 = 0i64
     pub passages: i64 = 0i64
@@ -71,7 +75,7 @@ pub struct PassageContext {
 }
 
 pub fn context_title(title: str) -> bool {
-    wiki_api_title_chars(title.clone()) && title.trim() == title
+    wiki_api_title_chars(title) && title.trim() == title
 }
 
 pub fn context_claim(label: str) -> i64 {

@@ -20,7 +20,7 @@ test "stat render keeps enchant, gold and nemesis markup and formats ranges" {
 test "stat render formats single values and signed rolls" {
     let values: Vec<i64> = [1i64]
     let upper: Vec<i64> = [1i64]
-    let same = sr_render("Original {0}", "", values.clone(), upper.clone(), false)
+    let same = sr_render("Original {0}", "", values, upper, false)
     assert same.1 && same.0 == "Original 1"
     let changed = sr_render("Different {0}", "", values, upper, false)
     assert changed.1 && changed.0 == "Different 1"

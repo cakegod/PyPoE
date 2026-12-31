@@ -14,11 +14,11 @@ test "browser drafts" {
 
 test "browser sources" {
     let data = ""
-    browser_row(mut data, "Ice Nova", "Active Skill Gem", "Nova", "Check <level>", "{{Item}}", "Ice Nova - review.wiki")
+    browser_row(mut data, BrowserRow { name: "Ice Nova", kind: "Active Skill Gem", detail: "Nova", note: "Check <level>", body: "{{Item}}", file: "Ice Nova - review.wiki" })
     assert data.contains("Check \\u003clevel>")
     assert data.contains("{{Item}}\\n")
     assert data.contains("Ice Nova - review.wiki")
     let local = ""
-    browser_local_rows(mut local, "3.30.0.9.2", "English", "", "")
+    browser_local_rows(mut local, BrowserLocalRows { build: "3.30.0.9.2", language: "English", bases_json: "", gems_json: "" })
     assert local == ",\"build\":\"3.30.0.9.2\",\"language\":\"English\",\"bases\":[],\"gems\":[]"
 }

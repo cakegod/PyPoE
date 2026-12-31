@@ -50,14 +50,14 @@ pub fn data_path(name: str) -> str needs { std.sys.Fs } {
     candidates.push(name.clone())
     candidates.push("blood/${name}")
     for c in candidates {
-        let ok = try { std.sys.Fs.exists(c.clone())? } catch { std.sys.IoError { .. } => false }
+        let ok = try { std.sys.Fs.exists(c)? } catch { std.sys.IoError { .. } => false }
         if ok { return c.clone() }
     }
     name.clone()
 }
 
 fn index_text(path: str) -> str needs { std.sys.Fs } fails { RootError } {
-    let chosen = data_path(path.clone())
+    let chosen = data_path(path)
     try {
         std.sys.Fs.read_text(chosen)?
     } catch {
@@ -71,7 +71,7 @@ fn index_text(path: str) -> str needs { std.sys.Fs } fails { RootError } {
 }
 
 fn index_bytes(path: str) -> Vec<u8> needs { std.sys.Fs } fails { RootError } {
-    let chosen = data_path(path.clone())
+    let chosen = data_path(path)
     try {
         std.sys.Fs.read(chosen)?
     } catch {

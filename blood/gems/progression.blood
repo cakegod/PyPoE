@@ -208,7 +208,7 @@ pub fn decode_gem(fields: Vec<GemField>, mut p: GemProgression) -> str {
     for f in fields {
         let k = f.key.clone()
         if gem_table_field(k) {
-            if !read_gem_rows(f.clone(), mut p) { return k }
+            if !read_gem_rows(f, mut p) { return k }
         } else if k.starts_with("quality_type") {
             let split = gem_split_once("${k[12u64..]}", "_")
             if split.2 && split.1 == "stat_text" {
@@ -255,7 +255,7 @@ pub fn pack_gem(mut p: GemProgression, mut fields: Vec<GemField>) -> str {
             if table != "gem_static" {
                 if r.group == 0i64 { body.push("static; ") } else { body.push("${r.group}; ") }
             }
-            if table == "gem_level_text" { body.push(r.value.clone()) }
+            if table == "gem_level_text" { body.push(r.value) }
             else if r.slot > 0i64 { body.push("${r.slot}; ${r.value}; ${r.key}") }
             else { body.push("${r.key}; ${r.value}") }
             i += 1u64

@@ -6,7 +6,10 @@ pub fn gem_header_tier(t: pypoe_blood.game.Table, row: i64) -> i64 {
 }
 
 pub fn gem_header_cast_time(t: pypoe_blood.game.Table, row: i64) -> str {
-    scaled_gem_number(gem_table_int(t, row, "CastTime"), 1000)
+    let ms = gem_table_int(t, row, "CastTime")
+    let seconds = scaled_gem_number(ms, 1000)
+    if ms % 1000i64 == 0i64 { seconds.push(".0") }
+    seconds
 }
 
 pub fn support_item_level(d: GemData, tier: i64) -> i64 {

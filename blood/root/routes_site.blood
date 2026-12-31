@@ -39,22 +39,22 @@ pub fn rl_trim_right(text: str) -> str {
 
 pub fn rl_site_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     let route = inv.route.clone()
-    let folder = rl_value(inv.options.clone(), "--output-dir")
+    let folder = rl_value(inv.options, "--output-dir")
     if folder.len() == 0u64 { return rl_usage(route, "argument --output-dir: expected a directory") }
-    if rl_has(inv.options.clone(), "--live") {
+    if rl_has(inv.options, "--live") {
         return rl_failure("Live wiki export requires network access, which is not available in the Blood build.")
     }
     let root = rl_site_root()
     if root.len() == 0u64 { return rl_failure("Cannot find packaged site assets.") }
-    let exists = try { std.sys.Fs.exists(folder.clone())? } catch { std.sys.IoError { .. } => false }
+    let exists = try { std.sys.Fs.exists(folder)? } catch { std.sys.IoError { .. } => false }
     if exists {
         let nonempty = try {
-            let entries = std.sys.Fs.list(folder.clone())?
+            let entries = std.sys.Fs.list(folder)?
             entries.len() > 0u64
         } catch { std.sys.IoError { .. } => false }
         if nonempty { return rl_failure("Use an empty output directory: $folder") }
     } else {
-        try { std.sys.Fs.make_dir_all(folder.clone())? } catch {
+        try { std.sys.Fs.make_dir_all(folder)? } catch {
             std.sys.IoError { .. } => return rl_failure("Cannot create output directory: $folder")
         }
     }
@@ -66,7 +66,7 @@ pub fn rl_site_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
             std.Malformed { .. } => return rl_failure("Cannot read packaged asset: ${asset.filename}"),
         }
         let text = rl_trim_right(raw)
-        try { std.sys.Fs.write("${folder}/${asset.filename}", std.bytes.of_str(text.clone()))? } catch {
+        try { std.sys.Fs.write("${folder}/${asset.filename}", std.bytes.of_str(text))? } catch {
             std.sys.IoError { .. } => return rl_failure("Cannot write output file.")
         }
         let digest = pypoe_blood.source.sha256_hex_str(text)

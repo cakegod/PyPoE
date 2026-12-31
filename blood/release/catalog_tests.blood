@@ -64,7 +64,7 @@ test "rows split shards, deduplicate ids and record unindexed rows" {
         assert shard.starts_with("return {[\"fields\"]={\"Id\",\"Text\"}")
         assert shard.contains("[\"ids\"]={[\"dup\"]=0}")
         let empty = Manifest {}
-        let text = manifest(cat.clone(), empty)
+        let text = manifest(cat, empty)
         let parsed = Manifest {}
         assert read_manifest(text, mut parsed) == ""
         assert parsed.datasets.len() == 1u64
@@ -91,9 +91,9 @@ test "zero id is indexed and is never the blank group" {
         let flat: Vec<Cell> = [int_cell(0i64), nil_cell()]
         let ds = Dataset {}
         assert add_rows(mut cat, "Numbers", fields, types, "Id", flat, -1i64, mut ds, []) == ""
-        let blank = unindexed_rows(cat.clone(), "Numbers", "")
+        let blank = unindexed_rows(cat, "Numbers", "")
         assert blank.len() == 1u64 && blank[0] == 1i64
-        assert unindexed_rows(cat.clone(), "Numbers", "0").len() == 0u64
+        assert unindexed_rows(cat, "Numbers", "0").len() == 0u64
         let shard = catalog_read_text(cat.shards[0u64].path)
         assert shard.contains("[\"ids\"]={[\"0\"]=1}")
         td.close_quiet()
@@ -138,7 +138,7 @@ test "missing table never replaces prior rows with zero rows" {
         let rows: Vec<Cell> = [text_cell("Row0"), int_cell(1i64)]
         assert add_rows(mut old, "Old", ["Id", "Value"], ["ref|string", "int"], "Id", rows, 1i64, mut old_ds, []) == ""
         let empty = Manifest {}
-        let old_text = manifest(old.clone(), empty)
+        let old_text = manifest(old, empty)
         let old_manifest = Manifest {}
         assert read_manifest(old_text, mut old_manifest) == ""
         let expected: Vec<str> = ["old", "Empty"]
@@ -154,8 +154,8 @@ test "missing table never replaces prior rows with zero rows" {
         assert rel.retained[0u64].count == 1i64
         let parsed = Manifest {}
         assert read_manifest(rel.text, mut parsed) == ""
-        assert find_dataset(parsed.datasets.clone(), "Old") >= 0i64
-        let empty_at = find_dataset(parsed.datasets.clone(), "Empty")
+        assert find_dataset(parsed.datasets, "Old") >= 0i64
+        let empty_at = find_dataset(parsed.datasets, "Empty")
         assert empty_at >= 0i64
         assert parsed.datasets[empty_at.to_u64()].digest == empty_ds.digest
         td.close_quiet()

@@ -157,7 +157,15 @@ pub fn quality_target(kind: i64, normal: i64, specific: [i64]) -> i64 {
     -1i64
 }
 
-pub fn availability(restricted: bool, crafts: i64, drops: i64, verified: bool) -> str {
+@derive(Copy)
+pub struct AvailabilityFlags {
+    pub restricted: bool = false
+    pub verified: bool = false
+}
+
+pub fn availability(flags: AvailabilityFlags, crafts: i64, drops: i64) -> str {
+    let restricted = flags.restricted
+    let verified = flags.verified
     if restricted { return "internal" }
     if !verified { return "unresolved" }
     if crafts > 0i64 && drops > 0i64 { return "crafting+passive" }

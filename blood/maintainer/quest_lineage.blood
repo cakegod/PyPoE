@@ -98,8 +98,8 @@ pub fn quest_index(ts: [pypoe_blood.game.Table], mut out: str, mut index: QuestR
             },
         }
         let detail = "via=${quest_row(q_offer, o)};item=${quest_row(q_item, item)};no grant inference"
-        if !raw_lineage_emit(mut out, q_reward, "${row}/RewardOffer,Reward", quest_row(q_reward, row),
-            "offer quest candidate", quest_row(q_quest, q), detail, "derived_exact_row_join") { return false }
+        if !raw_lineage_emit(mut out, q_reward, RawLineageFields { loc: "${row}/RewardOffer,Reward", entity: quest_row(q_reward, row),
+            key: "offer quest candidate", value: quest_row(q_quest, q), detail: detail.clone(), certainty: "derived_exact_row_join" }) { return false }
     }
     index.ready = true
     true

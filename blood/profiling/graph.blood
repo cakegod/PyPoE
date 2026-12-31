@@ -13,6 +13,7 @@ fn g_owner(g: Graph, node: i64) -> i64 {
 
 pub fn Graph.owner(g: Graph, node: i64) -> i64 { g_owner(g, node) }
 
+@derive(Copy)
 pub struct Dependency { pub first: i64 = -1i64, pub occurrences: i64 = 0i64, pub sources: i64 = 0i64 }
 
 pub fn Graph.dependencies(g: Graph) -> Vec<Dependency> {
@@ -74,6 +75,7 @@ pub fn Graph.neighborhood(g: Graph, roots: [i32]) -> Vec<Edge> {
     result
 }
 
+@derive(Copy)
 pub struct Diffusion { pub rounds: i64 = 0i64, pub residual: f64 = 0.0 }
 
 pub fn Graph.diffuse(g: Graph, seed: i32, mut scores: Vec<f64>) -> Diffusion {

@@ -7,7 +7,7 @@ pub fn wiki_item(fields: Vec<GemField>) -> str {
         out.push("|${f.key}")
         for _ in f.key.len()..40u64 { out.push(" ") }
         out.push("= ")
-        out.push(gem_wiki_escape(f.value.clone()))
+        out.push(gem_wiki_escape(f.value))
         out.push("\n")
     }
     out.push("}}")
@@ -15,45 +15,84 @@ pub fn wiki_item(fields: Vec<GemField>) -> str {
 }
 
 pub fn wiki_gem(page: SkillPage) -> str {
-    let fields: Vec<GemField> = page.fields.clone()
-    let out = "{{Item\n"
-    let sorted: Vec<GemField> = []
-    for f in fields {
-        if gem_table_field(f.key) || f.key == "gem_format" || f.key == "gem_level_count" || f.key == "gem_fixed_level" { continue }
-        sorted.push(f.clone())
+    let sorted = gem_sort_fields(page.fields)
+    let fields: Vec<GemField> = []
+    let mut_heading: i64 = -1i64
+    let summary = ""
+    let has_multi = gem_value(page.fields, "skill_section2_text").len() > 0u64
+    let mut_index: i64 = 0i64
+    for f in sorted.clone() {
+        let order = gem_field_order(f.key)
+        if order.index != 100i64 {
+            if !gem_table_field(f.key) && f.key != "gem_format" && f.key != "gem_level_count" && f.key != "gem_fixed_level" {
+                fields.push(f.clone())
+            }
+            mut_index += 1i64
+            continue
+        }
+        if f.key.ends_with("_name") { mut_heading = mut_index }
+        if f.key.ends_with("_text") {
+            let label = if mut_heading >= 0i64 && mut_heading.to_u64() < sorted.len() { sorted[mut_heading.to_u64()].value.clone() }
+                else if has_multi && summary.len() == 0u64 { gem_value(page.fields, "active_skill_name") } else { "" }
+            if summary.len() > 0u64 { summary.push("<br><br>") }
+            if label.len() > 0u64 { summary.push("<big>{{c|gem|${label}}}</big><br>") }
+            summary.push("${f.value.replace("\n", "<br>")}")
+            mut_heading = -1i64
+        }
+        mut_index += 1i64
     }
-    for i in 1u64..sorted.len() {
+    if summary.len() > 0u64 { fields.push(GemField { key: "stat_text", value: summary.clone() }) }
+    let p = page.progression.clone()
+    let rows: Vec<GemRow> = p.rows.clone()
+    for i in 1u64..rows.len() {
         let j = i
-        while j > 0u64 && gem_order_less(gem_field_order(sorted[j].key), gem_field_order(sorted[j - 1u64].key)) {
-            sorted.swap(j, j - 1u64)
-            j -= 1u64
+        while j > 0u64 {
+            let a = rows[j].clone()
+            let b = rows[j - 1u64].clone()
+            let x = if a.table == "gem_quality_stats" { -1i64 } else { a.group }
+            let y = if b.table == "gem_quality_stats" { -1i64 } else { b.group }
+            if x < y || (x == y && a.slot < b.slot) {
+                rows.swap(j, j - 1u64)
+                j -= 1u64
+            } else { break }
         }
     }
-    for f in sorted {
-        out.push("|${f.key}")
-        for _ in f.key.len()..40u64 { out.push(" ") }
-        out.push("= ")
-        out.push(gem_wiki_escape(f.value.clone()))
-        out.push("\n")
+    let mut_pos: i64 = 0i64
+    for i in 0i64..p.count + 1i64 {
+        let level = if i > 0i64 && p.fixed > 0i64 { p.fixed } else { i }
+        let prefix = if i == 0i64 { "static" } else { "level${i}" }
+        if i > 0i64 { fields.push(GemField { key: prefix.clone(), value: "${level}" }) }
+        while mut_pos < rows.len().to_i64() {
+            let row = rows[mut_pos.to_u64()].clone()
+            if row.table != "gem_quality_stats" && row.group != level { break }
+            mut_pos += 1i64
+            if row.slot > 0i64 {
+                let label = if row.table == "gem_quality_stats" { "quality_type${row.group}_stat${row.slot}" } else { "${prefix}_stat${row.slot}" }
+                fields.push(GemField { key: "${label}_id", value: row.key.clone() })
+                fields.push(GemField { key: "${label}_value", value: row.value.clone() })
+            } else {
+                let key = if row.table == "gem_level_text" { "stat_text" } else { row.key.clone() }
+                fields.push(GemField { key: "${prefix}_${key}", value: row.value.clone() })
+            }
+        }
     }
-    out.push("}}")
-    out
+    wiki_item(fields)
 }
 
 pub fn wiki_summary(page: SkillPage) -> str {
     let out = ""
-    let multi = gem_value(page.fields.clone(), "skill_section2_text").len() > 0u64
+    let multi = gem_value(page.fields, "skill_section2_text").len() > 0u64
     let _heading: u64 = 0u64
     let _has_heading = false
     for key in 1u64..4u64 {
         let name_key = "skill_section${key}_name"
         let text_key = "skill_section${key}_text"
-        let name = gem_value(page.fields.clone(), name_key)
-        let text = gem_value(page.fields.clone(), text_key)
+        let name = gem_value(page.fields, name_key)
+        let text = gem_value(page.fields, text_key)
         if text.len() == 0u64 { continue }
         if out.len() > 0u64 { out.push("<br><br>") }
         let label = if name.len() > 0u64 { name }
-            else if multi && out.len() == 0u64 { gem_value(page.fields.clone(), "active_skill_name") } else { "" }
+            else if multi && out.len() == 0u64 { gem_value(page.fields, "active_skill_name") } else { "" }
         if label.len() > 0u64 { out.push("<big>{{c|gem|${label}}}</big><br>") }
         out.push("${text.replace("\n", "<br>")}")
     }

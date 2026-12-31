@@ -1,18 +1,437 @@
-// Deterministic source paths for captured gem evidence.
+// Follow client relationships in source order and capture their physical rows.
 namespace pypoe_blood.gems
 
-pub fn source_walk_paths(root: str, names: Vec<str>) -> Vec<str> {
-    let out: Vec<str> = []
-    for name in names {
-        if name.len() == 0u64 { continue }
-        let path = if root.len() > 0u64 { "${root}/${name}" } else { name.clone() }
-        out.push(path)
+struct SwRel {
+    table: str
+    column: str
+    target: str
+    offset: i64
+}
+
+struct SwState {
+    data: GemData
+    rels: Vec<SwRel>
+    archive: GemArchive
+    captured: Map<str, Map<i64, i64>>
+    err: str
+}
+
+fn sw_cols(t: pypoe_blood.game.Table) -> Vec<pypoe_blood.game.Column> {
+    let cols = t.columns.clone()
+    cols.sort_by { a, b => std.text.cmp(a.name, b.name) }
+    cols
+}
+
+fn sw_relations(state: SwState, table: str) -> Vec<SwRel> {
+    let t = gem_table(state.data, table)
+    let out: Vec<SwRel> = Vec.new<SwRel>()
+    for rel in state.rels.clone() {
+        if rel.table != table { continue }
+        let col = t.column(rel.column)
+        if col.size == 0i64 { continue }
+        out.push(SwRel { table: rel.table.clone(), column: rel.column.clone(), target: rel.target.clone(), offset: col.offset })
     }
-    out.sort()
+    out.sort_by { a, b => if a.offset < b.offset { .Less } else if a.offset > b.offset { .Greater } else { .Equal } }
     out
 }
 
-pub fn source_walk_contains(paths: Vec<str>, needle: str) -> bool {
-    for path in paths { if path == needle { return true } }
-    false
+fn sw_find_relation(state: SwState, table: str, column: str) -> str {
+    for rel in state.rels.clone() {
+        if rel.table == table && rel.column == column { return rel.target.clone() }
+    }
+    ""
+}
+
+fn sw_float_text(value: f64) -> str {
+    let out = ""
+    std.text.push_f64_shortest(mut out, value)
+    if !out.contains(".") && !out.contains("e") && !out.contains("E") { out.push(".0") }
+    out
+}
+
+fn sw_value(state: SwState, table_name: str, t: pypoe_blood.game.Table,
+    cells: pypoe_blood.game.Cells, pos: i64, col_name: str) -> ArchiveValue needs { std.sys.Fs } {
+    if cells.kind == pypoe_blood.game.Kind.Text {
+        let result = t.string_at(cells.integer(pos))
+        if !result.1 { return ArchiveValue.Null }
+        return ArchiveValue.Text { text: result.0 }
+    }
+    if pos >= cells.count { return ArchiveValue.Null }
+    if cells.kind == pypoe_blood.game.Kind.Float {
+        let number = cells.number(pos)
+        if !number.1 || !std.f64.is_finite(number.0) { return ArchiveValue.Null }
+        return ArchiveValue.Float { text: sw_float_text(number.0) }
+    }
+    let value = cells.integer(pos)
+    if cells.size >= 4i64 && pypoe_blood.game.missing_integer(cells.kind, value) {
+        return ArchiveValue.Null
+    }
+    if cells.kind == pypoe_blood.game.Kind.Flag {
+        return ArchiveValue.Bool { value: value != 0i64 }
+    }
+    if table_name == "GemEffects" && col_name == "ItemColor"
+        && pypoe_blood.game.enum_name("GEM_STYLES", value).len() == 0u64 {
+        return ArchiveValue.Null
+    }
+    if cells.kind == pypoe_blood.game.Kind.Ref || cells.kind == pypoe_blood.game.Kind.Unsigned {
+        return ArchiveValue.Int { value: value, unsigned: true }
+    }
+    ArchiveValue.Int { value: value, unsigned: false }
+}
+
+fn sw_ref(state: SwState, table_name: str, row: i64) -> ArchiveRef needs { std.sys.Fs } {
+    let ref = ArchiveRef { table: table_name.clone(), row: row, identities: Vec.new<ArchiveField>() }
+    let t = gem_table(state.data, table_name)
+    for name in ["Id", "Text"] {
+        let col = t.column(name)
+        if col.size == 0i64 || col.kind != pypoe_blood.game.Kind.Text || col.many { continue }
+        let cells = t.cells(row, col)
+        if cells.count == 0i64 { continue }
+        ref.identities.push(ArchiveField { name: name.clone(),
+            value: sw_value(state, table_name, t, cells, 0i64, name) })
+    }
+    ref
+}
+
+fn sw_seen(state: SwState, table: str, row: i64) -> i64 {
+    match state.captured.lookup(table.clone()) {
+        Option.Some(rows) => match rows.lookup(row) {
+            Option.Some(index) => index,
+            Option.None => -1i64,
+        },
+        Option.None => -1i64,
+    }
+}
+
+fn sw_mark(mut state: SwState, table: str, row: i64, index: i64) {
+    let existing = match state.captured.lookup(table.clone()) {
+        Option.Some(rows) => rows.clone(),
+        Option.None => Map.new<i64, i64>(),
+    }
+    existing.insert(row, index)
+    state.captured.insert(table.clone(), existing.clone())
+}
+
+fn sw_capture(mut state: SwState, table_name: str, row: i64) -> i64 needs { std.sys.Fs } {
+    let seen = sw_seen(state, table_name, row)
+    if seen >= 0i64 { return seen }
+    let t = gem_table(state.data, table_name)
+    if row < 0i64 || row >= t.count {
+        state.err = "Invalid ${table_name} row ${row}"
+        return -1i64
+    }
+    let fields: Vec<ArchiveField> = Vec.new<ArchiveField>()
+    for col in sw_cols(t) {
+        if col.many {
+            let listed = t.list(row, col)
+            if !listed.1 {
+                state.err = "Invalid ${table_name} field ${col.name} at row ${row}."
+                return -1i64
+            }
+            let items: Vec<ArchiveValue> = Vec.new<ArchiveValue>()
+            for i in 0i64..listed.0.count {
+                items.push(sw_value(state, table_name, t, listed.0, i, col.name))
+            }
+            fields.push(ArchiveField { name: col.name.clone(), value: ArchiveValue.List { items: items.clone() } })
+        } else {
+            let cells = t.cells(row, col)
+            if cells.count == 0i64 {
+                state.err = "Invalid ${table_name} field ${col.name} at row ${row}."
+                return -1i64
+            }
+            fields.push(ArchiveField { name: col.name.clone(),
+                value: sw_value(state, table_name, t, cells, 0i64, col.name) })
+        }
+    }
+    let resolved: Vec<ArchiveResolved> = Vec.new<ArchiveResolved>()
+    for rel in sw_relations(state, table_name) {
+        let col = t.column(rel.column)
+        let cells = if col.many { t.list(row, col).0 } else { t.cells(row, col) }
+        let mut_used = false
+        if cells.count > 0i64 {
+            for i in 0i64..cells.count {
+                if !cells.missing(i) { mut_used = true; break }
+            }
+        }
+        if !mut_used { continue }
+        let target = gem_table(state.data, rel.target)
+        let items: Vec<ArchiveResolvedItem> = Vec.new<ArchiveResolvedItem>()
+        let valid_count = if col.many { cells.count } else { 1i64 }
+        let mut_invalid = false
+        for i in 0i64..valid_count {
+            let n = cells.integer(i)
+            let valid = !cells.missing(i) && n >= 0i64 && n < target.count
+            if !valid { mut_invalid = true }
+            if valid {
+                items.push(ArchiveResolvedItem { present: true, target: sw_ref(state, rel.target, n) })
+            } else {
+                items.push(ArchiveResolvedItem { present: false, target: ArchiveRef {} })
+            }
+        }
+        resolved.push(ArchiveResolved { name: rel.column.clone(), many: col.many, items: items.clone() })
+        if mut_invalid {
+            state.archive.diagnostics.push(ArchiveDiagnostic.Unresolved {
+                row: sw_ref(state, table_name, row), column: rel.column.clone() })
+        }
+    }
+    resolved.sort_by { a, b => std.text.cmp(a.name, b.name) }
+    let key = {
+        let id_col = t.column("Id")
+        if id_col.size > 0i64 { pypoe_blood.gems.gem_table_text(t, row, "Id") }
+        else {
+            let text_col = t.column("Text")
+            if text_col.size > 0i64 { pypoe_blood.gems.gem_table_text(t, row, "Text") } else { "" }
+        }
+    }
+    let record = ArchiveRecord { table: table_name.clone(), row: row, key: key.clone(),
+        target: sw_ref(state, table_name, row),
+        fields: fields.clone(), resolved: resolved.clone() }
+    let index = state.archive.records.len().to_i64()
+    state.archive.records.push(record)
+    sw_mark(mut state, table_name, row, index)
+    index
+}
+
+fn sw_related_rows(state: SwState, table_name: str, row: i64, column: str) -> Vec<i64> {
+    let out: Vec<i64> = Vec.new<i64>()
+    let t = gem_table(state.data, table_name)
+    let target_name = sw_find_relation(state, table_name, column)
+    if target_name.len() == 0u64 { return out }
+    let target = gem_table(state.data, target_name)
+    let col = t.column(column)
+    if col.size == 0i64 { return out }
+    let cells = if col.many { t.list(row, col).0 } else { t.cells(row, col) }
+    for i in 0i64..cells.count {
+        if cells.missing(i) { continue }
+        let n = cells.integer(i)
+        if n >= 0i64 && n < target.count { out.push(n) }
+    }
+    out
+}
+
+fn sw_list_count(state: SwState, table_name: str, row: i64, column: str) -> i64 {
+    let t = gem_table(state.data, table_name)
+    let col = t.column(column)
+    if col.size == 0i64 { return 0i64 }
+    let listed = t.list(row, col)
+    if !listed.1 { return 0i64 }
+    listed.0.count
+}
+
+fn sw_axis(mut state: SwState, table_name: str, rows: Vec<i64>, key: str,
+    owner: ArchiveRef) -> Vec<i64> {
+    let values: Vec<i64> = Vec.new<i64>()
+    let t = gem_table(state.data, table_name)
+    let col = t.column(key)
+    for row in rows.clone() {
+        let cells = t.cells(row, col)
+        if cells.missing(0i64) {
+            state.err = "Expected integer in ${key}, got NoneType"
+            return Vec.new<i64>()
+        }
+        values.push(cells.integer(0i64))
+    }
+    values.sort_by { a, b => if a < b { .Less } else if a > b { .Greater } else { .Equal } }
+    let unique: Vec<i64> = Vec.new<i64>()
+    let dups: Vec<i64> = Vec.new<i64>()
+    for i in 0u64..values.len() {
+        let n = values[i]
+        if i == 0u64 || values[i - 1u64] != n {
+            unique.push(n)
+        } else if i == 1u64 || values[i - 2u64] != n {
+            dups.push(n)
+        }
+    }
+    if dups.len() > 0u64 {
+        state.archive.diagnostics.push(ArchiveDiagnostic.Duplicates {
+            row: owner.clone(), column: key.clone(), keys: dups.clone() })
+    }
+    unique
+}
+
+fn sw_difference(left: Vec<i64>, right: Vec<i64>) -> Vec<i64> {
+    let out: Vec<i64> = Vec.new<i64>()
+    let j: u64 = 0u64
+    for n in left {
+        while j < right.len() && right[j] < n { j += 1u64 }
+        if j == right.len() || right[j] != n { out.push(n) }
+    }
+    out
+}
+
+fn sw_compare_lengths(mut state: SwState, table_name: str, row: i64, left: str, right: str) needs { std.sys.Fs } {
+    let x = sw_list_count(state, table_name, row, left)
+    let y = sw_list_count(state, table_name, row, right)
+    if x != y {
+        state.archive.diagnostics.push(ArchiveDiagnostic.Lengths {
+            row: sw_ref(state, table_name, row), left: left.clone(), right: right.clone(), a: x, b: y })
+    }
+}
+
+fn sw_compare_axes(mut state: SwState, effect_row: i64, timing: Vec<i64>, primary: Vec<i64>) needs { std.sys.Fs } {
+    let extra = sw_difference(timing, primary)
+    let missing = sw_difference(primary, timing)
+    let effect = sw_ref(state, "GrantedEffects", effect_row)
+    if extra.len() > 0u64 || missing.len() > 0u64 {
+        state.archive.diagnostics.push(ArchiveDiagnostic.Axes {
+            row: effect.clone(), timing: extra.clone(), primary: missing.clone() })
+    }
+    let consecutive: i64 = 0i64
+    for n in primary.clone() {
+        if n <= 0i64 { continue }
+        if n != consecutive + 1i64 { break }
+        consecutive += 1i64
+    }
+    let t = gem_table(state.data, "GrantedEffects")
+    let support = pypoe_blood.gems.gem_table_int(t, effect_row, "IsSupport") != 0i64
+    let cap = pypoe_blood.gems.gem_limit(consecutive, support)
+    let outside: Vec<i64> = Vec.new<i64>()
+    for n in primary.clone() {
+        if n <= 0i64 || n > cap { outside.push(n) }
+    }
+    if outside.len() > 0u64 {
+        state.archive.diagnostics.push(ArchiveDiagnostic.Outside { row: effect, keys: outside.clone() })
+    }
+}
+
+fn sw_rows_for(state: SwState, table_name: str, column: str, owner: i64) -> Vec<i64> {
+    let out: Vec<i64> = Vec.new<i64>()
+    let t = gem_table(state.data, table_name)
+    let col = t.column(column)
+    if col.size == 0i64 { return out }
+    for row in 0i64..t.count {
+        let cells = t.cells(row, col)
+        if cells.count > 0i64 && !cells.missing(0i64) && cells.integer(0i64) == owner { out.push(row) }
+    }
+    out
+}
+
+fn sw_capture_effect(mut state: SwState, effect_row: i64) needs { std.sys.Fs } {
+    if sw_seen(state, "GrantedEffects", effect_row) >= 0i64 { return }
+    sw_capture(mut state, "GrantedEffects", effect_row)
+    if state.err.len() > 0u64 { return }
+    let effect_ref = sw_ref(state, "GrantedEffects", effect_row)
+    for active in sw_related_rows(state, "GrantedEffects", effect_row, "ActiveSkill") {
+        sw_capture(mut state, "ActiveSkills", active)
+        for weapon in sw_related_rows(state, "ActiveSkills", active, "WeaponRequirements") {
+            sw_capture(mut state, "ActiveSkillWeaponRequirement", weapon)
+        }
+    }
+    let timing_rows = sw_rows_for(state, "GrantedEffectsPerLevel", "GrantedEffect", effect_row)
+    for row in timing_rows.clone() { sw_capture(mut state, "GrantedEffectsPerLevel", row) }
+    let keys = sw_axis(mut state, "GrantedEffectsPerLevel", timing_rows, "Level", effect_ref)
+    let costs = sw_list_count(state, "GrantedEffects", effect_row, "CostTypes")
+    for row in timing_rows.clone() {
+        let amounts = sw_list_count(state, "GrantedEffectsPerLevel", row, "CostAmounts")
+        if amounts != costs {
+            state.archive.diagnostics.push(ArchiveDiagnostic.Lengths {
+                row: sw_ref(state, "GrantedEffectsPerLevel", row),
+                left: "CostTypes", right: "CostAmounts", a: costs, b: amounts })
+        }
+    }
+    let primary_axis: Vec<i64> = Vec.new<i64>()
+    for field in ["StatSet", "AdditionalStatSets"] {
+        for owner in sw_related_rows(state, "GrantedEffects", effect_row, field) {
+            sw_capture(mut state, "GrantedEffectStatSets", owner)
+            sw_compare_lengths(mut state, "GrantedEffectStatSets", owner,
+                "ConstantStats", "ConstantStatsValues")
+            let levels = sw_rows_for(state, "GrantedEffectStatSetsPerLevel", "StatSet", owner)
+            for row in levels.clone() { sw_capture(mut state, "GrantedEffectStatSetsPerLevel", row) }
+            let axis = sw_axis(mut state, "GrantedEffectStatSetsPerLevel", levels,
+                "GemLevel", effect_ref)
+            if field == "StatSet" { for n in axis.clone() { primary_axis.push(n) } }
+            for row in levels.clone() {
+                sw_compare_lengths(mut state, "GrantedEffectStatSetsPerLevel", row,
+                    "FloatStats", "BaseResolvedValues")
+                sw_compare_lengths(mut state, "GrantedEffectStatSetsPerLevel", row,
+                    "AdditionalStats", "AdditionalStatsValues")
+            }
+        }
+    }
+    sw_compare_axes(mut state, effect_row, keys, primary_axis)
+    let quality_rows = sw_rows_for(state, "GrantedEffectQualityStats", "GrantedEffect", effect_row)
+    for row in quality_rows.clone() {
+        sw_capture(mut state, "GrantedEffectQualityStats", row)
+        sw_compare_lengths(mut state, "GrantedEffectQualityStats", row,
+            "Stats", "StatsValuesPermille")
+        sw_compare_lengths(mut state, "GrantedEffectQualityStats", row,
+            "AltStats", "AltStatValuesPermille")
+    }
+}
+
+fn sw_capture_skill(mut state: SwState, skill_row: i64) needs { std.sys.Fs } {
+    for xp in sw_related_rows(state, "SkillGems", skill_row, "ItemExperienceType") {
+        sw_capture(mut state, "ItemExperienceTypes", xp)
+    }
+    for xp in sw_related_rows(state, "SkillGems", skill_row, "ItemExperienceType") {
+        let levels = sw_rows_for(state, "ItemExperiencePerLevel", "ItemExperienceType", xp)
+        for row in levels.clone() { sw_capture(mut state, "ItemExperiencePerLevel", row) }
+        let xp_ref = sw_ref(state, "ItemExperienceTypes", xp)
+        let keys = sw_axis(mut state, "ItemExperiencePerLevel", levels, "ItemCurrentLevel", xp_ref)
+        let _ = keys
+    }
+    let supports_table = gem_table(state.data, "SupportGems")
+    let owner_col = supports_table.column("SkillGem")
+    if owner_col.size > 0i64 {
+        for row in 0i64..supports_table.count {
+            let cells = supports_table.cells(row, owner_col)
+            if cells.count == 0i64 || cells.missing(0i64) || cells.integer(0i64) != skill_row { continue }
+            sw_capture(mut state, "SupportGems", row)
+            for family in sw_related_rows(state, "SupportGems", row, "Family") {
+                sw_capture(mut state, "SupportGemFamily", family)
+            }
+        }
+    }
+    for variant in sw_related_rows(state, "SkillGems", skill_row, "GemEffects") {
+        sw_capture(mut state, "GemEffects", variant)
+        state.archive.variants.push(sw_ref(state, "GemEffects", variant))
+        let effects: Vec<i64> = Vec.new<i64>()
+        for effect in sw_related_rows(state, "GemEffects", variant, "GrantedEffect") {
+            effects.push(effect)
+        }
+        for effect in sw_related_rows(state, "GemEffects", variant, "AdditionalGrantedEffects") {
+            effects.push(effect)
+        }
+        for effect in effects.clone() { sw_capture_effect(mut state, effect) }
+    }
+}
+
+fn sw_parse_rels() -> Vec<SwRel> needs { std.sys.Fs } {
+    let out: Vec<SwRel> = Vec.new<SwRel>()
+    let raw = try { pypoe_blood.game.read_data("gem-relations.tsv")? } catch {
+        std.sys.IoError { .. } => return out.clone()
+        std.Malformed { .. } => return out.clone()
+    }
+    for line in raw.split("\n") {
+        if line.len() == 0u64 { continue }
+        let parts = line.split("\t")
+        if parts.len() < 3u64 { continue }
+        out.push(SwRel { table: parts[0u64].clone(), column: parts[1u64].clone(),
+            target: parts[2u64].clone(), offset: 0i64 })
+    }
+    out
+}
+
+/// Capture the full source graph for the selected gem base row.
+pub fn capture_gem_source(data: GemData, pick: GemChoice) -> (GemArchive, str) needs { std.sys.Fs } {
+    let state = SwState { data: data.clone(), rels: sw_parse_rels(), archive: GemArchive {},
+        captured: Map.new<str, Map<i64, i64>>(), err: "" }
+    let base = sw_capture(mut state, "BaseItemTypes", pick.base)
+    if state.err.len() > 0u64 || base < 0i64 { return (state.archive.clone(), state.err.clone()) }
+    let skills = gem_table(data, "SkillGems")
+    let owner_col = skills.column("BaseItemType")
+    let found = false
+    if owner_col.size > 0i64 {
+        for row in 0i64..skills.count {
+            let cells = skills.cells(row, owner_col)
+            if cells.count == 0i64 || cells.missing(0i64) || cells.integer(0i64) != pick.base { continue }
+            found = true
+            sw_capture(mut state, "SkillGems", row)
+            if state.err.len() > 0u64 { return (state.archive.clone(), state.err.clone()) }
+            sw_capture_skill(mut state, row)
+            if state.err.len() > 0u64 { return (state.archive.clone(), state.err.clone()) }
+        }
+    }
+    let _ = found
+    (state.archive.clone(), state.err.clone())
 }

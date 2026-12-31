@@ -126,10 +126,9 @@ pub fn p_find(text: str, needle: str) -> i64 {
     if text.len() < needle.len() { return -1i64 }
     let last = text.len() - needle.len()
     for i in 0u64..=last {
-        let ok = true
-        for j in 0u64..needle.len() {
-            if text.byte(i + j) != needle.byte(j) { ok = false; break }
-        }
+        let ok = for j in 0u64..needle.len() {
+            if text.byte(i + j) != needle.byte(j) { break false }
+        } else { true }
         if ok { return i.to_i64() }
     }
     -1i64

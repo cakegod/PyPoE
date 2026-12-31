@@ -19,6 +19,7 @@ pub fn parse_storage_args(args: [str]) -> StorageArgs {
     result
 }
 
+@derive(Copy)
 pub struct StorageSummary {
     pub indexes: i64 = 0i64
     pub bytes: i64 = 0i64

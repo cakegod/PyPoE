@@ -23,10 +23,13 @@ pub struct WikiRequestData {
 }
 
 pub fn wiki_page(mut out: WikiDrafts, label: str, body: str) {
-    wiki_page_review(mut out, label, body, "", "")
+    wiki_page_review(mut out, ReviewLabel { text: label.clone() }, body, "", "")
 }
 
-pub fn wiki_page_review(mut out: WikiDrafts, label: str, body: str, hold: str, name: str) {
+pub struct ReviewLabel { pub text: str }
+
+priv fn wiki_page_review(mut out: WikiDrafts, label_wrap: ReviewLabel, body: str, hold: str, name: str) {
+    let label = label_wrap.text
     let first = out.text.len()
     out.text.push(label)
     let second = out.text.len()

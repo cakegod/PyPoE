@@ -6,6 +6,7 @@ namespace pypoe_blood.maintainer
 @derive(Copy, Eq)
 pub enum WikiKind { Template, Parameter, Link, External, TemplateData }
 
+@derive(Copy)
 pub struct WikiSpan {
     pub kind: WikiKind
     pub start: i64
@@ -19,6 +20,7 @@ pub struct WikiSpan {
     pub ambiguous: bool = false
 }
 
+@derive(Copy)
 pub struct WikiFrame {
     pub kind: WikiKind
     pub start: i64
@@ -32,6 +34,7 @@ pub struct WikiFrame {
 
 pub struct WikiScope { pub name: str, pub line: i64 }
 
+@derive(Copy)
 pub struct WikiArgument {
     pub start: i64
     pub end: i64
@@ -195,8 +198,7 @@ pub fn wiki_opaque(text: str, start: i64, identity_only: bool = false) -> i64 {
     let name = "${tail[1u64..at]}"
     let tags = ["nowiki", "pre", "source", "syntaxhighlight", "math", "chem",
         "score", "timeline", "templatedata"]
-    let opaque = false
-    for tag in tags { if wiki_equal_ci(name, tag) { opaque = true; break } }
+    let opaque = for tag in tags { if wiki_equal_ci(name, tag) { break true } } else { false }
     if identity_only && (wiki_equal_ci(name, "ref") || wiki_equal_ci(name, "code") ||
         wiki_equal_ci(name, "gallery")) { opaque = true }
     if !opaque { return -1i64 }

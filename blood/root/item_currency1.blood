@@ -34,7 +34,7 @@ pub fn init_item_currency1(mut e: ItemCurrency1, root: str, build: str, lang: st
     if e.tables.len() > 0u64 { return }
     let names: Vec<str> = ["CurrencyItems", "QuestItems", "DivinationCardArt", "MapFragmentMods", "BlightCraftingItems", "ClientStrings", "Words", "ItemClassCategories", "Mods"]
     for name in names {
-        let loaded = ci_load(root.clone(), 1i64, build.clone(), lang.clone(), name.clone(), true)
+        let loaded = ci_load(root, 1i64, build, lang, name, true)
         if loaded.ok { e.tables.push(loaded.table) } else { e.tables.push(currency_empty_table()) }
     }
     let fields: Vec<str> = ["BaseItemTypesKey", "Item", "BaseItemTypesKey", "BaseItemTypesKey", "Oil"]
@@ -113,14 +113,14 @@ pub fn item1_currency_fields(e: ItemCurrency1, links: pypoe_blood.game.Links,
     let d = currency_text(table, row, "Description")
     if d.len() > 0u64 {
         let text = pypoe_blood.game.Links.keywords(links,
-            item1_lines(d).replace("{0}", "#"), true, true)
+            item1_lines(d).replace("{0}", "#"), pypoe_blood.game.KeywordFlags { first: true, strip: true })
         let value = if kind == "IncubatorStackable" { text.replace("{0}", "#") } else { text }
         set_item_field(mut fields, "description", value)
     }
     let h = currency_text(table, row, "Directions")
     if h.len() > 0u64 {
         set_item_field(mut fields, "help_text",
-            pypoe_blood.game.Links.keywords(links, item1_lines(h), true, true))
+            pypoe_blood.game.Links.keywords(links, item1_lines(h), pypoe_blood.game.KeywordFlags { first: true, strip: true }))
     }
     let tab = currency_cell(table, row, "CurrencyTab_StackSize")
     if tab > 0i64 { set_item_field(mut fields, "stack_size_currency_tab", "${tab}") }

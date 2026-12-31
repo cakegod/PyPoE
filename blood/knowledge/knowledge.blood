@@ -38,7 +38,7 @@ pub fn command(args: Vec<str>) needs { std.sys.Fs, std.sys.Stdio } {
     if args[0] == "activate" && args.len() == 3u64 && args[2].len() == 64u64 {
         let loaded = load_generation(args[1].clone(), args[2].clone(), true)
         if loaded.2.len() != 0u64 { return }
-        if publish_current(loaded.0.root.clone(), loaded.1.generation.clone()) {
+        if publish_current(loaded.0.root, loaded.1.generation) {
             k_print("activated\t${loaded.1.generation}")
         }
         return
@@ -128,7 +128,7 @@ pub fn export_facts(v: View, scope: str) -> str {
 /// Minimal generation builder: writes a validated manifest only when the
 /// client tables can be inspected and packed. Full asset archiving and
 /// incremental refresh live in the build/refresh path of the full port.
-pub fn build_store(root: str, game_id: i64, patch: str, client: str, refresh: bool) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+pub fn build_store(root: str, game_id: i64, patch: str, client: str, refresh: bool) -> bool needs { std.sys.Fs } {
     if !k_valid_patch(patch) || !k_is_dir(client) || (game_id != 1i64 && game_id != 2i64) { return false }
     if refresh && current(root, "") is .None { return false }
     let specs = try { pypoe_blood.game.catalog(game_id, patch)? } catch {
@@ -148,7 +148,7 @@ pub fn build_store(root: str, game_id: i64, patch: str, client: str, refresh: bo
     let graph = Graph {}
     let ids = Identities {}
     let coverage: Vec<u8> = []
-    let totals = reconstruct(client, specs, inputs.clone(), mut graph, mut ids, mut coverage)
+    let totals = reconstruct(client, specs, inputs, mut graph, mut ids, mut coverage)
     let store = Store { root: root.clone() }
     let graph_id = store.publish(pack(graph, ids).view_of())
     let coverage_id = store.publish(coverage.view_of())

@@ -52,7 +52,18 @@ pub struct LineSetResult {
 
 /// Add one rendered description line to the deduplicated standard/alternate
 /// sets and report whether it is missing from the body or alt text.
-pub fn add_description_line(result: LineSetResult, line: str, kind: str, summary: str, alt_text: str) -> LineSetResult {
+pub struct DescriptionLine {
+    pub line: str = ""
+    pub kind: str = ""
+    pub summary: str = ""
+    pub alt_text: str = ""
+}
+
+pub fn add_description_line(result: LineSetResult, item: DescriptionLine) -> LineSetResult {
+    let line = item.line.clone()
+    let kind = item.kind.clone()
+    let summary = item.summary.clone()
+    let alt_text = item.alt_text.clone()
     let out = LineSetResult {
         standard: result.standard.clone(), alternate: result.alternate.clone(),
         quality_hits: result.quality_hits, duplicate: result.duplicate,

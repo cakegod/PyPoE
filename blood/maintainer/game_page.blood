@@ -230,7 +230,7 @@ pub fn scan_game_page(title: str, revision: i64, text: str) -> GameScan {
             }
         }
     }
-    if out.fields.contains("removal_version") && (match out.fields.lookup("removal_version") { Option.Some(v) => v.len() > 0u64, Option.None => false }) {
+    if match out.fields.lookup("removal_version") { Option.Some(v) => v.len() > 0u64, Option.None => false } {
         out.held = true
         out.unresolved = "historical removal version"
     }

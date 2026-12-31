@@ -1,11 +1,14 @@
 // Goose source: goose/profiling/history.goose
 namespace pypoe_blood.profiling
 
+@derive(Copy)
 pub struct Alignment { pub valid: bool = false, pub moved: i64 = 0i64, pub removed: i64 = 0i64, pub added: i64 = 0i64 }
 @derive(Copy)
 pub struct Move { pub before: i64 = 0i64, pub after: i64 = 0i64 }
+@derive(Copy)
 pub struct Evidence { pub id: i64 = -1i64, pub support: i64 = 0i64, pub runner: i64 = 0i64, pub accept: bool = false }
 pub struct Anchor { pub map: Vec<i32> = Vec.new<i32>(), pub current: i64 = 0i64 }
+@derive(Copy)
 pub struct Agreement { pub retained: i64 = 0i64, pub predicted: i64 = 0i64, pub correct: i64 = 0i64, pub moved: i64 = 0i64, pub recovered: i64 = 0i64 }
 
 pub fn align(old: pypoe_blood.game.Table, now: pypoe_blood.game.Table, mut mapping: Vec<i32>, name: str, anchor: Option<Anchor>) -> Alignment {

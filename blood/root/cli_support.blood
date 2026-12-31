@@ -48,7 +48,7 @@ pub fn cs_parse_i64(text: str) -> (i64, bool) {
 }
 
 pub fn cs_rows(inv: RouteInvocation) -> (i64, i64) {
-    let values = cs_vals(inv.clone(), "--rows")
+    let values = cs_vals(inv, "--rows")
     if values.len() == 2u64 {
         let a = cs_parse_i64(values[0u64].clone())
         let b = cs_parse_i64(values[1u64].clone())
@@ -66,7 +66,7 @@ pub fn cs_local_path(inv: RouteInvocation, value: str) -> str needs { std.sys.En
         .Some(v) => v,
         .None => "",
     }
-    local_path(value.clone(), home)
+    local_path(value, home)
 }
 
 // ------------------------------- builds -----------------------------------
@@ -87,7 +87,7 @@ pub fn cs_default_build_or_empty(game_id: i64) -> str needs { std.sys.Fs } {
 
 pub fn cs_build(root: str, patch: str, game_id: i64) -> str needs { std.sys.Fs } {
     if patch.len() > 0u64 { return patch.clone() }
-    let choice = pypoe_blood.source.client_build(root.clone(), "")
+    let choice = pypoe_blood.source.client_build(root, "")
     if !choice.failed && choice.found && choice.text.len() > 0u64 { return choice.text }
     cs_default_build(game_id)
 }
@@ -132,20 +132,20 @@ pub fn cs_load_table(
         std.sys.IoError { .. } => fail cs_load_fail("Cannot read table catalogue."),
         std.Malformed { .. } => fail cs_load_fail("Cannot read table catalogue."),
     }
-    let picked = cs_spec_for(specs, name.clone())
+    let picked = cs_spec_for(specs, name)
     if !picked.0 { fail cs_load_fail("Unknown table: $name") }
     let spec = picked.1
-    let candidates = pypoe_blood.game.candidates(spec.name.clone(), spec.name.clone(), game_id, lang, true)
+    let candidates = pypoe_blood.game.candidates(spec.name, spec.name, game_id, lang, true)
     if candidates.len() == 0u64 { fail cs_load_fail("Cannot resolve table path: $name") }
     let idx = pypoe_blood.storage.Index {}
     if !pypoe_blood.storage.index_data(root, candidates.view_of(), mut idx, 1i64) {
         fail cs_load_fail("Cannot read the bundle index for $name.")
     }
     for path in candidates.clone() {
-        let loaded = pypoe_blood.storage.load(root, path.clone(), idx)
+        let loaded = pypoe_blood.storage.load(root, path, idx)
         if !loaded.1 { continue }
         let word = if path.ends_with(".dat") { 4i64 } else { 8i64 }
-        let columns = try { pypoe_blood.game.layout(spec.description.clone(), word, spec.name.clone())? } catch {
+        let columns = try { pypoe_blood.game.layout(spec.description, word, spec.name)? } catch {
             pypoe_blood.game.GameError.Failure { message } => fail cs_load_fail(message),
         }
         let table = pypoe_blood.game.open_dat(loaded.0.view_of(), columns, word)
@@ -250,22 +250,22 @@ pub fn cs_err_raw(text: str) needs { std.sys.Stdio } {
 }
 
 pub fn cs_exists(path: str) -> bool needs { std.sys.Fs } {
-    try { std.sys.Fs.exists(path.clone())? } catch { std.sys.IoError { .. } => false }
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
 }
 
 pub fn cs_is_dir(path: str) -> bool needs { std.sys.Fs } {
-    try { let _ = std.sys.Fs.list(path.clone())?; true } catch { std.sys.IoError { .. } => false }
+    try { let _ = std.sys.Fs.list(path)?; true } catch { std.sys.IoError { .. } => false }
 }
 
 pub fn cs_write_file(path: str, text: str) -> bool needs { std.sys.Fs } {
-    try { std.sys.Fs.write(path.clone(), std.bytes.of_str(text.clone()))?; true } catch { std.sys.IoError { .. } => false }
+    try { std.sys.Fs.write(path, std.bytes.of_str(text))?; true } catch { std.sys.IoError { .. } => false }
 }
 
 pub fn cs_read_text_rel(rel: str) -> (str, bool) needs { std.sys.Fs } {
     let paths = ["${rel}", "blood/${rel}", "../${rel}"]
     for p in paths {
-        if cs_exists(p.clone()) {
-            let text = std.sys.Fs.read_text(p.clone()) ?? ""
+        if cs_exists(p) {
+            let text = std.sys.Fs.read_text(p) ?? ""
             return (text, true)
         }
     }
@@ -281,7 +281,7 @@ pub struct CsOutPage {
 
 /// Publish text pages to stdout, one file, or an output directory. Callers
 /// prepare labels (including review suffixes) and review diagnostics.
-pub fn cs_publish_pages(
+priv fn cs_publish_pages(
     pages: Vec<CsOutPage>,
     target: str,
     folder: bool,
@@ -299,14 +299,14 @@ pub fn cs_publish_pages(
         rl_out(combined)
         return 0i64
     }
-    let exists = cs_exists(target.clone())
+    let exists = cs_exists(target)
     if folder {
         if exists {
-            if !allow_existing_dir || !cs_is_dir(target.clone()) {
+            if !allow_existing_dir || !cs_is_dir(target) {
                 return rl_failure("$target already exists. Choose a new destination.")
             }
         } else {
-            try { std.sys.Fs.make_dir_all(target.clone())? } catch {
+            try { std.sys.Fs.make_dir_all(target)? } catch {
                 std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.")
             }
         }
@@ -316,7 +316,7 @@ pub fn cs_publish_pages(
         }
         for page in pages.clone() {
             let path = "${target}/${page.label}"
-            try { std.sys.Fs.write(path, std.bytes.of_str(page.body.clone()))? } catch {
+            try { std.sys.Fs.write(path, std.bytes.of_str(page.body))? } catch {
                 std.sys.IoError { .. } => return rl_failure("Export incomplete: $target")
             }
         }
@@ -327,15 +327,15 @@ pub fn cs_publish_pages(
         return 0i64
     }
     if exists { return rl_failure("$target already exists. Choose a new destination.") }
-    let parent = pypoe_blood.source.parent_path(target.clone())
+    let parent = pypoe_blood.source.parent_path(target)
     if parent.len() > 0u64 && parent != "." && parent != "/" {
-        if !cs_exists(parent.clone()) {
-            try { std.sys.Fs.make_dir_all(parent.clone())? } catch {
+        if !cs_exists(parent) {
+            try { std.sys.Fs.make_dir_all(parent)? } catch {
                 std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.")
             }
         }
     }
-    try { std.sys.Fs.write(target.clone(), std.bytes.of_str(combined))? } catch {
+    try { std.sys.Fs.write(target, std.bytes.of_str(combined))? } catch {
         std.sys.IoError { .. } => return rl_failure("Export incomplete: $target")
     }
     if !quiet { rl_write_err("Saved to ${target}") }

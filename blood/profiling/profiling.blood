@@ -1,7 +1,6 @@
 // Goose source: goose/profiling/profiling.goose (shape and aggregate profile)
 namespace pypoe_blood.profiling
 
-@derive(Copy)
 pub struct Profile {
     pub values: i64 = 0i64,
     pub nulls: i64 = 0i64,

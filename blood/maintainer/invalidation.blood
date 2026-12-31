@@ -16,6 +16,7 @@ pub struct InvalidationCapture {
     pub raw: str = ""
 }
 
+@derive(Copy)
 pub struct InvalidationPath {
     pub depth: i64 = -1i64
     pub via: i64 = -1i64
@@ -24,6 +25,7 @@ pub struct InvalidationPath {
     pub strength: i64 = 2i64
 }
 
+@derive(Copy)
 pub struct InvalidationReview {
     pub pageid: i64 = 0i64
     pub old_node: i64 = -1i64
@@ -33,6 +35,7 @@ pub struct InvalidationReview {
     pub depth: i64 = 2147483647i64
 }
 
+@derive(Copy)
 pub struct InvalidationObserved {
     pub capture: i64 = 0i64
     pub target: i64 = 0i64
@@ -49,7 +52,7 @@ pub struct InvalidationSide {
 }
 
 pub fn invalidation_role(role: str) -> bool {
-    plan_wiki_entity(role.clone()) && role != "Page:" || role == "invokes" || role == "loads_module"
+    plan_wiki_entity(role) && role != "Page:" || role == "invokes" || role == "loads_module"
         || role == "requires" || role == "populated_by" || role == "loads_stylesheet"
         || role == "uses_stylesheet" || role == "loads_script" || role == "uses_script"
 }
@@ -78,11 +81,11 @@ fn invalidation_jstr(v: Option<std.json.Value>) -> (str, bool) {
 fn invalidation_ji64(v: Option<std.json.Value>) -> (i64, bool) {
     match v {
         .Some(.Number { value }) => {
-            let n = std.num.parse_i64(value.text.clone()) catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
+            let n = std.num.parse_i64(value.text) catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
             (n, true)
         },
         .Some(.Str { value }) => {
-            let n = std.num.parse_i64(value.clone()) catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
+            let n = std.num.parse_i64(value) catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
             (n, true)
         },
         _ => (0i64, false)
@@ -95,22 +98,22 @@ pub fn invalidation_change_valid(change: InvalidationChange) -> bool {
     let timed = change.observed_at.len() > 0u64 || change.source_capture_sha256.len() > 0u64
         || change.source_capture_raw.len() > 0u64
     if !timed { return true }
-    if !obs_ts_valid(change.observed_at.clone())
-        || !observed_digest(change.source_capture_sha256.clone())
+    if !obs_ts_valid(change.observed_at)
+        || !observed_digest(change.source_capture_sha256)
         || change.source_capture_raw.len() == 0u64
         || change.source_capture_raw.len().to_i64() > observation_max
-        || pypoe_blood.source.sha256_hex_str(change.source_capture_raw.clone()) != change.source_capture_sha256 {
+        || pypoe_blood.source.sha256_hex_str(change.source_capture_raw) != change.source_capture_sha256 {
         return false
     }
     let root = try {
-        std.json.decode_value_bytes(std.bytes.of_str(change.source_capture_raw.clone()).view_of(), 128u64)?
+        std.json.decode_value_bytes(std.bytes.of_str(change.source_capture_raw).view_of(), 128u64)?
     } catch {
         std.json.Bad { .. } => return false
     }
-    if invalidation_jmember(root.clone(), "error").is_some()
-        || invalidation_jmember(root.clone(), "errors").is_some()
-        || invalidation_jmember(root.clone(), "warnings").is_some() { return false }
-    let query = invalidation_jmember(root.clone(), "query")
+    if invalidation_jmember(root, "error").is_some()
+        || invalidation_jmember(root, "errors").is_some()
+        || invalidation_jmember(root, "warnings").is_some() { return false }
+    let query = invalidation_jmember(root, "query")
     if query.is_none() { return false }
     let rows_opt = invalidation_jmember(query.clone().unwrap_or(.Null), "recentchanges")
     if rows_opt.is_none() { return false }
@@ -123,16 +126,16 @@ pub fn invalidation_change_valid(change: InvalidationChange) -> bool {
     let event_count = 0i64
     for i in 0u64..rows.len() {
         let row = rows.get(i).clone()
-        let (r_pageid, okp) = invalidation_ji64(invalidation_jmember(row.clone(), "pageid"))
-        let (r_revid, okr) = invalidation_ji64(invalidation_jmember(row.clone(), "revid"))
-        let (r_rcid, okc) = invalidation_ji64(invalidation_jmember(row.clone(), "rcid"))
+        let (r_pageid, okp) = invalidation_ji64(invalidation_jmember(row, "pageid"))
+        let (r_revid, okr) = invalidation_ji64(invalidation_jmember(row, "revid"))
+        let (r_rcid, okc) = invalidation_ji64(invalidation_jmember(row, "rcid"))
         if !okp || !okr { return false }
         if r_rcid == event_id && event_id > 0i64 { event_count = event_count + 1i64 }
         if r_pageid == change.pageid && r_revid == change.new_revision {
-            let (old, oko) = invalidation_ji64(invalidation_jmember(row.clone(), "old_revid"))
-            let (kind, okk) = invalidation_jstr(invalidation_jmember(row.clone(), "type"))
-            let (timestamp, okt) = invalidation_jstr(invalidation_jmember(row.clone(), "timestamp"))
-            let (ns, okn) = invalidation_ji64(invalidation_jmember(row.clone(), "ns"))
+            let (old, oko) = invalidation_ji64(invalidation_jmember(row, "old_revid"))
+            let (kind, okk) = invalidation_jstr(invalidation_jmember(row, "type"))
+            let (timestamp, okt) = invalidation_jstr(invalidation_jmember(row, "timestamp"))
+            let (ns, okn) = invalidation_ji64(invalidation_jmember(row, "ns"))
             if !oko || !okk || !okt || !okn { return false }
             if timestamp != change.observed_at { return false }
             let kind_ok = (kind == "new" && old == 0i64 && change.old_revision == 0i64)
@@ -152,7 +155,7 @@ pub fn invalidation_seed_valid(rows: Vec<InvalidationChange>) -> bool {
     let bytes: i64 = 0i64
     for i in 0u64..rows.len() {
         let c = rows[i].clone()
-        if !invalidation_change_valid(c.clone()) || seen.lookup(c.pageid).is_some() { return false }
+        if !invalidation_change_valid(c) || seen.lookup(c.pageid).is_some() { return false }
         seen.insert(c.pageid, true)
         if c.observed_at.len() > 0u64 || c.source_capture_sha256.len() > 0u64 || c.source_capture_raw.len() > 0u64 {
             timed = timed + 1i64
@@ -170,21 +173,32 @@ pub fn invalidation_parse_captures(captures: Vec<InvalidationCapture>) -> bool {
     for i in 0u64..captures.len() {
         let entry = captures[i].clone()
         bytes = bytes + entry.raw.len().to_i64()
-        if bytes > observation_max || !observed_capture(entry.capture.clone())
-            || pypoe_blood.source.sha256_hex_str(entry.raw.clone()) != entry.capture.sha256
+        if bytes > observation_max || !observed_capture(entry.capture)
+            || pypoe_blood.source.sha256_hex_str(entry.raw) != entry.capture.sha256
             || seen.lookup(entry.capture.sha256.clone()).is_some() { return false }
         seen.insert(entry.capture.sha256.clone(), true)
         let probe = ObservedSet {}
-        if !observed_parse(entry.raw.clone(), entry.capture.clone(), mut probe) { return false }
+        if !observed_parse(entry.raw, entry.capture, mut probe) { return false }
     }
     true
 }
 
-pub fn invalidate_sources(before_wiki: str, before_evidence: str, after_wiki: str, after_evidence: str,
+pub struct InvalidationSources {
+    pub before_wiki: str = ""
+    pub before_evidence: str = ""
+    pub after_wiki: str = ""
+    pub after_evidence: str = ""
+}
+
+pub fn invalidate_sources(sources: InvalidationSources,
     changes: Vec<InvalidationChange>, captures: Vec<InvalidationCapture>, limit: i64, mut out: str) -> bool {
-    if limit < 0i64 || limit > 10000i64 || !invalidation_seed_valid(changes.clone())
-        || !plan_text(before_wiki.clone(), false) || !plan_text(before_evidence.clone(), false)
-        || !plan_text(after_wiki.clone(), false) || !plan_text(after_evidence.clone(), false)
+    let before_wiki = sources.before_wiki.clone()
+    let before_evidence = sources.before_evidence.clone()
+    let after_wiki = sources.after_wiki.clone()
+    let after_evidence = sources.after_evidence.clone()
+    if limit < 0i64 || limit > 10000i64 || !invalidation_seed_valid(changes)
+        || !plan_text(before_wiki, false) || !plan_text(before_evidence, false)
+        || !plan_text(after_wiki, false) || !plan_text(after_evidence, false)
         || !invalidation_parse_captures(captures) { return false }
     let old = PlanWiki {}
     let now = PlanWiki {}

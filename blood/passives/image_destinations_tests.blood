@@ -2,7 +2,7 @@ namespace pypoe_blood.passives
 
 // Goose suite: goose/passives/tests/image_destinations.test.goose
 
-fn pi_dest_error(path: str, output: str, images_exists: bool, output_exists: bool) -> str {
+priv fn pi_dest_error(path: str, output: str, images_exists: bool, output_exists: bool) -> str {
     match validate_destinations(path, output, images_exists, output_exists) {
         Option.Some(DestinationError.ImagesExists) => "already exists",
         Option.Some(DestinationError.NotSeparate) => "separate",

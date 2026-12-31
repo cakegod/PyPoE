@@ -156,8 +156,7 @@ pub fn context_error(row: std.json.Value, run: str, build: str) -> str {
                 let available = available_text.split(" ")
                 for i in 0u64..items.len() {
                     let name = items.get(i).clone().as_str() ?? ""
-                    let found = false
-                    for a in available { if a == name { found = true; break } }
+                    let found = for a in available { if a == name { break true } } else { false }
                     if !found { return error }
                 }
             },

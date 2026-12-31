@@ -305,8 +305,7 @@ fn ar_append_list_ids(t: pypoe_blood.game.Table, row: i64, name: str, target: py
         if !id_result.1 { continue }
         let id = id_result.0
         if distinct {
-            let mut_already = false
-            for old in seen { if old == id { mut_already = true; break } }
+            let mut_already = for old in seen { if old == id { break true } } else { false }
             if mut_already { continue }
             let at = seen_bytes.len()
             seen_bytes.push_bytes(std.bytes.of_str(id).view_of())
@@ -449,7 +448,7 @@ pub fn area2_flavour(areas: pypoe_blood.game.Table, pins: pypoe_blood.game.Table
     }
 }
 
-fn ar_emit_list(mut body: str, lua: bool, key: str, t: pypoe_blood.game.Table, row: i64, name: str, target: pypoe_blood.game.Table, distinct: bool) {
+priv fn ar_emit_list(mut body: str, lua: bool, key: str, t: pypoe_blood.game.Table, row: i64, name: str, target: pypoe_blood.game.Table, distinct: bool) {
     let value: str = ""
     if ar_append_list_ids(t, row, name, target, distinct, mut value) { area_emit(mut body, lua, key, value) }
 }
@@ -554,8 +553,7 @@ fn ar1_connections(areas: pypoe_blood.game.Table, row: i64, mut out: str) -> boo
         let id_result = ar_text_opt(areas, idx, "Id")
         if !id_result.1 || ar_words_has(AREA1_SKIP, id_result.0) { continue }
         let id = id_result.0
-        let mut_already = false
-        for old in seen { if old == id { mut_already = true; break } }
+        let mut_already = for old in seen { if old == id { break true } } else { false }
         if mut_already { continue }
         let at = seen_bytes.len()
         seen_bytes.push_bytes(std.bytes.of_str(id).view_of())

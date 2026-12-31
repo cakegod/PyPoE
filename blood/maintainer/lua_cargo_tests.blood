@@ -6,7 +6,7 @@ test "lua require and loadData produce direct evidence and skip literals" {
     let evidence = ""
     let text = "-- require('Module:Comment')\nlocal fake = \"require('Module:String')\"\nrequire 'Module:My_helper'\nlocal a = mw.loadData('Module:A')\nlocal b = mw.loadJsonData('Module:Data')\nrequire('Module:Dynamic' .. id)\n"
     assert scan_code(mut f, mut evidence, "Module:X", 123i64, text, "Scribunto")
-    let rows = std.text.from_utf8(f.rows.clone()) ?? ""
+    let rows = std.text.from_utf8(f.rows) ?? ""
     assert m_contains(rows, "Page:Module:My helper\trequires\tPage:Module:X")
     assert m_contains(rows, "Page:Module:A\tloads_data\tPage:Module:X")
     assert m_contains(rows, "Page:Module:Data\tloads_json_data\tPage:Module:X")
@@ -24,11 +24,11 @@ test "lua cargo query indexes declared tables and fields" {
     let text = "('skill=s,items', 's.id=Label')"
     let ts: Vec<CodeToken> = Vec.new<CodeToken>()
     code_tokens(text, true, mut ts)
-    let args = code_call(text, ts.clone(), 0i64, true)
+    let args = code_call(text, ts, 0i64, true)
     assert args.len() == 2u64
     cargo_query(mut f, mut evidence, CodeSource { title: "Module:Skill", revision: 42i64 },
         text, ts, args, 1i64, "direct")
-    let rows = std.text.from_utf8(f.rows.clone()) ?? ""
+    let rows = std.text.from_utf8(f.rows) ?? ""
     assert m_contains(rows, "CargoTable:skill\tqueries\tPage:Module:Skill")
     assert m_contains(rows, "CargoField:skill.id\treads_field\tPage:Module:Skill")
     assert m_contains(rows, "CargoTable:items\tqueries\tPage:Module:Skill")

@@ -123,8 +123,8 @@ pub fn draft_identity(topic: str, id: str, f: DraftFields) -> str {
         let cls = draft_field(f, "class_id")
         let gem_class = cls == "Active Skill Gem" || cls == "Meta Skill Gem" || cls == "Support Skill Gem"
         let rarity = draft_field(f, "rarity_id")
-        if !game_metadata(id.clone()) || !draft_scalar(cls) || !(rarity.len() == 0u64 || rarity == "normal")
-            || game_legacy_metadata(id.clone()) {
+        if !game_metadata(id) || !draft_scalar(cls) || !(rarity.len() == 0u64 || rarity == "normal")
+            || game_legacy_metadata(id) {
             return ""
         }
         if gem_class != (topic == "gem") { return "" }

@@ -9,8 +9,10 @@ pub enum DeriveMode { Directed, Undirected }
 @derive(Copy, Eq)
 pub enum DeriveStatus { Complete, Disconnected, Limited, Invalid }
 
+@derive(Copy)
 pub struct DeriveArc { pub src: i32, pub dst: i32, pub witness: i32 }
 
+@derive(Copy)
 pub struct DeriveBudget { pub nodes: i64 = 1000000i64, pub arcs: i64 = 4000000i64 }
 
 pub struct DeriveGraph {
@@ -96,6 +98,7 @@ pub fn derive_steps(g: DeriveGraph, node: i32, reverse: bool) -> Vec<i32> {
     out
 }
 
+@derive(Copy)
 pub struct DerivedState { pub distance: i32 = -1i32, pub step: i32 = 0i32, pub paths: u8 = 0u8 }
 
 pub struct DerivedPaths {
@@ -157,6 +160,7 @@ pub fn derive_predecessors(g: DeriveGraph, paths: DerivedPaths, target: i32) -> 
     steps_out
 }
 
+@derive(Copy)
 pub struct DerivedMark { pub candidate: i32 = -1i32, pub count: u8 = 0u8, pub unmarked: bool = false }
 
 // Nearest marked strict ancestor on each shortest rooted path. Count saturates

@@ -83,10 +83,9 @@ pub fn EditorIndex.name(index: EditorIndex, id: i32) -> Option<str> {
 
 pub fn EditorIndex.numeric_reading(index: EditorIndex, id: i32, level: i64) -> i64 {
     let raw = ""
-    let found = false
-    for i in 0u64..index.series.len() {
-        if index.series[i] == id { raw = index.series_values[i].clone(); found = true; break }
-    }
+    let found = for i in 0u64..index.series.len() {
+        if index.series[i] == id { raw = index.series_values[i].clone(); break true }
+    } else { false }
     if !found || raw.len() == 0u64 { return -1i64 }
     let runs: Vec<SpanValue> = Vec.new<SpanValue>()
     if !read_runs(raw, mut runs) { return -1i64 }

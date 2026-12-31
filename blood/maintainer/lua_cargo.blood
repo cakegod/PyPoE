@@ -16,18 +16,44 @@ fn code_evidence(mut f: pypoe_blood.profiling.Facts, mut evidence: str, s: CodeS
     evidence.push("${fact_row.trim()}\t${s.title}\t${s.revision}\t${line}\t${certainty}\n")
 }
 
-fn code_link(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, line: i64,
-    relation: str, kind: str, key: str, certainty: str = "direct") {
-    if !code_safe(key.clone()) { return }
-    f.fact_link(kind.clone(), key.clone(), relation.clone(), "Page", s.title.clone())
-    code_evidence(mut f, mut e, s.clone(), "${kind}:${key}\t${relation}\tPage:${s.title}", line, certainty)
+pub struct CodeLink {
+    pub relation: str = ""
+    pub kind: str = ""
+    pub key: str = ""
+    pub certainty: str = "direct"
 }
 
-fn code_owned(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, line: i64,
-    kind: str, id: str, relation: str, target: str, key: str, certainty: str) {
-    if !code_safe(id.clone()) || !code_safe(key.clone()) { return }
-    f.fact_link(kind.clone(), id.clone(), relation.clone(), target.clone(), key.clone())
-    code_evidence(mut f, mut e, s.clone(), "${kind}:${id}\t${relation}\t${target}:${key}", line, certainty)
+pub struct CodeOwned {
+    pub kind: str = ""
+    pub id: str = ""
+    pub relation: str = ""
+    pub target: str = ""
+    pub key: str = ""
+    pub certainty: str = ""
+}
+
+priv fn code_link(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, line: i64,
+    link: CodeLink) {
+    let relation = link.relation.clone()
+    let kind = link.kind.clone()
+    let key = link.key.clone()
+    let certainty = link.certainty.clone()
+    if !code_safe(key) { return }
+    f.fact_link(pypoe_blood.profiling.FactLink { kind: kind.clone(), id: key.clone(), rel: relation.clone(), target: "Page", key: s.title.clone() })
+    code_evidence(mut f, mut e, s, "${kind}:${key}\t${relation}\tPage:${s.title}", line, certainty)
+}
+
+priv fn code_owned(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, line: i64,
+    owned: CodeOwned) {
+    let kind = owned.kind.clone()
+    let id = owned.id.clone()
+    let relation = owned.relation.clone()
+    let target = owned.target.clone()
+    let key = owned.key.clone()
+    let certainty = owned.certainty.clone()
+    if !code_safe(id) || !code_safe(key) { return }
+    f.fact_link(pypoe_blood.profiling.FactLink { kind: kind.clone(), id: id.clone(), rel: relation.clone(), target: target.clone(), key: key.clone() })
+    code_evidence(mut f, mut e, s, "${kind}:${id}\t${relation}\t${target}:${key}", line, certainty)
 }
 
 fn code_unknown(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, line: i64,
@@ -41,8 +67,8 @@ fn code_unknown(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, l
     }
     if end == 0u64 { return }
     let shown = value[0u64..end].clone()
-    f.note("Page", s.title.clone(), "${label}_unresolved", shown.clone())
-    code_evidence(mut f, mut e, s.clone(), "Page:${s.title}\t${label}_unresolved\t=${shown}", line, "unresolved")
+    f.note(pypoe_blood.profiling.FactNote { kind: "Page", id: s.title.clone(), field: "${label}_unresolved", value: shown.clone() })
+    code_evidence(mut f, mut e, s, "Page:${s.title}\t${label}_unresolved\t=${shown}", line, "unresolved")
 }
 
 fn cword(ch: u8) -> bool { (ch >= 97u8 && ch <= 122u8) || (ch >= 65u8 && ch <= 90u8) || ch == 95u8 }
@@ -67,7 +93,7 @@ fn code_fold(s: str) -> str {
 }
 
 fn normalize_module(s: str) -> str {
-    if !code_safe(s.clone()) { return "" }
+    if !code_safe(s) { return "" }
     let a = s.trim()
     if !a.starts_with("Module:") || a.len() == 7u64 { return "" }
     let out = ""
@@ -80,7 +106,7 @@ fn normalize_module(s: str) -> str {
 
 fn normalize_json_data(s: str) -> str {
     let a = s.trim()
-    if !code_safe(a.clone()) || a.contains("://") || a.starts_with("/") { return "" }
+    if !code_safe(a) || a.contains("://") || a.starts_with("/") { return "" }
     a
 }
 
@@ -96,6 +122,7 @@ pub struct CodeToken {
     pub kind: CodeTokenKind = CodeTokenKind.Symbol
 }
 
+@derive(Copy)
 pub struct CodeRange {
     pub first: i64 = 0i64
     pub end: i64 = 0i64
@@ -146,8 +173,8 @@ pub fn code_tokens(text: str, lua: bool, mut out: Vec<CodeToken>) {
         let skip = false
         if cspace(ch) { skip = true }
         else if lua && start + 1i64 < text.len().to_i64() && ch == 45u8 && text.byte((start + 1i64).to_u64()) == 45u8 {
-            let level = code_long_open(text.clone(), start + 2i64)
-            if level >= 0i64 { p = code_long_close(text.clone(), start + 2i64, level) }
+            let level = code_long_open(text, start + 2i64)
+            if level >= 0i64 { p = code_long_close(text, start + 2i64, level) }
             else { while p < text.len().to_i64() && text.byte(p.to_u64()) != 10u8 { p = p + 1i64 } }
             skip = true
         } else if !lua && start + 1i64 < text.len().to_i64() && ch == 47u8 && text.byte((start + 1i64).to_u64()) == 47u8 {
@@ -169,9 +196,9 @@ pub fn code_tokens(text: str, lua: bool, mut out: Vec<CodeToken>) {
                 else if next == ch { c = true; break }
             }
             kind = if c { kind } else { CodeTokenKind.Opaque }
-        } else if lua && ch == 91u8 && code_long_open(text.clone(), start) >= 0i64 {
-            let level = code_long_open(text.clone(), start)
-            p = code_long_close(text.clone(), start, level)
+        } else if lua && ch == 91u8 && code_long_open(text, start) >= 0i64 {
+            let level = code_long_open(text, start)
+            p = code_long_close(text, start, level)
             kind = CodeTokenKind.String
         } else if cword(ch) {
             while p < text.len().to_i64() && cident(text.byte(p.to_u64())) { p = p + 1i64 }
@@ -200,10 +227,10 @@ pub fn code_tokens(text: str, lua: bool, mut out: Vec<CodeToken>) {
 
 pub fn code_literal(text: str, t: CodeToken) -> str {
     if t.kind != CodeTokenKind.String { return "" }
-    let raw = code_raw(text.clone(), t)
+    let raw = code_raw(text, t)
     if raw.len() < 2u64 { return "" }
     if raw.byte(0u64) == 91u8 {
-        let level = code_long_open(raw.clone(), 0i64)
+        let level = code_long_open(raw, 0i64)
         if level < 0i64 || raw.len().to_i64() < 2i64 * (level + 2i64) || raw.byte(raw.len() - 1u64) != 93u8 { return "" }
         let body = raw[(level + 2i64).to_u64()..(raw.len().to_i64() - level - 2i64).to_u64()].clone()
         if body.starts_with("\r\n") { return body[2u64..].clone() }
@@ -228,7 +255,7 @@ pub fn code_args(text: str, ts: Vec<CodeToken>, first: i64, end: i64) -> Vec<Cod
     let begin = first
     while at < end {
         let t = ts[at.to_u64()]
-        if token_is(text.clone(), ts.clone(), at, ",") || token_is(text.clone(), ts.clone(), at, ";") {
+        if token_is(text, ts, at, ",") || token_is(text, ts, at, ";") {
             if at > begin { ranges.push(CodeRange { first: begin, end: at }) }
             begin = at + 1i64
         } else if t.mate > at { at = t.mate }
@@ -247,12 +274,12 @@ pub fn code_call(text: str, ts: Vec<CodeToken>, i: i64, lua: bool) -> Vec<CodeRa
     if !lua { return ranges }
     if i >= ts.len().to_i64() { return ranges }
     let t = ts[i.to_u64()]
-    if token_is(text.clone(), ts.clone(), i, "(") && t.mate > i {
+    if token_is(text, ts, i, "(") && t.mate > i {
         return code_args(text, ts, i + 1i64, t.mate)
     }
     if t.kind == CodeTokenKind.String {
         let same_line = i + 1i64 < ts.len().to_i64() && ts[(i + 1i64).to_u64()].line == t.line
-        if !same_line || !(token_is(text.clone(), ts.clone(), i + 1i64, "..") || token_is(text.clone(), ts.clone(), i + 1i64, ".")) {
+        if !same_line || !(token_is(text, ts, i + 1i64, "..") || token_is(text, ts, i + 1i64, ".")) {
             ranges.push(CodeRange { first: i, end: i + 1i64 })
         }
     }
@@ -266,8 +293,8 @@ pub fn dotted_path(text: str, ts: Vec<CodeToken>, r: CodeRange) -> str {
         let t = ts[i.to_u64()]
         if (i - r.first) % 2i64 == 0i64 {
             if t.kind != CodeTokenKind.Word { return "" }
-        } else if !token_is(text.clone(), ts.clone(), i, ".") { return "" }
-        result.push(code_raw(text.clone(), t))
+        } else if !token_is(text, ts, i, ".") { return "" }
+        result.push(code_raw(text, t))
     }
     if (r.end - r.first) % 2i64 == 0i64 { return "" }
     result
@@ -276,10 +303,10 @@ pub fn dotted_path(text: str, ts: Vec<CodeToken>, r: CodeRange) -> str {
 fn code_obj_member(text: str, ts: Vec<CodeToken>, open: i64, key: str) -> Option<CodeRange> {
     if open < 0i64 || open >= ts.len().to_i64() || ts[open.to_u64()].mate <= open { return Option.None }
     let close = ts[open.to_u64()].mate
-    for arg in code_args(text.clone(), ts.clone(), open + 1i64, close) {
-        if arg.end > arg.first + 2i64 && token_is(text.clone(), ts.clone(), arg.first + 1i64, "=")
+    for arg in code_args(text, ts, open + 1i64, close) {
+        if arg.end > arg.first + 2i64 && token_is(text, ts, arg.first + 1i64, "=")
             && ts[arg.first.to_u64()].kind == CodeTokenKind.Word
-            && code_raw(text.clone(), ts[arg.first.to_u64()]) == key {
+            && code_raw(text, ts[arg.first.to_u64()]) == key {
             return Option.Some(CodeRange { first: arg.first + 2i64, end: arg.end })
         }
     }
@@ -294,7 +321,7 @@ fn cargo_sql_fields(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSourc
         let eq = p.find("=") catch { std.NotFound { .. } => u64.MAX }
         let left = if eq == u64.MAX { p.clone() } else { p[0u64..eq].clone().trim() }
         let field = left.clone()
-        let up = code_fold(left.clone())
+        let up = code_fold(left)
         let as_at = up.find(" as ") catch { std.NotFound { .. } => u64.MAX }
         if as_at != u64.MAX { field = left[0u64..as_at].clone().trim() }
         let dot = field.find(".") catch { std.NotFound { .. } => u64.MAX }
@@ -310,15 +337,15 @@ fn cargo_sql_fields(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSourc
         for ti in 0u64..tables.len() {
             let t = tables[ti].clone()
             if qualified && t.1 != alias { continue }
-            if cidentifier(name.clone()) {
-                code_link(mut f, mut e, s.clone(), line, "reads_field", "CargoField",
-                    "${t.0}.${name}", if t.0.len() > 0u64 { certainty.clone() } else { "candidate" })
+            if cidentifier(name) {
+                code_link(mut f, mut e, s.clone(), line, CodeLink { relation: "reads_field", kind: "CargoField",
+                    key: "${t.0}.${name}", certainty: if t.0.len() > 0u64 { certainty.clone() } else { "candidate" } })
                 found = true
                 if qualified { break }
             }
         }
         if !found {
-            code_unknown(mut f, mut e, s.clone(), line, "cargo_fields", part.clone())
+            code_unknown(mut f, mut e, s, line, "cargo_fields", part)
         }
     }
 }
@@ -327,13 +354,13 @@ fn cargo_query(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, te
     ts: Vec<CodeToken>, args: Vec<CodeRange>, line: i64, certainty: str) {
     if args.len() == 0u64 { return }
     let tables: Vec<(str, str)> = Vec.new<(str, str)>()
-    let first = args[0].clone()
+    let first = args[0]
     let open = first.first
-    if token_is(text.clone(), ts.clone(), open, "{") {
-        for arg in code_args(text.clone(), ts.clone(), open + 1i64, ts[open.to_u64()].mate) {
-            let value = literal_expr(text.clone(), ts.clone(), arg.clone())
+    if token_is(text, ts, open, "{") {
+        for arg in code_args(text, ts, open + 1i64, ts[open.to_u64()].mate) {
+            let value = literal_expr(text, ts, arg)
             if value.len() == 0u64 {
-                code_unknown(mut f, mut e, s.clone(), ts[arg.first.to_u64()].line, "cargo_tables", code_expression(text.clone(), ts.clone(), arg.clone()))
+                code_unknown(mut f, mut e, s, ts[arg.first.to_u64()].line, "cargo_tables", code_expression(text, ts, arg))
                 tables.push(("", ""))
                 continue
             }
@@ -343,24 +370,24 @@ fn cargo_query(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, te
                 let eq = el.find("=") catch { std.NotFound { .. } => u64.MAX }
                 let tname = if eq == u64.MAX { el.clone() } else { el[0u64..eq].clone().trim() }
                 let alias = if eq == u64.MAX { tname.clone() } else { el[eq + 1u64..].clone().trim() }
-                if !cidentifier(tname.clone()) || !cidentifier(alias.clone()) {
-                    code_unknown(mut f, mut e, s.clone(), ts[arg.first.to_u64()].line, "cargo_tables", el.clone())
+                if !cidentifier(tname) || !cidentifier(alias) {
+                    code_unknown(mut f, mut e, s, ts[arg.first.to_u64()].line, "cargo_tables", el)
                     tables.push(("", ""))
                 } else {
-                    code_link(mut f, mut e, s.clone(), ts[arg.first.to_u64()].line, "queries", "CargoTable", tname.clone(), certainty.clone())
+                    code_link(mut f, mut e, s, ts[arg.first.to_u64()].line, CodeLink { relation: "queries", kind: "CargoTable", key: tname.clone(), certainty: certainty.clone() })
                     tables.push((tname, alias))
                     parsed = true
                 }
             }
             if !parsed && value.len() == 0u64 {
-                code_unknown(mut f, mut e, s.clone(), ts[arg.first.to_u64()].line, "cargo_tables", "{}")
+                code_unknown(mut f, mut e, s, ts[arg.first.to_u64()].line, "cargo_tables", "{}")
                 tables.push(("", ""))
             }
         }
     } else {
-        let value = literal_expr(text.clone(), ts.clone(), first.clone())
+        let value = literal_expr(text, ts, first)
         if value.len() == 0u64 {
-            code_unknown(mut f, mut e, s.clone(), ts[first.first.to_u64()].line, "cargo_tables", code_expression(text.clone(), ts.clone(), first.clone()))
+            code_unknown(mut f, mut e, s, ts[first.first.to_u64()].line, "cargo_tables", code_expression(text, ts, first))
             tables.push(("", ""))
         } else {
             for element in value.split(",") {
@@ -368,128 +395,128 @@ fn cargo_query(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, te
                 let eq = el.find("=") catch { std.NotFound { .. } => u64.MAX }
                 let tname = if eq == u64.MAX { el.clone() } else { el[0u64..eq].clone().trim() }
                 let alias = if eq == u64.MAX { tname.clone() } else { el[eq + 1u64..].clone().trim() }
-                if cidentifier(tname.clone()) && cidentifier(alias.clone()) {
-                    code_link(mut f, mut e, s.clone(), line, "queries", "CargoTable", tname.clone(), certainty.clone())
+                if cidentifier(tname) && cidentifier(alias) {
+                    code_link(mut f, mut e, s, line, CodeLink { relation: "queries", kind: "CargoTable", key: tname.clone(), certainty: certainty.clone() })
                     tables.push((tname, alias))
                 } else {
-                    code_unknown(mut f, mut e, s.clone(), line, "cargo_tables", el.clone())
+                    code_unknown(mut f, mut e, s, line, "cargo_tables", el)
                     tables.push(("", ""))
                 }
             }
         }
     }
     if args.len() > 1u64 {
-        let fields = args[1].clone()
-        let value = literal_expr(text.clone(), ts.clone(), fields.clone())
+        let fields = args[1]
+        let value = literal_expr(text, ts, fields)
         if value.len() > 0u64 {
             cargo_sql_fields(mut f, mut e, s.clone(), tables.clone(), value, ts[fields.first.to_u64()].line,
                 if certainty == "candidate" { "candidate" } else { "candidate" })
         } else {
             let each = false
-            if token_is(text.clone(), ts.clone(), fields.first, "{") {
+            if token_is(text, ts, fields.first, "{") {
                 each = true
-                for arg in code_args(text.clone(), ts.clone(), fields.first + 1i64, ts[fields.first.to_u64()].mate) {
-                    let v = literal_expr(text.clone(), ts.clone(), arg.clone())
-                    if v.len() > 0u64 { cargo_sql_fields(mut f, mut e, s.clone(), tables.clone(), v, ts[arg.first.to_u64()].line, certainty.clone()) }
-                    else { code_unknown(mut f, mut e, s.clone(), ts[arg.first.to_u64()].line, "cargo_fields", code_expression(text.clone(), ts.clone(), arg.clone())) }
+                for arg in code_args(text, ts, fields.first + 1i64, ts[fields.first.to_u64()].mate) {
+                    let v = literal_expr(text, ts, arg)
+                    if v.len() > 0u64 { cargo_sql_fields(mut f, mut e, s, tables, v, ts[arg.first.to_u64()].line, certainty) }
+                    else { code_unknown(mut f, mut e, s, ts[arg.first.to_u64()].line, "cargo_fields", code_expression(text, ts, arg)) }
                 }
             }
             if !each {
-                code_unknown(mut f, mut e, s.clone(), ts[fields.first.to_u64()].line, "cargo_fields", code_expression(text.clone(), ts.clone(), fields.clone()))
+                code_unknown(mut f, mut e, s, ts[fields.first.to_u64()].line, "cargo_fields", code_expression(text, ts, fields))
             }
         }
     }
 }
 
 fn scan_lua_exports(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, text: str, ts: Vec<CodeToken>) {
-    let module = normalize_module(s.title.clone())
+    let module = normalize_module(s.title)
     if module.len() == 0u64 { return }
     for i in 0u64..ts.len() {
         let t = ts[i]
-        if t.kind != CodeTokenKind.Word || code_raw(text.clone(), t) != "function" { continue }
+        if t.kind != CodeTokenKind.Word || code_raw(text, t) != "function" { continue }
         let j = i.to_i64() + 1i64
         if j >= ts.len().to_i64() || ts[j.to_u64()].kind != CodeTokenKind.Word { continue }
         let k = j + 1i64
-        let name = code_raw(text.clone(), ts[j.to_u64()])
-        if k + 1i64 < ts.len().to_i64() && token_is(text.clone(), ts.clone(), k, ".") {
-            name = code_raw(text.clone(), ts[(k + 1i64).to_u64()])
+        let name = code_raw(text, ts[j.to_u64()])
+        if k + 1i64 < ts.len().to_i64() && token_is(text, ts, k, ".") {
+            name = code_raw(text, ts[(k + 1i64).to_u64()])
             k = k + 2i64
         }
-        if k < ts.len().to_i64() && token_is(text.clone(), ts.clone(), k, "(") && cidentifier(name.clone()) {
-            code_owned(mut f, mut e, s.clone(), t.line, "LuaFunction", "${module}#${name}", "declared_by", "Page", s.title.clone(), "direct")
+        if k < ts.len().to_i64() && token_is(text, ts, k, "(") && cidentifier(name) {
+            code_owned(mut f, mut e, s, t.line, CodeOwned { kind: "LuaFunction", id: "${module}#${name}", relation: "declared_by", target: "Page", key: s.title.clone(), certainty: "direct" })
         }
     }
 }
 
 pub fn scan_code(mut f: pypoe_blood.profiling.Facts, mut evidence: str, title: str, revision: i64,
     text: str, model: str = "") -> bool {
-    if !code_safe(title.clone()) || revision <= 0i64 || text.len() >= 0x7ffffff0u64 { return false }
+    if !code_safe(title) || revision <= 0i64 || text.len() >= 0x7ffffff0u64 { return false }
     let s = CodeSource { title: title.clone(), revision: revision }
-    let folded = code_fold(title.clone())
+    let folded = code_fold(title)
     let css = model == "css" || (model.len() == 0u64 && folded.ends_with(".css"))
     let js = model == "javascript" || (model.len() == 0u64 && folded.ends_with(".js"))
     let lua = model == "Scribunto" || (model.len() == 0u64 && folded.starts_with("module:") && !folded.ends_with("/doc") && !folded.ends_with(".json"))
     if css { return true }
     if !(lua || js) { return true }
     let ts: Vec<CodeToken> = Vec.new<CodeToken>()
-    code_tokens(text.clone(), lua, mut ts)
+    code_tokens(text, lua, mut ts)
     if lua {
         let aliases: Vec<(str, i64)> = Vec.new<(str, i64)>()
         for i in 0u64..ts.len() {
             let t = ts[i]
             if t.kind != CodeTokenKind.Word { continue }
-            let value = code_raw(text.clone(), t)
-            if token_is(text.clone(), ts.clone(), i.to_i64() - 1i64, ".") || token_is(text.clone(), ts.clone(), i.to_i64() - 1i64, ":") { continue }
+            let value = code_raw(text, t)
+            if token_is(text, ts, i.to_i64() - 1i64, ".") || token_is(text, ts, i.to_i64() - 1i64, ":") { continue }
             if value == "require" || value == "mw" {
                 let relation = ""
                 let call_at = -1i64
                 if value == "require" { relation = "requires"; call_at = i.to_i64() + 1i64 }
-                else if i + 3u64 < ts.len() && token_is(text.clone(), ts.clone(), (i + 1u64).to_i64(), ".")
-                    && token_is(text.clone(), ts.clone(), (i + 2u64).to_i64(), "loadData") {
+                else if i + 3u64 < ts.len() && token_is(text, ts, (i + 1u64).to_i64(), ".")
+                    && token_is(text, ts, (i + 2u64).to_i64(), "loadData") {
                     relation = "loads_data"; call_at = (i + 3u64).to_i64()
-                } else if i + 3u64 < ts.len() && token_is(text.clone(), ts.clone(), (i + 1u64).to_i64(), ".")
-                    && token_is(text.clone(), ts.clone(), (i + 2u64).to_i64(), "loadJsonData") {
+                } else if i + 3u64 < ts.len() && token_is(text, ts, (i + 1u64).to_i64(), ".")
+                    && token_is(text, ts, (i + 2u64).to_i64(), "loadJsonData") {
                     relation = "loads_json_data"; call_at = (i + 3u64).to_i64()
                 }
                 if call_at >= 0i64 {
-                    let args = code_call(text.clone(), ts.clone(), call_at, true)
+                    let args = code_call(text, ts, call_at, true)
                     if args.len() > 0u64 {
-                        let arg = args[0].clone()
-                        let lit = literal_expr(text.clone(), ts.clone(), arg.clone())
-                        let module = if relation == "loads_json_data" { normalize_json_data(lit.clone()) } else if relation == "requires" { normalize_module(lit.clone()) } else { normalize_json_data(lit.clone()) }
+                        let arg = args[0]
+                        let lit = literal_expr(text, ts, arg)
+                        let module = if relation == "loads_json_data" { normalize_json_data(lit) } else if relation == "requires" { normalize_module(lit) } else { normalize_json_data(lit) }
                         if module.len() > 0u64 && !(relation == "requires" && lit == "strict") {
-                            code_link(mut f, mut evidence, s.clone(), t.line, relation.clone(), "Page", module.clone(), "direct")
-                            if relation == "requires" && i + 2u64 < ts.len() && token_is(text.clone(), ts.clone(), (i + 1u64).to_i64(), "=") {
+                            code_link(mut f, mut evidence, s, t.line, CodeLink { relation: relation.clone(), kind: "Page", key: module.clone(), certainty: "direct" })
+                            if relation == "requires" && i + 2u64 < ts.len() && token_is(text, ts, (i + 1u64).to_i64(), "=") {
                                 let _ = aliases
                             }
                         } else if !(relation == "requires" && lit == "strict") {
-                            code_unknown(mut f, mut evidence, s.clone(), t.line, relation.clone(), code_expression(text.clone(), ts.clone(), arg.clone()))
+                            code_unknown(mut f, mut evidence, s, t.line, relation, code_expression(text, ts, arg))
                         }
                     }
                 }
             }
-            if value == "cargo" && i + 4u64 < ts.len() && token_is(text.clone(), ts.clone(), (i + 1u64).to_i64(), ".")
-                && token_is(text.clone(), ts.clone(), (i + 2u64).to_i64(), "query") {
-                let args = code_call(text.clone(), ts.clone(), (i + 3u64).to_i64(), true)
-                cargo_query(mut f, mut evidence, s.clone(), text.clone(), ts.clone(), args, t.line, "direct")
-            } else if value == "ext" && i + 5u64 < ts.len() && token_is(text.clone(), ts.clone(), (i + 1u64).to_i64(), ".")
-                && token_is(text.clone(), ts.clone(), (i + 2u64).to_i64(), "cargo") && token_is(text.clone(), ts.clone(), (i + 3u64).to_i64(), ".")
-                && token_is(text.clone(), ts.clone(), (i + 4u64).to_i64(), "query") {
-                let args = code_call(text.clone(), ts.clone(), (i + 5u64).to_i64(), true)
-                cargo_query(mut f, mut evidence, s.clone(), text.clone(), ts.clone(), args, t.line, "direct")
+            if value == "cargo" && i + 4u64 < ts.len() && token_is(text, ts, (i + 1u64).to_i64(), ".")
+                && token_is(text, ts, (i + 2u64).to_i64(), "query") {
+                let args = code_call(text, ts, (i + 3u64).to_i64(), true)
+                cargo_query(mut f, mut evidence, s, text, ts, args, t.line, "direct")
+            } else if value == "ext" && i + 5u64 < ts.len() && token_is(text, ts, (i + 1u64).to_i64(), ".")
+                && token_is(text, ts, (i + 2u64).to_i64(), "cargo") && token_is(text, ts, (i + 3u64).to_i64(), ".")
+                && token_is(text, ts, (i + 4u64).to_i64(), "query") {
+                let args = code_call(text, ts, (i + 5u64).to_i64(), true)
+                cargo_query(mut f, mut evidence, s, text, ts, args, t.line, "direct")
             }
         }
-        scan_lua_exports(mut f, mut evidence, s.clone(), text.clone(), ts.clone())
+        scan_lua_exports(mut f, mut evidence, s, text, ts)
     } else {
         for i in 0u64..ts.len() {
             let t = ts[i]
-            if t.kind != CodeTokenKind.Word || code_raw(text.clone(), t) != "require" { continue }
-            if token_is(text.clone(), ts.clone(), i.to_i64() - 1i64, ".") || token_is(text.clone(), ts.clone(), i.to_i64() - 1i64, ":") { continue }
-            let args = code_call(text.clone(), ts.clone(), i.to_i64() + 1i64, true)
+            if t.kind != CodeTokenKind.Word || code_raw(text, t) != "require" { continue }
+            if token_is(text, ts, i.to_i64() - 1i64, ".") || token_is(text, ts, i.to_i64() - 1i64, ":") { continue }
+            let args = code_call(text, ts, i.to_i64() + 1i64, true)
             if args.len() > 0u64 {
-                let lit = literal_expr(text.clone(), ts.clone(), args[0].clone())
+                let lit = literal_expr(text, ts, args[0])
                 if lit.starts_with("./") || lit.starts_with("../") || lit.starts_with("/") {
-                    code_link(mut f, mut evidence, s.clone(), t.line, "requires", "Page", lit.clone(), "direct")
+                    code_link(mut f, mut evidence, s, t.line, CodeLink { relation: "requires", kind: "Page", key: lit.clone(), certainty: "direct" })
                 }
             }
         }
@@ -499,13 +526,13 @@ pub fn scan_code(mut f: pypoe_blood.profiling.Facts, mut evidence: str, title: s
 
 pub fn scan_css(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, raw: str) {
     let ts: Vec<CodeToken> = Vec.new<CodeToken>()
-    code_tokens(raw.clone(), false, mut ts)
+    code_tokens(raw, false, mut ts)
     for i in 0u64..ts.len() {
         let t = ts[i]
         if t.kind == CodeTokenKind.Word {
-            let name = code_raw(raw.clone(), t)
+            let name = code_raw(raw, t)
             if name.len() > 0u64 && name.len() <= 255u64 && !cdigit(name.byte(0u64)) {
-                code_link(mut f, mut e, s.clone(), t.line, "uses_class", "CSSClass", name, "candidate")
+                code_link(mut f, mut e, s, t.line, CodeLink { relation: "uses_class", kind: "CSSClass", key: name.clone(), certainty: "candidate" })
             }
         }
     }

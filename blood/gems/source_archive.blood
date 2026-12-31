@@ -1,23 +1,76 @@
 // Captured source archive records and link checks.
 namespace pypoe_blood.gems
 
-@derive(Eq)
-pub enum ArchiveDiagnostic { Missing, Invalid, Cycle }
+pub enum ArchiveValue {
+    Null,
+    Bool { value: bool },
+    Int { value: i64, unsigned: bool },
+    Float { text: str },
+    Text { text: str },
+    List { items: Vec<ArchiveValue> },
+}
+
+pub struct ArchiveField {
+    pub name: str
+    pub value: ArchiveValue
+}
+
+pub struct ArchiveRef {
+    pub table: str = ""
+    pub row: i64 = 0i64
+    pub identities: Vec<ArchiveField> = Vec.new<ArchiveField>()
+}
+
+pub struct ArchiveResolvedItem {
+    pub present: bool = false
+    pub target: ArchiveRef = ArchiveRef {}
+}
+
+pub struct ArchiveResolved {
+    pub name: str = ""
+    pub many: bool = false
+    pub items: Vec<ArchiveResolvedItem> = Vec.new<ArchiveResolvedItem>()
+}
+
+pub enum ArchiveDiagnostic {
+    Unresolved { row: ArchiveRef, column: str },
+    Command { row: ArchiveRef },
+    Lengths { row: ArchiveRef, left: str, right: str, a: i64, b: i64 },
+    Duplicates { row: ArchiveRef, column: str, keys: Vec<i64> },
+    Axes { row: ArchiveRef, timing: Vec<i64>, primary: Vec<i64> },
+    Outside { row: ArchiveRef, keys: Vec<i64> },
+}
+
+pub struct ArchiveCommand {
+    pub action: ArchiveRef = ArchiveRef {}
+    pub command: ArchiveRef = ArchiveRef {}
+}
 
 pub struct ArchiveRecord {
     pub table: str
     pub row: i64
     pub key: str
+    pub target: ArchiveRef = ArchiveRef {}
+    pub fields: Vec<ArchiveField> = Vec.new<ArchiveField>()
+    pub resolved: Vec<ArchiveResolved> = Vec.new<ArchiveResolved>()
 }
 
 pub struct GemArchive {
-    pub records: Vec<ArchiveRecord> = []
-    pub diagnostics: Vec<ArchiveDiagnostic> = []
+    pub records: Vec<ArchiveRecord> = Vec.new<ArchiveRecord>()
+    pub diagnostics: Vec<ArchiveDiagnostic> = Vec.new<ArchiveDiagnostic>()
+    pub commands: Vec<ArchiveCommand> = Vec.new<ArchiveCommand>()
+    pub variants: Vec<ArchiveRef> = Vec.new<ArchiveRef>()
 }
 
 pub fn archive_record(mut archive: GemArchive, table: str, row: i64, key: str) -> ArchiveRecord {
-    archive.records.push(ArchiveRecord { table: table.clone(), row: row, key: key.clone() })
-    ArchiveRecord { table: table.clone(), row: row, key: key.clone() }
+    let target = ArchiveRef { table: table.clone(), row: row,
+        identities: Vec.new<ArchiveField>() }
+    let record = ArchiveRecord { table: table.clone(), row: row, key: key.clone(),
+        target: target.clone(), fields: Vec.new<ArchiveField>(),
+        resolved: Vec.new<ArchiveResolved>() }
+    archive.records.push(record)
+    ArchiveRecord { table: table.clone(), row: row, key: key.clone(), target,
+        fields: Vec.new<ArchiveField>(), resolved: Vec.new<ArchiveResolved>() }
 }
 
 pub fn archive_valid(record: ArchiveRecord) -> bool {

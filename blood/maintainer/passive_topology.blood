@@ -14,6 +14,7 @@ pub fn topology_position(tree: str, id: u32) -> str {
     "PassivePosition:${tree.len()}:${tree}#${id}"
 }
 
+@derive(Copy)
 pub struct GraphRows {
     pub first: i64 = -1i64
     pub last: i64 = -1i64
@@ -26,7 +27,7 @@ pub fn topology_sources_manifest(c: PassiveTopologyCapture, tables: Vec<PassiveT
     if !pypoe_blood.source.valid_patch(std.bytes.of_str(c.build).view_of()) { return ("", false) }
     if !std.bytes.is_valid_utf8(std.bytes.of_str(c.layout_sha256).view_of()) { return ("", false) }
     let total: i64 = 0i64
-    if !topology_inputs(tables.clone(), mut total) || !topology_inputs(graphs.clone(), mut total) { return ("", false) }
+    if !topology_inputs(tables, mut total) || !topology_inputs(graphs, mut total) { return ("", false) }
     let manifest = topology_sources_header
     for i in 0u64..tables.len() {
         let input = tables[i].clone()

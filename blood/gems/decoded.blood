@@ -40,5 +40,25 @@ pub fn decoded_cells(p: GemProgression, mut fields: Vec<GemField>) -> Vec<GemFie
             fields.push(GemField { key: "${row.table}[${row.group}].${row.key}", value: row.value.clone() })
         }
     }
+    let i: u64 = 0u64
+    for offset in 0i64..p.count {
+        let n = if p.fixed > 0i64 { p.fixed } else { offset + 1i64 }
+        let prefix = "gem_levels[${n}]"
+        fields.push(GemField { key: prefix.clone(), value: "True" })
+        while i < levels.len() && levels[i].group == n {
+            fields.push(GemField { key: "${prefix}.${levels[i].key}", value: levels[i].value.clone() })
+            i += 1u64
+        }
+    }
     fields.clone()
+}
+
+pub fn decoded_gem_fields(page: SkillPage) -> Vec<GemField> {
+    let fields: Vec<GemField> = []
+    for f in gem_sort_fields(page.fields) {
+        if gem_table_field(f.key) { continue }
+        if f.key == "gem_level_count" { continue }
+        fields.push(f.clone())
+    }
+    decoded_cells(page.progression, mut fields)
 }

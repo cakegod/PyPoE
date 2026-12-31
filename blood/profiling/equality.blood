@@ -24,6 +24,7 @@ fn eq_sorted(a: str, b: str) -> (str, str) {
     (b.clone(), a.clone())
 }
 
+@derive(Copy)
 pub enum ExprError { Invalid }
 
 pub fn equivalent(left: str, right: str) -> i64 {

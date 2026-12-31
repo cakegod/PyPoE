@@ -15,12 +15,12 @@ test "CSD rendering translates mod and passive stat rolls" {
         let td = std.test.TempDir.with_prefix("blood-csd-render")?
         let root = td.path().clone()
         let source = "description\n1 local_fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"
-        assert csd_test_put(root.clone(), "stat_descriptions.csd", source)
+        assert csd_test_put(root, "stat_descriptions.csd", source)
         let stats: Vec<pypoe_blood.game.Stat> = [
             pypoe_blood.game.Stat { id: "local_fire_damage_+%", low: 15i64, high: 15i64 },
         ]
         let names: Vec<str> = ["stat_descriptions.csd"]
-        let rendered = render_csd_stats(true, root.clone(), "English", names, stats, false)
+        let rendered = render_csd_stats(true, root, "English", names, stats, false)
         assert rendered.1.len() == 0u64
         assert rendered.0.contains("15% increased")
         td.close_quiet()
@@ -32,12 +32,12 @@ test "CSD quality rendering emits text, breakpoints and stat pairs" {
         let td = std.test.TempDir.with_prefix("blood-csd-quality")?
         let root = td.path().clone()
         let source = "description\n1 fire_damage_+%\n1\n# \"Deals {0} damage\"\n"
-        assert csd_test_put(root.clone(), "gem_stat_descriptions.csd", source)
+        assert csd_test_put(root, "gem_stat_descriptions.csd", source)
         let stats: Vec<pypoe_blood.game.Stat> = [
             pypoe_blood.game.Stat { id: "fire_damage_+%", low: 0i64, high: 500i64 },
         ]
         let names: Vec<str> = ["gem_stat_descriptions.csd"]
-        let fields = quality_stats_fields(true, root.clone(), "English", names, stats)
+        let fields = quality_stats_fields(true, root, "English", names, stats)
         assert fields.1.len() == 0u64
         let has_break = false
         let has_id = false

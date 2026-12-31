@@ -6,6 +6,7 @@ namespace pypoe_blood.root
 // contract pieces typed and testable, and reports the missing projector as a
 // RootError instead of silently emitting incomplete rows.
 
+@derive(Copy)
 pub struct Parts {
     pub req: i64 = -1i64
     pub weapon: i64 = -1i64
@@ -146,15 +147,18 @@ fn read_definition(path: str) -> Option<Definition> needs { std.sys.Fs } {
 /// Follow `.it` `extends` parents for 32 levels. Missing base definitions are
 /// allowed only for the first depth (the caller's own definition), matching
 /// the Goose exporter.
-pub fn inherit_item(
+pub struct InheritTags { pub text: str }
+
+priv fn inherit_item(
     root: str,
     base: str,
     mut defs: Definitions,
-    tags_in: str,
+    tags_wrap: InheritTags,
     rarities_in: str,
     help_in: str,
     function_text_in: str,
 ) -> (str, str, str, str, bool) needs { std.sys.Fs } fails { RootError } {
+    let tags_in = tags_wrap.text
     let tags = tags_in.clone()
     let rarities = rarities_in.clone()
     let help = help_in.clone()
@@ -180,7 +184,7 @@ pub fn inherit_item(
                 let loaded = read_definition(path)
                 match loaded {
                     .Some(value) => {
-                        definition_put(mut defs, current.clone(), value.clone())
+                        definition_put(mut defs, current, value)
                         value
                     }
                     .None => {
@@ -273,15 +277,13 @@ fn glob_at(pattern: str, pi: u64, text: str, ti: u64) -> bool {
         if close == pattern.len() { return false }
         let negate = pi + 1u64 < close && pattern.byte(pi + 1u64) == 94u8
         let from = if negate { pi + 2u64 } else { pi + 1u64 }
-        let matched = false
-        for k in from..close {
+        let matched = for k in from..close {
             if pattern.byte(k) == text.byte(ti)
                 || (k + 2u64 < close && pattern.byte(k + 1u64) == 45u8
                     && text.byte(ti) >= pattern.byte(k) && text.byte(ti) <= pattern.byte(k + 2u64)) {
-                matched = true
-                break
+                break true
             }
-        }
+        } else { false }
         if matched == negate { return false }
         return glob_at(pattern, close + 1u64, text, ti + 1u64)
     }

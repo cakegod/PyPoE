@@ -94,7 +94,7 @@ pub fn GemAudit.level_finding(mut a: GemAudit, check: str, levels: Vec<i64>, own
         a.detail_text("owner", owner)
         a.reasons.push(" (${owner})")
     }
-    a.detail_numbers("levels", levels.clone())
+    a.detail_numbers("levels", levels)
     a.reasons.push(": ")
     for i in 0u64..levels.len() {
         if i > 0u64 { a.reasons.push(", ") }
@@ -182,7 +182,7 @@ pub fn gem_section_text(key: str) -> bool {
 
 pub fn GemAudit.check_description(mut a: GemAudit, fields: Vec<GemField>, description: str) {
     let expected = description.trim()
-    let raw = gem_value(fields.clone(), "gem_description").trim()
+    let raw = gem_value(fields, "gem_description").trim()
     let escaped = raw.contains("{{!}}")
     let actual = if escaped { "${raw.replace("{{!}}", "|")}" } else { raw }
     if actual != expected {
@@ -207,12 +207,12 @@ pub fn GemAudit.check_evidence(mut a: GemAudit, mut partial: Vec<str>, missing: 
     if partial.len() > 0u64 {
         let text = ""
         for key in partial {
-            text = gem_comma(text, key.clone())
+            text = gem_comma(text, key)
         }
         let message = "Translation assumed zero for missing inputs: ${text}"
-        a.finding("partial_translation_inputs", message.clone(), false)
-        a.detail_texts("stats", partial.clone())
-        a.detail_text("message", message.clone())
+        a.finding("partial_translation_inputs", message, false)
+        a.detail_texts("stats", partial)
+        a.detail_text("message", message)
     }
 }
 

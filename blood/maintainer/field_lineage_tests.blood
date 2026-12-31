@@ -28,14 +28,14 @@ test "lineage artifacts bind pinned bytes and native paths" {
     sources.push(weapon.clone())
     sources.push(stats)
     // Projection requires the shared draft index; invalid and valid envelopes fail closed.
-    assert weapon_field_lineage(capture.clone(), drafts, "English", sources.clone(), 100i64, 65536i64).is_none()
-    assert weapon_field_lineage(capture.clone(), drafts, "English", sources.clone(), 0i64, 65536i64).is_none()
-    assert weapon_field_lineage(DraftCapture { topic: "gem", build: "1.0.0", sha256: capture.sha256.clone(), records: 1i64 }, drafts, "English", sources.clone(), 100i64, 65536i64).is_none()
+    assert weapon_field_lineage(capture, drafts, "English", sources, 100i64, 65536i64).is_none()
+    assert weapon_field_lineage(capture, drafts, "English", sources, 0i64, 65536i64).is_none()
+    assert weapon_field_lineage(DraftCapture { topic: "gem", build: "1.0.0", sha256: capture.sha256.clone(), records: 1i64 }, drafts, "English", sources, 100i64, 65536i64).is_none()
     let one: Vec<LineageArtifact> = Vec.new<LineageArtifact>()
     one.push(weapon.clone())
-    assert weapon_field_lineage(capture.clone(), drafts, "English", one, 100i64, 65536i64).is_none()
+    assert weapon_field_lineage(capture, drafts, "English", one, 100i64, 65536i64).is_none()
     let gem_capture = DraftCapture { topic: "gem", build: "1.0.0", sha256: capture.sha256.clone(), records: 1i64 }
-    assert gem_field_lineage(gem_capture.clone(), drafts, "English", Vec.new<LineageArtifact>(), 100i64, 65536i64).is_none()
+    assert gem_field_lineage(gem_capture, drafts, "English", Vec.new<LineageArtifact>(), 100i64, 65536i64).is_none()
     assert field_lineage(gem_capture, drafts, "English", Vec.new<LineageArtifact>(), 100i64, 65536i64).is_none()
     assert field_lineage(DraftCapture { topic: "mod", build: "1.0.0", sha256: capture.sha256.clone(), records: 1i64 }, drafts, "English", Vec.new<LineageArtifact>(), 100i64, 65536i64).is_none()
 }

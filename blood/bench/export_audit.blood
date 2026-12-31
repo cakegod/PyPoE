@@ -96,7 +96,7 @@ pub fn topic_rules(topic: str, spawn_count: i64, generation_count: i64) -> RuleB
     book
 }
 
-@derive(Eq)
+@derive(Eq, Copy)
 pub enum CellMatch { Absent, Value, Disagreement }
 
 /// Compare one draft text with a DAT cell and scale, returning the audit
@@ -115,6 +115,7 @@ pub fn audit_attribute_weight(value: str, weight: i64, total: i64) -> CellMatch 
     .Disagreement
 }
 
+@derive(Copy)
 pub struct AuditSummary {
     pub matched: i64 = 0i64
     pub disagreed: i64 = 0i64,

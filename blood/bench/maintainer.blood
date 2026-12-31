@@ -105,11 +105,13 @@ pub fn parse_capture_paths(args: [str]) -> (str, str, str, bool) {
     (args[0u64].clone(), args[1u64].clone(), args[2u64].clone(), true)
 }
 
-pub fn fact_tsv_line(kind: str, id: str, relation: str, target: str) -> str {
+pub fn fact_tsv_line(labels: (str, str, str, str)) -> str {
+    let (kind, id, relation, target) = labels
     "${kind}:${id}\t${relation}\t${target}"
 }
 
-pub fn citation_tsv_line(kind: str, id: str, relation: str, title: str, revision: i64, line: i64, state: str) -> str {
+priv fn citation_tsv_line(labels: (str, str, str, str), revision: i64, line: i64, state: str) -> str {
+    let (kind, id, relation, title) = labels
     "${kind}:${id}\t${relation}\t${title}\t${revision}\t${line}\t${state}"
 }
 

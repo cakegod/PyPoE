@@ -313,14 +313,12 @@ priv fn render_numeric_stat(
         if standalone && quality_slot(missing, mut_slot) { return ("", true) }
         next = mut_slot + 1i64
         at = mut_end + 1u64
-        let replaced = false
-        for li in 0u64..labels.len() {
+        let replaced = for li in 0u64..labels.len() {
             if labels[li].slot == mut_slot {
                 out.push("${labels[li].text}")
-                replaced = true
-                break
+                break true
             }
-        }
+        } else { false }
         if replaced { continue }
         let slot_index = mut_slot.to_u64()
         let mut_n = numbers[slot_index]
@@ -366,10 +364,9 @@ priv fn translate(text: str, ids: str, values: [i64], language: str, upper: [i64
     }
     for group in book.groups {
         if group.ids.len() != names.len() { continue }
-        let mut_same = true
-        for i in 0u64..names.len() {
-            if group.ids[i] != names[i] { mut_same = false; break }
-        }
+        let mut_same = for i in 0u64..names.len() {
+            if group.ids[i] != names[i] { break false }
+        } else { true }
         if !mut_same { continue }
         let low: Vec<i64> = Vec.new<i64>()
         let high: Vec<i64> = Vec.new<i64>()
@@ -383,18 +380,24 @@ priv fn translate(text: str, ids: str, values: [i64], language: str, upper: [i64
     ("", false)
 }
 
+@derive(Copy)
+pub struct StatRenderOptions {
+    pub standalone: bool = false,
+    pub missing: u64 = 0u64,
+    pub progression: bool = false,
+    pub quality_mask: u64 = 0u64,
+    pub standard_quality: bool = false,
+}
+
 // Public wrapper used by root/stat_lines.blood.
 pub fn render_stat_public(
     template: str,
     modifiers: str,
     values: [i64],
     upper: [i64],
-    standalone: bool,
-    missing: u64,
-    progression: bool,
     labels: [StatLabel],
-    quality_mask: u64,
-    standard_quality: bool,
+    options: StatRenderOptions,
 ) -> (str, bool) {
-    render_stat(template, modifiers, values, upper, standalone, missing, progression, labels, quality_mask, standard_quality)
+    render_stat(template, modifiers, values, upper, options.standalone, options.missing,
+        options.progression, labels, options.quality_mask, options.standard_quality)
 }

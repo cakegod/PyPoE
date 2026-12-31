@@ -152,6 +152,18 @@ def build_dat(schema: Schema, game: int, patch: str, table: str,
 
     for row_index, row in enumerate(rows):
         row_start = 4 + row_index * width
+        # Every string column must have a valid pointer, even when the row
+        # dictionary omits it. Goose validates every string cell it reads and
+        # treats a null string pointer as an invalid table.
+        for col_name, kind, _ in cols:
+            if col_name in row:
+                continue
+            if kind == "ref|string":
+                row = dict(row)
+                row[col_name] = ""
+            elif kind == "ref|out":
+                row = dict(row)
+                row[col_name] = -1
         for name, value in row.items():
             if name not in offsets:
                 continue
@@ -229,6 +241,7 @@ ROUTE_G2_ROWS: dict[str, list[dict[str, object]]] = {
         {
             "Id": "passive_fire", "Name": "Fire Node",
             "Icon_DDSFile": "Art/2DArt/SkillIcons/passives/fire.dds",
+            "Stats": [0], "Stat1Value": 10,
         },
     ],
     "AlternatePassiveSkills": [],
@@ -252,11 +265,40 @@ ROUTE_G2_ROWS: dict[str, list[dict[str, object]]] = {
         {"Id": "G1_1", "Name": "The Coast", "FlavourText": "A coast"},
     ],
     "MapPins": [
-        {"Id": "Pin1", "WorldArea": 0, "Name": "The Coast", "FlavourText": "A coast"},
+        {"Id": "Pin1", "WorldArea": 0, "WorldAreasKeys": [0],
+         "Name": "The Coast", "FlavourText": "A coast"},
     ],
     "EndgameMaps": [
-        {"WorldArea": 0},
+        {"WorldArea": 0, "FlavourText": "A coast"},
     ],
+    "MonsterCategories": [
+        {"Id": "Undead", "Name": "Undead", "Icon": ""},
+    ],
+    "QuestFlags": [],
+    "PassiveSkillTrees": [],
+    "AtlasPassiveSkillSubTrees": [],
+    "SkillGems": [],
+    "GemEffects": [],
+    "GrantedEffects": [],
+    "BuffTemplates": [],
+    "BuffDefinitions": [],
+    "AlternateTreeVersions": [],
+    "KeywordPopups": [{"Id": "Hit", "Term": "Hit", "Definition": "Hit description"}],
+    "Characters": [],
+    "ClassPassiveSkillOverrides": [],
+    "AscendancyPassiveSkillOverrides": [],
+    "PassiveSkillVariants": [],
+    "MinimapIcons": [{"Id": "Icon1"}],
+    "DefaultMonsterStats": [],
+    "MonsterResistances": [],
+    "MonsterMapDifficulty": [],
+    "MonsterMapBossDifficulty": [],
+    "MagicMonsterLifeScalingPerLevel": [],
+    "RareMonsterLifeScalingPerLevel": [],
+    "MonsterPacks": [],
+    "MonsterPackEntries": [],
+    "GemTags": [{"Id": "spell", "Name": "Spell"}],
+    "ClientStrings": [{"Id": "ItemDescriptionSkillGem", "Text": "Right click"}],
     "MapSeries": [
         {"Id": "Map", "Name": "Standard"},
         {"Id": "Map2", "Name": "Hard Mode"},
@@ -328,8 +370,23 @@ GEM_ROWS: dict[str, list[dict[str, object]]] = {
         {
             "Id": "Metadata/Items/Gems/SkillGemFireball", "Name": "Fireball",
             "ItemClass": 0, "Width": 1, "Height": 1, "DropLevel": 1,
+            "ItemVisualIdentity": 0,
         },
     ],
+    "ItemVisualIdentity": [
+        {"Id": "GemFireball", "DDSFile": "Art/Textures/Interface/2D/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImageFireball.dds"},
+    ],
+    "SupportGems": [],
+    "SupportGemFamily": [],
+    "UncutGemTiers": [],
+    "GrantedEffectLabels": [],
+    "Projectiles": [],
+    "ActiveSkillType": [],
+    "MinionType": [],
+    "MonsterVarieties": [],
+    "KeywordPopups": [],
+    "GrantedEffectQualityStats": [],
+    "CostTypes": [],
     "SkillGems": [
         {
             "BaseItemType": 0, "GemEffects": [0], "ItemExperienceType": 0,
@@ -408,7 +465,7 @@ def storage_key(path: str) -> int:
     data = path.lower().encode("utf-8")
     mask = (1 << 64) - 1
     mix = 0xC6A4A7935BD1E995
-    h = 0
+    h = (mix * len(data)) & mask
     pos = 0
     while pos + 8 <= len(data):
         word = (int.from_bytes(data[pos:pos + 8], "little") * mix) & mask
@@ -462,9 +519,25 @@ def write_bundle(schema: Schema, root: Path, game: int) -> None:
         index += struct.pack("<I", 0)
         index += struct.pack("<I", offset)
         index += struct.pack("<I", size)
-    index += struct.pack("<I", 1)
-    index += struct.pack("<Q", 0)
-    index += b"\x00" * 64
+    # Directory stream: define prefixes "data/" and "balance/", then list
+    # each generated table path relative to them.
+    raw_dir = bytearray()
+    raw_dir += struct.pack("<I", 0)
+    raw_dir += struct.pack("<I", 1) + b"data/\x00"
+    raw_dir += struct.pack("<I", 1) + b"balance/\x00"
+    raw_dir += struct.pack("<I", 0)
+    for rel, _ in files:
+        lower = rel.lower()
+        prefix = "data/balance/" if lower.startswith("data/balance/") else "data/"
+        code = 2 if prefix == "data/balance/" else 1
+        name = lower[len(prefix):]
+        raw_dir += struct.pack("<I", code) + name.encode("utf-8") + b"\x00"
+    index += struct.pack("<I", 1)  # one directory stream
+    index += struct.pack("<Q", 0)  # index seed / descriptor hash
+    index += struct.pack("<I", 0)  # directory stream position
+    index += struct.pack("<I", len(raw_dir))
+    index += struct.pack("<I", 0)
+    index += bundle_frame(bytes(raw_dir))
     bundles = root / "Bundles2"
     bundles.mkdir(parents=True, exist_ok=True)
     (bundles / "_.index.bin").write_bytes(bundle_frame(bytes(index)))
@@ -473,7 +546,8 @@ def write_bundle(schema: Schema, root: Path, game: int) -> None:
 
 def build_fixture(schema: Schema, root: Path, game: int, patch: str,
                   tables: dict[str, list[dict[str, object]]],
-                  csd: dict[str, str] | None = None, bundle: bool = False) -> None:
+                  csd: dict[str, str] | None = None, bundle: bool = False,
+                  files: dict[str, str] | None = None) -> None:
     if root.exists():
         shutil.rmtree(root)
     root.mkdir(parents=True)
@@ -487,6 +561,11 @@ def build_fixture(schema: Schema, root: Path, game: int, patch: str,
         csd_dir.mkdir(parents=True, exist_ok=True)
         for name, text in csd.items():
             (csd_dir / name).write_bytes(text.encode("utf-16le"))
+    if files:
+        for name, text in files.items():
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(text.encode("utf-8"))
     if bundle:
         write_bundle(schema, root, game)
 
@@ -516,17 +595,36 @@ def goose_env() -> dict[str, str]:
     return env
 
 
+def strip_timings(value: object) -> object:
+    if isinstance(value, dict):
+        return {k: strip_timings(v) for k, v in value.items()
+                if k not in ("elapsed", "duration", "seconds", "ms", "ns")}
+    if isinstance(value, list):
+        return [strip_timings(item) for item in value]
+    return value
+
+
+def comparable_bytes(item: Path, data: bytes) -> bytes:
+    if item.name == "report.json":
+        try:
+            parsed = json.loads(data.decode("utf-8"))
+            return json.dumps(strip_timings(parsed), sort_keys=True, separators=(",", ":")).encode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            pass
+    return data
+
+
 def tree_digest(path: Path) -> dict[str, str]:
     out: dict[str, str] = {}
     if not path.exists():
         return out
     if path.is_file():
-        data = path.read_bytes()
+        data = comparable_bytes(path, path.read_bytes())
         out[path.name] = f"{len(data)}:{hashlib.sha256(data).hexdigest()}"
         return out
     for item in sorted(path.rglob("*")):
         if item.is_file():
-            data = item.read_bytes()
+            data = comparable_bytes(item, item.read_bytes())
             rel = item.relative_to(path).as_posix()
             out[rel] = f"{len(data)}:{hashlib.sha256(data).hexdigest()}"
     return out
@@ -623,9 +721,24 @@ def main() -> int:
     dg = FIXTURE_ROOT / "gem_g2"
     dc = FIXTURE_ROOT / "catalog_g2"
     build_fixture(schema, d1, 1, G1_PATCH, ROUTE_G1_ROWS)
+    route_csd = 'description\n1 fire_damage\n1\n# "Deals {0} Fire Damage"\n'
     build_fixture(schema, d2, 2, G2_PATCH, ROUTE_G2_ROWS,
-                  {"stat_descriptions.csd":
-                   'description\n1 fire_damage\n1\n# "Deals {0} Fire Damage"\n'})
+                  {name: route_csd for name in (
+                      "stat_descriptions.csd",
+                      "passive_skill_stat_descriptions.csd",
+                      "atlas_stat_descriptions.csd",
+                      "passive_skill_variant_stat_descriptions.csd",
+                      "atlas_variant_stat_descriptions.csd",
+                      "passive_skill_aura_stat_descriptions.csd",
+                      "gem_stat_descriptions.csd",
+                      "map_stat_descriptions.csd",
+                  )},
+                  files={
+                      "Metadata/Characters/Character.ot": "Stats\n{\n}\n",
+                      "Metadata/Monsters/Monster.ot": "Stats\n{\n}\n",
+                      "Data/Characters/Character.ot": "Stats\n{\n}\n",
+                      "Data/Characters/Monster.ot": "Stats\n{\n}\n",
+                  })
     build_fixture(schema, dg, 2, G2_PATCH, GEM_ROWS,
                   {"gem_stat_descriptions.csd":
                    'description\n1 base_fire_damage\n1\n# "Deals {0} Fire Damage"\n'}, bundle=True)
@@ -723,7 +836,7 @@ def main() -> int:
              ["skill", "export", "--data-dir", data1, "--patch", G1_PATCH,
               "--id", "FireballPlayer", "-o", "{OUTFILE}"], watch=["{OUTFILE}"]),
         Case("incursion export",
-             ["incursion", "export", "--data-dir", data1, "--patch", G1_PATCH,
+             ["incursion", "export", "--data-dir", data1,
               "--id", "QueensChambersI", "--output-dir", "{OUT}"],
              watch=["{OUT}"]),
         Case("map export",
@@ -862,6 +975,19 @@ def main() -> int:
         "- Python is the original oracle; where Python differs from Blood/Goose only in",
         "  wording or CLI surface, that is shown in the difference list rather than",
         "  hidden.",
+        "- Goose CLI parser bug (documented reason where Goose disagrees with Python):",
+        "  `skill export` and `incursion export` document `--data-dir`/`--patch` in",
+        "  `goose/tests/fixtures/route-cases.tsv` and their help output (and Python",
+        "  accepts `--data-dir`), but `goose/main.goose` computes the local-option",
+        "  allowlist from `wiki` without including `skill export` or",
+        "  `incursion export`, so Goose rejects every local-data invocation for those",
+        "  two routes with `unrecognized arguments`. Their remaining differences are",
+        "  therefore Goose parser failures, not Blood/Python behavior mismatches.",
+        "- `table catalog` synthetic fixture difference is a real Blood bug:",
+        "  `blood/release/builder.blood` calls `catalog_digest(std.text.from_utf8_lossy(raw))`",
+        "  before hashing, so any binary DAT containing the `0xbb` separator hashes",
+        "  replacement characters while Goose hashes the raw bytes. The fixture keeps the",
+        "  real DAT separator rather than hiding this mismatch.",
         "",
         f"Result: **{'PASS' if differences == 0 else f'DIFFERENCES ({differences})'}**.",
         "",

@@ -125,14 +125,12 @@ pub fn guided_error(article: str, fields: Vec<pypoe_blood.gems.GemField>) -> str
     }
     if historical { return "Article is marked as historical or unreleased" }
     let kind = review_field_value(fields, "class_id")
-    let gem_field = false
-    for field in fields {
+    let gem_field = for field in fields {
         if review_table_field(field.key)
             || review_command_word("gem_format skill_id gem_effect_id", field.key) {
-            gem_field = true
-            break
+            break true
         }
-    }
+    } else { false }
     if review_skill_class(kind) || review_uncut_class(kind) || gem_field { return "Gem infobox" }
     if kind.len() == 0u64 || review_field_value(fields, "base_item").len() > 0u64
         || (review_has_field(fields, "rarity_id") && review_field_value(fields, "rarity_id") != "normal") {
@@ -228,14 +226,13 @@ pub fn gem_capabilities(key: str) -> GemCapabilities {
 /// A zero from an integer DAT column is evidence; a false, null or missing
 /// projection value must not clear an editor field.
 pub fn source_evidence(key: str, value: Option<i64>, mut cleared: Vec<str>) -> str {
-    let tracked = false
-    for allowed in ["required_strength", "required_dexterity", "required_intelligence",
+    let tracked = for allowed in ["required_strength", "required_dexterity", "required_intelligence",
         "armour_min", "armour_max", "evasion_min", "evasion_max", "energy_shield_min",
         "energy_shield_max", "movement_speed", "reload_time", "flask_life", "flask_mana",
         "flask_duration", "stack_size_currency_tab", "crafting_mod_level_min",
         "crafting_item_level_max", "required_level", "ward_min", "ward_max", "spirit"] {
-        if key == allowed { tracked = true; break }
-    }
+        if key == allowed { break true }
+    } else { false }
     if !tracked { return "" }
     let n = match value {
         .Some(v) => v,

@@ -32,7 +32,7 @@ test "triage plan validates pinned captures and emits schema counts" {
         evidence_sha256: pypoe_blood.source.sha256_hex_str(""),
     }
     let out = ""
-    assert plan_triage(cap, old_facts, new_facts, "", "", mut out)
+    assert plan_triage(cap, TriageInputs { old_facts: old_facts.clone(), new_facts: new_facts.clone() }, mut out)
     assert m_contains(out, "\"schema\":\"maintainer.triage.v1\"")
     assert m_contains(out, "\"policy\":\"review_only\"")
     assert m_contains(out, "\"removed\":1,\"added\":1")
@@ -44,8 +44,8 @@ test "triage plan validates pinned captures and emits schema counts" {
         wiki_sha256: cap.wiki_sha256.clone(),
         evidence_sha256: cap.evidence_sha256.clone(),
     }
-    assert !plan_triage(bad_pin, old_facts, new_facts, "", "", mut keep)
+    assert !plan_triage(bad_pin, TriageInputs { old_facts: old_facts.clone(), new_facts: new_facts.clone() }, mut keep)
     assert keep == "keep"
-    assert !plan_triage(cap, "no newline", new_facts, "", "", mut keep)
+    assert !plan_triage(cap, TriageInputs { old_facts: "no newline", new_facts: new_facts.clone() }, mut keep)
     assert keep == "keep"
 }

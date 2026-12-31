@@ -24,10 +24,9 @@ fn stat_find_from(text: str, start: u64, needle: str) -> i64 {
     let end = text.len() - needle.len()
     let i: u64 = start
     while i <= end {
-        let same = true
-        for j in 0u64..needle.len() {
-            if text.byte(i + j) != needle.byte(j) { same = false; break }
-        }
+        let same = for j in 0u64..needle.len() {
+            if text.byte(i + j) != needle.byte(j) { break false }
+        } else { true }
         if same { return i.to_i64() }
         i += 1u64
     }
@@ -119,10 +118,9 @@ fn sl_split_once(s: str, needle: str) -> (str, str, bool) {
     let i: u64 = 0u64
     let end = s.len() - needle.len()
     while i <= end {
-        let same = true
-        for j in 0u64..needle.len() {
-            if s.byte(i + j) != needle.byte(j) { same = false; break }
-        }
+        let same = for j in 0u64..needle.len() {
+            if s.byte(i + j) != needle.byte(j) { break false }
+        } else { true }
         if same { return ("${s[0u64..i]}", "${s[i + needle.len()..]}", true) }
         i += 1u64
     }
@@ -130,13 +128,13 @@ fn sl_split_once(s: str, needle: str) -> (str, str, bool) {
 }
 
 pub fn csd_add(mut book: pypoe_blood.game.Descriptions, path: str, lang: str, raw: Vec<u8>) -> (bool, str) {
-    let ok = book.index_utf16(path.clone(), raw.view_of(), lang)
+    let ok = book.index_utf16(path, raw.view_of(), lang)
     if ok { return (true, "") }
     ("", "") ; (false, "${path}: invalid UTF-16 stat description near ${book.error}")
 }
 
 fn csd_read_file(path: str) -> Option<Vec<u8>> needs { std.sys.Fs } {
-    let data = try { Option.Some(std.sys.Fs.read(path.clone())?) } catch {
+    let data = try { Option.Some(std.sys.Fs.read(path)?) } catch {
         std.sys.IoError { .. } => Option.None
     }
     data
@@ -151,7 +149,7 @@ fn csd_resolve(root: str, path: str) -> str needs { std.sys.Fs } {
         "${root}/Metadata/StatDescriptions/${path}",
     ]
     for candidate in candidates.clone() {
-        let exists = std.sys.Fs.exists(candidate.clone()) ?? false
+        let exists = std.sys.Fs.exists(candidate) ?? false
         if exists { return candidate.clone() }
     }
     ""
@@ -160,25 +158,25 @@ fn csd_resolve(root: str, path: str) -> str needs { std.sys.Fs } {
 pub fn csd_load(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, optional: bool) -> (i64, str) needs { std.sys.Fs } {
     let saved = book.sources.lookup(path.clone())
     if saved.is_some() { return (saved.unwrap_or(-1i64), "") }
-    let chosen = csd_resolve(root.clone(), path.clone())
+    let chosen = csd_resolve(root, path)
     if chosen.len() == 0u64 {
         if optional { return (-1i64, "") }
         return (-1i64, "Cannot read ${path}")
     }
-    let raw = csd_read_file(chosen.clone()) ?? Vec.new<u8>()
-    let added = csd_add(mut book, path.clone(), lang.clone(), raw)
+    let raw = csd_read_file(chosen) ?? Vec.new<u8>()
+    let added = csd_add(mut book, path, lang, raw)
     if !added.0 { return (-1i64, added.1) }
     let file = book.sources.lookup(path.clone())
     if file.is_none() { return (-1i64, "Cannot index ${path}") }
     let idx = file.unwrap_or(-1i64)
     let includes = book.files[idx.to_u64()].includes.clone()
-    let dir = pypoe_blood.source.parent_path(path.clone())
+    let dir = pypoe_blood.source.parent_path(path)
     for parent in includes {
-        let direct = csd_load(mut book, root.clone(), parent.clone(), lang.clone(), false)
+        let direct = csd_load(mut book, root, parent, lang, false)
         if direct.0 >= 0i64 { continue }
         if dir.len() > 0u64 {
             let joined = "${dir}/${parent}"
-            let nested = csd_load(mut book, root.clone(), joined, lang.clone(), false)
+            let nested = csd_load(mut book, root, joined, lang, false)
             if nested.0 >= 0i64 { continue }
         }
         return (-1i64, direct.1)
@@ -195,11 +193,11 @@ pub fn csd_custom(mut book: pypoe_blood.game.Descriptions, first: bool, lang: st
     ]
     let mut_chosen = ""
     for c in candidates.clone() {
-        let exists = std.sys.Fs.exists(c.clone()) ?? false
+        let exists = std.sys.Fs.exists(c) ?? false
         if exists { mut_chosen = c.clone() }
     }
     if mut_chosen.len() == 0u64 { return (true, "") }
-    let raw = csd_read_file(mut_chosen.clone()) ?? Vec.new<u8>()
+    let raw = csd_read_file(mut_chosen) ?? Vec.new<u8>()
     let ok = book.index_utf16("custom", raw.view_of(), lang)
     if ok { return (true, "") }
     (false, "custom: invalid stat descriptions near ${book.error}")
@@ -217,7 +215,7 @@ fn sl_lookup_slots(
     pypoe_blood.root.lookup_slots(lookups, modifiers, low, high, mut labels, mut bytes, mut numeric)
 }
 
-fn sl_stat_line(
+priv fn sl_stat_line(
     ctx: StatContext,
     group: i64,
     stats: [pypoe_blood.game.Stat],
@@ -240,7 +238,7 @@ fn sl_stat_line(
     let numeric = ""
     let templ = rule.template.clone()
     if rule.modifiers.len() > 0u64 {
-        let parts = sl_words(rule.modifiers.clone())
+        let parts = sl_words(rule.modifiers)
         for part in parts.clone() {
             if part == "custom_hidden" { let _ = part }
         }
@@ -248,25 +246,25 @@ fn sl_stat_line(
         for part in parts.clone() {
             if ctx.lookups.rules.lookup(part.clone()).is_some() { let _ = has_lookup }
         }
-        let lookup_err = sl_lookup_slots(ctx.lookups.clone(), rule.modifiers.clone(), low.clone(), high.clone(), mut labels, mut bytes, mut numeric)
+        let lookup_err = sl_lookup_slots(ctx.lookups, rule.modifiers, low, high, mut labels, mut bytes, mut numeric)
         if lookup_err.len() > 0u64 { return "" }
     }
     let final_mods = if labels.len() > 0u64 { numeric.clone() } else { rule.modifiers.clone() }
     let rendered = pypoe_blood.game.render_stat_public(
-        templ, final_mods, low.view_of(), high.view_of(), standalone, chosen.1, false,
-        labels.view_of(), 0u64, false,
+        templ, final_mods, low.view_of(), high.view_of(), labels.view_of(),
+        pypoe_blood.game.StatRenderOptions { standalone: standalone, missing: chosen.1, progression: false, quality_mask: 0u64, standard_quality: false },
     )
     if !rendered.1 { return "" }
     let text = rendered.0
     if raw || text.len() == 0u64 { return text }
     let suffix = if hidden { " (Hidden)" } else { "" }
-    if !ctx.first { return "${visible_stat(text.clone())}${suffix}" }
-    let line = "${visible_stat(text.clone())}${suffix}"
+    if !ctx.first { return "${visible_stat(text)}${suffix}" }
+    let line = "${visible_stat(text)}${suffix}"
     if veiled.len() == 0u64 {
-        return ctx.links.english(ctx.links.keywords(line.clone(), true, false))
+        return ctx.links.english(ctx.links.keywords(line, pypoe_blood.game.KeywordFlags { first: true }))
     }
     let markup = "{{Veiled|${veiled}|${line}}}"
-    ctx.links.english(ctx.links.keywords(markup, true, false))
+    ctx.links.english(ctx.links.keywords(markup, pypoe_blood.game.KeywordFlags { first: true }))
 }
 
 pub fn stats_text(
@@ -281,8 +279,8 @@ pub fn stats_text(
     for stat in stats.clone() {
         if stat.low == 0i64 && stat.high == 0i64 { continue }
         let found: Vec<i64> = Vec.new<i64>()
-        let id = pypoe_blood.game.stat_alias_public(stat.id.clone())
-        let suppressed = pypoe_blood.game.merged_lookup_public(ctx.book.clone(), file, id.clone(), false, mut found)
+        let id = pypoe_blood.game.stat_alias_public(stat.id)
+        let suppressed = pypoe_blood.game.merged_lookup_public(ctx.book, file, id, false, mut found)
         if suppressed || found.len() == 0u64 {
             missing.push(id.clone())
         } else {
@@ -296,21 +294,21 @@ pub fn stats_text(
         for id in missing.clone() {
             if !mut_first { joined.push(", ") }
             mut_first = false
-            joined.push(id.clone())
+            joined.push(id)
         }
         sl_issue(mut issues, joined)
     }
     let out = ""
     for hit in hits.clone() {
-        let value = sl_stat_line(ctx.clone(), hit, stats.view_of(), standalone, false, false)
-        append_stat(mut out, value.clone())
+        let value = sl_stat_line(ctx, hit, stats.view_of(), standalone, false, false)
+        append_stat(mut out, value)
     }
-    if ctx.first { out } else { ctx.links.keywords(clean_runes(out.clone()), false, false) }
+    if ctx.first { out } else { ctx.links.keywords(clean_runes(out), pypoe_blood.game.KeywordFlags {}) }
 }
 
 /// Load standard custom descriptions and the given CSD names under root, then
 /// render the stat list. Returns the rendered text and missing/issue strings.
-pub fn render_csd_stats(
+priv fn render_csd_stats(
     first: bool,
     root: str,
     lang: str,
@@ -321,14 +319,14 @@ pub fn render_csd_stats(
     let mut_ctx = StatContext { first: first, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
     let game_id = if first { 1i64 } else { 2i64 }
     let q_start = mut_ctx.lookups.clone()
-    mut_ctx.lookups = register_stat_lookups(mut q_start, root.clone(), ci_default_patch(game_id), lang.clone(), game_id)
+    mut_ctx.lookups = register_stat_lookups(mut q_start, root, ci_default_patch(game_id), lang, game_id)
     let _links = mut_ctx.links.init_links(first)
     let custom = csd_custom(mut mut_ctx.book, first, lang.clone())
     let issues: Vec<str> = Vec.new<str>()
     if !custom.0 { issues.push(custom.1.clone()) }
     let mut_file: i64 = -1i64
     for name in csd_names.clone() {
-        let paths = [csd_path(first, name.clone()), "Data/StatDescriptions/${name}", "Metadata/StatDescriptions/${name}"]
+        let paths = [csd_path(first, name), "Data/StatDescriptions/${name}", "Metadata/StatDescriptions/${name}"]
         let mut_loaded = false
         for path in paths.clone() {
             let loaded = csd_load(mut mut_ctx.book, root.clone(), path.clone(), lang.clone(), true)
@@ -359,13 +357,13 @@ pub fn quality_stats_fields(
     let mut_ctx = StatContext { first: true, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
     let game_id = if first { 1i64 } else { 2i64 }
     let q_start = mut_ctx.lookups.clone()
-    mut_ctx.lookups = register_stat_lookups(mut q_start, root.clone(), ci_default_patch(game_id), lang.clone(), game_id)
+    mut_ctx.lookups = register_stat_lookups(mut q_start, root, ci_default_patch(game_id), lang, game_id)
     let _links = mut_ctx.links.init_links(first)
     let custom = csd_custom(mut mut_ctx.book, first, lang.clone())
     if !custom.0 { issues.push(custom.1.clone()) }
     let mut_file: i64 = -1i64
     for name in csd_names.clone() {
-        let paths = [csd_path(first, name.clone()), "Data/StatDescriptions/${name}", "Metadata/StatDescriptions/${name}"]
+        let paths = [csd_path(first, name), "Data/StatDescriptions/${name}", "Metadata/StatDescriptions/${name}"]
         for path in paths.clone() {
             let loaded = csd_load(mut mut_ctx.book, root.clone(), path.clone(), lang.clone(), true)
             if loaded.0 >= 0i64 { if mut_file < 0i64 { mut_file = loaded.0 } }
@@ -380,7 +378,7 @@ pub fn quality_stats_fields(
         if abs_high > 0i64 && abs_high < mut_divisor { mut_divisor = abs_high }
         if stat.high == 0i64 { continue }
         let found: Vec<i64> = Vec.new<i64>()
-        let suppressed = pypoe_blood.game.merged_lookup_public(mut_ctx.book.clone(), mut_file, pypoe_blood.game.stat_alias_public(stat.id.clone()), false, mut found)
+        let suppressed = pypoe_blood.game.merged_lookup_public(mut_ctx.book.clone(), mut_file, pypoe_blood.game.stat_alias_public(stat.id), false, mut found)
         if suppressed { continue }
         for entry in found.clone() { if !hits.contains(entry) { hits.push(entry) } }
     }
@@ -390,12 +388,12 @@ pub fn quality_stats_fields(
         let group = mut_ctx.book.groups[hit.to_u64()].clone()
         let low0: Vec<i64> = Vec.new<i64>()
         let high0: Vec<i64> = Vec.new<i64>()
-        let chosen0 = pypoe_blood.game.select_rule_public(group.clone(), stats.view_of(), false, mut low0, mut high0, u64.MAX, 1000.0)
+        let chosen0 = pypoe_blood.game.select_rule_public(group, stats.view_of(), false, mut low0, mut high0, u64.MAX, 1000.0)
         let low1: Vec<i64> = Vec.new<i64>()
         let high1: Vec<i64> = Vec.new<i64>()
-        let chosen1 = pypoe_blood.game.select_rule_public(group.clone(), stats.view_of(), false, mut low1, mut high1, u64.MAX, 25.0)
-        let slots0 = skill1_slots(chosen0.0.template.clone())
-        let slots1 = skill1_slots(chosen1.0.template.clone())
+        let chosen1 = pypoe_blood.game.select_rule_public(group, stats.view_of(), false, mut low1, mut high1, u64.MAX, 25.0)
+        let slots0 = skill1_slots(chosen0.0.template)
+        let slots1 = skill1_slots(chosen1.0.template)
         let chosen = if slots1 >= slots0 { chosen1 } else { chosen0 }
         let rule = chosen.0
         if rule.bounds.len() == 0u64 { continue }
@@ -412,7 +410,7 @@ pub fn quality_stats_fields(
             mut_high.push(mut_value)
         }
         let mods = ""
-        for token in sl_words(rule.modifiers.clone()) {
+        for token in sl_words(rule.modifiers) {
             let clean = if token.ends_with("_1dp") || token.ends_with("_2dp") {
                 "${token[0u64..token.len() - 4u64]}"
             } else { token.clone() }
@@ -421,16 +419,17 @@ pub fn quality_stats_fields(
         }
         let labels: Vec<pypoe_blood.game.StatLabel> = Vec.new<pypoe_blood.game.StatLabel>()
         let rendered = pypoe_blood.game.render_stat_public(
-            rule.template.clone(), mods, mut_low.view_of(), mut_high.view_of(), false, 0u64, true, labels.view_of(), mut_mask, true,
+            rule.template, mods, mut_low.view_of(), mut_high.view_of(), labels.view_of(),
+            pypoe_blood.game.StatRenderOptions { standalone: false, missing: 0u64, progression: true, quality_mask: mut_mask, standard_quality: true },
         )
         if !rendered.1 {
             issues.push("Unsupported quality translation for ${pattern_id(mut_ctx.book.clone(), hit)} (${rule.modifiers})")
             continue
         }
-        append_stat(mut mut_lines, rendered.0.clone())
+        append_stat(mut mut_lines, rendered.0)
     }
     if mut_lines.len() > 0u64 {
-        fields.push(("quality_type1_stat_text", mut_ctx.links.keywords(mut_lines.clone(), true, false)))
+        fields.push(("quality_type1_stat_text", mut_ctx.links.keywords(mut_lines, pypoe_blood.game.KeywordFlags { first: true })))
     }
     let breaks: Vec<f64> = Vec.new<f64>()
     for stat in stats.clone() {
@@ -459,8 +458,8 @@ pub fn quality_stats_fields(
         fields.push(("quality_type1_breakpoints", text))
     }
     for i in 0i64..stats.len().to_i64() {
-        fields.push(("quality_type1_stat${i + 1i64}_id".clone(), stats[i.to_u64()].id.clone()))
-        fields.push(("quality_type1_stat${i + 1i64}_value".clone(), "${stats[i.to_u64()].high}"))
+        fields.push(("quality_type1_stat${i + 1i64}_id", stats[i.to_u64()].id.clone()))
+        fields.push(("quality_type1_stat${i + 1i64}_value", "${stats[i.to_u64()].high}"))
     }
     (fields, issues)
 }

@@ -317,8 +317,7 @@ fn split_nul(raw: Vec<u8>) -> Vec<Vec<u8>> {
     let current: Vec<u8> = []
     for byte in raw {
         if byte == 0u8 {
-            parts.push(current.clone())
-            current.clear()
+            parts.push(std.mem.take(mut current))
         } else {
             current.push(byte)
         }

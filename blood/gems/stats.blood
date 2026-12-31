@@ -93,7 +93,7 @@ pub fn base_stat_rows(
     }
     let keys: Vec<str> = ["ImplicitStats", "IgnoredStats"]
     for key in keys {
-        let listed = gem_table_list(sets.clone(), stat_set, key.clone())
+        let listed = gem_table_list(sets, stat_set, key)
         if !listed.1 {
             if err.len() == 0u64 { err.push("Invalid ${key}") }
             return false
@@ -116,8 +116,8 @@ pub fn base_stat_rows(
             }
         }
     }
-    let ids = gem_table_list(sets.clone(), stat_set, "ConstantStats")
-    let amounts = gem_table_list(sets.clone(), stat_set, "ConstantStatsValues")
+    let ids = gem_table_list(sets, stat_set, "ConstantStats")
+    let amounts = gem_table_list(sets, stat_set, "ConstantStatsValues")
     if !ids.1 || !amounts.1 {
         if err.len() == 0u64 { err.push("Invalid constant stat slots.") }
         return false
@@ -152,7 +152,7 @@ pub fn sample_stat_rows(
 ) -> bool {
     // Keep each level's stats as its own vector slice.
     let base: Vec<pypoe_blood.game.Stat> = []
-    if !base_stat_rows(sets.clone(), names.clone(), stat_set, mut base, mut samples.ignored, mut err, mut evidence, true) {
+    if !base_stat_rows(sets, names, stat_set, mut base, mut samples.ignored, mut err, mut evidence, true) {
         return false
     }
     let floating = values.column("FloatStats")
@@ -165,10 +165,10 @@ pub fn sample_stat_rows(
         let first = samples.values.len()
         for stat in base.clone() { samples.values.push(stat.clone()) }
         if row >= 0i64 && row < values.count {
-            let a = values.list(row, floating.clone())
-            let b = values.list(row, resolved.clone())
-            let c = values.list(row, extra.clone())
-            let d = values.list(row, amounts.clone())
+            let a = values.list(row, floating)
+            let b = values.list(row, resolved)
+            let c = values.list(row, extra)
+            let d = values.list(row, amounts)
             if !a.1 || !b.1 || !c.1 || !d.1 {
                 if err.len() == 0u64 { err.push("Invalid stat slots in stat-set row ${row}: ${a.1}/${b.1}/${c.1}/${d.1}") }
                 return false
@@ -211,14 +211,14 @@ pub fn sample_rows(
     mut evidence: StatEvidence,
     visible: i64,
 ) -> bool {
-    sample_stat_rows(s.sets.clone(), s.rows.clone(), s.index.stats.clone(), stat_set, rows, mut samples, mut err, mut evidence, visible)
+    sample_stat_rows(s.sets, s.rows, s.index.stats, stat_set, rows, mut samples, mut err, mut evidence, visible)
 }
 
 pub fn sample_stats(s: SkillData, levels: GemLevels, mut samples: SkillSamples, mut evidence: StatEvidence, mut err: str) -> bool {
     let rows: Vec<i64> = []
     for i in 0i64..levels.count {
-        let level = gem_level(levels.clone(), i)
-        rows.push(gem_axis_get(levels.primary.clone(), level))
+        let level = gem_level(levels, i)
+        rows.push(gem_axis_get(levels.primary, level))
     }
     sample_rows(s, levels.stat_set, rows, mut samples, mut err, mut evidence, levels.visible)
 }
@@ -252,8 +252,8 @@ pub fn section_ranges(
         let b: i64 = 0i64
         let found = false
         for j in 0u64..rows.len() {
-            let v = skill_value(rows[j].clone(), key.clone())
-            if use_parent && j < parents.len() { v += skill_value(parents[j].clone(), key.clone()) }
+            let v = skill_value(rows[j].clone(), key)
+            if use_parent && j < parents.len() { v += skill_value(parents[j].clone(), key) }
             if j == 0u64 { a = v }
             if v != 0i64 { if a == 0i64 { a = v }; b = v; found = true }
         }
@@ -269,7 +269,7 @@ pub fn skill_layers(book: pypoe_blood.game.Descriptions, file: i64, mut chain: V
     let includes = book.files[file.to_u64()].includes.clone()
     for path in includes {
         let hit = book.sources.lookup(path.clone())
-        if hit.is_some() { skill_layers(book.clone(), hit.unwrap_or(-1i64), mut chain) }
+        if hit.is_some() { skill_layers(book, hit.unwrap_or(-1i64), mut chain) }
     }
     chain.push(file)
 }
@@ -292,26 +292,26 @@ fn group_contains(items: Vec<SkillGroup>, entry: i64) -> bool {
 
 pub fn skill_groups(book: pypoe_blood.game.Descriptions, file: i64, rows: Vec<Vec<pypoe_blood.game.Stat>>, mut groups: SkillGroups) {
     let layers: Vec<i64> = []
-    skill_layers(book.clone(), file, mut layers)
+    skill_layers(book, file, mut layers)
     let seen: Vec<str> = []
     for row in rows.clone() {
         for stat in row.clone() {
             if stat.low == 0i64 || seen.contains(stat.id.clone()) { continue }
             seen.push(stat.id.clone())
-            let id = pypoe_blood.game.stat_alias_public(stat.id.clone())
+            let id = pypoe_blood.game.stat_alias_public(stat.id)
             let hits: Vec<i64> = []
-            let suppressed = book.clone().lookup_groups(file, id.clone(), false, mut hits)
+            let suppressed = book.lookup_groups(file, id, false, mut hits)
             if hits.len() == 0u64 {
                 if !suppressed && !groups.missing.contains(id.clone()) { groups.missing.push(id.clone()) }
                 let ids: Vec<str> = [id.clone()]
                 groups.items.push(SkillGroup { entry: -1i64, key: id.clone(), ids: ids, order: -1i64, changing: false })
             }
             for hit in hits {
-                if group_contains(groups.items.clone(), hit) { continue }
+                if group_contains(groups.items, hit) { continue }
                 if hit < 0i64 || hit >= book.groups.len().to_i64() { continue }
                 let ids = book.groups[hit.to_u64()].ids.clone()
                 if ids.len() == 0u64 { continue }
-                let order = skill_order(book.clone(), layers.clone(), hit)
+                let order = skill_order(book, layers, hit)
                 groups.items.push(SkillGroup { entry: hit, key: ids[0u64].clone(), ids: ids, order: order, changing: false })
             }
         }
@@ -322,12 +322,12 @@ pub fn skill_groups(book: pypoe_blood.game.Descriptions, file: i64, rows: Vec<Ve
         let mut_changing = false
         let mut_partial: Vec<str> = groups.partial.clone()
         for id in ids.clone() {
-            let initial = skill_value(row_zero.clone(), id.clone())
+            let initial = skill_value(row_zero, id)
             for row in rows.clone() {
-                if skill_value(row.clone(), id.clone()) != initial { mut_changing = true }
-                if ids.len() > 1u64 && !row_has_stat(row.clone(), id.clone()) && !mut_partial.contains(id.clone()) {
+                if skill_value(row, id) != initial { mut_changing = true }
+                if ids.len() > 1u64 && !row_has_stat(row, id) && !mut_partial.contains(id.clone()) {
                     let nonzero = false
-                    for key in ids.clone() { if skill_value(row.clone(), key) != 0i64 { nonzero = true } }
+                    for key in ids.clone() { if skill_value(row, key) != 0i64 { nonzero = true } }
                     if nonzero { mut_partial.push(id.clone()) }
                 }
             }
@@ -340,7 +340,7 @@ pub fn skill_groups(book: pypoe_blood.game.Descriptions, file: i64, rows: Vec<Ve
         while j > 0u64 {
             let a = groups.items[j - 1u64].clone()
             let b = groups.items[j].clone()
-            let needed = if a.order != b.order { a.order > b.order } else { std.text.cmp(a.key.clone(), b.key.clone()) == .Greater }
+            let needed = if a.order != b.order { a.order > b.order } else { std.text.cmp(a.key, b.key) == .Greater }
             if !needed { break }
             groups.items.swap(j - 1u64, j)
             j -= 1u64
@@ -353,7 +353,7 @@ fn row_has_stat(row: Vec<pypoe_blood.game.Stat>, id: str) -> bool {
     false
 }
 
-pub fn gem_stat_line(
+priv fn gem_stat_line(
     book: pypoe_blood.game.Descriptions,
     entry: i64,
     stats: Vec<pypoe_blood.game.Stat>,
@@ -367,13 +367,13 @@ pub fn gem_stat_line(
     let low: Vec<i64> = []
     let high: Vec<i64> = []
     let group = book.groups[entry.to_u64()].clone()
-    let chosen = pypoe_blood.game.select_rule_public(group.clone(), stats.view_of(), quality, mut low, mut high, quality_mask, 50.0)
+    let chosen = pypoe_blood.game.select_rule_public(group, stats.view_of(), quality, mut low, mut high, quality_mask, 50.0)
     let rule = chosen.0
     if rule.bounds.len() == 0u64 { return "" }
     let labels: Vec<pypoe_blood.game.StatLabel> = []
     let rendered = pypoe_blood.game.render_stat_public(
-        rule.template.clone(), rule.modifiers.clone(), low.view_of(), high.view_of(),
-        false, chosen.1, progression, labels.view_of(), quality_mask, standard_quality,
+        rule.template, rule.modifiers, low.view_of(), high.view_of(), labels.view_of(),
+        pypoe_blood.game.StatRenderOptions { standalone: false, missing: chosen.1, progression: progression, quality_mask: quality_mask, standard_quality: standard_quality },
     )
     if !rendered.1 {
         if err.len() == 0u64 && group.ids.len() > 0u64 {
@@ -398,7 +398,7 @@ pub fn primary_stats(
 ) -> bool {
     if levels.visible == 0i64 { return true }
     let groups = SkillGroups {}
-    skill_groups(book.clone(), file, rows.clone(), mut groups)
+    skill_groups(book, file, rows, mut groups)
     for id in groups.partial.clone() { if !page.partial.contains(id.clone()) { page.partial.push(id.clone()) } }
     for id in groups.missing.clone() { if !page.missing.contains(id.clone()) { page.missing.push(id.clone()) } }
     let mut_fixed: Vec<str> = []
@@ -410,8 +410,8 @@ pub fn primary_stats(
         }
     }
     let duration = "base_skill_effect_duration"
-    let initial = skill_value(rows[0u64].clone(), duration.clone())
-    let common = row_duration_common(rows.clone(), duration.clone(), initial)
+    let initial = skill_value(rows[0u64].clone(), duration)
+    let common = row_duration_common(rows, duration, initial)
     if common && initial != 0i64 {
         page.progression.rows.push(GemRow { table: "gem_static", group: 0i64, slot: 0i64, key: "duration", value: scaled_gem_number(initial, 1000i64) })
     }
@@ -423,27 +423,27 @@ pub fn primary_stats(
             let inputs: Vec<pypoe_blood.game.Stat> = []
             let nonzero = false
             for id in group.ids.clone() {
-                let low = skill_value(first.clone(), id.clone())
-                let high = skill_value(last.clone(), id.clone())
+                let low = skill_value(first, id)
+                let high = skill_value(last, id)
                 if low != 0i64 || high != 0i64 { nonzero = true }
                 inputs.push(pypoe_blood.game.Stat { id: id.clone(), low: low, high: high })
             }
             if nonzero {
-                let line = gem_stat_line(book.clone(), group.entry, inputs.clone(), mut page.error, false, true, 0u64, false)
+                let line = gem_stat_line(book, group.entry, inputs, mut page.error, false, true, 0u64, false)
                 gem_line(mut page.summary, line)
             } else {
-                let msg = "${gem_value(page.fields.clone(), "name")}: no minimum or maximum level value for '${group.key.clone()}'."
+                let msg = "${gem_value(page.fields, "name")}: no minimum or maximum level value for '${group.key.clone()}'."
                 note_warning(mut page.warnings, msg)
             }
         } else {
             let linked = false
             for id in group.ids.clone() { if mut_changing.contains(id.clone()) { linked = true } }
             if !linked {
-                let line = gem_stat_line(book.clone(), group.entry, rows[0u64].clone(), mut page.error, false, false, 0u64, false)
+                let line = gem_stat_line(book, group.entry, rows[0u64].clone(), mut page.error, false, false, 0u64, false)
                 gem_line(mut page.summary, line)
             }
             for id in group.ids.clone() {
-                let v = skill_value(rows[0u64].clone(), id.clone())
+                let v = skill_value(rows[0u64].clone(), id)
                 if v == 0i64 || seen.contains(id.clone()) { continue }
                 seen.push(id.clone())
                 page.progression.rows.push(GemRow { table: "gem_stats", group: 0i64, slot: seen.len().to_i64(), key: id.clone(), value: "${v}" })
@@ -452,9 +452,9 @@ pub fn primary_stats(
     }
     for i in 0i64..levels.visible {
         let row = rows[i.to_u64()].clone()
-        let n = gem_level(levels.clone(), i)
+        let n = gem_level(levels, i)
         if !common {
-            let v = skill_value(row.clone(), duration.clone())
+            let v = skill_value(row, duration)
             if v != 0i64 {
                 page.progression.rows.push(GemRow { table: "gem_levels", group: n, slot: 0i64, key: "duration", value: scaled_gem_number(v, 1000i64) })
             }
@@ -464,19 +464,19 @@ pub fn primary_stats(
         for group in groups.items.clone() {
             if !group.changing { continue }
             let any_nonzero = false
-            for id in group.ids.clone() { if skill_value(row.clone(), id.clone()) != 0i64 { any_nonzero = true } }
+            for id in group.ids.clone() { if skill_value(row, id) != 0i64 { any_nonzero = true } }
             if !any_nonzero { continue }
-            let line = gem_stat_line(book.clone(), group.entry, row.clone(), mut page.error, false, false, 0u64, false)
+            let line = gem_stat_line(book, group.entry, row, mut page.error, false, false, 0u64, false)
             gem_line(mut lines, line)
             for id in group.ids.clone() {
-                let v = skill_value(row.clone(), id.clone())
+                let v = skill_value(row, id)
                 if v == 0i64 || row_seen.contains(id.clone()) || mut_fixed.contains(id.clone()) { continue }
                 row_seen.push(id.clone())
                 page.progression.rows.push(GemRow { table: "gem_stats", group: n, slot: row_seen.len().to_i64(), key: id.clone(), value: "${v}" })
             }
         }
         if lines.len() > 0u64 {
-            let text = links.clone().keywords(lines.clone(), false, true)
+            let text = links.keywords(lines, pypoe_blood.game.KeywordFlags { strip: true })
             page.progression.rows.push(GemRow { table: "gem_level_text", group: n, slot: 0i64, key: "text", value: text })
         }
     }
@@ -484,6 +484,6 @@ pub fn primary_stats(
 }
 
 fn row_duration_common(rows: Vec<Vec<pypoe_blood.game.Stat>>, duration: str, initial: i64) -> bool {
-    for row in rows { if skill_value(row, duration.clone()) != initial { return false } }
+    for row in rows { if skill_value(row, duration) != initial { return false } }
     true
 }

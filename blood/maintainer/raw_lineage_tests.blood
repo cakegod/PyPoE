@@ -7,11 +7,11 @@ test "raw lineage keys rows and evidence columns follow the contract" {
     assert raw_lineage_row(kinds[..], 1i64, 7i64) == "AreaRow:7"
     assert raw_lineage_key(2i64, 5i64) == 2000005i64
     let out = ""
-    assert raw_lineage_emit(mut out, 0i64, "0/Name", "QuestRow:0", "Name", "\"Alpha\"")
+    assert raw_lineage_emit(mut out, 0i64, RawLineageFields { loc: "0/Name", entity: "QuestRow:0", key: "Name", value: "\"Alpha\"", detail: "", certainty: "raw" })
     assert out == "0\t0/Name\tQuestRow:0\tName\t\"Alpha\"\t\traw\n"
     let custom = ""
-    assert raw_lineage_emit(mut custom, 4i64, "0/Connections/0", "AreaRow:0", "Connections", "2",
-        "raw_value=2", "derived_exact_slot")
+    assert raw_lineage_emit(mut custom, 4i64, RawLineageFields { loc: "0/Connections/0", entity: "AreaRow:0", key: "Connections", value: "2",
+        detail: "raw_value=2", certainty: "derived_exact_slot" })
     assert custom == "4\t0/Connections/0\tAreaRow:0\tConnections\t2\traw_value=2\tderived_exact_slot\n"
 }
 

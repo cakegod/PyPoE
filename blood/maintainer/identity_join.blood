@@ -28,6 +28,7 @@ pub struct IdentityOccurrence {
     pub next: i64 = -1i64
 }
 
+@derive(Copy)
 pub struct IdentityChain {
     pub first: i64 = -1i64
     pub last: i64 = -1i64
@@ -39,6 +40,7 @@ pub enum IdentityStatus { Missing, Unique, Ambiguous, Held, Invalid }
 @derive(Copy, Eq)
 pub enum IdentityOwnerStatus { Unavailable, DistinctNamespaces, Agreement, Conflict, Invalid }
 
+@derive(Copy)
 pub struct IdentityMatch {
     pub status: IdentityStatus = IdentityStatus.Invalid
     pub record: i64 = -1i64
@@ -104,7 +106,7 @@ fn id_kind_valid(kind: str) -> bool {
 }
 
 fn id_key_valid(key: str) -> bool {
-    let (kind, identifier, typed) = id_split_once(key.clone(), ":")
+    let (kind, identifier, typed) = id_split_once(key, ":")
     typed && id_kind_valid(kind) && id_text(identifier)
 }
 
@@ -130,7 +132,7 @@ pub fn identity_source(mut index: IdentityIndex, scope: str, artifact: str, sha2
         index.failed = true
         return -1i64
     }
-    let stored = id_save(mut index, key.clone())
+    let stored = id_save(mut index, key)
     index.source_keys.insert(stored.clone(), true)
     index.scopes.insert(scope.clone(), true)
     let at = index.sources.len().to_i64()
@@ -146,7 +148,7 @@ pub fn identity_add(mut index: IdentityIndex, src: i64, key: str, record: str, l
     ordinal: i64, held: bool = false, owner: str = "") -> bool {
     if index.failed || src < 0i64 || src >= index.sources.len().to_i64() || ordinal < 0i64
         || !id_key_valid(key) || !id_text(record) || !id_text(locator)
-        || (owner.len() > 0u64 && !id_key_valid(owner.clone()))
+        || (owner.len() > 0u64 && !id_key_valid(owner))
         || id_arena_len(index) > identity_max_bytes - key.len().to_i64() - record.len().to_i64()
             - locator.len().to_i64() - owner.len().to_i64() - 64i64 {
         index.failed = true
@@ -163,7 +165,7 @@ pub fn identity_add(mut index: IdentityIndex, src: i64, key: str, record: str, l
             return false
         }
         if row.owner.len() == 0u64 && owner.len() > 0u64 {
-            index.records[old.to_u64()].owner = id_save(mut index, owner.clone())
+            index.records[old.to_u64()].owner = id_save(mut index, owner)
         }
         index.records[old.to_u64()].held = row.held || held
         old
@@ -173,15 +175,15 @@ pub fn identity_add(mut index: IdentityIndex, src: i64, key: str, record: str, l
             return false
         }
         let new_at = index.records.len().to_i64()
-        let stored = id_save(mut index, local.clone())
+        let stored = id_save(mut index, local)
         let chain = index.by_identity.lookup(key.clone())
         let exact = match chain {
             .Some(c) => index.records[c.first.to_u64()].key.clone(),
-            .None => id_save(mut index, key.clone())
+            .None => id_save(mut index, key)
         }
         index.records.push(IdentityRecord {
             source: src, key: exact.clone(), record: record.clone(), ordinal: ordinal,
-            held: held, owner: id_save(mut index, owner.clone())
+            held: held, owner: id_save(mut index, owner)
         })
         index.record_keys.insert(stored, new_at)
         match chain {
@@ -199,7 +201,7 @@ pub fn identity_add(mut index: IdentityIndex, src: i64, key: str, record: str, l
         index.failed = true
         return false
     }
-    let stored_occ = id_save(mut index, occurrence.clone())
+    let stored_occ = id_save(mut index, occurrence)
     index.occurrence_keys.insert(stored_occ, true)
     let i = index.occurrences.len().to_i64()
     let row = index.records[at.to_u64()].clone()
@@ -265,8 +267,8 @@ pub fn identity_compare(index: IdentityIndex, left: i64, right: i64) -> Identity
     let b = index.records[right.to_u64()].clone()
     if a.key != b.key { return IdentityOwnerStatus.Invalid }
     if a.owner.len() == 0u64 || b.owner.len() == 0u64 { return IdentityOwnerStatus.Unavailable }
-    let (ak, aid, _) = id_split_once(a.owner.clone(), ":")
-    let (bk, bid, _) = id_split_once(b.owner.clone(), ":")
+    let (ak, aid, _) = id_split_once(a.owner, ":")
+    let (bk, bid, _) = id_split_once(b.owner, ":")
     if ak != bk { return IdentityOwnerStatus.DistinctNamespaces }
     if aid == bid { IdentityOwnerStatus.Agreement } else { IdentityOwnerStatus.Conflict }
 }

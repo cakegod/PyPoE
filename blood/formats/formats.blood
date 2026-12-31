@@ -1,0 +1,84 @@
+namespace pypoe_blood.formats
+
+/// Append the UTF-8 encoding of one Unicode scalar value.
+pub fn push_utf8(mut out: Vec<u8>, cp: u32) {
+    if cp < 0x80u32 {
+        out.push(cp.to_u8())
+    } else if cp < 0x800u32 {
+        out.push((0xc0u32 | (cp >> 6u32)).to_u8())
+        out.push((0x80u32 | (cp & 0x3fu32)).to_u8())
+    } else if cp < 0x10000u32 {
+        out.push((0xe0u32 | (cp >> 12u32)).to_u8())
+        out.push((0x80u32 | ((cp >> 6u32) & 0x3fu32)).to_u8())
+        out.push((0x80u32 | (cp & 0x3fu32)).to_u8())
+    } else {
+        out.push((0xf0u32 | (cp >> 18u32)).to_u8())
+        out.push((0x80u32 | ((cp >> 12u32) & 0x3fu32)).to_u8())
+        out.push((0x80u32 | ((cp >> 6u32) & 0x3fu32)).to_u8())
+        out.push((0x80u32 | (cp & 0x3fu32)).to_u8())
+    }
+}
+
+/// Decode UTF-16 with an optional BOM. Returns ("", false) on malformed input.
+pub fn decode_utf16(raw: [u8]) -> (str, bool) {
+    if raw.len() % 2u64 != 0u64 { return ("", false) }
+    let out: Vec<u8> = Vec.new<u8>()
+    let pos: u64 = 0
+    let big = false
+    if raw.len() >= 2u64 && raw[0] == 0xffu8 && raw[1] == 0xfeu8 {
+        pos = 2u64
+    } else if raw.len() >= 2u64 && raw[0] == 0xfeu8 && raw[1] == 0xffu8 {
+        pos = 2u64
+        big = true
+    }
+    while pos < raw.len() {
+        let a: u32 = if big {
+            raw[pos].to_u32() * 256u32 + raw[pos + 1u64].to_u32()
+        } else {
+            raw[pos + 1u64].to_u32() * 256u32 + raw[pos].to_u32()
+        }
+        pos += 2u64
+        if a >= 0xd800u32 && a <= 0xdbffu32 {
+            if pos + 1u64 >= raw.len() { return ("", false) }
+            let b: u32 = if big {
+                raw[pos].to_u32() * 256u32 + raw[pos + 1u64].to_u32()
+            } else {
+                raw[pos + 1u64].to_u32() * 256u32 + raw[pos].to_u32()
+            }
+            if b < 0xdc00u32 || b > 0xdfffu32 { return ("", false) }
+            pos += 2u64
+            let cp = 0x10000u32 + (a - 0xd800u32) * 1024u32 + (b - 0xdc00u32)
+            push_utf8(mut out, cp)
+        } else if a >= 0xdc00u32 && a <= 0xdfffu32 {
+            return ("", false)
+        } else {
+            push_utf8(mut out, a)
+        }
+    }
+    (std.text.from_utf8_slice(out) ?? "", true)
+}
+
+/// Encode text as UTF-16LE, with an optional byte order mark.
+pub fn encode_utf16le(text: str, bom: bool) -> Vec<u8> {
+    let out: Vec<u8> = Vec.new<u8>()
+    if bom {
+        out.push(0xffu8)
+        out.push(0xfeu8)
+    }
+    for c in text.chars() {
+        let n: u32 = c
+        if n >= 0x10000u32 {
+            let units = n - 0x10000u32
+            let hi = 0xd800u32 + (units >> 10u32)
+            let lo = 0xdc00u32 + (units & 0x3ffu32)
+            out.push((hi & 0xffu32).to_u8())
+            out.push((hi >> 8u32).to_u8())
+            out.push((lo & 0xffu32).to_u8())
+            out.push((lo >> 8u32).to_u8())
+        } else {
+            out.push((n & 0xffu32).to_u8())
+            out.push((n >> 8u32).to_u8())
+        }
+    }
+    out
+}

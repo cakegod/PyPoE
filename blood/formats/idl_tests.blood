@@ -1,0 +1,92 @@
+namespace pypoe_blood.formats
+
+test "idl reads fixture records, sources and warnings" {
+    provide { std.sys.Host } {
+        let raw = std.sys.Fs.read("formats/tests/fixtures/test.idl")?
+        let file = IdlFile {}
+        assert parse_idl(raw, mut file)
+        assert file.records.len() == 3u64
+        let destinations = ["Art/2DArt/Test1", "Art/2DArt/Test2", "Art/2DArt/Test3"]
+        let coords: [[i64; 4]; 3] = [[0, 0, 1, 1], [1, 0, 2, 1], [0, 1, 2, 2]]
+        for i in 0u64..3u64 {
+            let record = file.records[i]
+            assert record.destination == destinations[i]
+            assert record.source == "Art/Textures/Test.dds"
+            assert record.x1 == coords[i][0u64]
+            assert record.y1 == coords[i][1u64]
+            assert record.x2 == coords[i][2u64]
+            assert record.y2 == coords[i][3u64]
+            assert idl_width(record) == coords[i][2u64] - coords[i][0u64]
+            assert idl_height(record) == coords[i][3u64] - coords[i][1u64]
+        }
+        assert file.sources.len() == 1u64
+        assert file.warnings.len() == 7u64
+        assert file.warnings[0u64].starts_with("Malformed IDL line 2: ")
+        assert file.warnings[6u64] == "Malformed IDL line 13: 'garbage data'"
+    }
+}
+
+test "same_record compares every field" {
+    let a = IdlRecord { destination: "Art/A", source: "Tex/B.dds", x1: 0i64, y1: 0i64, x2: 1i64, y2: 1i64 }
+    let b = IdlRecord { destination: "Art/A", source: "Tex/B.dds", x1: 0i64, y1: 0i64, x2: 1i64, y2: 1i64 }
+    let c = IdlRecord { destination: "Art/C", source: "Tex/B.dds", x1: 0i64, y1: 0i64, x2: 1i64, y2: 1i64 }
+    assert same_record(a, b)
+    assert !same_record(a, c)
+}
+
+test "idl writes the BOM UTF-16LE fixture" {
+    provide { std.sys.Host } {
+        let write_data = IdlFile {}
+        write_data.records.push(IdlRecord { destination: "Art/2DArt/Test1", source: "Art/Textures/Test.dds", x1: 0i64, y1: 0i64, x2: 1i64, y2: 1i64 })
+        write_data.records.push(IdlRecord { destination: "Art/2DArt/Test2", source: "Art/Textures/Test.dds", x1: 1i64, y1: 0i64, x2: 2i64, y2: 1i64 })
+        write_data.records.push(IdlRecord { destination: "Art/2DArt/Test3", source: "Art/Textures/Test.dds", x1: 0i64, y1: 1i64, x2: 2i64, y2: 2i64 })
+        let out = write_idl(write_data)
+        let expected = std.sys.Fs.read("formats/tests/fixtures/test_write.idl")?
+        assert out.len() == expected.len()
+        for i in 0u64..out.len() { assert out[i] == expected[i] }
+        let streamed = IdlFile {}
+        assert parse_idl(out, mut streamed)
+        assert streamed.records.len() == 3u64
+        for i in 0u64..3u64 {
+            assert same_record(streamed.records[i], write_data.records[i])
+        }
+    }
+}
+
+test "idl extend validates atomically and appends" {
+    let base = IdlFile {}
+    let extra = IdlRecord { destination: "Art/2DArt/Extra", source: "Art/Textures/Test.dds", x1: 0i64, y1: 2i64, x2: 3i64, y2: 3i64 }
+    base.records.push(IdlRecord { destination: extra.destination, source: extra.source, x1: 0i64, y1: 2i64, x2: 3i64, y2: 3i64 })
+    let records = [
+        IdlRecord { destination: "Art/2DArt/A", source: "Art/Textures/Test.dds", x1: 0i64, y1: 0i64, x2: 1i64, y2: 1i64 },
+        IdlRecord { destination: "Art/2DArt/B", source: "Art/Textures/Test.dds", x1: 1i64, y1: 0i64, x2: 2i64, y2: 1i64 },
+    ]
+    for stop in 0i64..2i64 {
+        let target = IdlFile {}
+        target.records.push(IdlRecord { destination: "Art/2DArt/Extra", source: "Art/Textures/Test.dds", x1: 0i64, y1: 2i64, x2: 3i64, y2: 3i64 })
+        let ok = extend_idl(mut target, records, { _record, i => i != stop })
+        assert !ok
+        assert target.records.len() == 1u64
+        assert target.records[0u64].destination == "Art/2DArt/Extra"
+    }
+    let committed = extend_idl(mut base, records, { _record, _i => true })
+    assert committed
+    assert base.records.len() == 3u64
+    assert base.sources.len() == 1u64
+}
+
+test "idl malformed lines warn and keep valid records" {
+    let encoded = encode_utf16le("// comment\n\"Art/A\" \"Tex/B.dds\" 1 2 3 4\ngarbage\n", true)
+    let small = IdlFile {}
+    assert parse_idl(encoded, mut small)
+    assert small.records.len() == 1u64
+    let r = small.records[0u64]
+    assert r.destination == "Art/A"
+    assert r.source == "Tex/B.dds"
+    assert r.x1 == 1i64 && r.y1 == 2i64 && r.x2 == 3i64 && r.y2 == 4i64
+    assert small.warnings.len() == 1u64
+    assert small.warnings[0u64].starts_with("Malformed IDL line 3: ")
+    let bad: [u8] = [1u8]
+    assert !parse_idl(bad, mut small)
+    assert small.records.len() == 0u64
+}

@@ -1,0 +1,92 @@
+namespace pypoe_blood.formats
+
+priv fn sf_parse(text: str, mut file: StatFilters) -> str {
+    read_filters(encode_utf16le(text, true), mut file)
+}
+
+test "stat filter parses groups, skills and copies" {
+    let text = "group damage\r\n{\r\nbase_damage\r\nmore_damage\r\n}\r\nskill_id \"stats.txt\"\r\n{\r\n$$damage\r\nfinal_damage\r\n}\r\n"
+    let file = StatFilters {}
+    let error = sf_parse(text, mut file)
+    assert error == ""
+    assert file.stats.len() == 5u64
+    assert file.stats[2u64] == "base_damage"
+    assert file.stats[3u64] == "more_damage"
+    assert file.stats[4u64] == "final_damage"
+    match file.groups.lookup_str("damage") {
+        .Some(entry) => {
+            assert entry.stats.len() == 2u64
+            assert entry.stats[0u64] == "base_damage"
+            assert entry.stats[1u64] == "more_damage"
+        }
+        .None => assert false
+    }
+    match file.skills.lookup_str("skill_id") {
+        .Some(entry) => {
+            assert entry.path == "stats.txt"
+            assert entry.stats.len() == 3u64
+            assert entry.stats[2u64] == "final_damage"
+        }
+        .None => assert false
+    }
+}
+
+test "stat filter copies resolve in dependency order" {
+    let text = "copy third second\ncopy second first\ncopy second first // repeated by the game\nfirst \"metadata/skill-stats.txt\"\n{\n$$damage\nbonus_+% #supports_all\n}\ngroup damage\n{\npower\n}\n"
+    let file = StatFilters {}
+    assert sf_parse(text, mut file) == ""
+    for name in ["first", "second", "third"] {
+        match file.skills.lookup_str(name) {
+            .Some(e) => {
+                assert e.path == "metadata/skill-stats.txt"
+                assert e.stats.len() == 3u64
+                assert e.stats[0u64] == "power"
+                assert e.stats[1u64] == "bonus_+%"
+                assert e.stats[2u64] == "#supports_all"
+            }
+            .None => assert false
+        }
+    }
+}
+
+test "stat filter rejects invalid input before publishing state" {
+    let texts = [
+        "copy a b",
+        "copy a b\ncopy b a",
+        "copy a b\ncopy a c",
+        "copy a b\na \"x\"\n{\n}",
+        "a \"x\"\n{\n}\na \"y\"\n{\n}",
+        "group g\n{\n}\ngroup g\n{\n}",
+        "group g\n{\nstat",
+        "group g\n{\n$$\n}",
+    ]
+    let messages = [
+        "Unknown stat filter skill 'b'",
+        "Cyclic stat filter copy",
+        "Conflicting stat filter copy 'a'",
+        "Conflicting stat filter copy 'a'",
+        "Duplicate stat filter skill 'a'",
+        "Duplicate stat filter group 'g'",
+        "Unclosed stat filter block",
+        "Malformed stat filter token",
+    ]
+    for i in 0u64..texts.len() {
+        let file = StatFilters {}
+        let error = sf_parse(texts[i], mut file)
+        assert error.contains(messages[i])
+        assert file.skills.len() == 0u64
+        assert file.groups.len() == 0u64
+    }
+}
+
+test "stat filter validates malformed tokens and sections" {
+    let bad_token = StatFilters {}
+    assert sf_parse("group g\n{\n$$\n}", mut bad_token).contains("Malformed stat filter token")
+    let bad_section = StatFilters {}
+    assert sf_parse("nonsense here\n", mut bad_section).contains("Malformed stat filter section")
+    let bad_utf = StatFilters {}
+    let bad: [u8] = [1u8]
+    assert read_filters(bad, mut bad_utf) == "Invalid stat filter UTF-16"
+    let unclosed = StatFilters {}
+    assert sf_parse("group g\n{\nstat", mut unclosed) == "Unclosed stat filter block"
+}

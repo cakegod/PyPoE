@@ -1,0 +1,206 @@
+namespace pypoe_blood.keyvalues
+
+fn rules() -> KvRules {
+    KvRules { ordered: "Hash\tkey", appended: "Append\tkey" }
+}
+
+fn fixture(path: str) -> Vec<u8> needs { std.sys.Fs } {
+    std.sys.Fs.read(path) ?? Vec.new<u8>()
+}
+
+fn check_int(file: KvFile, section: str, key: str, expected: i64) {
+    let value = kv_scalar(file, section, key)
+    assert value.kind == .KvInt
+    assert value.int_value == expected
+}
+
+fn check_int_items(file: KvFile, section: str, key: str, expected: [i64]) {
+    assert kv_count(file, section, key) == expected.len().to_i64()
+    let n = expected.len()
+    for i in 0..n {
+        let item = kv_item(file, section, key, i.to_i64())
+        assert item.kind == .KvInt
+        assert item.int_value == expected[i]
+    }
+}
+
+fn check_text_item(file: KvFile, section: str, key: str, index: i64, expected: str) {
+    let value = kv_item(file, section, key, index)
+    assert value.kind == .KvText
+    assert value.text == expected
+}
+
+test "keyvalues read fixture with inherited sections" {
+    provide { std.sys.Host } {
+        let raw = fixture("formats/tests/fixtures/keyvalues.kv")
+        assert raw.len() > 0u64
+        let file = KvFile {}
+        assert read_kv(mut file, raw, "formats/tests/fixtures", rules())
+        assert file.version == 2
+        assert file.extends == "keyvalues_base"
+        assert !file.abstract
+        check_int_items(file, "Append", "key", [1, 2, 3])
+        check_int(file, "Override", "key", 42)
+        check_int(file, "Override", "warning", 42)
+        check_int(file, "OverrideGeneric", "key", 42)
+        check_int(file, "OverrideGeneric", "no_warning", 42)
+        check_int(file, "Extra", "key", -42)
+        check_int(file, "Extra", "key_+", 42)
+        check_int(file, "Extra", "key_-", 42)
+        check_int(file, "Extra", "key_%", 42)
+        check_int(file, "Extra", "key_inherited", 1337)
+        check_int_items(file, "Hash", "key", [1, 2, 3])
+    }
+}
+
+test "keyvalues write matches the write fixture" {
+    provide { std.sys.Host } {
+        let memory = KvFile {}
+        memory.version = 2
+        memory.extends = ""
+        kv_assign_int(mut memory, "Section1", "key", 42, rules())
+        kv_assign_int(mut memory, "Section2", "key", 42, rules())
+        let written: Vec<u8> = Vec.new<u8>()
+        write_kv(memory, mut written)
+        let reread = KvFile {}
+        assert read_kv(mut reread, written, "", rules())
+        let raw = fixture("formats/tests/fixtures/keyvalues_write.kv")
+        let expected = KvFile {}
+        assert read_kv(mut expected, raw, "", rules())
+        assert kv_equal(reread, expected)
+    }
+}
+
+test "keyvalues merge appends and ordered values" {
+    provide { std.sys.Host } {
+    let parent = KvFile {}
+    let child = KvFile {}
+    kv_assign_int(mut parent, "Append", "key", 1, rules())
+    kv_assign_int(mut parent, "Hash", "key", 1, rules())
+    kv_assign_int(mut child, "Append", "key", 2, rules())
+    merge_kv(mut child, parent, rules())
+    kv_assign_int(mut child, "Hash", "key", 2, rules())
+    check_int_items(parent, "Append", "key", [1])
+    check_int_items(child, "Append", "key", [1, 2])
+    check_int_items(parent, "Hash", "key", [1])
+    check_int_items(child, "Hash", "key", [1, 2])
+    }
+}
+
+test "keyvalues templates keep order from the extension rules" {
+    provide { std.sys.Host } {
+    for extension in [".ot", ".it"] {
+        let template_rules = KvRules { extension: extension.clone() }
+        let source = KvFile {}
+        source.version = 2
+        kv_assign_text(mut source, "Base", "tag", "b", template_rules)
+        kv_assign_text(mut source, "Base", "tag", "a", template_rules)
+        kv_assign_text(mut source, "Base", "tag", "b", template_rules)
+        kv_assign_text(mut source, "Mods", "enable_rarity", "Rare", template_rules)
+        kv_assign_bool(mut source, "Unknown", "active", false, template_rules)
+        let bytes: Vec<u8> = Vec.new<u8>()
+        write_kv(source, mut bytes)
+        let result = KvFile {}
+        assert read_kv(mut result, bytes, "", template_rules)
+        check_text_item(result, "Base", "tag", 0, "b")
+        check_text_item(result, "Base", "tag", 1, "a")
+        assert kv_count(result, "Base", "tag") == 2
+        let active = kv_scalar(result, "Unknown", "active")
+        assert active.kind == .KvBool
+        assert !active.flag
+        assert kv_equal(source, result)
+    }
+    }
+}
+
+test "keyvalues reject cyclic and missing parents" {
+    provide { std.sys.MemFs } {
+        let cyclic_raw: Vec<u8> = Vec.new<u8>()
+        encode_utf16le("version 2\nextends \"self\"", mut cyclic_raw, true)
+        std.sys.Fs.create_dir("/tmp")?
+        std.sys.Fs.write("/tmp/self.kv", cyclic_raw)?
+        let cyclic = KvFile {}
+        let accepted = read_kv(mut cyclic, cyclic_raw, "/tmp", rules())
+        assert !accepted
+        assert cyclic.error.contains("Cyclic inheritance at self.kv")
+        let plain: Vec<u8> = Vec.new<u8>()
+        encode_utf16le("version 2\nextends \"absent\"", mut plain, true)
+        let orphan = KvFile {}
+        assert !read_kv(mut orphan, plain, "/tmp", rules())
+        assert orphan.error == "Cannot read parent absent.kv"
+        let bare = KvFile {}
+        assert !read_kv(mut bare, plain, "", rules())
+        assert bare.error.contains("no parent was supplied")
+    }
+}
+
+test "keyvalues effective output drops parent name" {
+    provide { std.sys.Host } {
+        let raw = fixture("formats/tests/fixtures/keyvalues.kv")
+        let effective = KvFile {}
+        assert read_kv(mut effective, raw, "formats/tests/fixtures", rules())
+        assert effective.extends == "keyvalues_base"
+        check_int_items(effective, "Append", "key", [1, 2, 3])
+        let output: Vec<u8> = Vec.new<u8>()
+        write_kv(effective, mut output)
+        let decoded = ""
+        assert decode_utf16(output, mut decoded)
+        assert decoded.starts_with("version 2\nextends \"nothing\"")
+        assert !decoded.contains("keyvalues_base")
+        let result = KvFile {}
+        assert read_kv(mut result, output, "formats/tests/fixtures", rules())
+        assert result.extends.is_empty()
+        assert kv_equal(result, effective)
+        check_int_items(result, "Append", "key", [1, 2, 3])
+    }
+}
+
+test "keyvalues abstract flag round trips" {
+    provide { std.sys.Host } {
+    let abstract = KvFile {}
+    abstract.version = 2
+    abstract.abstract = true
+    kv_assign_int(mut abstract, "Section", "key", 42, rules())
+    let bytes: Vec<u8> = Vec.new<u8>()
+    write_kv(abstract, mut bytes)
+    let text = ""
+    assert decode_utf16(bytes, mut text)
+    assert text.starts_with("version 2\nabstract\nextends \"nothing\"")
+    let read = KvFile {}
+    assert read_kv(mut read, bytes, "", rules())
+    assert read.abstract
+    assert read.extends.is_empty()
+    assert kv_equal(read, abstract)
+    }
+}
+
+test "keyvalues utf16 surrogate validation and scalar parsing" {
+    provide { std.sys.Host } {
+    let raw: [u8] = [0x00u8, 0xd8u8, 0x00u8]
+    let bad = ""
+    assert decode_utf16(raw, mut bad) == false
+    let odd: [u8] = [0x76u8, 0x00u8, 0x65u8]
+    let out = ""
+    assert decode_utf16(odd, mut out) == false
+    let round: Vec<u8> = Vec.new<u8>()
+    encode_utf16le("A😀", mut round, true)
+    let decoded = ""
+    assert decode_utf16(round, mut decoded)
+    assert decoded == "A😀"
+    let floats: Vec<u8> = Vec.new<u8>()
+    encode_utf16le("version 2\nextends \"nothing\"\nS\n{\na = 1.5\nb = true\nc = text\n}\n", mut floats, false)
+    let file = KvFile {}
+    assert read_kv(mut file, floats, "", rules())
+    assert kv_scalar(file, "S", "a").kind == .KvFloat
+    assert kv_scalar(file, "S", "a").float_value == 1.5
+    assert kv_scalar(file, "S", "b").kind == .KvBool
+    assert kv_scalar(file, "S", "b").flag
+    assert kv_scalar(file, "S", "c").text == "text"
+    let written: Vec<u8> = Vec.new<u8>()
+    write_kv(file, mut written)
+    let written_text = ""
+    assert decode_utf16(written, mut written_text)
+    assert written_text.contains("a = \"1.5\"")
+    assert written_text.contains("b = \"true\"")
+    }
+}

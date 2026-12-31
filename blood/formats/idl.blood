@@ -1,0 +1,198 @@
+namespace pypoe_blood.formats
+
+pub struct IdlRecord {
+    pub destination: str
+    pub source: str
+    pub x1: i64
+    pub y1: i64
+    pub x2: i64
+    pub y2: i64
+}
+
+pub struct IdlFile {
+    pub records: Vec<IdlRecord> = []
+    pub sources: Vec<str> = []
+    pub warnings: Vec<str> = []
+}
+
+pub fn idl_width(r: IdlRecord) -> i64 { r.x2 - r.x1 }
+
+pub fn idl_height(r: IdlRecord) -> i64 { r.y2 - r.y1 }
+
+pub fn same_record(a: IdlRecord, b: IdlRecord) -> bool {
+    a.destination == b.destination && a.source == b.source
+        && a.x1 == b.x1 && a.y1 == b.y1 && a.x2 == b.x2 && a.y2 == b.y2
+}
+
+priv fn idl_chars(s: str) -> bool {
+    if s.len() == 0u64 { return false }
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if !((c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
+            || (c >= 48u8 && c <= 57u8) || c == 95u8 || c == 46u8
+            || c == 47u8 || c == 32u8) {
+            return false
+        }
+    }
+    true
+}
+
+priv fn idl_quoted(line: str, mut pos: i64) -> (str, bool) {
+    if pos >= line.len().to_i64() || line.byte(pos.to_u64()) != 34u8 { return ("", false) }
+    pos += 1i64
+    let start = pos
+    while pos < line.len().to_i64() && line.byte(pos.to_u64()) != 34u8 { pos += 1i64 }
+    if pos >= line.len().to_i64() { return ("", false) }
+    let value = line[start.to_u64()..pos.to_u64()]
+    pos += 1i64
+    if !idl_chars(value) { return ("", false) }
+    ("${value}", true)
+}
+
+priv fn idl_spaces(line: str, mut pos: i64) -> bool {
+    let start = pos
+    while pos < line.len().to_i64() && line.byte(pos.to_u64()) == 32u8 { pos += 1i64 }
+    pos > start
+}
+
+priv fn idl_number(line: str, mut pos: i64) -> (i64, bool) {
+    let start = pos
+    while pos < line.len().to_i64() {
+        let c = line.byte(pos.to_u64())
+        if c < 48u8 || c > 57u8 { break }
+        pos += 1i64
+    }
+    if pos == start { return (0i64, false) }
+    let n: i64 = 0i64
+    for i in start.to_u64()..pos.to_u64() {
+        n = n * 10i64 + (line.byte(i) - 48u8).to_i64()
+    }
+    (n, true)
+}
+
+priv fn parse_idl_line(line: str) -> (str, str, i64, i64, i64, i64, bool) {
+    let pos: i64 = 0i64
+    let (destination, a) = idl_quoted(line, mut pos)
+    if !a || !idl_spaces(line, mut pos) { return ("", "", 0i64, 0i64, 0i64, 0i64, false) }
+    let (source, b) = idl_quoted(line, mut pos)
+    if !b || !idl_spaces(line, mut pos) { return ("", "", 0i64, 0i64, 0i64, 0i64, false) }
+    let (x1, c) = idl_number(line, mut pos)
+    if !c || !idl_spaces(line, mut pos) { return ("", "", 0i64, 0i64, 0i64, 0i64, false) }
+    let (y1, d) = idl_number(line, mut pos)
+    if !d || !idl_spaces(line, mut pos) { return ("", "", 0i64, 0i64, 0i64, 0i64, false) }
+    let (x2, e) = idl_number(line, mut pos)
+    if !e || !idl_spaces(line, mut pos) { return ("", "", 0i64, 0i64, 0i64, 0i64, false) }
+    let (y2, f) = idl_number(line, mut pos)
+    if !f { return ("", "", 0i64, 0i64, 0i64, 0i64, false) }
+    while pos < line.len().to_i64() && line.byte(pos.to_u64()) == 32u8 { pos += 1i64 }
+    if pos != line.len().to_i64() { return ("", "", 0i64, 0i64, 0i64, 0i64, false) }
+    (destination, source, x1, y1, x2, y2, true)
+}
+
+/// Python-style representation of a line, with Goose's escaped byte forms.
+priv fn append_repr(mut out: str, s: str) {
+    let has_single = s.contains("'")
+    let has_double = s.contains("\"")
+    let quote = if has_single && !has_double { "\"" } else { "'" }
+    out.push(quote)
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c == 92u8 {
+            out.push("\\\\")
+        } else if c == 10u8 {
+            out.push("\\n")
+        } else if c == 13u8 {
+            out.push("\\r")
+        } else if c == 9u8 {
+            out.push("\\t")
+        } else if c == 39u8 && quote == "'" {
+            out.push("\\'")
+        } else if c == 34u8 && quote == "\"" {
+            out.push("\\\"")
+        } else if c < 32u8 || c == 127u8 {
+            out.push("\\x")
+            if c < 16u8 { out.push("0") }
+            out.push_u64(c.to_u64())
+        } else {
+            out.push(s[i..i + 1u64])
+        }
+    }
+    out.push(quote)
+}
+
+pub fn parse_idl(raw: [u8], mut file: IdlFile) -> bool {
+    file.records.clear()
+    file.sources.clear()
+    file.warnings.clear()
+    let (text, ok) = decode_utf16(raw)
+    if !ok { return false }
+    let lines = text.split("\n")
+    for index in 0u64..lines.len() {
+        let rawline = lines[index]
+        let line = if rawline.len() > 0u64 && rawline.byte(rawline.len() - 1u64) == 13u8 {
+            rawline[0u64..rawline.len() - 1u64]
+        } else {
+            rawline
+        }
+        let (destination, source, x1, y1, x2, y2, valid) = parse_idl_line(line)
+        if valid {
+            let found = false
+            for existing in file.sources {
+                if existing == source { found = true; break }
+            }
+            if !found { file.sources.push(source.clone()) }
+            file.records.push(IdlRecord {
+                destination: destination,
+                source: source,
+                x1: x1,
+                y1: y1,
+                x2: x2,
+                y2: y2,
+            })
+        } else {
+            let trimmed = line.trim()
+            if trimmed.len() > 0u64 && !trimmed.starts_with("//") {
+                let w: str = "Malformed IDL line ${index + 1u64}: "
+                append_repr(mut w, line)
+                file.warnings.push(w)
+            }
+        }
+    }
+    true
+}
+
+pub fn write_idl(file: IdlFile) -> Vec<u8> {
+    let text: str = ""
+    for r in file.records {
+        text.push("\"${r.destination}\" \"${r.source}\" ${r.x1} ${r.y1} ${r.x2} ${r.y2}\n")
+    }
+    encode_utf16le(text, true)
+}
+
+/// Validate the whole batch before changing the destination's arrays.
+pub fn extend_idl(mut file: IdlFile, records: [IdlRecord], accept: (IdlRecord, i64) -> bool) -> bool {
+    for i in 0u64..records.len() {
+        if !accept(records[i], i.to_i64()) { return false }
+    }
+    for record in records {
+        let index: i64 = -1i64
+        for i in 0u64..file.sources.len() {
+            if file.sources[i] == record.source { index = i.to_i64(); break }
+        }
+        let source = if index < 0i64 {
+            file.sources.push("${record.source}")
+            "${record.source}"
+        } else {
+            file.sources[index.to_u64()].clone()
+        }
+        file.records.push(IdlRecord {
+            destination: "${record.destination}",
+            source: source,
+            x1: record.x1,
+            y1: record.y1,
+            x2: record.x2,
+            y2: record.y2,
+        })
+    }
+    true
+}

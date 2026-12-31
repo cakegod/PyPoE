@@ -1,0 +1,138 @@
+namespace pypoe_blood.formats
+
+
+priv fn mt_sample() -> Vec<u8> {
+    let raw: Vec<u8> = Vec.new<u8>()
+    raw.push_u32_le(2u32)
+    raw.push_u32_le(2u32)
+    raw.push_u64_le(0u64)
+    raw.push_u64_le(0u64)
+    raw.push_u64_le(1u64)
+    raw.push_u64_le(0xffffffffffffffffu64)
+    raw.push_u32_le(2u32)
+    raw.push_u64_le(5u64)
+    raw.push_u32_le(0u32)
+    raw.push_u16_le(0u16)
+    raw.push_u64_le(0xffffffffffffffffu64)
+    raw.push_u32_le(0u32)
+    raw.push_u16_le(2u16)
+    raw.push_u32_le(2u32)
+    raw.push_u16_le(0u16)
+    raw.push_u16_le(65535u16)
+    raw
+}
+
+priv fn mt_expect_error(raw: [u8], message: str) {
+    let table = MatTable {}
+    assert !parse_mat_table(raw, mut table)
+    assert table.error.contains(message)
+}
+
+test "mat table parses pairs and spans from the fixture" {
+    let raw = mt_sample()
+    let table = MatTable {}
+    assert parse_mat_table(raw, mut table)
+    assert table.records.len() == 4u64
+    let r0 = table.records[0u64]
+    assert r0.kind == MatKind.Pair
+    assert r0.key == 0u64
+    assert r0.value == 0u64
+    let r1 = table.records[1u64]
+    assert r1.kind == MatKind.Pair
+    assert r1.key == 1u64
+    assert r1.value == 0xffffffffffffffffu64
+    let r2 = table.records[2u64]
+    assert r2.kind == MatKind.Span
+    assert r2.key == 5u64
+    assert r2.start == 0u64
+    assert r2.count == 0i64
+    let r3 = table.records[3u64]
+    assert r3.kind == MatKind.Span
+    assert r3.key == 0xffffffffffffffffu64
+    assert r3.start == 0u64
+    assert r3.count == 2i64
+    assert table.words[r3.first.to_u64()] == 0u16
+    assert table.words[r3.first.to_u64() + 1u64] == 65535u16
+}
+
+test "mat table rejects every truncation, trailing bytes and bad fields" {
+    let raw = mt_sample()
+    for size in 0u64..raw.len() {
+        let cut: Vec<u8> = Vec.new<u8>()
+        cut.push_bytes(raw[0u64..size])
+        mt_expect_error(cut, "Truncated")
+    }
+    let trailing: Vec<u8> = Vec.new<u8>()
+    trailing.push_bytes(raw)
+    trailing.push(0u8)
+    mt_expect_error(trailing, "Trailing")
+    for test_case in 0i64..6i64 {
+        let mutated: Vec<u8> = Vec.new<u8>()
+        mutated.push_bytes(raw)
+        if test_case == 0i64 {
+            mutated[0u64] = 1u8
+            mutated[1u64] = 0u8
+        } else if test_case == 1i64 {
+            mutated[24u64] = 0u8
+            mutated[25u64] = 0u8
+        } else if test_case == 2i64 {
+            for j in 0u64..8u64 { mutated[58u64 + j] = 0u8 }
+        } else if test_case == 3i64 {
+            mutated[66u64] = 1u8
+            mutated[67u64] = 0u8
+        } else if test_case == 4i64 {
+            mutated[70u64] = 1u8
+            mutated[71u64] = 0u8
+        } else {
+            mutated[70u64] = 3u8
+            mutated[71u64] = 0u8
+        }
+        let messages = ["layout", "pair keys", "span keys", "span", "Unreferenced", "Invalid"]
+        mt_expect_error(mutated, messages[test_case.to_u64()])
+    }
+}
+
+test "mat table handles mixed span sizes" {
+    let sizes: [i64; 5] = [1, 0, 7, 65535, 2]
+    let spans: Vec<u8> = Vec.new<u8>()
+    let words: Vec<u8> = Vec.new<u8>()
+    let expected_starts: [i64; 5] = [0, 0, 0, 0, 0]
+    let total: i64 = 0i64
+    for i in 0u64..5u64 {
+        let size = sizes[i]
+        let start = (words.len() / 2u64).to_i64()
+        expected_starts[i] = start
+        spans.push_u64_le(i)
+        spans.push_u32_le(start.to_u32())
+        spans.push_u16_le(size.to_u16())
+        for w in 0i64..size {
+            let low = (w * 2i64) % 256i64
+            let high = (w * 2i64 + 1i64) % 256i64
+            let value = low + high * 256i64
+            words.push_u16_le(value.to_u16())
+        }
+        total += size
+    }
+    let mixed: Vec<u8> = Vec.new<u8>()
+    mixed.push_u32_le(2u32)
+    mixed.push_u32_le(0u32)
+    mixed.push_u32_le(5u32)
+    mixed.push_bytes(spans)
+    mixed.push_u32_le(total.to_u32())
+    mixed.push_bytes(words)
+    let parsed = MatTable {}
+    assert parse_mat_table(mixed, mut parsed)
+    assert parsed.records.len() == 5u64
+    for i in 0u64..5u64 {
+        let size = sizes[i]
+        let r = parsed.records[i]
+        assert r.kind == MatKind.Span
+        assert r.key == i
+        assert r.start == expected_starts[i].to_u64()
+        assert r.count == size
+        for w in 0i64..size {
+            let expected = ((w * 2i64) % 256i64) + ((w * 2i64 + 1i64) % 256i64) * 256i64
+            assert parsed.words[(r.first + w).to_u64()] == expected.to_u16()
+        }
+    }
+}

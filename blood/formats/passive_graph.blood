@@ -1,0 +1,155 @@
+namespace pypoe_blood.formats
+
+pub struct PassiveGraph {
+    pub major: u8 = 0u8
+    pub minor: u8 = 0u8
+    pub orbits: Vec<u8> = []
+    pub roots: Vec<u8> = []
+    pub groups: Vec<u8> = []
+    pub group_count: u32 = 0u32
+}
+
+pub struct PassiveGroup {
+    pub x: f32
+    pub y: f32
+    pub flag: u32
+    pub node_count: u32
+}
+
+pub struct PassiveNode {
+    pub skill: u32
+    pub radius: u32
+    pub position: u32
+    pub edges: Vec<u8>
+}
+
+@derive(Copy, Eq)
+pub struct PassiveEdge {
+    pub target: u32
+    pub spline: i32
+}
+
+priv fn psg_u32le(raw: [u8], at: i64) -> (u32, bool) {
+    if at < 0i64 || at + 4i64 > raw.len().to_i64() { return (0u32, false) }
+    let p = at.to_u64()
+    let v: u32 = raw[p].to_u32()
+        | (raw[p + 1u64].to_u32() << 8u32)
+        | (raw[p + 2u64].to_u32() << 16u32)
+        | (raw[p + 3u64].to_u32() << 24u32)
+    (v, true)
+}
+
+priv fn psg_at_u32(raw: [u8], at: i64) -> u32 {
+    let (v, _) = psg_u32le(raw, at)
+    v
+}
+
+priv fn psg_slice(raw: [u8], from: u64, to: u64) -> Vec<u8> {
+    raw[from..to].to_vec()
+}
+
+/// Walk groups and nodes in wire order. Callbacks see every complete record.
+pub fn psg_groups(
+    graph: PassiveGraph,
+    mut warnings: Vec<str>,
+    on_group: (i64, PassiveGroup) -> (),
+    on_node: (i64, PassiveNode) -> (),
+) -> (i64, str) {
+    let raw = graph.groups
+    let pos: i64 = 0i64
+    for g in 0i64..graph.group_count.to_i64() {
+        if raw.len().to_i64() - pos < 21i64 { return (0i64, "Truncated PSG group") }
+        let x = std.f32.from_bits(psg_at_u32(raw, pos))
+        let y = std.f32.from_bits(psg_at_u32(raw, pos + 4i64))
+        let group = PassiveGroup {
+            x: x,
+            y: y,
+            flag: psg_at_u32(raw, pos + 8i64),
+            node_count: psg_at_u32(raw, pos + 17i64),
+        }
+        on_group(g, group)
+        pos += 21i64
+        for n in 0i64..group.node_count.to_i64() {
+            if raw.len().to_i64() - pos < 16i64 { return (0i64, "Truncated PSG node") }
+            let skill = psg_at_u32(raw, pos)
+            let count = psg_at_u32(raw, pos + 12i64)
+            let start = pos + 16i64
+            let end = start + count.to_i64() * 8i64
+            if end > raw.len().to_i64() {
+                return (0i64, "Truncated connections for passive ${skill}")
+            }
+            if count > 1000u32 {
+                warnings.push("Skipping ${count} connections for passive ${skill}\n")
+            }
+            let edges = if count > 1000u32 {
+                psg_slice(raw, start.to_u64(), start.to_u64())
+            } else {
+                psg_slice(raw, start.to_u64(), end.to_u64())
+            }
+            on_node(g, PassiveNode {
+                skill: skill,
+                radius: psg_at_u32(raw, pos + 4i64),
+                position: psg_at_u32(raw, pos + 8i64),
+                edges: edges,
+            })
+            pos = end
+        }
+    }
+    (pos, "")
+}
+
+pub fn visit_passive_graph(
+    bytes: [u8],
+    mut warnings: Vec<str>,
+    on_group: (i64, PassiveGroup) -> (),
+    on_node: (i64, PassiveNode) -> (),
+) -> (PassiveGraph, str) {
+    let bad = PassiveGraph {}
+    if bytes.len() < 3u64 { return (bad, "Truncated PSG header") }
+    let orbit_end = 3i64 + bytes[2u64].to_i64()
+    let (roots, ok) = psg_u32le(bytes, orbit_end)
+    if !ok { return (bad, "Truncated PSG orbit or root count") }
+    if roots > 1000u32 { return (bad, "root_length is unrealistically large at ${roots}") }
+    let root_start = orbit_end + 4i64
+    let pos: i64 = root_start
+    for _i in 0i64..roots.to_i64() {
+        if bytes.len().to_i64() - pos < 8i64 { return (bad, "Truncated PSG root") }
+        let curve = psg_at_u32(bytes, pos + 4i64)
+        if curve != 0u32 {
+            return (bad, "Unknown extra value ${curve} set for root passive ${psg_at_u32(bytes, pos)} at offset ${pos}")
+        }
+        pos += 8i64
+    }
+    let (group_count, valid) = psg_u32le(bytes, pos)
+    if !valid { return (bad, "Truncated PSG group count") }
+    let graph = PassiveGraph {
+        major: bytes[0u64],
+        minor: bytes[1u64],
+        orbits: psg_slice(bytes, 3u64, orbit_end.to_u64()),
+        roots: psg_slice(bytes, root_start.to_u64(), pos.to_u64()),
+        groups: psg_slice(bytes, (pos + 4i64).to_u64(), bytes.len()),
+        group_count: group_count,
+    }
+    let (used, error) = psg_groups(graph, mut warnings, on_group, on_node)
+    if error.len() != 0u64 { return (bad, error) }
+    graph.groups = graph.groups.slice(0u64, used.to_u64())
+    (graph, "")
+}
+
+pub fn parse_passive_graph(bytes: [u8], mut warnings: Vec<str>) -> (PassiveGraph, str) {
+    visit_passive_graph(bytes, mut warnings, { _id, _group => () }, { _id, _node => () })
+}
+
+pub fn psg_roots(graph: PassiveGraph, on_root: (u32) -> ()) {
+    for i in 0u64..graph.roots.len() / 8u64 {
+        on_root(psg_at_u32(graph.roots, (i * 8u64).to_i64()))
+    }
+}
+
+pub fn psg_edges(node: PassiveNode, on_edge: (PassiveEdge) -> ()) {
+    for i in 0u64..node.edges.len() / 8u64 {
+        let at = (i * 8u64).to_i64()
+        let spline = psg_at_u32(node.edges, at + 4i64).cast_signed()
+        on_edge(PassiveEdge { target: psg_at_u32(node.edges, at), spline: spline })
+    }
+}

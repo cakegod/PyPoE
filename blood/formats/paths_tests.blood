@@ -1,0 +1,77 @@
+namespace pypoe_blood.formats
+
+test "windows separators resolve like client paths" {
+    assert table_key("Data\\Balance\\Foo.datc64") == "Foo.dat"
+    assert table_key("Data/Foo.dat64") == "Foo.dat"
+    let one = table_candidates("Data\\Foo.dat64", 2i64, "", -1i64)
+    assert one.len() == 1u64
+    assert one[0u64] == "Data/Foo.dat64"
+    let two = table_candidates("Data\\Balance\\Foo.datc64", 2i64, "", -1i64)
+    assert two.len() == 1u64
+    assert two[0u64] == "Data/Balance/Foo.datc64"
+    let tried: Vec<str> = Vec.new<str>()
+    let found = find_table("Data\\Foo.dat64", 2i64, "", -1i64, mut tried, { path => path.len() > 0u64 })
+    assert found == "Data/Foo.dat64"
+    assert tried.len() == 1u64
+    assert tried[0u64] == "Data/Foo.dat64"
+}
+
+test "candidate order and localization match the client" {
+    let defaults = table_candidates("ItemClasses.dat", 2i64, "", -1i64)
+    assert defaults.len() == 6u64
+    assert defaults[0u64] == "Data/Balance/ItemClasses.datc64"
+    assert defaults[1u64] == "Data/Balance/ItemClasses.dat64"
+    assert defaults[2u64] == "Data/Balance/ItemClasses.dat"
+    assert defaults[3u64] == "Data/ItemClasses.datc64"
+    assert defaults[4u64] == "Data/ItemClasses.dat64"
+    assert defaults[5u64] == "Data/ItemClasses.dat"
+    let poe1 = table_candidates("ItemClasses.dat64", 1i64, "", -1i64)
+    assert poe1.len() == 2u64
+    assert poe1[0u64] == "Data/ItemClasses.datc64"
+    assert poe1[1u64] == "Data/ItemClasses.dat64"
+    let french = table_candidates("ItemClasses.dat", 2i64, "French", -1i64)
+    assert french.len() == 12u64
+    assert french[0u64] == "Data/Balance/French/ItemClasses.datc64"
+    assert french[6u64] == "Data/Balance/ItemClasses.datc64"
+    let exact = table_candidates("Data/Foo.dat64", 2i64, "", -1i64)
+    assert exact.len() == 1u64
+    assert exact[0u64] == "Data/Foo.dat64"
+    assert table_is_64bit("Data/Foo.datc64")
+    assert !table_is_64bit("Data/Foo.dat")
+}
+
+test "exact paths never fall back to a bare name" {
+    let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+    let state: u64 = 1u64
+    for _sample in 0u64..500u64 {
+        let client: Vec<u8> = Vec.new<u8>()
+        let windows: Vec<u8> = Vec.new<u8>()
+        state = state.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+        let parts = 2u64 + ((state >> 33u64) % 5u64)
+        for part in 0u64..parts {
+            if part > 0u64 {
+                client.push(47u8)
+                windows.push(92u8)
+            }
+            state = state.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+            let length = 1u64 + ((state >> 33u64) % 32u64)
+            for _j in 0u64..length {
+                state = state.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+                let c = alphabet.byte((state >> 33u64) % 62u64)
+                client.push(c)
+                windows.push(c)
+            }
+        }
+        client.push_bytes(b".datc64")
+        windows.push_bytes(b".datc64")
+        let cs = std.text.from_utf8_slice(client) ?? ""
+        let ws = std.text.from_utf8_slice(windows) ?? ""
+        assert table_key(cs) == table_key(ws)
+        let one = table_candidates(ws, 1i64, "", -1i64)
+        let two = table_candidates(cs, 1i64, "", -1i64)
+        assert one.len() == 1u64
+        assert two.len() == 1u64
+        assert one[0u64] == cs
+        assert two[0u64] == cs
+    }
+}

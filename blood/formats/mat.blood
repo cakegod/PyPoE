@@ -1,0 +1,135 @@
+namespace pypoe_blood.formats
+
+@derive(Eq)
+pub enum MatKind {
+    Pair
+    Span
+}
+
+pub struct MatRecord {
+    pub kind: MatKind
+    pub key: u64
+    pub value: u64
+    pub start: u64
+    pub first: i64
+    pub count: i64
+}
+
+pub struct MatTable {
+    pub records: Vec<MatRecord> = []
+    pub words: Vec<u16> = []
+    pub error: str = ""
+}
+
+priv fn mat_u32le(raw: [u8], at: i64) -> (u32, bool) {
+    if at < 0i64 || at + 4i64 > raw.len().to_i64() { return (0u32, false) }
+    let p = at.to_u64()
+    let v: u32 = raw[p].to_u32()
+        | (raw[p + 1u64].to_u32() << 8u32)
+        | (raw[p + 2u64].to_u32() << 16u32)
+        | (raw[p + 3u64].to_u32() << 24u32)
+    (v, true)
+}
+
+priv fn mat_u16le(raw: [u8], at: i64) -> (u16, bool) {
+    if at < 0i64 || at + 2i64 > raw.len().to_i64() { return (0u16, false) }
+    let p = at.to_u64()
+    (raw[p].to_u16() | (raw[p + 1u64].to_u16() << 8u16), true)
+}
+
+priv fn mat_u64le(raw: [u8], at: i64) -> (u64, bool) {
+    if at < 0i64 || at + 8i64 > raw.len().to_i64() { return (0u64, false) }
+    let p = at.to_u64()
+    let v: u64 = raw[p].to_u64()
+        | (raw[p + 1u64].to_u64() << 8u64)
+        | (raw[p + 2u64].to_u64() << 16u64)
+        | (raw[p + 3u64].to_u64() << 24u64)
+        | (raw[p + 4u64].to_u64() << 32u64)
+        | (raw[p + 5u64].to_u64() << 40u64)
+        | (raw[p + 6u64].to_u64() << 48u64)
+        | (raw[p + 7u64].to_u64() << 56u64)
+    (v, true)
+}
+
+pub fn parse_mat_table(raw: [u8], mut table: MatTable) -> bool {
+    table.records.clear()
+    table.words.clear()
+    table.error = ""
+    let pos: i64 = 0i64
+    let (layout, a) = mat_u32le(raw, pos)
+    if !a { table.error = "Truncated mat_table header"; return false }
+    if layout != 2u32 { table.error = "Unknown mat_table layout"; return false }
+    pos += 4i64
+    let (pair_count, b) = mat_u32le(raw, pos)
+    if !b { table.error = "Truncated mat_table header"; return false }
+    pos += 4i64
+    let pair_bytes = pair_count.to_i64() * 16i64
+    if pair_bytes < 0i64 || pos + pair_bytes > raw.len().to_i64() {
+        table.error = "Truncated mat_table section"
+        return false
+    }
+    let pairs_start = pos
+    pos += pair_bytes
+    let (span_count, c) = mat_u32le(raw, pos)
+    if !c { table.error = "Truncated mat_table header"; return false }
+    pos += 4i64
+    let span_bytes = span_count.to_i64() * 14i64
+    if span_bytes < 0i64 || pos + span_bytes > raw.len().to_i64() {
+        table.error = "Truncated mat_table section"
+        return false
+    }
+    let spans_start = pos
+    pos += span_bytes
+    let (word_count, d) = mat_u32le(raw, pos)
+    if !d { table.error = "Truncated mat_table header"; return false }
+    pos += 4i64
+    let word_bytes = word_count.to_i64() * 2i64
+    if word_bytes < 0i64 || pos + word_bytes > raw.len().to_i64() {
+        table.error = "Truncated mat_table section"
+        return false
+    }
+    let words_start = pos
+    pos += word_bytes
+    if pos != raw.len().to_i64() { table.error = "Trailing mat_table bytes"; return false }
+
+    let previous: u64 = 0u64
+    let has_previous = false
+    for i in 0i64..pair_count.to_i64() {
+        let at = pairs_start + i * 16i64
+        let (key, ok) = mat_u64le(raw, at)
+        let (value, valid) = mat_u64le(raw, at + 8i64)
+        if !ok || !valid { table.error = "Truncated mat_table section"; return false }
+        if has_previous && key <= previous { table.error = "Unordered mat_table pair keys"; return false }
+        table.records.push(MatRecord { kind: MatKind.Pair, key: key, value: value, start: 0u64, first: 0i64, count: 0i64 })
+        previous = key
+        has_previous = true
+    }
+
+    let prev_span: u64 = 0u64
+    let has_prev_span = false
+    let cursor: i64 = 0i64
+    for i in 0i64..span_count.to_i64() {
+        let at = spans_start + i * 14i64
+        let (key, ok) = mat_u64le(raw, at)
+        let (start, ok2) = mat_u32le(raw, at + 8i64)
+        let (size, ok3) = mat_u16le(raw, at + 12i64)
+        if !ok || !ok2 || !ok3 { table.error = "Truncated mat_table section"; return false }
+        if has_prev_span && key <= prev_span { table.error = "Unordered mat_table span keys"; return false }
+        if start.to_i64() != cursor || (start.to_i64() + size.to_i64()) * 2i64 > word_bytes {
+            table.error = "Invalid mat_table span"
+            return false
+        }
+        let first = table.words.len().to_i64()
+        for j in 0i64..size.to_i64() {
+            let (word, good) = mat_u16le(raw, words_start + (start.to_i64() + j) * 2i64)
+            if !good { table.error = "Invalid mat_table span"; return false }
+            table.words.push(word)
+        }
+        table.records.push(MatRecord { kind: MatKind.Span, key: key, value: 0u64, start: start.to_u64(), first: first, count: size.to_i64() })
+        prev_span = key
+        has_prev_span = true
+        cursor += size.to_i64()
+    }
+    if cursor * 2i64 != word_bytes { table.error = "Unreferenced mat_table words"; return false }
+    true
+}

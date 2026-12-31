@@ -1,0 +1,502 @@
+namespace pypoe_blood.game
+
+@derive(Copy, Eq)
+pub enum Kind { Invalid, Signed, Unsigned, Float, Flag, Text, Ref, IntPointer }
+
+pub enum GameError { Failure { message: str } }
+
+pub struct Column {
+    pub name: str
+    pub encoding: str
+    pub offset: i64
+    pub size: i64
+    pub element: i64
+    pub kind: Kind
+    pub many: bool
+}
+
+pub struct Table {
+    pub data: Vec<u8>
+    pub columns: Vec<Column>
+    pub word: i64
+    pub count: i64
+    pub width: i64
+    pub base: i64
+}
+
+pub struct Cells {
+    pub data: Vec<u8>
+    pub kind: Kind
+    pub count: i64
+    pub size: i64
+    pub word: i64
+}
+
+pub fn read_data(name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let local = "data/$name"
+    if std.sys.Fs.exists(local)? { return std.sys.Fs.read_text(local)? }
+    let repo = "blood/data/$name"
+    if std.sys.Fs.exists(repo)? { return std.sys.Fs.read_text(repo)? }
+    std.sys.Fs.read_text(local)?
+}
+
+fn enough(data: [u8], pos: i64, size: i64) -> bool {
+    pos >= 0 && size >= 0 && pos + size <= data.len().to_i64()
+}
+
+pub fn read_u16le(data: [u8], pos: i64) -> (i64, bool) {
+    if !enough(data, pos, 2) { return (0, false) }
+    let p = pos.to_u64()
+    let v = data[p].to_i64() | (data[p + 1u64].to_i64() << 8)
+    (v, true)
+}
+
+pub fn read_u32le(data: [u8], pos: i64) -> (i64, bool) {
+    if !enough(data, pos, 4) { return (0, false) }
+    let p = pos.to_u64()
+    let v = data[p].to_i64()
+        | (data[p + 1u64].to_i64() << 8)
+        | (data[p + 2u64].to_i64() << 16)
+        | (data[p + 3u64].to_i64() << 24)
+    (v, true)
+}
+
+pub fn read_i32le(data: [u8], pos: i64) -> (i64, bool) {
+    let pair = read_u32le(data, pos)
+    if !pair.1 { return (0, false) }
+    let v = pair.0
+    if v >= 0x80000000 { (v - 0x100000000, true) } else { (v, true) }
+}
+
+fn u64le_raw(data: [u8], pos: i64) -> (u64, bool) {
+    if !enough(data, pos, 8) { return (0u64, false) }
+    let p = pos.to_u64()
+    let v: u64 = 0u64
+    for i in 0..8u64 {
+        v = v | (data[p + i].to_u64() << (i * 8u64))
+    }
+    (v, true)
+}
+
+pub fn read_i64le(data: [u8], pos: i64) -> (i64, bool) {
+    let pair = u64le_raw(data, pos)
+    if !pair.1 { return (0, false) }
+    (pair.0.to_i64(), true)
+}
+
+pub fn read_f32le(data: [u8], pos: i64) -> (f64, bool) {
+    let pair = read_u32le(data, pos)
+    if !pair.1 { return (0.0, false) }
+    (std.f32.from_bits(pair.0.to_u32()).to_f64(), true)
+}
+
+pub fn read_f64le(data: [u8], pos: i64) -> (f64, bool) {
+    let pair = u64le_raw(data, pos)
+    if !pair.1 { return (0.0, false) }
+    (std.f64.from_bits(pair.0), true)
+}
+
+pub fn split_tab_once(s: str) -> (str, str, bool) {
+    if s.len() == 0 { return ("", "", false) }
+    for i in 0..s.len() {
+        if s.byte(i) == 9u8 { return (s[0..i].clone(), s[i + 1u64..].clone(), true) }
+    }
+    (s.clone(), "", false)
+}
+
+fn split_colon(s: str) -> (str, str, bool) {
+    for i in 0..s.len() {
+        if s.byte(i) == 58u8 { return (s[0..i].clone(), s[i + 1u64..].clone(), true) }
+    }
+    (s.clone(), "", false)
+}
+
+pub fn parse_i(s: str) -> (i64, bool) {
+    if s.len() == 0 { return (0, false) }
+    let negative = s.byte(0) == 45u8
+    let start: u64 = if negative { 1u64 } else { 0u64 }
+    if start >= s.len() { return (0, false) }
+    let value: i64 = 0
+    for i in start..s.len() {
+        let c = s.byte(i)
+        if c < 48u8 || c > 57u8 { return (0, false) }
+        if value > 922337203685477580i64 { return (0, false) }
+        value = value * 10i64 + (c - 48u8).to_i64()
+    }
+    if negative { (-value, true) } else { (value, true) }
+}
+
+pub fn words(description: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for part in description.split(" ") {
+        if part.len() > 0 { out.push(part.clone()) }
+    }
+    out
+}
+
+pub fn scalar(kind: str, word: i64) -> (Kind, i64) {
+    if kind == "byte" { return (Kind.Signed, 1) }
+    if kind == "ubyte" { return (Kind.Unsigned, 1) }
+    if kind == "bool" { return (Kind.Flag, 1) }
+    if kind == "short" { return (Kind.Signed, 2) }
+    if kind == "ushort" { return (Kind.Unsigned, 2) }
+    if kind == "int" { return (Kind.Signed, 4) }
+    if kind == "uint" { return (Kind.Unsigned, 4) }
+    if kind == "float" { return (Kind.Float, 4) }
+    if kind == "double" { return (Kind.Float, 8) }
+    if kind == "long" { return (Kind.Signed, 8) }
+    if kind == "ulong" { return (Kind.Unsigned, 8) }
+    if kind == "ref|int" { return (Kind.IntPointer, word) }
+    if kind == "ref|string" { return (Kind.Text, word) }
+    if kind == "ref|generic" || kind == "ref|self" { return (Kind.Ref, word) }
+    if kind == "ref|out" { return (Kind.Ref, word * 2i64) }
+    (Kind.Invalid, 0)
+}
+
+pub fn checked_layout(description: str, word: i64, table: str) -> (Vec<Column>, str) {
+    let result: Vec<Column> = []
+    let offset: i64 = 0
+    for token in words(description) {
+        let pair = split_colon(token)
+        let name = pair.0
+        let kind = pair.1
+        let ok = pair.2
+        let many = kind.starts_with("ref|list|")
+        let inner = if many { kind[9u64..].clone() } else { kind.clone() }
+        let parsed = scalar(inner, word)
+        let field = parsed.0
+        let size = parsed.1
+        let width = if many { word * 2i64 } else { size }
+        if !ok || size == 0 || (many && match field { Kind.IntPointer => true, _ => false }) {
+            result.clear()
+            let prefix = if table.len() > 0 { "$table.$name: " } else { "$name: " }
+            let detail = "Unknown or unsupported DAT field type '$kind'"
+            return (result, "$prefix$detail")
+        }
+        result.push(Column { name: name.clone(), encoding: kind.clone(), offset: offset, size: width, element: size, kind: field, many: many })
+        offset = offset + width
+    }
+    (result, "")
+}
+
+pub fn layout(description: str, word: i64, table: str) -> Vec<Column> fails { GameError } {
+    let result = checked_layout(description, word, table)
+    if result.1.len() > 0 { fail GameError.Failure { message: result.1 } }
+    result.0
+}
+
+pub fn at_least(patch: str, version: str) -> bool {
+    if version.len() == 0 { return true }
+    let actual = patch.split(".")
+    let parts = version.split(".")
+    for i in 0..parts.len() {
+        if i >= actual.len() { return false }
+        let a = parse_i(actual[i])
+        let b = parse_i(parts[i])
+        if !a.1 || !b.1 || a.0 < b.0 { return false }
+        if a.0 > b.0 { return true }
+    }
+    true
+}
+
+pub fn open_dat(data: [u8], columns: Vec<Column>, word: i64) -> Table {
+    let result = checked_dat(data, columns, word, false)
+    result.0
+}
+
+fn find_magic(data: [u8], from: i64) -> i64 {
+    let n = data.len().to_i64()
+    if from < 0 { return -1 }
+    let at: i64 = from
+    while at + 8i64 <= n {
+        let a = at.to_u64()
+        if data[a] == 0xbbu8 && data[a + 1u64] == 0xbbu8 && data[a + 2u64] == 0xbbu8 && data[a + 3u64] == 0xbbu8
+            && data[a + 4u64] == 0xbbu8 && data[a + 5u64] == 0xbbu8 && data[a + 6u64] == 0xbbu8 && data[a + 7u64] == 0xbbu8 {
+            return at
+        }
+        at = at + 1i64
+    }
+    -1
+}
+
+pub fn checked_dat(data: [u8], columns: Vec<Column>, word: i64, allow_trailing: bool) -> (Table, i64) {
+    let bad = Table { data: data.to_vec(), columns: columns.clone(), word: word, count: 0i64, width: 0i64, base: 0i64 }
+    if columns.len() == 0 { return (bad, 3000) }
+    if data.len() < 12u64 || (word != 4i64 && word != 8i64) { return (bad, -1) }
+    let last = columns[columns.len() - 1u64].clone()
+    let head = read_u32le(data, 0)
+    let count = head.0
+    let width: i64 = last.offset + last.size
+    if !head.1 || width <= 0 || count > (data.len().to_i64() - 12i64) / width { return (bad, 3002) }
+    let base: i64 = 4i64 + width * count
+    let magic = find_magic(data, base)
+    let exact = magic == base
+    if !exact {
+        if !allow_trailing || count == 0 { return (bad, 3002) }
+        let extra = magic - base
+        if magic < 0 || extra % count != 0 { return (bad, 3002) }
+        let grown = width + extra / count
+        let shifted = base + extra
+        return (Table { data: data.to_vec(), columns: columns.clone(), word: word, count: count, width: grown, base: shifted }, 0)
+    }
+    (Table { data: data.to_vec(), columns: columns.clone(), word: word, count: count, width: width, base: base }, 0)
+}
+
+fn invalid_column() -> Column {
+    Column { name: "", encoding: "", offset: 0i64, size: 0i64, element: 0i64, kind: Kind.Invalid, many: false }
+}
+
+pub fn column(t: Table, name: str) -> Column {
+    for c in t.columns {
+        if c.name == name { return c.clone() }
+    }
+    invalid_column()
+}
+
+fn pointer(data: [u8], pos: i64, word: i64) -> i64 {
+    if word == 4i64 {
+        let pair = read_u32le(data, pos)
+        if pair.1 { return pair.0 }
+    } else {
+        let pair = read_i64le(data, pos)
+        if pair.1 { return pair.0 }
+    }
+    -1
+}
+
+fn empty_cells(t: Table) -> Cells {
+    Cells { data: [], kind: Kind.Invalid, count: 0i64, size: 0i64, word: t.word }
+}
+
+pub fn cells(t: Table, row: i64, c: Column) -> Cells {
+    let bad = empty_cells(t)
+    if row < 0 || row >= t.count || c.size <= 0 || c.offset < 0 || c.offset > t.width - c.size { return bad }
+    let at: i64 = 4i64 + row * t.width + c.offset
+    if c.kind == Kind.IntPointer {
+        let off = pointer(t.data, at, t.word)
+        let tail_len = t.data.len().to_i64() - t.base
+        if off < 8 || off > tail_len - 4 { return bad }
+        let start = (t.base + off).to_u64()
+        return Cells { data: t.data[start..start + 4u64].to_vec(), kind: Kind.Signed, count: 1i64, size: 4i64, word: t.word }
+    }
+    if at < 0 || at + c.size > t.data.len().to_i64() { return bad }
+    let start = at.to_u64()
+    let end = (at + c.size).to_u64()
+    Cells { data: t.data[start..end].to_vec(), kind: c.kind, count: 1i64, size: c.size, word: t.word }
+}
+
+pub fn list(t: Table, row: i64, c: Column) -> (Cells, bool) {
+    let cell = cells(t, row, c)
+    let bad = empty_cells(t)
+    if cell.count == 0 || !c.many { return (bad, false) }
+    let kind = c.kind
+    let size = c.element
+    let n = pointer(cell.data, 0, t.word)
+    if size == 0 || n < 0 { return (bad, false) }
+    if n == 0 { return (Cells { data: [], kind: kind, count: 0i64, size: size, word: t.word }, true) }
+    let off = pointer(cell.data, t.word, t.word)
+    let tail_len = t.data.len().to_i64() - t.base
+    if off < 8 || off > tail_len || n > (tail_len - off) / size { return (bad, false) }
+    let start = (t.base + off).to_u64()
+    let end = (t.base + off + n * size).to_u64()
+    (Cells { data: t.data[start..end].to_vec(), kind: kind, count: n, size: size, word: t.word }, true)
+}
+
+pub fn integer(xs: Cells, i: i64) -> i64 {
+    if i < 0 || i >= xs.count { return -1 }
+    let pos = i * xs.size
+    let d = xs.data
+    if xs.size == 1 && xs.kind == Kind.Signed {
+        let v = if enough(d, pos, 1) { d[pos.to_u64()].to_i64() } else { 0i64 }
+        if v >= 128 { return v - 256i64 }
+        return v
+    }
+    if xs.size == 1 {
+        if enough(d, pos, 1) { return d[pos.to_u64()].to_i64() }
+        return 0
+    }
+    if xs.size == 2 {
+        let pair = read_u16le(d, pos)
+        let v = pair.0
+        if xs.kind == Kind.Signed && v >= 32768 { return v - 65536i64 }
+        return v
+    }
+    if xs.size == 8 && (xs.kind == Kind.Signed || xs.kind == Kind.Unsigned) {
+        return pointer(d, pos, 8)
+    }
+    if xs.kind == Kind.Signed { return read_i32le(d, pos).0 }
+    if xs.kind == Kind.Unsigned { return read_u32le(d, pos).0 }
+    pointer(d, pos, xs.word)
+}
+
+pub fn missing_integer(kind: Kind, n: i64) -> bool {
+    (kind == Kind.Signed && n == -16843010) || n == 0xfefefefe || n == -0x101010101010102 || n == 0xffffffff
+}
+
+pub fn missing(xs: Cells, i: i64) -> bool {
+    if i < 0 || i >= xs.count { return true }
+    if xs.size < 4 || xs.kind == Kind.Float { return false }
+    missing_integer(xs.kind, integer(xs, i))
+}
+
+pub fn number(xs: Cells, i: i64) -> (f64, bool) {
+    if xs.kind != Kind.Float || i < 0 || i >= xs.count { return (0.0, false) }
+    if xs.size == 8 { return read_f64le(xs.data, i * xs.size) }
+    read_f32le(xs.data, i * xs.size)
+}
+
+fn push_utf8(mut out: Vec<u8>, code: i64) {
+    if code < 0x80i64 {
+        out.push(code.to_u8())
+    } else if code < 0x800i64 {
+        out.push((0xc0i64 | (code >> 6)).to_u8())
+        out.push((0x80i64 | (code & 63i64)).to_u8())
+    } else if code < 0x10000i64 {
+        out.push((0xe0i64 | (code >> 12)).to_u8())
+        out.push((0x80i64 | ((code >> 6) & 63i64)).to_u8())
+        out.push((0x80i64 | (code & 63i64)).to_u8())
+    } else {
+        out.push((0xf0i64 | (code >> 18)).to_u8())
+        out.push((0x80i64 | ((code >> 12) & 63i64)).to_u8())
+        out.push((0x80i64 | ((code >> 6) & 63i64)).to_u8())
+        out.push((0x80i64 | (code & 63i64)).to_u8())
+    }
+}
+
+pub fn utf16(tail: [u8], start: i64, double_zero: bool, terminated: bool) -> (str, i64, bool) {
+    let out: Vec<u8> = []
+    let n = tail.len().to_i64()
+    let pos: i64 = start
+    if pos < 0 { return ("", start, false) }
+    while pos <= n - 8i64 {
+        let a = read_u16le(tail, pos).0
+        let b = read_u16le(tail, pos + 2i64).0
+        let c = read_u16le(tail, pos + 4i64).0
+        let d = read_u16le(tail, pos + 6i64).0
+        if (a | b | c | d) >= 128 || a == 0 || b == 0 || c == 0 || d == 0 { break }
+        out.push(a.to_u8())
+        out.push(b.to_u8())
+        out.push(c.to_u8())
+        out.push(d.to_u8())
+        pos = pos + 8i64
+    }
+    while pos <= n - 2i64 {
+        let a = read_u16le(tail, pos).0
+        if a > 0 && a < 128 {
+            out.push(a.to_u8())
+        } else if a == 0 && (!double_zero || (pos <= n - 4i64 && read_u16le(tail, pos + 2i64).0 == 0)) {
+            pos = pos + 2i64
+            return (std.text.from_utf8_lossy(out), pos, terminated)
+        } else if a >= 0xd800 && a <= 0xdfff {
+            if a > 0xdbff || pos > n - 4i64 { return (std.text.from_utf8_lossy(out), pos, false) }
+            let b = read_u16le(tail, pos + 2i64).0
+            if b < 0xdc00 || b > 0xdfff { return (std.text.from_utf8_lossy(out), pos, false) }
+            push_utf8(mut out, 0x10000i64 + (a - 0xd800i64) * 1024i64 + (b - 0xdc00i64))
+            pos = pos + 2i64
+        } else {
+            push_utf8(mut out, a)
+        }
+        pos = pos + 2i64
+    }
+    (std.text.from_utf8_lossy(out), pos, !terminated && pos == n)
+}
+
+pub fn string_at(t: Table, off: i64) -> (str, bool) {
+    let tail_len = t.data.len().to_i64() - t.base
+    if off < 8 || off > tail_len { return ("", false) }
+    let pos = t.base + off
+    let result = utf16(t.data, pos, true, true)
+    (result.0, result.2)
+}
+
+pub fn text(t: Table, row: i64, c: Column) -> (str, bool) {
+    let value = cells(t, row, c)
+    if c.many || value.kind != Kind.Text { return ("", false) }
+    string_at(t, integer(value, 0))
+}
+
+pub fn valid(t: Table, row: i64, c: Column) -> bool {
+    if !c.many && c.kind == Kind.Text {
+        let result = text(t, row, c)
+        return result.1
+    }
+    if c.many {
+        let values = list(t, row, c)
+        if !values.1 { return false }
+        if values.0.kind == Kind.Text {
+            for i in 0..values.0.count {
+                if !string_at(t, integer(values.0, i)).1 { return false }
+            }
+        }
+        return true
+    }
+    cells(t, row, c).count == 1
+}
+
+pub struct Language {
+    pub flags: Vec<u32>
+    pub strings: Vec<str>
+}
+
+pub fn languages(data: [u8]) -> (Vec<Language>, bool) {
+    let rows: Vec<Language> = []
+    let head = read_u32le(data, 0)
+    let count = head.0
+    if !head.1 || count > (data.len().to_i64() - 4i64) / 24i64 { return (rows, false) }
+    let pos: i64 = 4i64
+    for i in 0..count {
+        let id = read_u32le(data, pos)
+        if !id.1 || id.0 != i { return (rows, false) }
+        pos = pos + 4i64
+        let strings: Vec<str> = []
+        for j in 0..4i64 {
+            let decoded = utf16(data, pos, false, true)
+            if !decoded.2 { return (rows, false) }
+            pos = decoded.1
+            strings.push(decoded.0)
+        }
+        if pos > data.len().to_i64() - 12i64 { return (rows, false) }
+        let flags: Vec<u32> = []
+        for j in 0..3i64 {
+            flags.push(read_u32le(data, pos).0.to_u32())
+            pos = pos + 4i64
+        }
+        rows.push(Language { flags: flags, strings: strings })
+    }
+    (rows, pos == data.len().to_i64())
+}
+
+pub fn requirement(game_id: i64, level: i64, percent: i64, support: bool) -> i64 {
+    if level < 0 || level > 0x7fffffff { return -1 }
+    if game_id == 2 {
+        if percent < 0 || percent > 0x7fffffff { return -1 }
+        let value = (5.0 + (level - 3i64).to_f64() * 1.7) * std.f64.pow(percent.to_f64() / 100.0, 0.9)
+        if value < 3.5 { return 0 }
+        return std.f64.floor(value + 0.5).to_i64() + 4i64
+    }
+    if game_id != 1 { return -1 }
+    let weights = if support { [250i64, 100i64, 60i64, 40i64] } else { [100i64, 75i64, 60i64, 40i64] }
+    let slopes = if support { [3.39f64, 1.495, 0.945, 0.6575] } else { [2.1f64, 1.62, 1.325, 0.924] }
+    let offsets = if support { [15.0f64, 6.0, 3.6, 2.4] } else { [7.75f64, 6.0, 4.8, 3.2] }
+    for i in 0..4u64 {
+        if percent != weights[i] { continue }
+        let raw = level.to_f64() * slopes[i] + offsets[i]
+        let lower = std.f64.floor(raw).to_i64()
+        let fraction = raw - lower.to_f64()
+        let value = if fraction > 0.5 || (fraction == 0.5 && lower % 2i64 == 1i64) { lower + 1i64 } else { lower }
+        if value < 14 { return 0 }
+        return value
+    }
+    -1
+}
+
+// Method wrappers for callers that use the Goose-style receiver spelling.
+pub fn Table.column(t: Table, name: str) -> Column { column(t, name) }
+pub fn Table.cells(t: Table, row: i64, c: Column) -> Cells { cells(t, row, c) }
+pub fn Table.list(t: Table, row: i64, c: Column) -> (Cells, bool) { list(t, row, c) }
+pub fn Table.string_at(t: Table, off: i64) -> (str, bool) { string_at(t, off) }
+pub fn Table.text(t: Table, row: i64, c: Column) -> (str, bool) { text(t, row, c) }
+pub fn Table.valid(t: Table, row: i64, c: Column) -> bool { valid(t, row, c) }
+pub fn Cells.integer(xs: Cells, i: i64) -> i64 { integer(xs, i) }
+pub fn Cells.number(xs: Cells, i: i64) -> (f64, bool) { number(xs, i) }
+pub fn Cells.missing(xs: Cells, i: i64) -> bool { missing(xs, i) }

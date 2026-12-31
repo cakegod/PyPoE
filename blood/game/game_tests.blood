@@ -1,0 +1,308 @@
+namespace pypoe_blood.game
+
+fn t_write_u16(mut out: Vec<u8>, value: i64) {
+    out.push((value & 0xffi64).to_u8())
+    out.push(((value >> 8) & 0xffi64).to_u8())
+}
+
+fn t_write_u32(mut out: Vec<u8>, value: i64) {
+    out.push((value & 0xffi64).to_u8())
+    out.push(((value >> 8) & 0xffi64).to_u8())
+    out.push(((value >> 16) & 0xffi64).to_u8())
+    out.push(((value >> 24) & 0xffi64).to_u8())
+}
+
+fn t_write_u64(mut out: Vec<u8>, value: u64) {
+    for i in 0..8u64 {
+        out.push(((value >> (i * 8u64)) & 0xffu64).to_u8())
+    }
+}
+
+fn t_write_i32(mut out: Vec<u8>, value: i64) {
+    let unsigned = if value < 0 { value + 0x100000000i64 } else { value }
+    t_write_u32(mut out, unsigned)
+}
+
+fn t_check_text(raw: [u8], doubled: bool, terminated: bool, expected: str, consumed: i64, valid: bool) {
+    let result = utf16(raw, 0i64, doubled, terminated)
+    assert result.0 == expected
+    assert result.1 == consumed
+    assert result.2 == valid
+}
+
+test "dat utf16 cases" {
+    t_check_text([65u8, 0u8, 0u8, 0u8, 66u8, 0u8, 0u8, 0u8, 0u8, 0u8, 33u8], true, true, "A\u{0000}B", 8i64, true)
+    t_check_text([65u8, 0u8, 0u8, 0u8, 66u8, 0u8], false, true, "A", 4i64, true)
+    t_check_text([65u8, 0u8, 0u8, 0u8], true, true, "A\u{0000}", 4i64, false)
+    t_check_text([65u8, 0u8, 66u8], false, false, "A", 2i64, false)
+    t_check_text([0x3cu8, 0xd8u8, 0x39u8, 0xdfu8], false, false, "🌹", 4i64, true)
+    t_check_text([0x00u8, 0xdcu8], false, false, "", 0i64, false)
+    t_check_text([0x00u8, 0xd8u8], true, true, "", 0i64, false)
+    t_check_text([0x00u8, 0xd8u8, 65u8, 0u8], true, true, "", 0i64, false)
+}
+
+test "dat utf16 ascii boundary lanes" {
+    for lane in 0..8i64 {
+        let raw: Vec<u8> = [255u8]
+        let prefix: Vec<u8> = []
+        for j in 0..lane {
+            t_write_u16(mut raw, 65i64 + j)
+            prefix.push((65i64 + j).to_u8())
+        }
+        raw.push_bytes([0u8, 0u8, 90u8, 0u8, 0x80u8, 0u8, 0x3cu8, 0xd8u8, 0x39u8, 0xdfu8, 0u8, 0u8, 0u8, 0u8, 101u8, 120u8, 116u8, 114u8, 97u8])
+        let decoded = utf16(raw, 1i64, true, true)
+        assert decoded.2
+        let prefix_text = std.text.from_utf8_lossy(prefix)
+        let marker = "\u{0000}Z\u{0080}🌹"
+        assert decoded.0 == "$prefix_text$marker"
+        assert decoded.1 == 13i64 + lane * 2i64
+        let tail = raw[1u64..].to_vec()
+        assert tail.len() > 0u64
+        let inner = utf16(tail, 0i64, false, true)
+        assert inner.2
+        assert inner.1 == 2i64 * lane + 2i64
+        assert inner.0 == prefix_text
+    }
+}
+
+test "dat scalar layout" {
+    let scalars = layout("A:byte B:ubyte C:short D:ushort E:int F:uint G:float H:bool", 8i64, "")?
+    let sample: Vec<u8> = []
+    t_write_u32(mut sample, 1i64)
+    for i in 0..14i64 { sample.push(255u8) }
+    t_write_u32(mut sample, 0x3fc00000i64)
+    sample.push(1u8)
+    for i in 0..8i64 { sample.push(0xbbu8) }
+    let table = open_dat(sample, scalars, 8i64)
+    assert table.count == 1i64
+    let expected: [i64; 6] = [-1i64, 255i64, -1i64, 65535i64, -1i64, 4294967295i64]
+    for i in 0..6u64 {
+        let cell = cells(table, 0i64, scalars[i])
+        assert integer(cell, 0i64) == expected[i]
+        assert missing(cell, 0i64) == (i == 5u64)
+    }
+    let f = cells(table, 0i64, scalars[6u64])
+    let flag = cells(table, 0i64, scalars[7u64])
+    let value = number(f, 0i64)
+    assert value.1
+    assert value.0 == 1.5
+    assert integer(flag, 0i64) == 1i64
+}
+
+test "dat pointer layouts" {
+    for word in [4i64, 8i64] {
+        let columns = layout("Label:ref|string Values:ref|list|int Other:ref|out", word, "")?
+        let data: Vec<u8> = []
+        t_write_u32(mut data, 1i64)
+        for value in [8i64, 2i64, 18i64, 0i64, 0i64] {
+            if word == 4i64 { t_write_u32(mut data, value) } else { t_write_u64(mut data, value.to_u64()) }
+        }
+        for i in 0..8i64 { data.push(0xbbu8) }
+        for unit in [0x5217i64, 0xd83ci64, 0xdf39i64, 0i64, 0i64] { t_write_u16(mut data, unit) }
+        t_write_i32(mut data, -10i64)
+        t_write_i32(mut data, -16843010i64)
+        let sample = open_dat(data, columns.clone(), word)
+        let label = text(sample, 0i64, columns[0u64])
+        assert label.1
+        assert label.0 == "列🌹"
+        let values = list(sample, 0i64, columns[1u64])
+        assert values.1
+        assert integer(values.0, 0i64) == -10i64
+        assert missing(values.0, 1i64)
+        let shortened = data[0u64..data.len() - 1u64].to_vec()
+        let short = open_dat(shortened, columns.clone(), word)
+        assert !valid(short, 0i64, columns[1u64])
+        sample.data[4u64] = 7u8
+        assert !valid(sample, 0i64, columns[0u64])
+        sample.data[4u64] = 8u8
+        let zero_at = 4u64 + (word * 5i64).to_u64() + 8u64 + 4u64
+        sample.data[zero_at] = 0u8
+        sample.data[zero_at + 1u64] = 0u8
+        assert !valid(sample, 0i64, columns[0u64])
+        for i in 0..word.to_u64() {
+            sample.data[4u64 + i] = 255u8
+            sample.data[4u64 + word.to_u64() + i] = 255u8
+        }
+        assert !valid(sample, 0i64, columns[0u64])
+        assert !valid(sample, 0i64, columns[1u64])
+    }
+}
+
+test "dat minimal ItemClasses fixture" {
+    provide { std.sys.Host } {
+        let raw = std.sys.Fs.read("../tests/fixtures/minimal_data/Data/ItemClasses.datc64")?
+        let fields = schema(1i64, "", "ItemClasses", 8i64)?
+        let table = open_dat(raw, fields.clone(), 8i64)
+        assert table.count == 105i64
+        assert table.width == 153i64
+        let id = column(table, "Id")
+        let name = column(table, "Name")
+        let achievements = column(table, "IdentifyAchievements")
+        for i in 0..table.count {
+            let identifier = text(table, i, id)
+            assert identifier.1
+            assert identifier.0.len() > 0u64
+            if i == 0i64 { assert identifier.0 == "LifeFlask" }
+            if i == 104i64 { assert identifier.0 == "VisualBowArrow" }
+            let label = text(table, i, name)
+            assert label.1
+            if i == 0i64 { assert label.0 == "Life Flasks" }
+            if i == 104i64 { assert label.0.len() == 0u64 }
+            for c in fields { assert valid(table, i, c) }
+        }
+        let items = list(table, 25i64, achievements)
+        assert items.1
+        assert items.0.count == 1i64
+        assert integer(items.0, 0i64) == 9539i64
+        assert open_dat(raw[0u64..3u64].to_vec(), fields.clone(), 8i64).width == 0i64
+        assert open_dat(raw[0u64..100u64].to_vec(), fields.clone(), 8i64).width == 0i64
+    }
+}
+
+test "dat checked layout errors and clones" {
+    let ok = checked_layout("A:int B:ref|list|ref|out", 8i64, "")
+    assert ok.1.len() == 0u64
+    assert ok.0.len() == 2u64
+    assert ok.0[0u64].encoding == "int"
+    assert ok.0[1u64].many
+    assert ok.0[1u64].size == 16i64
+    assert ok.0[1u64].element == 16i64
+    let bad = checked_layout("A:cube", 8i64, "Demo")
+    assert bad.0.len() == 0u64
+    assert bad.1 == "Demo.A: Unknown or unsupported DAT field type 'cube'"
+    let nameless = checked_layout("weird", 8i64, "")
+    assert nameless.1 == "weird: Unknown or unsupported DAT field type ''"
+    let refused = try { layout("A:ref|list|ref|int", 8i64, "")? }
+    assert refused.is_err()
+}
+
+test "dat checked_dat error codes and trailing" {
+    let cols = layout("Value:int", 4i64, "")?
+    let empty = checked_dat([], cols.clone(), 4i64, false)
+    assert empty.0.width == 0i64
+    assert empty.1 == -1i64
+    let no_cols = checked_dat([], [], 4i64, false)
+    assert no_cols.1 == 3000i64
+    let tiny = checked_dat([0u8, 0u8, 0u8], cols.clone(), 4i64, false)
+    assert tiny.1 == -1i64
+    let bad_word = checked_dat([0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8], cols.clone(), 2i64, false)
+    assert bad_word.1 == -1i64
+    let header: Vec<u8> = []
+    t_write_u32(mut header, 2i64)
+    for i in 0..8i64 { header.push(1u8) }
+    for i in 0..8i64 { header.push(0xbbu8) }
+    let good = checked_dat(header, cols.clone(), 4i64, false)
+    assert good.1 == 0i64
+    assert good.0.count == 2i64
+    assert good.0.width == 4i64
+    assert good.0.base == 12i64
+    let cut = header[0u64..header.len() - 1u64].to_vec()
+    assert checked_dat(cut, cols.clone(), 4i64, false).1 == 3002i64
+    let bad_magic: Vec<u8> = []
+    t_write_u32(mut bad_magic, 1i64)
+    for i in 0..8i64 { bad_magic.push(2u8) }
+    for i in 0..8i64 { bad_magic.push(0u8) }
+    assert checked_dat(bad_magic, cols.clone(), 4i64, false).1 == 3002i64
+    let trailing: Vec<u8> = []
+    t_write_u32(mut trailing, 2i64)
+    for i in 0..8i64 { trailing.push(1u8) }
+    for i in 0..8i64 { trailing.push(0u8) }
+    for i in 0..8i64 { trailing.push(0xbbu8) }
+    let allowed = checked_dat(trailing, cols.clone(), 4i64, true)
+    assert allowed.1 == 0i64
+    assert allowed.0.width == 8i64
+    assert allowed.0.base == 20i64
+    let not_allowed = checked_dat(trailing, cols.clone(), 4i64, false)
+    assert not_allowed.1 == 3002i64
+    let empty_rows: Vec<u8> = []
+    t_write_u32(mut empty_rows, 0i64)
+    for i in 0..8i64 { empty_rows.push(0xbbu8) }
+    let empty_table = checked_dat(empty_rows, cols.clone(), 4i64, false)
+    assert empty_table.1 == 0i64
+    assert empty_table.0.count == 0i64
+    assert checked_dat(empty_rows, cols.clone(), 4i64, true).1 == 0i64
+}
+
+test "dat patch ordering and version logic" {
+    assert at_least("", "")
+    assert at_least("1.0.0.1", "")
+    assert at_least("1.0.0.1", "1.0.0.1")
+    assert !at_least("1.0.0.1", "1.0.0.2")
+    assert at_least("1.0.0.2", "1.0.0.1")
+    assert !at_least("1.0", "1.0.0.4")
+    assert !at_least("", "1")
+    assert at_least("2", "1.0.0.1")
+    assert parse_i("304963") == (304963i64, true)
+    assert parse_i("-42") == (-42i64, true)
+    assert parse_i("").1 == false
+    assert parse_i("12x").1 == false
+}
+
+test "dat language and requirement oracle" {
+    let bytes: Vec<u8> = []
+    t_write_u32(mut bytes, 1i64)
+    t_write_u32(mut bytes, 0i64)
+    for unit in [65i64, 66i64, 67i64, 68i64] {
+        t_write_u16(mut bytes, unit)
+        t_write_u16(mut bytes, 0i64)
+    }
+    for i in 0..3i64 { t_write_u32(mut bytes, i + 1i64) }
+    let parsed = languages(bytes)
+    assert parsed.1
+    assert parsed.0.len() == 1u64
+    assert parsed.0[0u64].strings.len() == 4u64
+    assert parsed.0[0u64].strings[0u64] == "A"
+    assert parsed.0[0u64].strings[1u64] == "B"
+    assert parsed.0[0u64].flags[0u64] == 1u32
+    let broken = languages([1u8, 0u8, 0u8, 0u8])
+    assert !broken.1
+    assert requirement(1i64, 20i64, 100i64, false) == 50i64
+    assert requirement(1i64, 10i64, 75i64, false) == 22i64
+    assert requirement(1i64, 10i64, 250i64, true) == 49i64
+    assert requirement(1i64, 1i64, 100i64, false) == 0i64
+    assert requirement(1i64, 20i64, 33i64, false) == -1i64
+    assert requirement(3i64, 20i64, 100i64, false) == -1i64
+    assert requirement(2i64, 10i64, 100i64, false) == 21i64
+    assert requirement(2i64, 1i64, 100i64, false) == 0i64
+    assert requirement(2i64, 20i64, 150i64, false) == 53i64
+}
+
+test "dat catalog and schema data" {
+    provide { std.sys.Host } {
+        let specs = catalog(1i64, "")?
+        assert specs.len() == 999u64
+        let found: TableSpec = TableSpec { name: "", header: -1i64, description: "" }
+        for spec in specs {
+            if spec.name == "ItemClasses.dat" {
+                found = spec.clone()
+            }
+        }
+        assert found.name == "ItemClasses.dat"
+        assert found.header == 304963i64
+        assert found.description.starts_with("Id:ref|string Name:ref|string")
+        assert schema_key(1i64, "", "ItemClasses")? == "Id"
+        assert schema_key(1i64, "", "NoSuchTable")? == ""
+        assert layout_digest_for(1i64, "")? == "6bb76ede5bf3daaa7bbc2fd5080ef13b7b3dff63cf751e2d395e04645c6b0a24"
+        let fields = schema(2i64, "1.0.0.1", "BaseItemTypes", 8i64)?
+        assert fields.len() > 0u64
+        let candidates_en = candidates("ItemClasses.dat", "ItemClasses.dat", 1i64, "English", true)
+        assert candidates_en.len() == 3u64
+        assert candidates_en[0u64] == "Data/ItemClasses.datc64"
+        assert candidates_en[1u64] == "Data/ItemClasses.dat64"
+        assert candidates_en[2u64] == "Data/ItemClasses.dat"
+        let candidates_fr = candidates("ItemClasses.dat", "ItemClasses.dat", 2i64, "French", true)
+        assert candidates_fr.len() == 12u64
+        assert candidates_fr[0u64] == "Data/Balance/French/ItemClasses.datc64"
+        let only = candidates("ItemClasses.dat", "Data/Foo/ItemClasses.dat", 1i64, "English", true)
+        assert only.len() == 1u64
+        assert only[0u64] == "Data/Foo/ItemClasses.dat"
+        let exact = candidates("Foo.dat", "Data/Foo.dat", 2i64, "English", true)
+        assert exact.len() == 1u64
+        assert exact[0u64] == "Data/Foo.dat"
+        let poe1_64 = candidates("Foo.dat", "Foo.dat64", 1i64, "English", true)
+        assert poe1_64.len() == 2u64
+        assert poe1_64[0u64] == "Data/Foo.datc64"
+        assert poe1_64[1u64] == "Data/Foo.dat64"
+        assert detect_build([], [])? == ""
+    }
+}

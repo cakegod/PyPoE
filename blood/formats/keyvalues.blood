@@ -1,0 +1,708 @@
+namespace pypoe_blood.keyvalues
+
+pub const KV_DEFAULT_ORDERED: str = "Base\ttag\nMods\tenable_rarity"
+
+@derive(Copy, Eq)
+pub enum KvKind { Missing, Scalar, Ordered, Appended }
+@derive(Copy, Eq)
+pub enum KvScalarKind { KvText, KvInt, KvFloat, KvBool }
+
+pub struct KvScalar {
+    pub kind: KvScalarKind = .KvText,
+    pub int_value: i64 = 0,
+    pub float_value: f64 = 0.0,
+    pub text: str = "",
+    pub flag: bool = false,
+}
+
+pub struct KvValue {
+    pub kind: KvKind = .Missing,
+    pub scalar: KvScalar = KvScalar {},
+    pub head: i64 = -1,
+    pub tail: i64 = -1,
+    pub count: i64 = 0,
+    pub assigned: bool = false,
+}
+
+pub struct KvField { pub key: str = "", pub value: i64 = 0, pub next: i64 = -1 }
+pub struct KvSection { pub name: str = "", pub head: i64 = -1, pub tail: i64 = -1 }
+pub struct KvItem { pub scalar: KvScalar = KvScalar {}, pub next: i64 = -1 }
+
+pub struct KvRules {
+    pub extension: str = ".kv",
+    pub ordered: str = KV_DEFAULT_ORDERED,
+    pub appended: str = "",
+}
+
+pub struct KvPair { pub section: str = "", pub key: str = "", pub raw: str = "", pub chain: i64 = 0 }
+
+pub struct KvHeader {
+    pub version: i64 = -1,
+    pub abstract: bool = false,
+    pub extends: str = "",
+    pub lines: i64 = 0,
+    pub valid: bool = false,
+}
+
+pub struct KvFile {
+    pub sections: Vec<KvSection> = Vec.new<KvSection>(),
+    pub fields: Vec<KvField> = Vec.new<KvField>(),
+    pub values: Vec<KvValue> = Vec.new<KvValue>(),
+    pub items: Vec<KvItem> = Vec.new<KvItem>(),
+    pub version: i64 = -1,
+    pub extends: str = "",
+    pub abstract: bool = false,
+    pub warnings: Vec<str> = Vec.new<str>(),
+    pub error: str = "",
+}
+
+// --- UTF-16 text, byte-exact with the Goose formats helpers. ---
+
+pub fn decode_utf16(raw: [u8], mut out: str) -> bool {
+    let len = raw.len()
+    if len % 2u64 != 0u64 { return false }
+    let pos: u64 = 0
+    let big = false
+    if len >= 2u64 && raw[0] == 0xffu8 && raw[1] == 0xfeu8 { pos = 2u64 }
+    else if len >= 2u64 && raw[0] == 0xfeu8 && raw[1] == 0xffu8 { pos = 2u64; big = true }
+    while pos < len {
+        let a: u32 = if big {
+            raw[pos].to_u32() * 256u32 + raw[pos + 1u64].to_u32()
+        } else {
+            raw[pos + 1u64].to_u32() * 256u32 + raw[pos].to_u32()
+        }
+        pos += 2u64
+        if a >= 0xd800u32 && a <= 0xdbffu32 {
+            if pos + 1u64 >= len { return false }
+            let b: u32 = if big {
+                raw[pos].to_u32() * 256u32 + raw[pos + 1u64].to_u32()
+            } else {
+                raw[pos + 1u64].to_u32() * 256u32 + raw[pos].to_u32()
+            }
+            if b < 0xdc00u32 || b > 0xdfffu32 { return false }
+            pos += 2u64
+            std.text.push_scalar(mut out, 0x10000u32 + (a - 0xd800u32) * 1024u32 + (b - 0xdc00u32))
+        } else if a >= 0xdc00u32 && a <= 0xdfffu32 {
+            return false
+        } else {
+            std.text.push_scalar(mut out, a)
+        }
+    }
+    true
+}
+
+pub fn encode_utf16le(text: str, mut out: Vec<u8>, bom: bool) {
+    if bom { out.push(0xffu8); out.push(0xfeu8) }
+    for ch in text.chars() {
+        let n: u32 = ch
+        if n >= 0x10000u32 {
+            let units: u32 = n - 0x10000u32
+            let hi: u32 = 0xd800u32 + (units >> 10u32)
+            let lo: u32 = 0xdc00u32 + (units & 0x3ffu32)
+            out.push((hi & 0xffu32).to_u8())
+            out.push((hi >> 8u32).to_u8())
+            out.push((lo & 0xffu32).to_u8())
+            out.push((lo >> 8u32).to_u8())
+        } else {
+            out.push((n & 0xffu32).to_u8())
+            out.push((n >> 8u32).to_u8())
+        }
+    }
+}
+
+// --- Scalar and field helpers. ---
+
+fn same_scalar(a: KvScalar, b: KvScalar) -> bool {
+    if a.kind != b.kind { return false }
+    match a.kind {
+        .KvInt => a.int_value == b.int_value
+        .KvFloat => a.float_value == b.float_value
+        .KvBool => a.flag == b.flag
+        .KvText => a.text == b.text
+    }
+}
+
+fn kv_copy_scalar(s: KvScalar) -> KvScalar {
+    KvScalar {
+        kind: s.kind,
+        int_value: s.int_value,
+        float_value: s.float_value,
+        text: s.text.clone(),
+        flag: s.flag,
+    }
+}
+
+fn kv_in_rules(rules: str, section: str, key: str) -> bool {
+    for line in rules.split("\n") {
+        if line.is_empty() { continue }
+        let tab = line.find("\t") catch { std.NotFound { .. } => continue }
+        if line[0..tab] == section && line[tab + 1u64..line.len()] == key { return true }
+    }
+    false
+}
+
+fn kv_field_kind(rules: KvRules, section: str, key: str) -> KvKind {
+    if kv_in_rules(rules.ordered, section, key) { return .Ordered }
+    if kv_in_rules(rules.appended, section, key) { return .Appended }
+    .Scalar
+}
+
+fn kv_find_section(file: KvFile, name: str) -> i64 {
+    let n = file.sections.len()
+    for i in 0..n {
+        if file.sections[i].name == name { return i.to_i64() }
+    }
+    -1
+}
+
+fn kv_section(mut file: KvFile, name: str) -> i64 {
+    let found = kv_find_section(file, name)
+    if found >= 0 { return found }
+    let index = file.sections.len().to_i64()
+    file.sections.push(KvSection { name: name.clone() })
+    index
+}
+
+fn kv_find_field(file: KvFile, section_name: str, key: str) -> i64 {
+    let si = kv_find_section(file, section_name)
+    if si < 0 { return -1 }
+    let fi = file.sections[si.to_u64()].head
+    while fi >= 0 {
+        let field = file.fields[fi.to_u64()]
+        if field.key == key { return fi }
+        fi = field.next
+    }
+    -1
+}
+
+fn kv_add_field(mut file: KvFile, si: i64, key: str, kind: KvKind) -> i64 {
+    let vi = file.values.len().to_i64()
+    file.values.push(KvValue { kind })
+    let fi = file.fields.len().to_i64()
+    file.fields.push(KvField { key: key.clone(), value: vi })
+    let tail = file.sections[si.to_u64()].tail
+    if tail >= 0 { file.fields[tail.to_u64()].next = fi }
+    else { file.sections[si.to_u64()].head = fi }
+    file.sections[si.to_u64()].tail = fi
+    fi
+}
+
+fn kv_ensure_field(mut file: KvFile, section_name: str, key: str, rules: KvRules) -> i64 {
+    let existing = kv_find_field(file, section_name, key)
+    if existing >= 0 { return existing }
+    let si = kv_section(mut file, section_name)
+    let kind = kv_field_kind(rules, section_name, key)
+    kv_add_field(mut file, si, key, kind)
+}
+
+fn kv_item_add(mut file: KvFile, vi: i64, scalar: KvScalar) {
+    let node = file.items.len().to_i64()
+    file.items.push(KvItem { scalar: kv_copy_scalar(scalar) })
+    let tail = file.values[vi.to_u64()].tail
+    if tail >= 0 { file.items[tail.to_u64()].next = node }
+    else { file.values[vi.to_u64()].head = node }
+    file.values[vi.to_u64()].tail = node
+    file.values[vi.to_u64()].count += 1
+}
+
+fn kv_ordered_add(mut file: KvFile, vi: i64, scalar: KvScalar) {
+    let node = file.values[vi.to_u64()].head
+    while node >= 0 {
+        if same_scalar(file.items[node.to_u64()].scalar, scalar) { return }
+        node = file.items[node.to_u64()].next
+    }
+    kv_item_add(mut file, vi, scalar)
+}
+
+fn kv_append_add(mut file: KvFile, vi: i64, scalar: KvScalar) {
+    kv_item_add(mut file, vi, scalar)
+}
+
+fn kv_assign_scalar(mut file: KvFile, section: str, key: str, value: KvScalar, rules: KvRules) {
+    let field = kv_ensure_field(mut file, section, key, rules)
+    let vi = file.fields[field.to_u64()].value
+    let kind = file.values[vi.to_u64()].kind
+    if kind == .Ordered { kv_ordered_add(mut file, vi, value); return }
+    if kind == .Appended { kv_append_add(mut file, vi, value); return }
+    file.values[vi.to_u64()].scalar = kv_copy_scalar(value)
+    file.values[vi.to_u64()].assigned = true
+}
+
+pub fn kv_assign_int(mut file: KvFile, section: str, key: str, value: i64, rules: KvRules) {
+    kv_assign_scalar(mut file, section, key, KvScalar { kind: .KvInt, int_value: value }, rules)
+}
+
+pub fn kv_assign_text(mut file: KvFile, section: str, key: str, value: str, rules: KvRules) {
+    kv_assign_scalar(mut file, section, key, KvScalar { kind: .KvText, text: value.clone() }, rules)
+}
+
+pub fn kv_assign_bool(mut file: KvFile, section: str, key: str, value: bool, rules: KvRules) {
+    kv_assign_scalar(mut file, section, key, KvScalar { kind: .KvBool, flag: value }, rules)
+}
+
+pub fn kv_assign_float(mut file: KvFile, section: str, key: str, value: f64, rules: KvRules) {
+    kv_assign_scalar(mut file, section, key, KvScalar { kind: .KvFloat, float_value: value }, rules)
+}
+
+pub fn kv_scalar(file: KvFile, section: str, key: str) -> KvScalar {
+    let field = kv_find_field(file, section, key)
+    if field < 0 { return KvScalar {} }
+    let value = file.values[file.fields[field.to_u64()].value.to_u64()].scalar
+    kv_copy_scalar(value)
+}
+
+pub fn kv_kind(file: KvFile, section: str, key: str) -> KvKind {
+    let field = kv_find_field(file, section, key)
+    if field < 0 { return .Missing }
+    file.values[file.fields[field.to_u64()].value.to_u64()].kind
+}
+
+pub fn kv_count(file: KvFile, section: str, key: str) -> i64 {
+    let field = kv_find_field(file, section, key)
+    if field < 0 { return 0 }
+    file.values[file.fields[field.to_u64()].value.to_u64()].count
+}
+
+pub fn kv_item(file: KvFile, section: str, key: str, index: i64) -> KvScalar {
+    let field = kv_find_field(file, section, key)
+    if field < 0 { return KvScalar {} }
+    let node = file.values[file.fields[field.to_u64()].value.to_u64()].head
+    let i: i64 = 0
+    while node >= 0 {
+        if i == index { return kv_copy_scalar(file.items[node.to_u64()].scalar) }
+        node = file.items[node.to_u64()].next
+        i += 1
+    }
+    KvScalar {}
+}
+
+// --- Parsing. ---
+
+fn kv_strip_cr(line: str) -> str {
+    if line.len() > 0u64 && line.byte(line.len() - 1u64) == 0x0du8 { line[0..line.len() - 1u64].clone() }
+    else { line.clone() }
+}
+
+fn kv_word(s: str) -> bool {
+    if s.is_empty() { return false }
+    for c in s.chars() {
+        let u: u32 = c
+        if !((u >= 65u32 && u <= 90u32) || (u >= 97u32 && u <= 122u32) || (u >= 48u32 && u <= 57u32) || u == 95u32) {
+            return false
+        }
+    }
+    true
+}
+
+fn kv_no_space(s: str) -> bool {
+    for c in s.chars() {
+        let u: u32 = c
+        if u == 32u32 || u == 9u32 || u == 13u32 || u == 10u32 { return false }
+    }
+    true
+}
+
+fn kv_header(text: str) -> KvHeader {
+    let bad = KvHeader {}
+    let lines = text.split("\n")
+    if lines.len() < 2u64 { return bad }
+    let version_line = kv_strip_cr(lines[0])
+    if !version_line.starts_with("version ") || version_line.len() == 8u64 { return bad }
+    let digits = version_line[8..version_line.len()]
+    for c in digits.chars() {
+        let u: u32 = c
+        if u < 48u32 || u > 57u32 { return bad }
+    }
+    let version = match kv_parse_i64(digits) {
+        .Some(v) => v,
+        .None => return bad,
+    }
+    let index: u64 = 1u64
+    let is_abstract = false
+    if index < lines.len() && kv_strip_cr(lines[index]) == "abstract" {
+        is_abstract = true
+        index += 1u64
+    }
+    if index >= lines.len() { return bad }
+    let extends_line = kv_strip_cr(lines[index])
+    if !extends_line.starts_with("extends \"") || !extends_line.ends_with("\"") || extends_line.len() < 10u64 {
+        return bad
+    }
+    let value = extends_line[9..extends_line.len() - 1u64]
+    if value.is_empty() { return bad }
+    for c in value.chars() {
+        let u: u32 = c
+        let ok = (u >= 65u32 && u <= 90u32) || (u >= 97u32 && u <= 122u32) || (u >= 48u32 && u <= 57u32)
+            || u == 95u32 || u == 46u32 || u == 47u32
+        if !ok { return bad }
+    }
+    KvHeader { version, abstract: is_abstract, extends: value.clone(), lines: index.to_i64() + 1, valid: true }
+}
+
+fn kv_pair_line(line: str) -> Option<(str, str)> {
+    let t = line.trim()
+    if t.is_empty() { return .None }
+    let eq = t.find("=") catch { std.NotFound { .. } => return Option.None }
+    let key = t[0..eq].trim()
+    if key.is_empty() || !kv_no_space(key) { return .None }
+    let rest = t[eq + 1u64..t.len()].trim()
+    if rest.is_empty() { return .None }
+    if rest.byte(0u64) == 34u8 {
+        if rest.len() < 2u64 || rest.byte(rest.len() - 1u64) != 34u8 { return .None }
+        let inner = rest[1..rest.len() - 1u64]
+        if inner.contains("\"") { return .None }
+    } else if !kv_no_space(rest) {
+        return .None
+    }
+    .Some((key.clone(), rest.clone()))
+}
+
+fn kv_scan_pairs(text: str, header_lines: i64, chain: i64, mut pairs: Vec<KvPair>) {
+    let lines = text.split("\n")
+    let i: u64 = header_lines.to_u64()
+    while i < lines.len() {
+        let name_line = kv_strip_cr(lines[i])
+        if i + 1u64 >= lines.len() { break }
+        let brace = kv_strip_cr(lines[i + 1u64])
+        if kv_word(name_line) && brace.starts_with("{") {
+            let j = i + 2u64
+            while j < lines.len() && !kv_strip_cr(lines[j]).starts_with("}") { j += 1u64 }
+            if j >= lines.len() { break }
+            let k = i + 2u64
+            while k < j {
+                let pair = kv_pair_line(kv_strip_cr(lines[k]))
+                if pair is .Some((key, raw)) {
+                    pairs.push(KvPair { section: name_line.clone(), key: key.clone(), raw: raw.clone(), chain })
+                }
+                k += 1u64
+            }
+            i = j + 1u64
+            continue
+        }
+        i += 1u64
+    }
+}
+
+fn kv_parse_scalar(raw: str) -> KvScalar {
+    let value = raw.clone()
+    if value.len() >= 2u64 && value.byte(0u64) == 34u8 && value.byte(value.len() - 1u64) == 34u8 {
+        value = value[1..value.len() - 1u64].clone()
+    }
+    if value == "true" { return KvScalar { kind: .KvBool, flag: true } }
+    if value == "false" { return KvScalar { kind: .KvBool, flag: false } }
+    let n = kv_parse_i64(value)
+    if n is .Some(v) {
+        return KvScalar { kind: .KvInt, int_value: v }
+    }
+    let f = kv_parse_f64(value)
+    if f is .Some(v) {
+        return KvScalar { kind: .KvFloat, float_value: v }
+    }
+    KvScalar { kind: .KvText, text: value.clone() }
+}
+
+fn kv_same_ci(a: str, b: str) -> bool {
+    if a.len() != b.len() { return false }
+    let i: u64 = 0
+    while i < a.len() {
+        let x = a.byte(i)
+        let y = b.byte(i)
+        let lx: u8 = if x >= 65u8 && x <= 90u8 { x + 32u8 } else { x }
+        let ly: u8 = if y >= 65u8 && y <= 90u8 { y + 32u8 } else { y }
+        if lx != ly { return false }
+        i += 1u64
+    }
+    true
+}
+
+fn kv_read_file(path: str) -> Option<Vec<u8>> needs { std.sys.Fs } {
+    try { Option.Some(std.sys.Fs.read(path)?) } catch { std.sys.IoError { .. } => Option.None }
+}
+
+fn kv_parse_i64(s: str) -> Option<i64> {
+    try {
+        Option.Some(std.num.parse_i64(s)?)
+    } catch {
+        std.Malformed { .. } | std.Overflow { .. } => Option.None
+    }
+}
+
+fn kv_parse_f64(s: str) -> Option<f64> {
+    try {
+        Option.Some(std.num.parse_f64(s)?)
+    } catch {
+        std.Malformed { .. } => Option.None
+    }
+}
+
+pub fn read_kv(mut file: KvFile, raw: [u8], root: str, rules: KvRules) -> bool needs { std.sys.Fs } {
+    file.sections.clear()
+    file.fields.clear()
+    file.values.clear()
+    file.items.clear()
+    file.warnings.clear()
+    file.error = ""
+    file.version = -1
+    file.extends = ""
+    file.abstract = false
+    let allow_parent = !root.is_empty()
+    let starts: Vec<i64> = Vec.new<i64>()
+    let texts: Vec<str> = Vec.new<str>()
+    let header_lines: Vec<i64> = Vec.new<i64>()
+    let first = ""
+    if !decode_utf16(raw, mut first) {
+        file.error = "Invalid UTF-16 text"
+        return false
+    }
+    let head = kv_header(first)
+    if !head.valid {
+        file.error = "File is not a valid KeyValues file."
+        return false
+    }
+    file.version = head.version
+    file.abstract = head.abstract
+    let next_name = if head.extends == "nothing" { "" } else { head.extends.clone() }
+    file.extends = next_name.clone()
+    starts.push(0)
+    texts.push(first.clone())
+    header_lines.push(head.lines)
+    let paths: Vec<str> = Vec.new<str>()
+    let depth: i64 = 0
+    while !next_name.is_empty() {
+        depth += 1
+        if depth > 64 {
+            file.error = "Cyclic inheritance at $next_name${rules.extension}"
+            return false
+        }
+        let path = "$next_name${rules.extension}"
+        let repeated = false
+        for old in paths {
+            if kv_same_ci(old, path) { repeated = true; break }
+        }
+        if repeated {
+            file.error = "Cyclic inheritance at $path"
+            return false
+        }
+        paths.push(path.clone())
+        if !allow_parent {
+            file.error = "File extends \"$next_name\", but no parent was supplied."
+            return false
+        }
+        let loaded = kv_read_file("$root/$path")
+        if loaded is .None {
+            file.error = "Cannot read parent $path"
+            return false
+        }
+        if loaded is .Some(parent_raw) {
+            let ptext = ""
+            if !decode_utf16(parent_raw, mut ptext) {
+                file.error = "Invalid UTF-16 text"
+                return false
+            }
+            let ph = kv_header(ptext)
+            if !ph.valid {
+                file.error = "File is not a valid KeyValues file."
+                return false
+            }
+            starts.push(texts.len().to_i64())
+            texts.push(ptext)
+            header_lines.push(ph.lines)
+            next_name = if ph.extends == "nothing" { "" } else { ph.extends.clone() }
+        }
+    }
+
+    let pairs: Vec<KvPair> = Vec.new<KvPair>()
+    let c: u64 = 0
+    while c < texts.len() {
+        kv_scan_pairs(texts[c], header_lines[c], c.to_i64(), mut pairs)
+        c += 1u64
+    }
+    for pair in pairs {
+        let field = kv_ensure_field(mut file, pair.section, pair.key, rules)
+        if field < 0 { return false }
+    }
+    let ci: u64 = 0
+    while ci < texts.len() {
+        let chain = (texts.len() - 1u64 - ci).to_i64()
+        for pair in pairs {
+            if pair.chain != chain { continue }
+            let field = kv_find_field(file, pair.section, pair.key)
+            if field < 0 { continue }
+            let vi = file.fields[field.to_u64()].value
+            if file.values[vi.to_u64()].kind != .Scalar { continue }
+            file.values[vi.to_u64()].scalar = kv_parse_scalar(pair.raw)
+            file.values[vi.to_u64()].assigned = true
+        }
+        ci += 1u64
+    }
+    for pair in pairs {
+        let field = kv_find_field(file, pair.section, pair.key)
+        if field < 0 { continue }
+        let vi = file.fields[field.to_u64()].value
+        if file.values[vi.to_u64()].kind != .Ordered { continue }
+        kv_ordered_add(mut file, vi, kv_parse_scalar(pair.raw))
+    }
+    ci = 0
+    while ci < texts.len() {
+        let chain = (texts.len() - 1u64 - ci).to_i64()
+        for pair in pairs {
+            if pair.chain != chain { continue }
+            let field = kv_find_field(file, pair.section, pair.key)
+            if field < 0 { continue }
+            let vi = file.fields[field.to_u64()].value
+            if file.values[vi.to_u64()].kind != .Appended { continue }
+            kv_append_add(mut file, vi, kv_parse_scalar(pair.raw))
+        }
+        ci += 1u64
+    }
+    true
+}
+
+pub fn merge_kv(mut child: KvFile, parent: KvFile, rules: KvRules) {
+    for ps in parent.sections {
+        let cs = kv_section(mut child, ps.name)
+        let pfi = ps.head
+        while pfi >= 0 {
+            let pfield = parent.fields[pfi.to_u64()]
+            let pvalue = parent.values[pfield.value.to_u64()]
+            let existing = kv_find_field(child, ps.name, pfield.key)
+            if pvalue.kind == .Ordered {
+                if existing < 0 {
+                    let nf = kv_add_field(mut child, cs, pfield.key, .Ordered)
+                    let cv = child.fields[nf.to_u64()].value
+                    let node = pvalue.head
+                    while node >= 0 {
+                        kv_ordered_add(mut child, cv, parent.items[node.to_u64()].scalar)
+                        node = parent.items[node.to_u64()].next
+                    }
+                } else {
+                    let cv = child.fields[existing.to_u64()].value
+                    if child.values[cv.to_u64()].kind == .Ordered {
+                        let node = pvalue.head
+                        while node >= 0 {
+                            kv_ordered_add(mut child, cv, parent.items[node.to_u64()].scalar)
+                            node = parent.items[node.to_u64()].next
+                        }
+                    }
+                }
+            } else if pvalue.kind == .Appended {
+                if existing < 0 {
+                    let nf = kv_add_field(mut child, cs, pfield.key, .Appended)
+                    let cv = child.fields[nf.to_u64()].value
+                    let node = pvalue.head
+                    while node >= 0 {
+                        kv_append_add(mut child, cv, parent.items[node.to_u64()].scalar)
+                        node = parent.items[node.to_u64()].next
+                    }
+                } else {
+                    let cv = child.fields[existing.to_u64()].value
+                    if child.values[cv.to_u64()].kind == .Appended {
+                        let rebuilt: Vec<KvScalar> = Vec.new<KvScalar>()
+                        let node = pvalue.head
+                        while node >= 0 {
+                            rebuilt.push(kv_copy_scalar(parent.items[node.to_u64()].scalar))
+                            node = parent.items[node.to_u64()].next
+                        }
+                        node = child.values[cv.to_u64()].head
+                        while node >= 0 {
+                            rebuilt.push(kv_copy_scalar(child.items[node.to_u64()].scalar))
+                            node = child.items[node.to_u64()].next
+                        }
+                        child.values[cv.to_u64()].head = -1
+                        child.values[cv.to_u64()].tail = -1
+                        child.values[cv.to_u64()].count = 0
+                        for s in rebuilt { kv_append_add(mut child, cv, s) }
+                    }
+                }
+            } else if pvalue.kind == .Scalar {
+                if existing < 0 {
+                    let nf = kv_add_field(mut child, cs, pfield.key, .Scalar)
+                    let cv = child.fields[nf.to_u64()].value
+                    child.values[cv.to_u64()].scalar = kv_copy_scalar(pvalue.scalar)
+                    child.values[cv.to_u64()].assigned = true
+                }
+            }
+            pfi = pfield.next
+        }
+    }
+}
+
+pub fn kv_equal(a: KvFile, b: KvFile) -> bool {
+    if a.sections.len() != b.sections.len() { return false }
+    let n = a.sections.len()
+    for i in 0..n {
+        let sa = a.sections[i]
+        let sb = b.sections[i]
+        if sa.name != sb.name { return false }
+        let fa = sa.head
+        let fb = sb.head
+        while fa >= 0 && fb >= 0 {
+            let ka = a.fields[fa.to_u64()]
+            let kb = b.fields[fb.to_u64()]
+            if ka.key != kb.key { return false }
+            let va = a.values[ka.value.to_u64()]
+            let vb = b.values[kb.value.to_u64()]
+            if va.kind != vb.kind { return false }
+            if va.kind == .Scalar {
+                if !same_scalar(va.scalar, vb.scalar) { return false }
+            } else {
+                if va.count != vb.count { return false }
+                let na = va.head
+                let nb = vb.head
+                while na >= 0 && nb >= 0 {
+                    if !same_scalar(a.items[na.to_u64()].scalar, b.items[nb.to_u64()].scalar) { return false }
+                    na = a.items[na.to_u64()].next
+                    nb = b.items[nb.to_u64()].next
+                }
+                if na >= 0 || nb >= 0 { return false }
+            }
+            fa = ka.next
+            fb = kb.next
+        }
+        if fa >= 0 || fb >= 0 { return false }
+    }
+    true
+}
+
+// --- Writing. ---
+
+fn kv_write_scalar(mut text: str, s: KvScalar) {
+    match s.kind {
+        .KvBool => text.push(if s.flag { "true" } else { "false" })
+        .KvInt => text.push("${s.int_value}")
+        .KvFloat => text.push("${s.float_value}")
+        .KvText => text.push(s.text)
+    }
+}
+
+pub fn write_kv(file: KvFile, mut out: Vec<u8>) {
+    let text = ""
+    text.push("version ${file.version}")
+    if file.abstract { text.push("\nabstract") }
+    text.push("\nextends \"nothing\"")
+    for section in file.sections {
+        text.push("\n\n${section.name}\n{")
+        let fi = section.head
+        while fi >= 0 {
+            let field = file.fields[fi.to_u64()]
+            let value = file.values[field.value.to_u64()]
+            if value.kind == .Ordered || value.kind == .Appended {
+                let node = value.head
+                while node >= 0 {
+                    let item = file.items[node.to_u64()]
+                    text.push("\n\t${field.key} = \"")
+                    kv_write_scalar(mut text, item.scalar)
+                    text.push("\"")
+                    node = item.next
+                }
+            } else {
+                text.push("\n\t${field.key} = \"")
+                kv_write_scalar(mut text, value.scalar)
+                text.push("\"")
+            }
+            fi = field.next
+        }
+        text.push("\n}")
+    }
+    encode_utf16le(text, mut out, false)
+}

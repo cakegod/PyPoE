@@ -1,0 +1,86 @@
+namespace pypoe_blood.formats
+
+priv fn normalize_path(s: str) -> str {
+    s.replace("\\", "/")
+}
+
+/// The specification key for a table path: normalized basename plus ".dat".
+pub fn table_key(name: str) -> str {
+    let normalized = normalize_path(name)
+    let parts = normalized.split("/")
+    let base = parts[parts.len() - 1u64]
+    if base.ends_with(".datc64") {
+        return "${base[0u64..base.len() - 7u64]}.dat"
+    }
+    if base.ends_with(".dat64") {
+        return "${base[0u64..base.len() - 6u64]}.dat"
+    }
+    if base.ends_with(".dat") {
+        return "${base[0u64..base.len() - 4u64]}.dat"
+    }
+    "${base}.dat"
+}
+
+pub fn table_is_64bit(path: str) -> bool {
+    path.ends_with(".datc64") || path.ends_with(".dat64")
+}
+
+pub fn table_candidates(name: str, sequel: i64, language: str, prefer_x64: i64) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    if name.contains("/") || name.contains("\\") {
+        out.push(normalize_path(name))
+        return out
+    }
+    let key = table_key(name)
+    let stem = key[0u64..key.len() - 4u64]
+    let prefer = if prefer_x64 < 0i64 {
+        if sequel == 2i64 { 1i64 } else { 0i64 }
+    } else {
+        prefer_x64
+    }
+    let suffixes: Vec<str> = Vec.new<str>()
+    if table_is_64bit(name) {
+        suffixes.push(".datc64")
+        suffixes.push(".dat64")
+    } else if prefer != 0i64 {
+        suffixes.push(".datc64")
+        suffixes.push(".dat64")
+        suffixes.push(".dat")
+    } else {
+        suffixes.push(".dat")
+        suffixes.push(".datc64")
+        suffixes.push(".dat64")
+    }
+    let roots: Vec<str> = Vec.new<str>()
+    if sequel == 2i64 {
+        roots.push("Data/Balance")
+        roots.push("Data")
+    } else {
+        roots.push("Data")
+    }
+    let localized = language.len() > 0u64 && language != "English"
+    let passes: i64 = if localized { 2i64 } else { 1i64 }
+    for pass in 0i64..passes {
+        let local = localized && pass == 0i64
+        for root in roots {
+            for suffix in suffixes {
+                if local {
+                    out.push("${root}/${language}/${stem}${suffix}")
+                } else {
+                    out.push("${root}/${stem}${suffix}")
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Try candidates in order. `tried` records every path probed.
+pub fn find_table(name: str, sequel: i64, language: str, prefer_x64: i64, mut tried: Vec<str>, exists: (str) -> bool) -> str {
+    let candidates = table_candidates(name, sequel, language, prefer_x64)
+    for path in candidates {
+        tried.push("${path}")
+        if exists(path) { return "${path}" }
+    }
+    ""
+}

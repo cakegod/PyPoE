@@ -1,0 +1,150 @@
+namespace pypoe_blood.formats
+
+
+priv fn pg_graph(root_curvature: i32) -> Vec<u8> {
+    let raw: Vec<u8> = [7u8, 8u8, 2u8, 1u8, 6u8]
+    raw.push_u32_le(1u32)
+    raw.push_u32_le(12u32)
+    raw.push_u32_le((root_curvature).cast_unsigned())
+    raw.push_u32_le(1u32)
+    raw.push_u32_le((2.5f32).to_bits())
+    raw.push_u32_le((-4.0f32).to_bits())
+    raw.push_u32_le(1u32)
+    raw.push_u32_le(0u32)
+    raw.push(0u8)
+    raw.push_u32_le(1u32)
+    raw.push_u32_le(12u32)
+    raw.push_u32_le(2u32)
+    raw.push_u32_le(3u32)
+    raw.push_u32_le(1u32)
+    raw.push_u32_le(34u32)
+    raw.push_u32_le((-1i32).cast_unsigned())
+    raw
+}
+
+priv fn pg_run_edges(count: i32) -> Vec<u8> {
+    let raw: Vec<u8> = [7u8, 8u8, 0u8]
+    raw.push_u32_le(0u32)
+    raw.push_u32_le(1u32)
+    raw.push_u32_le((2.5f32).to_bits())
+    raw.push_u32_le((-4.0f32).to_bits())
+    raw.push_u32_le(1u32)
+    raw.push_u32_le(27u32)
+    raw.push(253u8)
+    raw.push_u32_le(2u32)
+    raw.push_u32_le(12u32)
+    raw.push_u32_le(2u32)
+    raw.push_u32_le(3u32)
+    raw.push_u32_le(count.cast_unsigned())
+    for i in 0i32..count {
+        raw.push_u32_le((i + 34i32).cast_unsigned())
+        raw.push_u32_le((-i).cast_unsigned())
+    }
+    raw.push_u32_le(11u32)
+    raw.push_u32_le(4u32)
+    raw.push_u32_le(5u32)
+    raw.push_u32_le(1u32)
+    raw.push_u32_le(12u32)
+    raw.push_u32_le((-2147483648i32).cast_unsigned())
+    raw
+}
+
+test "passive graph decodes a local graph" {
+    let warnings: Vec<str> = Vec.new<str>()
+    let (graph, error) = parse_passive_graph(pg_graph(0i32), mut warnings)
+    assert error == ""
+    assert graph.major == 7u8 && graph.minor == 8u8
+    assert graph.group_count == 1u32
+    let roots: Vec<u32> = Vec.new<u32>()
+    psg_roots(graph, { r => roots.push(r) })
+    assert roots.len() == 1u64 && roots[0u64] == 12u32
+    assert warnings.len() == 0u64
+}
+
+test "passive graph rejects unknown root curvature" {
+    let warnings: Vec<str> = Vec.new<str>()
+    let (graph, error) = parse_passive_graph(pg_graph(1i32), mut warnings)
+    assert error == "Unknown extra value 1 set for root passive 12 at offset 9"
+    assert graph.major == 0u8
+}
+
+test "passive graph walks groups, nodes and edges" {
+    let warnings: Vec<str> = Vec.new<str>()
+    let group_flags: Vec<u32> = Vec.new<u32>()
+    let node_fields: Vec<u32> = Vec.new<u32>()
+    let edges: Vec<PassiveEdge> = Vec.new<PassiveEdge>()
+    let (graph, error) = visit_passive_graph(
+        pg_graph(0i32),
+        mut warnings,
+        { id, group => {
+            assert id == 0i64
+            assert group.x == 2.5f32 && group.y == -4.0f32
+            assert group.flag == 1u32 && group.node_count == 1u32
+            group_flags.push(group.flag)
+        } },
+        { id, node => {
+            assert id == 0i64
+            assert node.skill == 12u32 && node.radius == 2u32 && node.position == 3u32
+            node_fields.push(node.skill)
+            node_fields.push(node.radius)
+            node_fields.push(node.position)
+            psg_edges(node, { e => edges.push(e) })
+        } },
+    )
+    assert error == ""
+    assert graph.group_count == 1u32
+    assert group_flags.len() == 1u64
+    assert node_fields.len() == 3u64
+    assert edges.len() == 1u64
+    assert edges[0u64].target == 34u32 && edges[0u64].spline == -1i32
+}
+
+test "passive graph rejects every truncation" {
+    let data = pg_graph(0i32)
+    for end in 0u64..data.len() {
+        let warning: Vec<str> = Vec.new<str>()
+        let (_, error) = parse_passive_graph(data[0u64..end], mut warning)
+        assert error.len() > 0u64
+    }
+}
+
+test "passive graph edge runs end exactly at the next node" {
+    let counts: [i32; 4] = [0, 1, 1000, 1001]
+    let kept: [i64; 4] = [0, 1, 1000, 0]
+    for c in 0u64..4u64 {
+        let count = counts[c]
+        let warnings: Vec<str> = Vec.new<str>()
+        let skills: Vec<u32> = Vec.new<u32>()
+        let edges: Vec<PassiveEdge> = Vec.new<PassiveEdge>()
+        let (_, error) = visit_passive_graph(
+            pg_run_edges(count),
+            mut warnings,
+            { _id, _g => () },
+            { _id, node => {
+                skills.push(node.skill)
+                if node.skill == 12u32 { psg_edges(node, { e => edges.push(e) }) }
+            } },
+        )
+        assert error == ""
+        assert skills.len() == 2u64
+        assert skills[0u64] == 12u32 && skills[1u64] == 11u32
+        assert edges.len() == kept[c].to_u64()
+        for i in 0u64..edges.len() {
+            assert edges[i].target == (34u64 + i).to_u32()
+            assert edges[i].spline == -(i.to_i32())
+        }
+        if count > kept[c].to_i32() {
+            assert warnings.len() == 1u64
+            assert warnings[0u64] == "Skipping 1001 connections for passive 12\n"
+        } else {
+            assert warnings.len() == 0u64
+        }
+        if count > 0i32 {
+            let data = pg_run_edges(count)
+            let cut = data.slice(0u64, data.len() - 25u64)
+            let warning: Vec<str> = Vec.new<str>()
+            let (_, err2) = parse_passive_graph(cut, mut warning)
+            assert err2.contains("Truncated connections for passive 12")
+        }
+    }
+}

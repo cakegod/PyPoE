@@ -1,0 +1,124 @@
+namespace pypoe_blood.formats
+
+pub struct Texture {
+    pub w: i64 = 0i64
+    pub h: i64 = 0i64
+    pub rgba: Vec<u8> = []
+}
+
+
+priv fn dds_bytes_eq(raw: [u8], at: u64, text: str, from: u64, count: u64) -> bool {
+    if at + count > raw.len() || from + count > text.len() { return false }
+    for i in 0u64..count {
+        if raw[at + i] != text.byte(from + i) { return false }
+    }
+    true
+}
+
+priv fn dds_u32le(raw: [u8], at: i64) -> u32 {
+    let p = at.to_u64()
+    raw[p].to_u32()
+        | (raw[p + 1u64].to_u32() << 8u32)
+        | (raw[p + 2u64].to_u32() << 16u32)
+        | (raw[p + 3u64].to_u32() << 24u32)
+}
+
+/// Decode a DDS header and RGBA pixels. `unpack` supplies the codec for
+/// compressed block formats; it returns -1 when no codec is installed.
+pub fn decode_dds_with(
+    mut t: Texture,
+    dds: [u8],
+    unpack: ([u8], i64, i64, mut [u8]) -> i32,
+) -> str {
+    if dds.len() < 128u64 || !dds_bytes_eq(dds, 0u64, "DDS ", 0u64, 4u64)
+        || dds_u32le(dds, 4i64) != 124u32 || dds_u32le(dds, 76i64) != 32u32 {
+        return "Invalid DDS header"
+    }
+    let h: i64 = dds_u32le(dds, 12i64).to_i64()
+    let w: i64 = dds_u32le(dds, 16i64).to_i64()
+    if w < 1i64 || h < 1i64 || w > 16384i64 || h > 16384i64 || w * h > 33554432i64 {
+        return "Invalid DDS dimensions"
+    }
+    t.w = w
+    t.h = h
+    t.rgba.clear()
+    let extended = dds_bytes_eq(dds, 84u64, "DX10", 0u64, 4u64)
+    if extended && dds.len() < 148u64 { return "Incomplete DDS DX10 header" }
+    let typ = if extended { dds_u32le(dds, 128i64) } else { 0u32 }
+    let block_size: i64 = if dds_bytes_eq(dds, 84u64, "DXT1", 0u64, 4u64)
+        || (extended && (typ == 71u32 || typ == 72u32 || typ == 80u32 || typ == 81u32)) {
+        8i64
+    } else if dds_bytes_eq(dds, 84u64, "DXT3", 0u64, 4u64)
+        || dds_bytes_eq(dds, 84u64, "DXT4", 0u64, 4u64)
+        || dds_bytes_eq(dds, 84u64, "DXT5", 0u64, 4u64)
+        || (extended && (typ == 74u32 || typ == 75u32 || typ == 77u32 || typ == 78u32
+            || typ == 83u32 || typ == 84u32 || typ == 98u32 || typ == 99u32)) {
+        16i64
+    } else {
+        0i64
+    }
+    let header_size: i64 = if extended { 148i64 } else { 128i64 }
+    if block_size > 0i64
+        && ((w + 3i64) / 4i64) * ((h + 3i64) / 4i64) * block_size > dds.len().to_i64() - header_size {
+        return "Incomplete DDS pixel data"
+    }
+    if extended && (typ == 49u32 || typ == 87u32 || typ == 88u32) {
+        let n: i64 = if typ == 49u32 { 2i64 } else { 4i64 }
+        let pitch: i64 = if (dds_u32le(dds, 8i64) & 8u32) != 0u32 { dds_u32le(dds, 20i64).to_i64() } else { 0i64 }
+        let stride = std.num.max(w * n, pitch)
+        if stride * h > dds.len().to_i64() - 148i64 { return "Incomplete DDS pixel data" }
+        for y in 0i64..h {
+            for x in 0i64..w {
+                let at = 148i64 + y * stride + x * n
+                let p = at.to_u64()
+                if typ == 49u32 {
+                    t.rgba.push(dds[p])
+                    t.rgba.push(dds[p + 1u64])
+                    t.rgba.push(0u8)
+                    t.rgba.push(255u8)
+                } else {
+                    t.rgba.push(dds[p + 2u64])
+                    t.rgba.push(dds[p + 1u64])
+                    t.rgba.push(dds[p])
+                    t.rgba.push(if typ == 87u32 { dds[p + 3u64] } else { 255u8 })
+                }
+            }
+        }
+        return ""
+    }
+    // Never un-premultiply DXT4 or apply an sRGB transfer to stored bytes.
+    let normal: Vec<u8> = Vec.new<u8>()
+    if dds_bytes_eq(dds, 84u64, "DXT4", 0u64, 4u64)
+        || (extended && (typ == 72u32 || typ == 75u32 || typ == 78u32 || typ == 99u32)) {
+        normal.push_bytes(dds)
+        if dds_bytes_eq(dds, 84u64, "DXT4", 0u64, 4u64) {
+            normal[87u64] = 53u8
+        } else {
+            normal[128u64] = (typ - 1u32).to_u8()
+        }
+    }
+    let data: Vec<u8> = if normal.len() > 0u64 { normal } else { dds.to_vec() }
+    t.rgba = Vec.filled((w * h * 4i64).to_u64(), 0u8)
+    let pixels = t.rgba.view_of_mut()
+    let status = unpack(data, w, h, mut pixels)
+    if status < 0i32 {
+        "DDS/PNG artwork requires the ImageMagick 7 MagickWand library"
+    } else if status == 0i32 {
+        "Invalid or unsupported DDS texture"
+    } else {
+        ""
+    }
+}
+
+pub fn write_png_with(t: Texture, target: str, save: ([u8], i64, i64, [u8]) -> i32) -> str {
+    let path: Vec<u8> = std.bytes.of_str(target)
+    path.push(0u8)
+    let status = save(t.rgba, t.w, t.h, path)
+    if status < 0i32 {
+        "DDS/PNG artwork requires the ImageMagick 7 MagickWand library"
+    } else if status == 0i32 {
+        "Cannot write PNG texture"
+    } else {
+        ""
+    }
+}

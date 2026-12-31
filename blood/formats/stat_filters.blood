@@ -1,0 +1,244 @@
+namespace pypoe_blood.formats
+
+pub struct Filter {
+    pub path: str
+    pub stats: Vec<str>
+}
+
+pub struct StatFilters {
+    pub stats: Vec<str> = []
+    pub groups: Map<str, Filter> = Map.new<str, Filter>()
+    pub skills: Map<str, Filter> = Map.new<str, Filter>()
+}
+
+priv struct Block {
+    name: str
+    path: str
+    source: str
+    group: bool
+    start: i64
+    end: i64
+    next: i64 = -1i64
+    result: i64 = -1i64
+    count: i64 = 0i64
+}
+
+priv fn is_space(c: u8) -> bool {
+    c == 32u8 || c == 9u8 || c == 10u8 || c == 11u8 || c == 12u8 || c == 13u8
+}
+
+priv fn words(line: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    let i: u64 = 0u64
+    while i < line.len() {
+        while i < line.len() && is_space(line.byte(i)) { i += 1u64 }
+        let start = i
+        while i < line.len() && !is_space(line.byte(i)) { i += 1u64 }
+        if i > start { out.push("${line[start..i]}") }
+    }
+    out
+}
+
+priv fn byte_in(c: u8, s: str) -> bool {
+    for i in 0u64..s.len() {
+        if s.byte(i) == c { return true }
+    }
+    false
+}
+
+priv fn filter_name(name: str, extra: str) -> bool {
+    if name.len() == 0u64 { return false }
+    for i in 0u64..name.len() {
+        let c = name.byte(i)
+        if !((c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8)
+            || (c >= 48u8 && c <= 57u8) || c == 95u8 || byte_in(c, extra)) {
+            return false
+        }
+    }
+    true
+}
+
+pub fn read_filters(raw: [u8], mut file: StatFilters) -> str {
+    let (text, decoded) = decode_utf16(raw)
+    if !decoded { return "Invalid stat filter UTF-16" }
+    let groups: Map<str, i64> = Map.new<str, i64>()
+    let skills: Map<str, i64> = Map.new<str, i64>()
+    let blocks: Vec<Block> = Vec.new<Block>()
+    let tokens: Vec<str> = Vec.new<str>()
+    let open = false
+    let brace = false
+    let line_no: u64 = 0u64
+    for raw_line in text.split("\n") {
+        let parts_comment = raw_line.split("//")
+        let line = parts_comment[0].trim()
+        if line.len() == 0u64 { line_no += 1u64; continue }
+        if brace {
+            if line != "{" { return "Expected stat filter block at line ${line_no + 1u64}" }
+            brace = false
+            open = true
+        } else if open {
+            if line == "}" {
+                blocks[blocks.len() - 1u64].end = tokens.len().to_i64()
+                open = false
+                line_no += 1u64
+                continue
+            }
+            for token in words(line) {
+                let first = token.byte(0u64)
+                let valid = if first == 36u8 {
+                    filter_name(token[1u64..], "")
+                } else if first == 35u8 || first == 64u8 {
+                    filter_name(token[1u64..], "+%.-")
+                } else {
+                    filter_name(token, "+%.-")
+                }
+                if !valid {
+                    return "Malformed stat filter token '${token}' at line ${line_no + 1u64}"
+                }
+                tokens.push("${token}")
+            }
+        } else {
+            let parts = words(line)
+            let group = parts.len() == 2u64 && parts[0] == "group" && filter_name(parts[1], "")
+            let alias = parts.len() == 3u64 && parts[0] == "copy"
+                && filter_name(parts[1], "") && filter_name(parts[2], "")
+            let skill = parts.len() == 2u64 && filter_name(parts[0], "")
+                && parts[1].len() > 2u64 && parts[1].starts_with("\"")
+                && parts[1].ends_with("\"")
+                && filter_name(parts[1][1u64..parts[1].len() - 1u64], "/.-")
+            if !group && !alias && !skill {
+                return "Malformed stat filter section at line ${line_no + 1u64}"
+            }
+            let name = if skill { parts[0].clone() } else { parts[1].clone() }
+            let path = if skill { parts[1][1u64..parts[1].len() - 1u64].clone() } else { "" }
+            let source = if alias { parts[2].clone() } else { "" }
+            if group {
+                if groups.contains_str(name) {
+                    return "Duplicate stat filter group '${name}'"
+                }
+                groups.insert(name.clone(), blocks.len().to_i64())
+            } else {
+                if skills.lookup_str(name) is .Some(prior) {
+                    if alias && blocks[prior.to_u64()].source == source {
+                        line_no += 1u64
+                        continue
+                    }
+                    if alias || blocks[prior.to_u64()].source.len() != 0u64 {
+                        return "Conflicting stat filter copy '${name}'"
+                    }
+                    return "Duplicate stat filter skill '${name}'"
+                }
+                skills.insert(name.clone(), blocks.len().to_i64())
+            }
+            blocks.push(Block {
+                name: name,
+                path: path,
+                source: source,
+                group: group,
+                start: tokens.len().to_i64(),
+                end: tokens.len().to_i64(),
+            })
+            brace = !alias
+        }
+        line_no += 1u64
+    }
+    if brace || open { return "Unclosed stat filter block" }
+
+    let pending: Vec<i64> = Vec.new<i64>()
+    for id in 0i64..blocks.len().to_i64() {
+        pending.push(id)
+        while pending.len() > 0u64 {
+            let i = pending[pending.len() - 1u64]
+            if blocks[i.to_u64()].result >= 0i64 {
+                let _ = pending.pop() ?? 0i64
+                continue
+            }
+            if blocks[i.to_u64()].next < 0i64 { blocks[i.to_u64()].next = blocks[i.to_u64()].start }
+            let is_alias = blocks[i.to_u64()].source.len() > 0u64
+            if is_alias || blocks[i.to_u64()].next < blocks[i.to_u64()].end {
+                if !is_alias {
+                    let token = tokens[blocks[i.to_u64()].next.to_u64()]
+                    if token.byte(0u64) != 36u8 {
+                        blocks[i.to_u64()].next += 1i64
+                        continue
+                    }
+                }
+                let child_opt = if is_alias {
+                    skills.lookup_str(blocks[i.to_u64()].source)
+                } else {
+                    let token = tokens[blocks[i.to_u64()].next.to_u64()]
+                    groups.lookup_str(token[1u64..])
+                }
+                let .Some(child) = child_opt else {
+                    let kind = if is_alias { "skill" } else { "group" }
+                    let name = if is_alias { blocks[i.to_u64()].source } else {
+                        let t = tokens[blocks[i.to_u64()].next.to_u64()]
+                        t[1u64..]
+                    }
+                    return "Unknown stat filter ${kind} '${name}'"
+                }
+                if blocks[child.to_u64()].result < 0i64 {
+                    if blocks[child.to_u64()].next >= 0i64 {
+                        return if is_alias { "Cyclic stat filter copy" } else { "Cyclic stat filter group" }
+                    }
+                    pending.push(child)
+                    continue
+                }
+                if !is_alias {
+                    blocks[i.to_u64()].next += 1i64
+                    continue
+                }
+                blocks[i.to_u64()].path = blocks[child.to_u64()].path.clone()
+            }
+            let start = file.stats.len().to_i64()
+            if is_alias {
+                let source = blocks[i.to_u64()].source.clone()
+                let .Some(index) = skills.lookup_str(source) else { return "unresolved stat filter" }
+                let expansion = blocks[index.to_u64()].result
+                let count = blocks[index.to_u64()].count
+                if count > 4000000i64 - file.stats.len().to_i64() {
+                    return "Stat filter expansion limit exceeded"
+                }
+                let segment = file.stats.slice(expansion.to_u64(), (expansion + count).to_u64())
+                for item in segment { file.stats.push("${item}") }
+            } else {
+                let first = blocks[i.to_u64()].start.to_u64()
+                let last = blocks[i.to_u64()].end.to_u64()
+                let items = tokens.slice(first, last)
+                for token in items {
+                    if token.byte(0u64) != 36u8 {
+                        file.stats.push("${token}")
+                        continue
+                    }
+                    let .Some(index) = groups.lookup_str(token[1u64..]) else {
+                        return "unresolved stat filter"
+                    }
+                    let expansion = blocks[index.to_u64()].result
+                    let count = blocks[index.to_u64()].count
+                    if count > 4000000i64 - file.stats.len().to_i64() {
+                        return "Stat filter expansion limit exceeded"
+                    }
+                    let segment = file.stats.slice(expansion.to_u64(), (expansion + count).to_u64())
+                    for item in segment { file.stats.push("${item}") }
+                }
+            }
+            blocks[i.to_u64()].result = start
+            blocks[i.to_u64()].count = file.stats.len().to_i64() - start
+            let _ = pending.pop() ?? 0i64
+        }
+    }
+    file.groups.clear()
+    file.skills.clear()
+    for node in blocks {
+        let entry = Filter {
+            path: node.path.clone(),
+            stats: file.stats.slice(node.result.to_u64(), (node.result + node.count).to_u64()),
+        }
+        if node.group {
+            file.groups.insert(node.name.clone(), entry)
+        } else {
+            file.skills.insert(node.name.clone(), entry)
+        }
+    }
+    ""
+}

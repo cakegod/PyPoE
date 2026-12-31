@@ -1,0 +1,3 @@
+_build/
+.mooncakes/
+goose_harness/goose_bench*

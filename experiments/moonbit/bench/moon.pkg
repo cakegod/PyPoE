@@ -1,0 +1,7 @@
+import {
+  "cakegod/pypoe_moonbit",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+}
+
+pkgtype(kind: "executable")

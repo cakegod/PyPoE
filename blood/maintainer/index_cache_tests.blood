@@ -53,3 +53,15 @@ test "index cache manifest round trips records and rejects corruption" {
     assert index_cache_manifest_bytes(empty_build, "enwiki").len() == 0u64
     assert index_cache_manifest_bytes(build, "other").len() == 0u64
 }
+
+test "index cache rejects invalid keys and short manifests" {
+    assert index_key_valid("x")
+    assert !index_key_valid("bad\nkey")
+    assert !index_key_valid("a\tb")
+    assert index_identity("Item", 0i64, 10i64, 1i64, "wikitext")
+    assert !index_identity("Item", 0i64, -1i64, 1i64, "wikitext")
+    assert !index_identity("Item", 0i64, 1i64, 0i64, "wikitext")
+    assert !index_identity("Item", 0i64, 1i64, 1i64, "")
+    let cache = IndexCache {}
+    assert !index_cache_read_table(mut cache, [0u8; 8], "enwiki")
+}

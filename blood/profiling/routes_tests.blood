@@ -21,3 +21,17 @@ test "frontier, shared branches and equal distance" {
     assert !none.1
     assert none.0.len() == 0u64
 }
+
+test "empty frontier and unreachable terminals report no route" {
+    let g = Graph {}
+    g.table(3i64)
+    g.relation(0i64, 0i64, 0i64)
+    g.add(0, 1, 0)
+    let visits: Vec<Visit> = Vec.new<Visit>()
+    let none = g.frontier(1i32, 0i32, [false, false, false], mut visits)
+    assert none.len() == 0u64
+    let start = g.frontier(0i32, 0i32, [false, false, false], mut visits)
+    assert start.len() == 1u64
+    let missing = g.connect_targets([99i32])
+    assert !missing.1 && missing.0.len() == 0u64
+}

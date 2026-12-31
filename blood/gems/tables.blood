@@ -266,6 +266,70 @@ pub fn gem_catalogue(mut plan: GemTablePlan, mut d: GemData, mut err: str, inspe
         && gem_require_table(plan, mut d, "GrantedEffects", mut err)
 }
 
+fn gem_row_available(skills: pypoe_blood.game.Table, effects: pypoe_blood.game.Table,
+    granted: pypoe_blood.game.Table, base_row: i64) -> bool {
+    for g in 0i64..skills.count {
+        if gem_table_ref(skills.clone(), g, "BaseItemType") != base_row { continue }
+        let ids = gem_table_list(skills.clone(), g, "GemEffects")
+        if !ids.1 { return false }
+        for j in 0i64..ids.0.count {
+            if ids.0.missing(j) { continue }
+            let v = ids.0.integer(j)
+            if v < 0i64 || v >= effects.count { continue }
+            let gr = gem_table_ref(effects.clone(), v, "GrantedEffect")
+            if gr >= 0i64 && gr < granted.count { return true }
+        }
+    }
+    false
+}
+
+/// Catalogue names offered by `gem find`: gem-class base items and effect aliases.
+pub fn gem_catalogue_names(d: GemData) -> Vec<str> {
+    let base = gem_table(d.clone(), "BaseItemTypes")
+    let classes = gem_table(d.clone(), "ItemClasses")
+    let skills = gem_table(d.clone(), "SkillGems")
+    let effects = gem_table(d.clone(), "GemEffects")
+    let granted = gem_table(d.clone(), "GrantedEffects")
+    let kinds: Vec<i64> = Vec.new<i64>()
+    for row in 0i64..classes.count {
+        let id = gem_table_text(classes.clone(), row, "Id")
+        if id == "UncutSkillGemStackable" || id == "UncutSupportGemStackable" || id == "UncutReservationGemStackable" {
+            kinds.push(1i64)
+        } else if id == "Active Skill Gem" || id == "Meta Skill Gem" || id == "Support Skill Gem" {
+            kinds.push(2i64)
+        } else { kinds.push(0i64) }
+    }
+    let out: Vec<str> = Vec.new<str>()
+    let seen: Vec<str> = Vec.new<str>()
+    for i in 0i64..base.count {
+        let cls = gem_table_int(base.clone(), i, "ItemClass")
+        let kind = if cls < 0i64 || cls >= classes.count { 0i64 } else { kinds[cls.to_u64()] }
+        if kind == 0i64 { continue }
+        if kind == 2i64 && !gem_row_available(skills.clone(), effects.clone(), granted.clone(), i) { continue }
+        let raw = gem_table_text(base.clone(), i, "Name")
+        if raw.len() == 0u64 || raw.contains("[DNT") || raw.contains("[UNUSED") { continue }
+        let display = gem_name(raw)
+        if display.len() == 0u64 { continue }
+        let key = gem_fold(display.clone(), 0i64)
+        if seen.contains(key.clone()) { continue }
+        seen.push(key)
+        out.push(display)
+    }
+    for v in 0i64..effects.count {
+        let gr = gem_table_ref(effects.clone(), v, "GrantedEffect")
+        if gr < 0i64 || gr >= granted.count { continue }
+        let raw = gem_table_text(effects.clone(), v, "Name")
+        if raw.len() == 0u64 || raw.contains("[DNT") || raw.contains("[UNUSED") { continue }
+        let display = gem_name(raw)
+        if display.len() == 0u64 { continue }
+        let key = gem_fold(display.clone(), 0i64)
+        if seen.contains(key.clone()) { continue }
+        seen.push(key)
+        out.push(display)
+    }
+    out
+}
+
 /// Load the catalogue, skill and support tables for an export run.
 pub fn gem_load_client(root: str, build: str, lang: str, mut err: str, inspect: bool) -> (GemData, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let plan = GemTablePlan {}

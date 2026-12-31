@@ -54,3 +54,19 @@ test "identity index enforces unique keys, held duplicates and owner agreement" 
     assert identity_add(mut none, ns, "Item:NoOwner", "a", "loc-a", 0i64)
     assert identity_compare(none, 0i64, 0i64) == .Unavailable
 }
+
+test "identity source and record validation fail closed" {
+    let sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    let idx = IdentityIndex {}
+    assert !identity_add(mut idx, -1i64, "Item:A", "row", "loc", 0i64)
+    assert idx.failed
+    let bad = IdentityIndex {}
+    let s = identity_source(mut bad, "official", "BaseItemTypes", sha.clone())
+    assert s == 0i64
+    assert !identity_add(mut bad, s, "Item:A", "row", "loc", -1i64)
+    assert bad.failed
+    let one = IdentityIndex {}
+    let os = identity_source(mut one, "official", "BaseItemTypes", sha)
+    assert identity_add(mut one, os, "Item:A", "row", "loc", 0i64)
+    assert identity_compare(one, 0i64, 0i64) == .Unavailable
+}

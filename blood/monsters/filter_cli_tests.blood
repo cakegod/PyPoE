@@ -27,3 +27,19 @@ test "monster filter regex selection contract" {
         }
     }
 }
+
+test "monster filter regex contract distinguishes non matches and empty subjects" {
+    provide { pypoe_blood.selection.SelectionRegex } {
+        let ebuf = Vec.filled(512u64, 0u8)
+        let err = ebuf.view_of_mut()
+        let handle = pypoe_blood.selection.compile(std.bytes.of_str("^Any$").view_of(), mut err)
+        assert handle != 0u64
+        assert pypoe_blood.selection.match_start(handle, std.bytes.of_str("Other").view_of(), mut err) == 0i32
+        assert pypoe_blood.selection.match_start(handle, std.bytes.of_str("").view_of(), mut err) == 0i32
+        pypoe_blood.selection.close(handle)
+        let empty_handle = pypoe_blood.selection.compile(std.bytes.of_str("^$").view_of(), mut err)
+        assert empty_handle != 0u64
+        assert pypoe_blood.selection.match_start(empty_handle, std.bytes.of_str("").view_of(), mut err) == 1i32
+        pypoe_blood.selection.close(empty_handle)
+    }
+}

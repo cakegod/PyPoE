@@ -2,7 +2,7 @@
 namespace pypoe_blood.root
 
 test "config commands persist, read and clear settings" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-routes-config")?
         let path = td.join("profile.conf") ?? ""
         let rc_set = run_routes(["pypoe", "config", "set", "language", "French", "--config", path.clone()]) ?? -1i64
@@ -25,7 +25,7 @@ test "config commands persist, read and clear settings" {
 }
 
 test "unique export writes lua escaping and folder drafts without overwrite" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-routes-unique")?
         let snapshot = "../pypoe/resources/poe2/poe2db_uniques.json"
         let lua_path = td.join("widowhail.lua") ?? ""
@@ -67,7 +67,7 @@ test "unique export writes lua escaping and folder drafts without overwrite" {
 }
 
 test "routes validate and dispatch without placeholder output" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         assert (run_routes(["pypoe", "gem", "export"]) ?? -1i64) == 2i64
         assert (run_routes(["pypoe", "gem", "export", "--id", "bad"]) ?? -1i64) == 2i64
         assert (run_routes(["pypoe", "wiki", "review"]) ?? -1i64) == 2i64
@@ -88,5 +88,19 @@ fn td_check_placeholder_free() needs { std.sys.Fs } {
     let source = std.sys.Fs.read_text("root/routes.blood") ?? ""
     if source.len() > 0u64 {
         assert !source.contains("is not wired in the Blood CLI yet")
+    }
+}
+
+test "split route modules share command help with the table forwarder" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo } {
+        let table_catalog = pypoe_blood.root.load_command("pypoe table catalog")?
+        assert table_catalog.text.contains("Usage: pypoe table catalog")
+        let item_export = pypoe_blood.root.load_command("pypoe item export")?
+        assert item_export.text.contains("Usage: pypoe item export")
+        assert (pypoe_blood.cli.run(["pypoe", "table", "--help"]) ?? -1i64) == 0i64
+        assert (run_routes(["pypoe", "table", "catalog", "--help"]) ?? -1i64) == 0i64
+        assert (run_routes(["pypoe", "item", "export", "--help"]) ?? -1i64) == 0i64
+        let direct = std.sys.Fs.read_text("root/routes_config.blood") ?? "missing routes_config.blood"
+        assert direct.contains("pub fn rl_config")
     }
 }

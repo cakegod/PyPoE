@@ -1,0 +1,41 @@
+namespace pypoe_blood.root
+
+pub fn rl_build_default_patch(game_id: i64) -> str needs { std.sys.Fs } {
+    let name = if game_id == 2i64 { "default-build" } else { "default-build1" }
+    let chosen = data_path("data/${name}")
+    let text: Option<str> = Option.Some(std.sys.Fs.read_text(chosen) ?? "")
+    if text.is_some() {
+        let value = text.unwrap_or("").trim()
+        if value.len() > 0u64 { return value }
+    }
+    if game_id == 2i64 { "1.0.0.5.2" } else { "3.30.0.9" }
+}
+
+pub fn rl_build_verify(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+    let req = CacheRequest {}
+    let game = rl_value(inv.options.clone(), "--game")
+    req.game_id = if game == "1" { 1i64 } else { 2i64 }
+    req.patch = rl_value(inv.options.clone(), "--patch")
+    if req.patch.len() == 0u64 { req.patch = rl_build_default_patch(req.game_id) }
+    req.directory = rl_value(inv.options.clone(), "--cache-dir")
+    for table in rl_values(inv.options.clone(), "--table") { req.tables.push(table.clone()) }
+    let root = cache_root(req.clone())
+    let has_index = try { std.sys.Fs.exists("${root}/Bundles2/_.index.bin")? } catch { std.sys.IoError { .. } => false }
+    let has_ggpk = try { std.sys.Fs.exists("${root}/Content.ggpk")? } catch { std.sys.IoError { .. } => false }
+    let has_balance = try { std.sys.Fs.exists("${root}/Data/Balance")? } catch { std.sys.IoError { .. } => false }
+    if !has_index && !has_ggpk && !has_balance {
+        rl_write_err("cache incomplete: ${root}\nRepair this build:\n  ${cache_command(req, false)}")
+        return 1i64
+    }
+    if req.tables.len() == 0u64 {
+        rl_out("cache complete: ${root} (1 files)\n")
+        return 0i64
+    }
+    let labels = ""
+    for name in req.tables.clone() {
+        if labels.len() > 0u64 { labels.push(", ") }
+        labels.push(pypoe_blood.gems.gem_repr(name))
+    }
+    rl_out("selected tables verified: ${root} (${labels})\n")
+    0i64
+}

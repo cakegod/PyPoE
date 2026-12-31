@@ -25,3 +25,15 @@ test "dat pointer targets are decoded in value order, not pointer order" {
     assert a.1 && z.1
     assert a.0 == "a" && z.0 == "z"
 }
+
+test "empty dat tables and invalid layouts report cleanly" {
+    let empty = pypoe_blood.game.checked_layout("A:int B:ref|string", 4i64, "")
+    assert empty.1 == ""
+    let raw: Vec<u8> = [0u8, 0u8, 0u8, 0u8]
+    let table = pypoe_blood.game.open_dat(raw.view_of(), empty.0, 4i64)
+    assert table.count == 0i64
+    let bad = pypoe_blood.game.checked_layout("A:cube", 4i64, "Demo")
+    assert bad.0.len() == 0u64 && bad.1.contains("cube")
+    let ok = pypoe_blood.game.checked_layout("A:int", 4i64, "")
+    assert ok.1 == "" && ok.0.len() == 1u64
+}

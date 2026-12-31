@@ -56,8 +56,8 @@ pub fn soulcore_lines_from(ids: Vec<str>, amounts: Vec<i64>, missing_ids: Vec<bo
     values
 }
 
-fn soulcore_simple_line(stats: pypoe_blood.game.Table, effects: pypoe_blood.game.Table, row: i64,
-    field: str, mut issues: str) -> str {
+fn soulcore_simple_line(root: str, lang: str, stats: pypoe_blood.game.Table, effects: pypoe_blood.game.Table, row: i64,
+    field: str, mut issues: str) -> str needs { std.sys.Fs } {
     let ids = ci_list(effects, row, [field.clone()])
     let amounts = ci_list(effects, row, ["${field}Values"])
     if !ids.1 { return "" }
@@ -91,9 +91,12 @@ fn soulcore_simple_line(stats: pypoe_blood.game.Table, effects: pypoe_blood.game
         values.push(pypoe_blood.game.Stat { id: id, low: amount, high: amount })
     }
     if values.len() == 0u64 { return "" }
-    if values.len() == 1u64 && values[0u64].id == "companions_gain_onslaught_when_you_parry" && values[0u64].low == 1i64 {
+    if lang == "English" && values.len() == 1u64 && values[0u64].id == "companions_gain_onslaught_when_you_parry" && values[0u64].low == 1i64 {
         return "[Companion|Companions] gain [Onslaught] when you [Parry] (Hidden)"
     }
+    let csd_names: Vec<str> = ["stat_descriptions.csd", "soulcore_stat_descriptions.csd"]
+    let rendered = render_csd_stats(true, root, lang, csd_names, values.clone(), false)
+    if rendered.0.len() > 0u64 { return rendered.0 }
     let text = ""
     for v in values {
         if text.len() > 0u64 { text.push("<br>") }
@@ -163,8 +166,8 @@ pub fn load_item_soulcores(mut s: ItemSoulcores, root: str, build: str, lang: st
                     }
                 }
             }
-            let raw = soulcore_simple_line(stats, effects, j, "Stats", mut review)
-            let extra = soulcore_simple_line(stats, effects, j, "BondedStats", mut review)
+            let raw = soulcore_simple_line(root.clone(), lang.clone(), stats, effects, j, "Stats", mut review)
+            let extra = soulcore_simple_line(root.clone(), lang.clone(), stats, effects, j, "BondedStats", mut review)
             if raw.len() > 0u64 {
                 if ordinary.len() > 0u64 { ordinary.push("<br>") }
                 ordinary.push("${mut_category}: ${raw}")

@@ -25,3 +25,14 @@ test "murmur2_64a known vectors and property" {
         true
     }
 }
+
+test "murmur2_64a seeds and byte inputs are distinct and deterministic" {
+    let abc = std.bytes.of_str("abc").view_of()
+    let abd = std.bytes.of_str("abd").view_of()
+    assert murmur2_64a_seed(abc, 1u64) == murmur2_64a_seed(abc, 1u64)
+    assert murmur2_64a_seed(abc, 1u64) != murmur2_64a_seed(abc, 2u64)
+    assert murmur2_64a(abc) != murmur2_64a(abd)
+    let binary: Vec<u8> = [0u8, 255u8, 1u8, 128u8]
+    assert murmur2_64a_seed(binary.view_of(), 3u64) == murmur2_64a_seed(binary.view_of(), 3u64)
+    assert murmur2_64a_seed(binary.view_of(), 3u64) != murmur2_64a_seed(binary.view_of(), 4u64)
+}

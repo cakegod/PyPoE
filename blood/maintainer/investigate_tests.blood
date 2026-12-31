@@ -41,3 +41,13 @@ test "investigation requests enforce bounds and validated envelopes" {
     let empty: Vec<InvestigationQuery> = Vec.new<InvestigationQuery>()
     assert !investigate("", "", "", Vec.new<str>(), empty, 10i64, 4096i64, inv_test_accept)
 }
+
+test "investigation accepts the maximum query count and formats zero ids" {
+    let max: Vec<InvestigationQuery> = Vec.new<InvestigationQuery>()
+    for _ in 0..32u64 { max.push(InvestigationQuery { query: "Page:A", limit: 1000i64 }) }
+    assert investigation_requests_valid(max)
+    let hit = PassageHit { row: "row", page: "Page:A", revision: 1i64, line: 0i64 }
+    let fact = investigation_fact(hit, 0i64, 0i64, SourceStatus.Present)
+    assert fact.contains("\"id\":0") && fact.contains("\"passage\":0")
+    assert fact.contains("\"line\":0")
+}

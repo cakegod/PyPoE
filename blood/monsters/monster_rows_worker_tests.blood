@@ -23,3 +23,23 @@ test "worker validation accepts both games and rejects malformed requests" {
     }
     assert rejected == 5i64
 }
+
+test "worker validation accepts ordered rows and rejects empty input" {
+    let ordered = try { monster_parse_rows("1", "lua", ["0", "3", "1"])? } catch { _ => { assert false; MonsterRowsRequest {} } }
+    assert ordered.rows.len() == 3u64 && ordered.rows[1] == 3i64 && ordered.lua
+    let rejected_empty = try {
+        let _ = monster_parse_rows("2", "template", [])?
+        false
+    } catch {
+        MonsterError.SelectionSize { .. } => true,
+        MonsterError.InvalidFormat { .. } => false,
+        MonsterError.InvalidGame { .. } => false,
+        MonsterError.InvalidRow { .. } => false,
+        MonsterError.RowOutOfRange { .. } => false,
+        MonsterError.MissingId { .. } => false,
+        MonsterError.MissingField { .. } => false,
+        MonsterError.InvalidRelation { .. } => false,
+        MonsterError.InvalidMultiplier { .. } => false,
+    }
+    assert rejected_empty
+}

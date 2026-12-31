@@ -13,7 +13,7 @@ fn cg_test_inv(route: str, operands: Vec<str>, names: Vec<str>, values: Vec<str>
 }
 
 test "gem check validates baseline and data location" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let no_data = run_cli_gem(cg_test_inv("gem check", [], [], [])) ?? -1i64
         assert no_data == 1i64
         let fail_change = run_cli_gem(cg_test_inv("gem check", [], ["--fail-on-change"], [""])) ?? -1i64
@@ -24,7 +24,7 @@ test "gem check validates baseline and data location" {
 }
 
 test "gem export validates selector and destination" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         assert (run_cli_gem(cg_test_inv("gem export", [], [], [])) ?? -1i64) == 2i64
         assert (run_cli_gem(cg_test_inv("gem export", [], ["--id"], ["bad"])) ?? -1i64) == 2i64
         assert (run_cli_gem(cg_test_inv("gem export", ["Fireball"], ["--all"], [""])) ?? -1i64) == 2i64
@@ -34,7 +34,7 @@ test "gem export validates selector and destination" {
 }
 
 test "gem inspect validates article and revision options" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let missing = run_cli_gem(cg_test_inv("gem inspect", [], ["--data-dir"], ["tests/fixtures/minimal_data"])) ?? -1i64
         assert missing == 2i64
         let bad_rev = run_cli_gem(cg_test_inv("gem inspect", ["Fireball"], ["--data-dir", "--base-revision"], ["tests/fixtures/minimal_data", "0"])) ?? -1i64

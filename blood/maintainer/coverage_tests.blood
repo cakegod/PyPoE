@@ -47,3 +47,14 @@ test "coverage identities, bounded review queue and replay bindings" {
     assert coverage_audit(c, "", "", "", -1i64).is_none()
     assert coverage_audit(c, "", "", "", 10001i64).is_none()
 }
+
+test "coverage review ordering and queue limits stay bounded" {
+    let urgent = CoverageReview { subject: "Stat:a", reason: "conflict", priority: 0i32 }
+    let later = CoverageReview { subject: "Stat:b", reason: "missing", priority: 1i32 }
+    assert coverage_review_less(urgent.clone(), later.clone())
+    assert !coverage_review_less(later, urgent)
+    let reviews: Vec<CoverageReview> = Vec.new<CoverageReview>()
+    assert coverage_add(mut reviews, CoverageReview { subject: "one", reason: "missing", priority: 0i32 }, 0i64, 1i64)
+    assert !coverage_add(mut reviews, CoverageReview { subject: "two", reason: "missing", priority: 0i32 }, 1i64, 1i64)
+    assert reviews.len() == 1u64
+}

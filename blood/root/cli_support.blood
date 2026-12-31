@@ -1,0 +1,399 @@
+// Shared helpers for the CLI route drivers: option access, table loading and
+// access, path helpers and simple output utilities. Route-specific behavior
+// (selection, rendering, publication layout) stays in each driver.
+namespace pypoe_blood.root
+
+// ------------------------------ options -----------------------------------
+
+pub fn cs_has_list(list: OptionList, name: str) -> bool {
+    for i in 0u64..list.names.len() {
+        if list.names[i] == name { return true }
+    }
+    false
+}
+
+pub fn cs_has(inv: RouteInvocation, name: str) -> bool {
+    cs_has_list(inv.options, name)
+}
+
+pub fn cs_opt(inv: RouteInvocation, name: str) -> str {
+    let out = ""
+    for i in 0u64..inv.options.names.len() {
+        if inv.options.names[i] == name { out = inv.options.values[i].clone() }
+    }
+    out
+}
+
+pub fn cs_vals(inv: RouteInvocation, name: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for i in 0u64..inv.options.names.len() {
+        if inv.options.names[i] == name { out.push(inv.options.values[i].clone()) }
+    }
+    out
+}
+
+pub fn cs_parse_i64(text: str) -> (i64, bool) {
+    if text.len() == 0u64 { return (0i64, false) }
+    let negative = text.byte(0u64) == 45u8
+    let start: u64 = if negative { 1u64 } else { 0u64 }
+    if start >= text.len() { return (0i64, false) }
+    let value = 0i64
+    for i in start..text.len() {
+        let c = text.byte(i)
+        if c < 48u8 || c > 57u8 { return (0i64, false) }
+        if value > 922337203685477580i64 { return (0i64, false) }
+        value = value * 10i64 + (c - 48u8).to_i64()
+    }
+    (if negative { -value } else { value }, true)
+}
+
+pub fn cs_rows(inv: RouteInvocation) -> (i64, i64) {
+    let values = cs_vals(inv.clone(), "--rows")
+    if values.len() == 2u64 {
+        let a = cs_parse_i64(values[0u64].clone())
+        let b = cs_parse_i64(values[1u64].clone())
+        if a.1 && b.1 { return (a.0, b.0) }
+    }
+    if values.len() == 1u64 {
+        let a = cs_parse_i64(values[0u64].clone())
+        if a.1 { return (a.0, 0i64) }
+    }
+    (0i64, 0i64)
+}
+
+pub fn cs_local_path(inv: RouteInvocation, value: str) -> str needs { std.sys.Env } {
+    let home = match std.sys.Env.var_non_empty("HOME") {
+        .Some(v) => v,
+        .None => "",
+    }
+    local_path(value.clone(), home)
+}
+
+// ------------------------------- builds -----------------------------------
+
+pub fn cs_default_build(game_id: i64) -> str needs { std.sys.Fs } {
+    let name = if game_id == 1i64 { "default-build1" } else { "default-build" }
+    let text = pypoe_blood.game.read_data(name) ?? ""
+    let value = text.trim()
+    if value.len() > 0u64 { return value }
+    if game_id == 1i64 { "3.30.0.9" } else { "1.0.0.5.2" }
+}
+
+pub fn cs_default_build_or_empty(game_id: i64) -> str needs { std.sys.Fs } {
+    let name = if game_id == 1i64 { "default-build1" } else { "default-build" }
+    let text = pypoe_blood.game.read_data(name) ?? ""
+    text.trim()
+}
+
+pub fn cs_build(root: str, patch: str, game_id: i64) -> str needs { std.sys.Fs } {
+    if patch.len() > 0u64 { return patch.clone() }
+    let choice = pypoe_blood.source.client_build(root.clone(), "")
+    if !choice.failed && choice.found && choice.text.len() > 0u64 { return choice.text }
+    cs_default_build(game_id)
+}
+
+// ---------------------------- table loading -------------------------------
+
+pub fn cs_empty_table() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table {
+        data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(),
+        word: 8i64, count: 0i64, width: 0i64, base: 0i64,
+    }
+}
+
+pub fn cs_spec_for(specs: Vec<pypoe_blood.game.TableSpec>, name: str) -> (bool, pypoe_blood.game.TableSpec) {
+    let wanted = if name.ends_with(".dat") || name.ends_with(".dat64") || name.ends_with(".datc64") {
+        name.clone()
+    } else {
+        "${name}.dat"
+    }
+    for spec in specs.clone() {
+        if spec.name == wanted || spec.name == name || spec.name == "${name}.dat"
+            || spec.name == "${name}.datc64" || spec.name == "${name}.dat64" {
+            return (true, spec.clone())
+        }
+    }
+    (false, pypoe_blood.game.TableSpec { name: wanted, header: -1i64, description: "" })
+}
+
+fn cs_load_fail(message: str) -> RootError {
+    RootError.Failure { message: message.clone() }
+}
+
+pub fn cs_load_table(
+    root: str,
+    build: str,
+    lang: str,
+    game_id: i64,
+    name: str,
+) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    let specs = try { pypoe_blood.game.catalog(game_id, build)? } catch {
+        pypoe_blood.game.GameError.Failure { message } => fail cs_load_fail(message),
+        std.sys.IoError { .. } => fail cs_load_fail("Cannot read table catalogue."),
+        std.Malformed { .. } => fail cs_load_fail("Cannot read table catalogue."),
+    }
+    let picked = cs_spec_for(specs, name.clone())
+    if !picked.0 { fail cs_load_fail("Unknown table: $name") }
+    let spec = picked.1
+    let candidates = pypoe_blood.game.candidates(spec.name.clone(), spec.name.clone(), game_id, lang, true)
+    if candidates.len() == 0u64 { fail cs_load_fail("Cannot resolve table path: $name") }
+    let idx = pypoe_blood.storage.Index {}
+    if !pypoe_blood.storage.index_data(root, candidates.view_of(), mut idx, 1i64) {
+        fail cs_load_fail("Cannot read the bundle index for $name.")
+    }
+    for path in candidates.clone() {
+        let loaded = pypoe_blood.storage.load(root, path.clone(), idx)
+        if !loaded.1 { continue }
+        let word = if path.ends_with(".dat") { 4i64 } else { 8i64 }
+        let columns = try { pypoe_blood.game.layout(spec.description.clone(), word, spec.name.clone())? } catch {
+            pypoe_blood.game.GameError.Failure { message } => fail cs_load_fail(message),
+        }
+        let table = pypoe_blood.game.open_dat(loaded.0.view_of(), columns, word)
+        if table.width == 0i64 { fail cs_load_fail("Cannot decode $path: unexpected DAT layout.") }
+        return table
+    }
+    fail cs_load_fail("Cannot read $name from $root")
+}
+
+pub fn cs_load_optional(
+    root: str,
+    build: str,
+    lang: str,
+    game_id: i64,
+    name: str,
+) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    cs_load_table(root, build, lang, game_id, name) ?? cs_empty_table()
+}
+
+// ---------------------------- table access --------------------------------
+
+pub fn cs_text_at(t: pypoe_blood.game.Table, row: i64, name: str) -> (str, bool) {
+    if row < 0i64 || row >= t.count { return ("", false) }
+    let c = t.column(name)
+    if c.size == 0i64 { return ("", false) }
+    let xs = t.cells(row, c)
+    if xs.count == 0i64 || xs.missing(0i64) { return ("", false) }
+    t.text(row, c)
+}
+
+pub fn cs_int_at(t: pypoe_blood.game.Table, row: i64, name: str) -> (i64, bool) {
+    if row < 0i64 || row >= t.count { return (0i64, false) }
+    let c = t.column(name)
+    if c.size == 0i64 { return (0i64, false) }
+    let xs = t.cells(row, c)
+    if xs.count == 0i64 || xs.missing(0i64) { return (0i64, false) }
+    (xs.integer(0i64), true)
+}
+
+pub fn cs_ref_at(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
+    let pair = cs_int_at(t, row, name)
+    if pair.1 { pair.0 } else { -1i64 }
+}
+
+pub fn cs_table_text(t: pypoe_blood.game.Table, row: i64, field: str) -> str {
+    let pair = cs_text_at(t, row, field)
+    if pair.1 { pair.0 } else { "" }
+}
+
+pub fn cs_table_int(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
+    if row < 0i64 || row >= t.count { return 0i64 }
+    let col = t.column(field)
+    if col.size == 0i64 { return 0i64 }
+    let cell = t.cells(row, col)
+    if cell.count == 0i64 || cell.missing(0i64) { return 0i64 }
+    if cell.kind == pypoe_blood.game.Kind.Float || cell.kind == pypoe_blood.game.Kind.Flag || cell.kind == pypoe_blood.game.Kind.Invalid {
+        return 0i64
+    }
+    cell.integer(0i64)
+}
+
+pub fn cs_table_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
+    if row < 0i64 || row >= t.count { return -1i64 }
+    let col = t.column(field)
+    if col.size == 0i64 { return -1i64 }
+    let cell = t.cells(row, col)
+    if cell.count == 0i64 || cell.missing(0i64) { return -1i64 }
+    cell.integer(0i64)
+}
+
+pub fn cs_table_list(t: pypoe_blood.game.Table, row: i64, field: str) -> pypoe_blood.game.Cells {
+    let empty = pypoe_blood.game.Cells { data: [], kind: pypoe_blood.game.Kind.Invalid, count: 0i64, size: 0i64, word: t.word }
+    if row < 0i64 || row >= t.count { return empty }
+    let col = t.column(field)
+    if col.size == 0i64 { return empty }
+    let value = t.list(row, col)
+    if value.1 { value.0 } else { empty }
+}
+
+pub fn cs_filter_ok(pattern: str, id: str) -> bool {
+    if pattern.len() == 0u64 { return true }
+    let anchored = pattern.byte(0u64) == 94u8
+    let suffix = pattern.byte(pattern.len() - 1u64) == 36u8 && !pattern.ends_with("\\$")
+    let start = if anchored { 1u64 } else { 0u64 }
+    let stop = if suffix { pattern.len() - 1u64 } else { pattern.len() }
+    if stop < start { return true }
+    let needle = "${pattern[start..stop]}"
+    let at = id.find(needle) catch { std.NotFound { .. } => return false }
+    if anchored && at != 0u64 { return false }
+    if suffix && at + needle.len() != id.len() { return false }
+    true
+}
+
+// -------------------------- filesystem / output ----------------------------
+
+pub fn cs_out(text: str) needs { std.sys.Stdio } {
+    rl_out(text)
+}
+
+pub fn cs_err_raw(text: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.write_err_bytes(std.bytes.of_str(text).view_of()) ?? ()
+}
+
+pub fn cs_exists(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path.clone())? } catch { std.sys.IoError { .. } => false }
+}
+
+pub fn cs_is_dir(path: str) -> bool needs { std.sys.Fs } {
+    try { let _ = std.sys.Fs.list(path.clone())?; true } catch { std.sys.IoError { .. } => false }
+}
+
+pub fn cs_write_file(path: str, text: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.write(path.clone(), std.bytes.of_str(text.clone()))?; true } catch { std.sys.IoError { .. } => false }
+}
+
+pub fn cs_read_text_rel(rel: str) -> (str, bool) needs { std.sys.Fs } {
+    let paths = ["${rel}", "blood/${rel}", "../${rel}"]
+    for p in paths {
+        if cs_exists(p.clone()) {
+            let text = std.sys.Fs.read_text(p.clone()) ?? ""
+            return (text, true)
+        }
+    }
+    ("", false)
+}
+
+// ------------------------------ publishing --------------------------------
+
+pub struct CsOutPage {
+    pub label: str = ""
+    pub body: str = ""
+}
+
+/// Publish text pages to stdout, one file, or an output directory. Callers
+/// prepare labels (including review suffixes) and review diagnostics.
+pub fn cs_publish_pages(
+    pages: Vec<CsOutPage>,
+    target: str,
+    folder: bool,
+    quiet: bool,
+    allow_existing_dir: bool,
+) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+    if pages.len() == 0u64 { return rl_failure("No matching drafts.") }
+    let combined = ""
+    for i in 0u64..pages.len() {
+        if i > 0u64 { combined.push("\n") }
+        combined.push(pages[i].body.clone())
+        combined.push("\n")
+    }
+    if !folder && target == "-" {
+        rl_out(combined)
+        return 0i64
+    }
+    let exists = cs_exists(target.clone())
+    if folder {
+        if exists {
+            if !allow_existing_dir || !cs_is_dir(target.clone()) {
+                return rl_failure("$target already exists. Choose a new destination.")
+            }
+        } else {
+            try { std.sys.Fs.make_dir_all(target.clone())? } catch {
+                std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.")
+            }
+        }
+        for page in pages.clone() {
+            let path = "${target}/${page.label}"
+            if cs_exists(path) { return rl_failure("$target already exists. Choose a new destination.") }
+        }
+        for page in pages.clone() {
+            let path = "${target}/${page.label}"
+            try { std.sys.Fs.write(path, std.bytes.of_str(page.body.clone()))? } catch {
+                std.sys.IoError { .. } => return rl_failure("Export incomplete: $target")
+            }
+        }
+        if !quiet {
+            let word = if pages.len() == 1u64 { "file" } else { "files" }
+            rl_write_err("Saved ${pages.len()} ${word} in ${target}")
+        }
+        return 0i64
+    }
+    if exists { return rl_failure("$target already exists. Choose a new destination.") }
+    let parent = pypoe_blood.source.parent_path(target.clone())
+    if parent.len() > 0u64 && parent != "." && parent != "/" {
+        if !cs_exists(parent.clone()) {
+            try { std.sys.Fs.make_dir_all(parent.clone())? } catch {
+                std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.")
+            }
+        }
+    }
+    try { std.sys.Fs.write(target.clone(), std.bytes.of_str(combined))? } catch {
+        std.sys.IoError { .. } => return rl_failure("Export incomplete: $target")
+    }
+    if !quiet { rl_write_err("Saved to ${target}") }
+    0i64
+}
+
+// ------------------------- names, messages, labels -------------------------
+
+pub fn cs_filename_basic(value: str) -> str {
+    let out = ""
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        if c < 32u8 || c == 60u8 || c == 62u8 || c == 58u8 || c == 34u8 || c == 47u8
+            || c == 92u8 || c == 124u8 || c == 63u8 || c == 42u8 {
+            out.push("_")
+        } else {
+            std.text.push_scalar(mut out, c.to_u32())
+        }
+    }
+    out
+}
+
+pub fn cs_filename_trim(value: str) -> str {
+    let raw = ""
+    let bad = "<>:\"/\\|?*"
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        let mut_replace = c < 32u8
+        if !mut_replace {
+            for j in 0u64..bad.len() {
+                if bad.byte(j) == c { mut_replace = true; break }
+            }
+        }
+        if mut_replace { raw.push("_") } else { std.text.push_scalar(mut raw, c.to_u32()) }
+    }
+    let a: u64 = 0u64
+    let b: u64 = raw.len()
+    while a < b && (raw.byte(a) == 32u8 || raw.byte(a) == 46u8) { a += 1u64 }
+    while b > a && (raw.byte(b - 1u64) == 32u8 || raw.byte(b - 1u64) == 46u8) { b -= 1u64 }
+    if a < b { "${raw[a..b]}" } else { "draft" }
+}
+
+pub fn cs_review_label(label: str) -> str {
+    let dot: i64 = -1i64
+    for i in 0u64..label.len() {
+        if label.byte(i) == 46u8 { dot = i.to_i64() }
+    }
+    if dot > 0i64 {
+        let at = dot.to_u64()
+        return "${label[0u64..at]} - review${label[at..]}"
+    }
+    "${label} - review"
+}
+
+pub fn cs_missing_data_poe2_text() -> str needs { std.sys.Fs } {
+    "No local PoE 2 data found. Run: pypoe build download --patch ${cs_default_build(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data."
+}
+
+pub fn cs_missing_data_poe2() -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+    rl_failure(cs_missing_data_poe2_text())
+}

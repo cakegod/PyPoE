@@ -34,3 +34,17 @@ test "draft indexing, fields and source column names" {
     assert !stat_text_input(x, y, "name")
     assert !stat_text_input(x, x, "stat1_min")
 }
+
+test "draft field parsing rejects duplicates and maps stat columns" {
+    let f = DraftFields {}
+    assert f.parse_fields("{{Mod\n|stat_text = X\n|stat1_min = 1\n}}")
+    assert f.contains("stat_text") && f.get("stat1_min") == Option.Some("1")
+    assert !f.parse_fields("{{Mod\n|stat1_min = 1\n|stat1_min = 2\n}}")
+    let g = DraftFields {}
+    assert !g.parse_fields("no template")
+    assert source_column("mod", "stat1_max") == "Stat1Max"
+    assert source_column("mod", "stat12_value") == "Stat12Value"
+    assert source_column("gem", "cast_time") == "CastTime"
+    assert source_column("mod", "cast_time") == ""
+    assert tree_field("tree9_connections") && !tree_field("tree1")
+}

@@ -10,6 +10,7 @@ pub struct SkillPage {
     pub partial: Vec<str> = []
     pub missing: Vec<str> = []
     pub gaps: Vec<SectionGap> = []
+    pub sources: Vec<SectionSource> = []
     pub error: str = ""
 }
 
@@ -35,51 +36,187 @@ pub fn SkillPage.pack(page: SkillPage) -> bool {
     page.error.len() == 0u64
 }
 
+pub fn SkillPage.sources_contains(page: SkillPage, owner: i64, text: str) -> bool {
+    for s in page.sources { if s.owner == owner && s.text == text { return true } }
+    false
+}
+
 pub struct GemResources {
     pub index: SkillIndex = SkillIndex {}
     pub book: pypoe_blood.game.Descriptions = pypoe_blood.game.Descriptions {}
     pub links: pypoe_blood.game.Links = pypoe_blood.game.Links {}
 }
 
-pub struct StatGap {
-    pub field: str
-    pub stats: i64
-    pub amounts: i64
+fn gem_projection_uncut(mut page: SkillPage, s: SkillData, pick: GemChoice) -> bool {
+    let base = gem_table(s.client.clone(), "BaseItemTypes")
+    let classes = gem_table(s.client.clone(), "ItemClasses")
+    let cls = gem_table_ref(base.clone(), pick.base, "ItemClass")
+    if cls < 0i64 || cls >= classes.count { page.error = "Missing item class for gem."; return false }
+    let raw_name = gem_table_text(base.clone(), pick.base, "Name")
+    let id = gem_table_text(base.clone(), pick.base, "Id")
+    if raw_name.len() == 0u64 { page.error = "Missing uncut gem name"; return false }
+    let cls_id = gem_table_text(classes, cls, "Id")
+    page.field("name", gem_name(raw_name))
+    page.field("class_id", cls_id.clone())
+    page.field("rarity_id", "normal")
+    page.field("metadata_id", id)
+    page.field("size_x", "${gem_table_int(base.clone(), pick.base, "Width")}")
+    page.field("size_y", "${gem_table_int(base.clone(), pick.base, "Height")}")
+    let item_tags = gem_table_list(base.clone(), pick.base, "Tags")
+    let tags_table = gem_table(s.client.clone(), "Tags")
+    let tags = ""
+    if item_tags.1 {
+        for j in 0i64..item_tags.0.count {
+            if item_tags.0.missing(j) { continue }
+            let tr = item_tags.0.integer(j)
+            if tr >= 0i64 && tr < tags_table.count {
+                tags = gem_comma(tags, gem_table_text(tags_table.clone(), tr, "Id"))
+            }
+        }
+    }
+    page.field("tags", tags)
+    page.field("drop_level", "${gem_table_int(base.clone(), pick.base, "DropLevel")}")
+    let flavour = gem_table_ref(base.clone(), pick.base, "FlavourText")
+    if flavour >= 0i64 {
+        let flavours = gem_table(s.client, "FlavourText")
+        if flavour < flavours.count { page.field("flavour_text", gem_table_text(flavours, flavour, "Text")) }
+    }
+    page.pack()
 }
 
-pub struct StatEvidence {
-    pub repeated: Vec<str> = []
-    pub gaps: Vec<StatGap> = []
-}
-
-pub struct SkillSamples {
-    pub rows: Vec<i64> = []
+fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, levels: GemLevels) -> bool {
+    let base = gem_table(s.client.clone(), "BaseItemTypes")
+    let classes = gem_table(s.client.clone(), "ItemClasses")
+    let cls = gem_table_ref(base.clone(), pick.base, "ItemClass")
+    if cls < 0i64 || cls >= classes.count { page.error = "Missing item class for gem."; return false }
+    let variant_name = gem_table_text(s.variants.clone(), pick.variant, "Name")
+    let id = gem_table_text(s.effects.clone(), pick.effect, "Id")
+    let base_name = gem_table_text(base.clone(), pick.base, "Name")
+    let display_name = gem_name(if variant_name.len() > 0u64 { variant_name.clone() } else { base_name.clone() })
+    if display_name.trim() != display_name || id.trim() != id {
+        page.error = "Wrong granted effect or name for ${gem_table_text(s.variants.clone(), pick.variant, "Id")}"
+        return false
+    }
+    page.field("name", display_name.clone())
+    if display_name.contains(":") {
+        let icon = ""
+        for part in display_name.split(":") { icon.push(part.clone()) }
+        page.field("inventory_icon", icon)
+    }
+    if gem_table_int(s.skills.clone(), pick.gem, "IsVaalVariant") != 0i64 { page.field("is_vaal_skill_gem", "True") }
+    let vaal = gem_table_ref(s.skills.clone(), pick.gem, "VaalVariant_BaseItemType")
+    if vaal >= 0i64 { page.field("vaal_variant_id", gem_table_text(base.clone(), vaal, "Id")) }
+    page.field("class_id", gem_table_text(classes, cls, "Id"))
+    page.field("rarity_id", "normal")
+    let base_id = gem_table_text(base.clone(), pick.base, "Id")
+    if variant_name.len() > 0u64 { page.field("base_item_id", base_id.clone()) } else { page.field("metadata_id", base_id.clone()) }
+    page.field("gem_effect_id", gem_table_text(s.variants.clone(), pick.variant, "Id"))
+    page.field("skill_id", id.clone())
+    let extra = gem_table_list(s.variants.clone(), pick.variant, "AdditionalGrantedEffects")
+    let refs = gem_table_list(s.variants.clone(), pick.variant, "GemTags")
+    if !extra.1 || !refs.1 { page.error = "Invalid gem effects or tags."; return false }
+    if extra.0.count > 0i64 {
+        let ids = ""
+        for i in 0i64..extra.0.count {
+            if extra.0.missing(i) { continue }
+            ids = gem_comma(ids, gem_table_text(s.effects.clone(), extra.0.integer(i), "Id"))
+        }
+        page.field("additional_skill_ids", ids)
+    }
+    let size_x = gem_table_int(base.clone(), pick.base, "Width")
+    let size_y = gem_table_int(base.clone(), pick.base, "Height")
+    if size_x > 0i64 { page.field("size_x", "${size_x}") }
+    if size_y > 0i64 { page.field("size_y", "${size_y}") }
+    let item_tags = gem_table_list(base.clone(), pick.base, "Tags")
+    let tags_table = gem_table(s.client.clone(), "Tags")
+    let tags = ""
+    if item_tags.1 {
+        for j in 0i64..item_tags.0.count {
+            if item_tags.0.missing(j) { continue }
+            let tr = item_tags.0.integer(j)
+            if tr >= 0i64 && tr < tags_table.count { tags = gem_comma(tags, gem_table_text(tags_table.clone(), tr, "Id")) }
+        }
+    }
+    page.field("tags", tags)
+    let gem_tags_table = gem_table(s.client.clone(), "GemTags")
+    let gem_tags = ""
+    for i in 0i64..refs.0.count {
+        if refs.0.missing(i) { continue }
+        let tr = refs.0.integer(i)
+        if tr >= 0i64 && tr < gem_tags_table.count {
+            gem_tags = gem_comma(gem_tags, gem_table_text(gem_tags_table.clone(), tr, "Name"))
+        }
+    }
+    page.field("gem_tags", gem_tags)
+    let tier = gem_header_tier(s.skills.clone(), pick.gem)
+    if tier > 0i64 { page.field("gem_tier", "${tier}") }
+    if levels.first > 1i64 { page.field("gem_min_level", "${levels.first}") }
+    let weights = [gem_table_int(s.skills.clone(), pick.gem, "StrengthRequirementPercent"),
+        gem_table_int(s.skills.clone(), pick.gem, "DexterityRequirementPercent"),
+        gem_table_int(s.skills.clone(), pick.gem, "IntelligenceRequirementPercent")]
+    let total = weights[0u64] + weights[1u64] + weights[2u64]
+    let keys = ["strength_percent", "dexterity_percent", "intelligence_percent"]
+    for i in 0u64..3u64 {
+        let percent = if total > 0i64 { weights[i] * 100i64 / total } else { weights[i] }
+        if percent > 0i64 { page.field(keys[i], "${percent}") }
+    }
+    let active = gem_table_ref(s.effects.clone(), pick.effect, "ActiveSkill")
+    if levels.support {
+        page.field("is_support", "True")
+        let level = support_item_level(s.client.clone(), tier)
+        if level > 0i64 { page.field("support_item_level", "${level}") }
+    } else {
+        if gem_value(page.fields.clone(), "class_id") == "Support Skill Gem" {
+            let drop = gem_table_int(base.clone(), pick.base, "DropLevel")
+            page.field("drop_level", "${drop}")
+            page.field("required_level", "${drop}")
+        }
+        page.field("cast_time", gem_header_cast_time(s.effects.clone(), pick.effect))
+    }
+    let target = command_target(s.clone(), pick.effect)
+    let display = if target >= 0i64 { gem_table_ref(s.effects.clone(), target, "ActiveSkill") } else { active }
+    let displayed = gem_table_text(s.active.clone(), display, "DisplayedName")
+    if displayed.len() > 0u64 { page.field("active_skill_name", gem_name(displayed)) }
+    let description = gem_table_text(s.active.clone(), display, "Description")
+    if description.len() > 0u64 { page.field("gem_description", description.trim_end()) }
+    true
 }
 
 pub fn project_gem(s: SkillData, pick: GemChoice, resources: GemResources,
     mut page: SkillPage, mut levels: GemLevels, mut audit: GemAudit) -> bool {
-    if pick.gem < 0i64 {
-        let base = gem_table(s.client, "BaseItemTypes")
-        let id = gem_table_text(base, pick.base, "Id")
-        let name = gem_name(gem_table_text(base, pick.base, "Name"))
-        if name.len() == 0u64 { page.error = "Missing uncut gem name"; return false }
-        page.field("name", name)
-        page.field("metadata_id", id)
-        page.field("rarity_id", "normal")
-        return page.pack()
+    if pick.gem < 0i64 { return gem_projection_uncut(mut page, s, pick) }
+    if !gem_join_levels(mut levels, s.clone(), pick.clone(), page.error) { return false }
+    if !gem_projection_header(mut page, s.clone(), pick.clone(), levels) { return false }
+    let file = skill_file(s.clone(), pick.effect, resources.book.clone(), 0i64)
+    if file < 0i64 {
+        if page.error.len() == 0u64 { page.error.push("Missing description file for ${gem_table_text(s.effects.clone(), pick.effect, "Id")}") }
+        return false
     }
-    page.field("gem_effect_id", gem_table_text(s.variants, pick.variant, "Id"))
-    page.field("skill_id", gem_table_text(s.effects, pick.effect, "Id"))
-    let name = gem_name(gem_table_text(s.variants, pick.variant, "Name"))
-    if name.len() == 0u64 { page.error = "Missing gem name"; return false }
-    page.field("name", name)
-    if !gem_join_levels(mut levels, s, pick, page.error) { return false }
-    if !gem_mechanics(s, pick, levels, mut page.progression, page.error) { return false }
+    let samples = SkillSamples {}
+    let evidence = StatEvidence {}
+    if !sample_stats(s.clone(), levels.clone(), mut samples, mut evidence, mut page.error) { return false }
+    if !gem_mechanics(s.clone(), pick.clone(), levels.clone(), mut page.progression, page.error.clone()) { return false }
+    let visible: Vec<Vec<pypoe_blood.game.Stat>> = []
+    let vis_count = if levels.visible < samples.rows.len().to_i64() { levels.visible } else { samples.rows.len().to_i64() }
+    for i in 0i64..vis_count { visible.push(samples.rows[i.to_u64()].clone()) }
+    if !primary_stats(mut page, resources.book.clone(), file, resources.links.clone(), samples.rows.clone(), levels.clone()) { return false }
+    if levels.visible == 0i64 {
+        let msg = "${gem_value(page.fields.clone(), "name")}: no primary stat-set level 1; exporting without progression."
+        if !page.warnings.contains(msg.clone()) { page.warnings.push(msg) }
+    } else {
+        if !skill_quality(mut page, s.clone(), pick.clone(), resources.book.clone(), resources.links.clone(), visible.clone()) { return false }
+        let section_result = skill_sections(page.clone(), s.clone(), pick.clone(), levels.clone(), resources.book.clone(), resources.links.clone(), visible.clone())
+        page = section_result.0
+        if !section_result.1 { return false }
+    }
     let fields = page.fields.clone()
     let packed = pack_gem(mut page.progression, mut fields)
     if packed.len() > 0u64 { page.error = packed; return false }
     page.fields = fields.clone()
-    audit.check_fixed(levels, s.xp, page.fields.clone())
-    audit.check_axes(levels, gem_table_int(s.skills, pick.gem, "CraftingLevel"))
+    audit.check_fixed(levels.clone(), s.xp.clone(), page.fields.clone())
+    audit.check_axes(levels.clone(), gem_table_int(s.skills.clone(), pick.gem, "CraftingLevel"))
+    let desc = gem_value(page.fields.clone(), "gem_description")
+    audit.check_description(page.fields.clone(), desc)
+    audit.check_evidence(mut page.partial.clone(), page.missing.clone(), page.warnings.clone())
     page.pack()
 }

@@ -351,11 +351,39 @@ fn m_lua_stat_text(pairs: Vec<pypoe_blood.game.Stat>) -> str {
     out
 }
 
+fn m_single_quote(text: str) -> str {
+    let out = "'"
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c == 10u8 { out.push("\\n")
+        } else if c == 13u8 { out.push("\\r")
+        } else {
+            if c == 39u8 || c == 92u8 { out.push("\\") }
+            std.text.push_scalar(mut out, c.to_u32())
+        }
+    }
+    out.push("'")
+    out
+}
+
+fn m_lua_key(text: str) -> str {
+    if text.len() == 0u64 || (text.byte(0u64) >= 48u8 && text.byte(0u64) <= 57u8) { return "[${m_single_quote(text)}]" }
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        let ok = (c >= 48u8 && c <= 57u8) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 95u8
+        if !ok { return "[${m_single_quote(text)}]" }
+    }
+    for word in "and break do else elseif end false for function goto if in local nil not or repeat return then true until while".split(" ") {
+        if word == text { return "[${m_single_quote(text)}]" }
+    }
+    text.clone()
+}
+
 /// Tag module (goose/wiki.goose:tag_module).
 pub fn tag_module(t: pypoe_blood.game.Table, gem: bool) -> Vec<ModulePage> fails { RootError } {
     let pages: Vec<ModulePage> = Vec.new<ModulePage>()
-    let tag_rows = rows(false)
-    let lookup = "local data = {\n"
+    let body = if gem { "local data = {}\ndata.tags = {\n" } else { "local data = {\n" }
+    let lookup = "}\ndata.lookup = {\n"
     let seen: Vec<str> = Vec.new<str>()
     for i in 0i64..t.count {
         let id = m_text_at(t, i, "Id")?
@@ -365,39 +393,43 @@ pub fn tag_module(t: pypoe_blood.game.Table, gem: bool) -> Vec<ModulePage> fails
             let parts = inner.split("|")
             if parts.len() > 0u64 { "${parts[parts.len() - 1u64]}" } else { raw.clone() }
         } else { raw.clone() }
-        if !gem {
-            begin_row(mut tag_rows)
-            string_field(mut tag_rows, "id", id.clone())
-            if label.len() > 0u64 { string_field(mut tag_rows, "name", label.clone()) }
-            end_row(mut tag_rows)
-            continue
-        }
-        for part in 0i64..2i64 {
-            let key = if part == 0i64 { "id:${id}" } else { "tag:${label}" }
-            if key == "tag:" { continue }
-            if seen.contains(key.clone()) { fail RootError.Failure { message: "Duplicate gem tag: ${key}" } }
-            seen.push(key)
-        }
-        begin_row(mut tag_rows)
-        string_field(mut tag_rows, "id", id.clone())
-        if label.len() > 0u64 { string_field(mut tag_rows, "name", label.clone()) }
-        raw_field(mut tag_rows, "ordinal", "${i + 1i64}")
-        end_row(mut tag_rows)
-        if label.len() > 0u64 {
-            lookup.push("\t")
-            lookup.push(lua_key(label.clone()))
-            lookup.push(" = ")
-            lookup.push(lua_quote(id.clone()))
-            lookup.push(",\n")
+        if gem {
+            for part in 0i64..2i64 {
+                let key = if part == 0i64 { "id:${id}" } else { "tag:${label}" }
+                if key == "tag:" { continue }
+                if seen.contains(key.clone()) { fail RootError.Failure { message: "Duplicate gem tag: ${key}" } }
+                seen.push(key)
+            }
+            body.push("\t")
+            body.push(m_lua_key(id.clone()))
+            body.push(" = {\n\t\tid = ${i + 1i64},\n\t\ttag = ")
+            body.push(m_single_quote(label.clone()))
+            body.push(",\n\t},\n")
+            if label.len() > 0u64 {
+                lookup.push("\t")
+                lookup.push(m_lua_key(label.clone()))
+                lookup.push(" = ")
+                lookup.push(m_single_quote(id.clone()))
+                lookup.push(",\n")
+            }
+        } else {
+            body.push("\t")
+            body.push(m_lua_key(id.clone()))
+            body.push(" = {")
+            if label.len() > 0u64 {
+                body.push("\n\t\tname = ")
+                body.push(m_single_quote(label.clone()))
+                body.push(",\n\t")
+            }
+            body.push("},\n")
         }
     }
-    close_rows(mut tag_rows)
+    if gem { body.push(lookup) }
+    body.push("}\nreturn data")
     if gem {
-        pages.push(ModulePage { label: "gem_tags.lua", route: "Game/gem_tags", body: tag_rows.body.clone() })
-        lookup.push("}\nreturn data")
-        pages.push(ModulePage { label: "lua_module_gem_tags_lookup.lua", route: "Game/gem_tags", body: lookup.clone() })
+        pages.push(ModulePage { label: "lua_module_gem_tags.lua", route: "Game/gem_tags", body: body })
     } else {
-        pages.push(ModulePage { label: "tags.lua", route: "Game/tags", body: tag_rows.body.clone() })
+        pages.push(ModulePage { label: "lua_module_tags.lua", route: "Game/tags", body: body })
     }
     pages
 }

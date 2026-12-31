@@ -93,3 +93,17 @@ test "builder materializes languages and empty tables without losing bytes" {
         td.close_quiet()
     }
 }
+
+test "catalog primitives validate patches, keys and digests" {
+    assert valid_patch("1.0.0.5.2")
+    assert !valid_patch("1")
+    assert !valid_patch("1.x")
+    assert valid_catalog_key("Abc_12")
+    assert !valid_catalog_key("bad-key")
+    assert valid_catalog_name("Name_1")
+    assert !valid_catalog_name("")
+    assert valid_digest("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+    assert !valid_digest("short")
+    assert ascii_lower("ABCz1") == "abcz1"
+    assert catalog_digest("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+}

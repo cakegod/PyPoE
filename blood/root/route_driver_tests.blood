@@ -73,7 +73,7 @@ fn rd_put_table(root: str, table: str, raw: Vec<u8>) -> bool needs { std.sys.Fs 
 }
 
 test "schema, guide, help and completion routes succeed through run_routes" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-rd-schema")?
         let source = td.join("schema.json") ?? ""
         let target = td.join("schema.py") ?? ""
@@ -108,7 +108,7 @@ test "table find and export succeed through the root table forwarder" {
 }
 
 test "map and item discovery routes complete on synthetic schema data" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let series_rows: Vec<Vec<(str, RdValue)>> = [
             [("Id", RdValue.Str("Map")), ("Name", RdValue.Str("Standard"))],
             [("Id", RdValue.Str("Map2")), ("Name", RdValue.Str("Hard Mode"))],
@@ -167,7 +167,7 @@ test "map and item discovery routes complete on synthetic schema data" {
 }
 
 test "table catalog writes a ready catalog on synthetic PoE 2 data" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let rows: Vec<Vec<(str, RdValue)>> = [
             [("RogueExile", RdValue.Int(0i64)), ("Slot", RdValue.Int(0i64)), ("Visual", RdValue.Int(0i64))],
         ]
@@ -194,7 +194,7 @@ test "table catalog writes a ready catalog on synthetic PoE 2 data" {
 }
 
 test "route families dispatch to real drivers or exact native errors" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         // Missing data still reaches each route-specific driver, not a generic
         // unavailable-build placeholder.
         assert (run_routes(["pypoe", "area", "export"]) ?? -1i64) == 1i64
@@ -239,7 +239,7 @@ fn rd_safe(game: i64, patch: str, table: str, rows: Vec<Vec<(str, RdValue)>>) ->
 }
 
 test "export route drivers emit drafts from synthetic tables" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-rd-exports")?
         let root = td.path().clone()
         let g2 = "1.0.0.5.2"
@@ -303,7 +303,7 @@ test "export route drivers emit drafts from synthetic tables" {
         // module export
         let tags: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("TagFire")), ("DisplayString", RdValue.Str("Fire"))]]
         assert rd_put_table(root.clone(), "Tags", rd_safe(2i64, g2, "Tags", tags))
-        let tag_file = td.join("tags.lua") ?? ""
+        let tag_file = td.join("lua_module_tags.lua") ?? ""
         let rc_modtag = run_routes(["pypoe", "module", "export", "tags", "--data-dir", root.clone(), "-o", tag_file.clone()]) ?? -1i64
         assert rc_modtag == 0i64
         let tag_text = std.sys.Fs.read_text(tag_file.clone()) ?? ""

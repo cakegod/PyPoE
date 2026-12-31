@@ -1,0 +1,349 @@
+// Contract tests for the full batch family projections.
+namespace pypoe_blood.root
+
+test "batch uniques reads the embedded snapshot and renders drafts" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let drafts = batch_family_drafts(".", "1.0.0.5.2", "English", 2i64, "uniques")?
+        assert drafts.len() > 0u64
+        let found = false
+        for d in drafts {
+            if d.title == "The Wicked Quill" {
+                found = true
+                assert d.body.contains("|rarity_id = unique")
+                assert d.body.contains("|base_item = Withered Wand")
+            }
+        }
+        assert found
+    }
+}
+
+test "batch items, mods, passives and ascendancy project from synthetic schemas" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-batch-families")?
+        let root = td.path().clone()
+        let g2 = "1.0.0.5.2"
+
+        let base_rows: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("Metadata/Items/Weapons/Bows/BowTest")),
+            ("Name", RdValue.Str("Test Bow")),
+            ("ItemClass", RdValue.Int(0i64)),
+            ("DropLevel", RdValue.Int(7i64)),
+        ]]
+        assert rd_put_table(root.clone(), "BaseItemTypes", rd_safe(2i64, g2, "BaseItemTypes", base_rows))
+        let class_rows: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("Bow")), ("Name", RdValue.Str("Bow")),
+        ]]
+        assert rd_put_table(root.clone(), "ItemClasses", rd_safe(2i64, g2, "ItemClasses", class_rows))
+        let items = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "items") ?? Vec.new<BatchDraft>()
+        assert items.len() >= 1u64
+        assert items[0u64].title.contains("Test Bow")
+        assert items[0u64].body.contains("{{Item")
+
+        let mod_rows: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("ModFire")), ("Name", RdValue.Str("Fire Damage")),
+            ("Domain", RdValue.Int(1i64)), ("GenerationType", RdValue.Int(1i64)),
+            ("Level", RdValue.Int(1i64)), ("MaxLevel", RdValue.Int(100i64)),
+            ("GameMode", RdValue.Int(1i64)), ("Stat1", RdValue.Int(0i64)),
+            ("Stat1Min", RdValue.Int(10i64)), ("Stat1Max", RdValue.Int(20i64)),
+        ]]
+        assert rd_put_table(root.clone(), "Mods", rd_safe(2i64, g2, "Mods", mod_rows))
+        let stat_rows: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("fire_damage"))]]
+        assert rd_put_table(root.clone(), "Stats", rd_safe(2i64, g2, "Stats", stat_rows))
+        let mods = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "mods") ?? Vec.new<BatchDraft>()
+        assert mods.len() >= 1u64
+        assert mods[0u64].title == "Modifier:ModFire"
+        assert mods[0u64].body.contains("ModFire")
+        assert mods[0u64].body.contains("{{Mod")
+
+        let passive_rows: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("passive_fire")), ("Name", RdValue.Str("Fire Node")),
+        ]]
+        assert rd_put_table(root.clone(), "PassiveSkills", rd_safe(2i64, g2, "PassiveSkills", passive_rows))
+        let passives = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "passive") ?? Vec.new<BatchDraft>()
+        assert passives.len() >= 1u64
+        assert passives[0u64].title == "Passive Skill:passive~fire"
+
+        let asc_rows: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("AscTest")), ("Name", RdValue.Str("Test Ascendancy")),
+            ("FlavourText", RdValue.Str("Line one\nLine two")), ("Disabled", RdValue.Int(0i64)),
+        ]]
+        assert rd_put_table(root.clone(), "Ascendancy", rd_safe(2i64, g2, "Ascendancy", asc_rows))
+        let asc = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "ascendancy") ?? Vec.new<BatchDraft>()
+        assert asc.len() == 1u64
+        assert asc[0u64].title == "Test Ascendancy"
+        assert asc[0u64].body.contains("|flavour_text = ''Line one<br>Line two''")
+        td.close_quiet()
+    }
+}
+
+test "batch area, monster, incursion, skill, mastery, map and lua families project drafts" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-batch-families2")?
+        let root = td.path().clone()
+        let g2 = "1.0.0.5.2"
+        let g1 = "3.30.0.9"
+
+        // PoE 2 monster
+        let monsters: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("Metadata/Monsters/Goblin")), ("Name", RdValue.Str("Goblin")),
+            ("MonsterType", RdValue.Int(0i64)),
+            ("MovementSpeed", RdValue.Int(100i64)), ("ObjectSize", RdValue.Int(1i64)),
+            ("MinimumAttackDistance", RdValue.Int(0i64)), ("MaximumAttackDistance", RdValue.Int(0i64)),
+        ]]
+        assert rd_put_table(root.clone(), "MonsterVarieties", rd_safe(2i64, g2, "MonsterVarieties", monsters))
+        let mt: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("MonsterType1"))]]
+        assert rd_put_table(root.clone(), "MonsterTypes", rd_safe(2i64, g2, "MonsterTypes", mt))
+        let mon = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "monsters") ?? Vec.new<BatchDraft>()
+        assert mon.len() >= 1u64
+        assert mon[0u64].title == "Monster:Metadata/Monsters/Goblin"
+        assert mon[0u64].body.contains("{{Monster")
+
+        // PoE 2 area
+        let areas: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("G1_1")), ("Name", RdValue.Str("The Coast"))]]
+        let pins: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Pin1")), ("WorldArea", RdValue.Int(0i64)), ("Name", RdValue.Str("The Coast"))]]
+        let endgame: Vec<Vec<(str, RdValue)>> = [[("WorldArea", RdValue.Int(0i64))]]
+        assert rd_put_table(root.clone(), "WorldAreas", rd_safe(2i64, g2, "WorldAreas", areas))
+        assert rd_put_table(root.clone(), "MapPins", rd_safe(2i64, g2, "MapPins", pins))
+        assert rd_put_table(root.clone(), "EndgameMaps", rd_safe(2i64, g2, "EndgameMaps", endgame))
+        let ar = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "area") ?? Vec.new<BatchDraft>()
+        assert ar.len() >= 1u64
+        assert ar[0u64].title == "Area:G1~1"
+        assert ar[0u64].body.contains("{{Area")
+
+        // PoE 1 incursion
+        let rooms: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("QueensChambersI")), ("Name", RdValue.Str("Royal Room")),
+            ("Description", RdValue.Str("Line1\nLine2")), ("FlavourText", RdValue.Str("Flavour")),
+            ("Tier", RdValue.Int(1i64)), ("RoomUpgrade_IncursionRoomsKey", RdValue.Int(-1i64)),
+        ]]
+        let arch: Vec<Vec<(str, RdValue)>> = [[("MonsterVarietiesKey", RdValue.Int(0i64)), ("MinLevel", RdValue.Int(1i64))]]
+        let inc_mon: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Metadata/Monsters/Architect")), ("Name", RdValue.Str("Architect"))]]
+        let inc_mods: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("ModA"))]]
+        assert rd_put_table(root.clone(), "Mods", rd_safe(1i64, g1, "Mods", inc_mods))
+        assert rd_put_table(root.clone(), "IncursionRooms", rd_safe(1i64, g1, "IncursionRooms", rooms))
+        assert rd_put_table(root.clone(), "IncursionArchitect", rd_safe(1i64, g1, "IncursionArchitect", arch))
+        assert rd_put_table(root.clone(), "MonsterVarieties", rd_safe(1i64, g1, "MonsterVarieties", inc_mon))
+        let inc = batch_family_drafts(root.clone(), g1.clone(), "English", 1i64, "incursion") ?? Vec.new<BatchDraft>()
+        assert inc.len() == 2u64
+        assert inc[0u64].title == "Royal Room (tier 1)"
+        assert inc[1u64].title == "Royal Room (incursion room)"
+        assert inc[0u64].body.contains("{{Incursion room")
+
+        // PoE 1 skill
+        let effects: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("FireballPlayer")), ("ActiveSkill", RdValue.Int(0i64)),
+            ("Attribute", RdValue.Int(3i64)), ("CastTime", RdValue.Int(1000i64)),
+            ("StatSet1", RdValue.Int(-1i64)),
+        ]]
+        let active: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("FireballPlayer")), ("DisplayedName", RdValue.Str("Fireball")),
+            ("Description", RdValue.Str("Hurls a fiery ball")),
+        ]]
+        assert rd_put_table(root.clone(), "GrantedEffects", rd_safe(1i64, g1, "GrantedEffects", effects))
+        assert rd_put_table(root.clone(), "ActiveSkills", rd_safe(1i64, g1, "ActiveSkills", active))
+        let sk = batch_family_drafts(root.clone(), g1.clone(), "English", 1i64, "skills") ?? Vec.new<BatchDraft>()
+        assert sk.len() >= 1u64
+        assert sk[0u64].title == "Skill:FireballPlayer"
+        assert sk[0u64].body.contains("{{Skill")
+
+        // PoE 1 mastery
+        let mgroups: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("fire_mastery")), ("Art", RdValue.Int(0i64))]]
+        let mpassives: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("PassiveFireMastery")), ("Name", RdValue.Str("Fire Mastery")),
+            ("MasteryGroup", RdValue.Int(0i64)),
+        ]]
+        let marts: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("ArtFire")), ("InactiveIcon", RdValue.Str("Art/2DArt/Mastery/fire.dds"))]]
+        let meffects: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("EffectFire"))]]
+        assert rd_put_table(root.clone(), "PassiveSkillMasteryGroups", rd_safe(1i64, g1, "PassiveSkillMasteryGroups", mgroups))
+        assert rd_put_table(root.clone(), "PassiveSkills", rd_safe(1i64, g1, "PassiveSkills", mpassives))
+        assert rd_put_table(root.clone(), "PassiveSkillMasteryArt", rd_safe(1i64, g1, "PassiveSkillMasteryArt", marts))
+        assert rd_put_table(root.clone(), "PassiveSkillMasteryEffects", rd_safe(1i64, g1, "PassiveSkillMasteryEffects", meffects))
+        let ma = batch_family_drafts(root.clone(), g1.clone(), "English", 1i64, "masteries") ?? Vec.new<BatchDraft>()
+        assert ma.len() >= 1u64
+        assert ma[0u64].title == "Mastery:fire~mastery"
+        assert ma[0u64].body.contains("{{Mastery")
+
+        // PoE 1 map item and lua tags
+        let base_rows: Vec<Vec<(str, RdValue)>> = [[
+            ("Id", RdValue.Str("Metadata/Items/Maps/MapTest")),
+            ("Name", RdValue.Str("Test Map")), ("ItemClass", RdValue.Int(0i64)),
+            ("DropLevel", RdValue.Int(68i64)),
+        ]]
+        assert rd_put_table(root.clone(), "BaseItemTypes", rd_safe(1i64, g1, "BaseItemTypes", base_rows))
+        let class_rows: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Map")), ("Name", RdValue.Str("Map"))]]
+        assert rd_put_table(root.clone(), "ItemClasses", rd_safe(1i64, g1, "ItemClasses", class_rows))
+        let maps = batch_family_drafts(root.clone(), g1.clone(), "English", 1i64, "maps") ?? Vec.new<BatchDraft>()
+        assert maps.len() == 1u64
+        assert maps[0u64].title == "Map:Test Map"
+        assert maps[0u64].body.contains("|item_class = Map")
+
+        let tags: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("TagFire")), ("DisplayString", RdValue.Str("Fire"))]]
+        assert rd_put_table(root.clone(), "Tags", rd_safe(2i64, g2, "Tags", tags))
+        let lua = batch_family_drafts(root.clone(), g2.clone(), "English", 2i64, "lua-tags") ?? Vec.new<BatchDraft>()
+        assert lua.len() >= 1u64
+        assert lua[0u64].body.contains("TagFire")
+        assert lua[0u64].title.starts_with("Module:")
+        td.close_quiet()
+    }
+}
+
+test "batch export reports every family and no unsupported placeholder" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-batch-all")?
+        let root = td.path().clone()
+        let target = td.join("out") ?? ""
+        let names: Vec<str> = ["--data-dir", "--output-dir", "--patch"]
+        let values: Vec<str> = [root, target.clone(), "1.0.0.5.2"]
+        let flags: Vec<bool> = [false, false, false]
+        let inv = RouteInvocation {
+            program: "pypoe batch export",
+            route: "batch export",
+            operands: Vec.new<str>(),
+            options: OptionList { names, values, flags },
+            quiet: true,
+        }
+        let rc = run_cli_map_module_batch(inv)
+        assert rc == 1i64
+        let report = std.sys.Fs.read_text("${target}/report.json") ?? ""
+        assert report.contains("\"name\":\"items\"")
+        assert report.contains("\"name\":\"uniques\"")
+        assert report.contains("\"name\":\"mods\"")
+        assert report.contains("\"name\":\"passive\"")
+        assert report.contains("\"name\":\"alternate passive\"")
+        assert report.contains("\"name\":\"area\"")
+        assert report.contains("\"name\":\"ascendancy\"")
+        assert report.contains("\"elapsed\":")
+        assert report.contains("\"excluded\":[\"skill gems\"]")
+        assert !report.contains("unsupported by Blood batch adapter")
+        assert (std.sys.Fs.exists("${target}/pages.stream") ?? false)
+        assert (std.sys.Fs.exists("${target}/pages.jsonl") ?? false)
+        td.close_quiet()
+    }
+}
+
+fn bf_test_batch_inv(root: str, target: str, extra_names: Vec<str>, extra_values: Vec<str>, extra_flags: Vec<bool>) -> RouteInvocation {
+    let names: Vec<str> = ["--data-dir", "--output-dir", "--patch", "--game"]
+    let values: Vec<str> = [root.clone(), target.clone(), "1.0.0.5.2", "2"]
+    let flags: Vec<bool> = [false, false, false, false]
+    for i in 0u64..extra_names.len() {
+        names.push(extra_names[i].clone())
+        values.push(extra_values[i].clone())
+        flags.push(extra_flags[i])
+    }
+    RouteInvocation {
+        program: "pypoe batch export",
+        route: "batch export",
+        operands: Vec.new<str>(),
+        options: OptionList { names, values, flags },
+        quiet: true,
+    }
+}
+
+fn bf_test_small_root(root: str) -> bool needs { std.sys.Fs } {
+    let base_rows: Vec<Vec<(str, RdValue)>> = [
+        [("Id", RdValue.Str("Metadata/Items/Weapons/Bows/BowTest")), ("Name", RdValue.Str("Test Bow")), ("ItemClass", RdValue.Int(0i64)), ("DropLevel", RdValue.Int(7i64))],
+        [("Id", RdValue.Str("Metadata/Items/Weapons/Bows/BowOther")), ("Name", RdValue.Str("Other Bow")), ("ItemClass", RdValue.Int(0i64)), ("DropLevel", RdValue.Int(8i64))],
+    ]
+    let class_rows: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Bow")), ("Name", RdValue.Str("Bow"))]]
+    rd_put_table(root.clone(), "BaseItemTypes", rd_safe(2i64, "1.0.0.5.2", "BaseItemTypes", base_rows)) && rd_put_table(root.clone(), "ItemClasses", rd_safe(2i64, "1.0.0.5.2", "ItemClasses", class_rows))
+}
+
+test "batch export refuses a non-empty output directory" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-batch-nonempty")?
+        let root = td.join("data") ?? ""
+        let target = td.join("out") ?? ""
+        std.sys.Fs.make_dir_all(root.clone()) ?? ()
+        std.sys.Fs.make_dir_all(target.clone()) ?? ()
+        std.sys.Fs.write("${target}/keep.txt", std.bytes.of_str("keep")) ?? ()
+        let inv = bf_test_batch_inv(root, target.clone(), [], [], [])
+        assert run_cli_map_module_batch(inv) == 1i64
+        let remain = std.sys.Fs.read_text("${target}/keep.txt") ?? ""
+        assert remain == "keep"
+        assert !(std.sys.Fs.exists("${target}/report.json") ?? true)
+        td.close_quiet()
+    }
+}
+
+test "batch export writes report, stream and pages manifest with counts" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-batch-report")?
+        let root = td.join("data") ?? ""
+        let target = td.join("out") ?? ""
+        std.sys.Fs.make_dir_all(root.clone()) ?? ()
+        assert bf_test_small_root(root.clone())
+        let inv = bf_test_batch_inv(root, target.clone(), [], [], [])
+        let rc = run_cli_map_module_batch(inv)
+        assert rc == 1i64 || rc == 0i64
+        let report = std.sys.Fs.read_text("${target}/report.json") ?? ""
+        assert report.contains("\"execution_complete\":")
+        assert report.contains("\"coverage_complete\":")
+        assert report.contains("\"jobs\":[")
+        assert report.contains("\"name\":\"items\"")
+        assert report.contains("\"counts\":{\"pages\":2}")
+        assert report.contains("\"elapsed\":")
+        assert report.contains("\"not_run\":null")
+        let pages = std.sys.Fs.read_text("${target}/pages.jsonl") ?? ""
+        assert pages.contains("\"title\": \"Item:Test Bow\"")
+        assert pages.contains("\"text_bytes\":")
+        let stream = std.sys.Fs.read("${target}/pages.stream") ?? Vec.new<u8>()
+        assert stream.len() > 0u64
+        td.close_quiet()
+    }
+}
+
+test "batch export --wiki-titles counts created and updated pages" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-batch-titles")?
+        let root = td.join("data") ?? ""
+        let target = td.join("out") ?? ""
+        let snapshot = td.join("titles.json") ?? ""
+        std.sys.Fs.make_dir_all(root.clone()) ?? ()
+        assert bf_test_small_root(root.clone())
+        std.sys.Fs.write(snapshot.clone(), std.bytes.of_str("[\"Item:Test Bow\"]")) ?? ()
+        let names: Vec<str> = ["--wiki-titles"]
+        let values: Vec<str> = [snapshot]
+        let flags: Vec<bool> = [false]
+        let inv = bf_test_batch_inv(root, target.clone(), names, values, flags)
+        let rc = run_cli_map_module_batch(inv)
+        assert rc == 1i64 || rc == 0i64
+        let report = std.sys.Fs.read_text("${target}/report.json") ?? ""
+        let item_start = report.find("\"name\":\"items\"") catch { std.NotFound { .. } => u64.MAX }
+        assert item_start < u64.MAX
+        let items_part = "${report[item_start..]}"
+        let end = items_part.find("},\"elapsed\":") catch { std.NotFound { .. } => items_part.len() }
+        let counts_part = "${items_part[0u64..end]}"
+        assert counts_part.contains("\"pages\":2")
+        assert counts_part.contains("\"created\":1")
+        assert counts_part.contains("\"updated\":1")
+        td.close_quiet()
+    }
+}
+
+test "batch export --fail-fast marks remaining jobs not run and rejects bad snapshots" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-batch-fast")?
+        let empty_root = td.join("empty") ?? ""
+        let target = td.join("out") ?? ""
+        std.sys.Fs.make_dir_all(empty_root.clone()) ?? ()
+        let names: Vec<str> = ["--fail-fast"]
+        let inv = bf_test_batch_inv(empty_root, target.clone(), names, [""], [true])
+        let rc = run_cli_map_module_batch(inv)
+        assert rc == 1i64
+        let report = std.sys.Fs.read_text("${target}/report.json") ?? ""
+        assert report.contains("\"not_run\":\"stopped after failure\"")
+        assert report.contains("\"failures\":1")
+        assert report.contains("\"execution_complete\":false")
+        let root2 = td.join("data") ?? ""
+        let target2 = td.join("out2") ?? ""
+        std.sys.Fs.make_dir_all(root2.clone()) ?? ()
+        let bad = td.join("bad.json") ?? ""
+        std.sys.Fs.write(bad.clone(), std.bytes.of_str("{\"x\": 1}")) ?? ()
+        let n2: Vec<str> = ["--wiki-titles"]
+        let v2: Vec<str> = [bad]
+        let f2: Vec<bool> = [false]
+        let inv2 = bf_test_batch_inv(root2, target2, n2, v2, f2)
+        assert run_cli_map_module_batch(inv2) == 1i64
+        td.close_quiet()
+    }
+}

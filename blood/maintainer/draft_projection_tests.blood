@@ -74,3 +74,22 @@ test "draft fields, identities and capture envelope validate literal observation
     assert !draft_capture_valid(DraftCapture { topic: "item", build: "1.0.0", sha256: capture.sha256.clone(), records: 0i64 }, raw)
     assert project_drafts(raw, capture).is_none()
 }
+
+test "draft keys, decimals and capture bounds reject malformed input" {
+    assert draft_key("a-b_1 z")
+    assert !draft_key("tab\tkey")
+    assert draft_scalar("a b c")
+    assert !draft_scalar("a\tb")
+    assert draft_decimal("0", true) && draft_decimal("0", false)
+    assert !draft_decimal("-0.5", false)
+    assert !draft_decimal("1..2", true)
+    let f = DraftFields {}
+    f.names.push("bad|key")
+    assert !draft_validate_fields("item", f)
+    let good = DraftFields {}
+    good.names.push("name")
+    good.values.insert("name", " ok ")
+    assert draft_validate_fields("item", good)
+    assert draft_project_field("name", " ")
+    assert draft_kind("passive") == "Passive"
+}

@@ -5,178 +5,10 @@
 // goose/drafts.goose.
 namespace pypoe_blood.root
 
-fn sk_has(inv: RouteInvocation, name: str) -> bool {
-    for i in 0u64..inv.options.names.len() {
-        if inv.options.names[i] == name { return true }
-    }
-    false
-}
-
-fn sk_value(inv: RouteInvocation, name: str) -> str {
-    let out = ""
-    for i in 0u64..inv.options.names.len() {
-        if inv.options.names[i] == name { out = inv.options.values[i].clone() }
-    }
-    out
-}
-
-fn sk_values(inv: RouteInvocation, name: str) -> Vec<str> {
-    let out: Vec<str> = Vec.new<str>()
-    for i in 0u64..inv.options.names.len() {
-        if inv.options.names[i] == name { out.push(inv.options.values[i].clone()) }
-    }
-    out
-}
-
-fn sk_parse_i64(text: str) -> (i64, bool) {
-    if text.len() == 0u64 { return (0i64, false) }
-    let negative = text.byte(0u64) == 45u8
-    let start: u64 = if negative { 1u64 } else { 0u64 }
-    if start >= text.len() { return (0i64, false) }
-    let value = 0i64
-    for i in start..text.len() {
-        let c = text.byte(i)
-        if c < 48u8 || c > 57u8 { return (0i64, false) }
-        if value > 922337203685477580i64 { return (0i64, false) }
-        value = value * 10i64 + (c - 48u8).to_i64()
-    }
-    (if negative { -value } else { value }, true)
-}
-
-fn sk_rows(inv: RouteInvocation) -> (i64, i64) {
-    let values = sk_values(inv.clone(), "--rows")
-    if values.len() == 2u64 {
-        let a = sk_parse_i64(values[0u64].clone())
-        let b = sk_parse_i64(values[1u64].clone())
-        if a.1 && b.1 { return (a.0, b.0) }
-    }
-    if values.len() == 1u64 {
-        let a = sk_parse_i64(values[0u64].clone())
-        if a.1 { return (a.0, 0i64) }
-    }
-    (0i64, 0i64)
-}
-
-fn sk_default_build(game_id: i64) -> str needs { std.sys.Fs } {
-    let name = if game_id == 1i64 { "default-build1" } else { "default-build" }
-    let text = pypoe_blood.game.read_data(name) ?? ""
-    let value = text.trim()
-    if value.len() > 0u64 { return value }
-    if game_id == 1i64 { "3.30.0.9" } else { "1.0.0.5.2" }
-}
-
-fn sk_build(root: str, patch: str, game_id: i64) -> str needs { std.sys.Fs } {
-    if patch.len() > 0u64 { return patch.clone() }
-    let choice = pypoe_blood.source.client_build(root.clone(), "")
-    if !choice.failed && choice.found && choice.text.len() > 0u64 { return choice.text }
-    sk_default_build(game_id)
-}
-
-fn sk_spec_for(specs: Vec<pypoe_blood.game.TableSpec>, name: str) -> (bool, pypoe_blood.game.TableSpec) {
-    let wanted = if name.ends_with(".dat") || name.ends_with(".dat64") || name.ends_with(".datc64") {
-        name.clone()
-    } else {
-        "${name}.dat"
-    }
-    for spec in specs.clone() {
-        if spec.name == wanted || spec.name == name || spec.name == "${name}.dat"
-            || spec.name == "${name}.datc64" || spec.name == "${name}.dat64" {
-            return (true, spec.clone())
-        }
-    }
-    (false, pypoe_blood.game.TableSpec { name: wanted, header: -1i64, description: "" })
-}
-
-fn sk_load_table(
-    root: str,
-    build: str,
-    lang: str,
-    game_id: i64,
-    name: str,
-) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
-    let specs = try { pypoe_blood.game.catalog(game_id, build)? } catch {
-        pypoe_blood.game.GameError.Failure { message } => fail RootError.Failure { message: message },
-        std.sys.IoError { .. } => fail RootError.Failure { message: "Cannot read table catalogue." },
-        std.Malformed { .. } => fail RootError.Failure { message: "Cannot read table catalogue." },
-    }
-    let picked = sk_spec_for(specs, name.clone())
-    if !picked.0 { fail RootError.Failure { message: "Unknown table: $name" } }
-    let spec = picked.1
-    let candidates = pypoe_blood.game.candidates(spec.name.clone(), spec.name.clone(), game_id, lang, true)
-    if candidates.len() == 0u64 { fail RootError.Failure { message: "Cannot resolve table path: $name" } }
-    let idx = pypoe_blood.storage.Index {}
-    if !pypoe_blood.storage.index_data(root, candidates.view_of(), mut idx, 1i64) {
-        fail RootError.Failure { message: "Cannot read the bundle index for $name." }
-    }
-    for path in candidates.clone() {
-        let loaded = pypoe_blood.storage.load(root, path.clone(), idx)
-        if !loaded.1 { continue }
-        let word = if path.ends_with(".dat") { 4i64 } else { 8i64 }
-        let columns = try { pypoe_blood.game.layout(spec.description.clone(), word, spec.name.clone())? } catch {
-            pypoe_blood.game.GameError.Failure { message } => fail RootError.Failure { message: message },
-        }
-        let table = pypoe_blood.game.open_dat(loaded.0.view_of(), columns, word)
-        if table.width == 0i64 { fail RootError.Failure { message: "Cannot decode $path: unexpected DAT layout." } }
-        return table
-    }
-    fail RootError.Failure { message: "Cannot read $name from $root" }
-}
-
-fn sk_empty_table() -> pypoe_blood.game.Table {
-    pypoe_blood.game.Table {
-        data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(),
-        word: 8i64, count: 0i64, width: 0i64, base: 0i64,
-    }
-}
-
-fn sk_load_optional(
-    root: str,
-    build: str,
-    lang: str,
-    game_id: i64,
-    name: str,
-) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let table = sk_load_table(root, build, lang, game_id, name) ?? sk_empty_table()
-    table
-}
-
 // ------------------------------ table access ------------------------------
 
-fn sk_text_at(t: pypoe_blood.game.Table, row: i64, name: str) -> (str, bool) {
-    if row < 0i64 || row >= t.count { return ("", false) }
-    let c = t.column(name)
-    if c.size == 0i64 { return ("", false) }
-    let xs = t.cells(row, c)
-    if xs.count == 0i64 || xs.missing(0i64) { return ("", false) }
-    t.text(row, c)
-}
-
-fn sk_int_at(t: pypoe_blood.game.Table, row: i64, name: str) -> (i64, bool) {
-    if row < 0i64 || row >= t.count { return (0i64, false) }
-    let c = t.column(name)
-    if c.size == 0i64 { return (0i64, false) }
-    let xs = t.cells(row, c)
-    if xs.count == 0i64 || xs.missing(0i64) { return (0i64, false) }
-    (xs.integer(0i64), true)
-}
-
-fn sk_ref_at(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
-    let pair = sk_int_at(t, row, name)
-    if pair.1 { pair.0 } else { -1i64 }
-}
-
 fn sk_filename(value: str) -> str {
-    let out = ""
-    for i in 0u64..value.len() {
-        let c = value.byte(i)
-        if c < 32u8 || c == 60u8 || c == 62u8 || c == 58u8 || c == 34u8 || c == 47u8
-            || c == 92u8 || c == 124u8 || c == 63u8 || c == 42u8 {
-            out.push("_")
-        } else {
-            std.text.push_scalar(mut out, c.to_u32())
-        }
-    }
-    out
+    cs_filename_basic(value)
 }
 
 fn sk_put(mut body: str, lua: bool, key: str, value: str) {
@@ -260,7 +92,7 @@ fn sk_level_rows(
     for row in 0i64..levels.count {
         let xs = levels.cells(row, owner_col)
         if xs.count == 0i64 || xs.missing(0i64) || xs.integer(0i64) != owner { continue }
-        let num = sk_int_at(levels.clone(), row, number_key)
+        let num = cs_int_at(levels.clone(), row, number_key)
         let n = if num.1 { num.0 } else { 0i64 }
         out.push((n, row))
     }
@@ -343,7 +175,7 @@ fn sk_mechanics(
                             else {
                                 let ref = xs.0.integer(j)
                                 if cost_col.size > 0i64 && ref >= 0i64 && ref < costs.count {
-                                    let id = sk_text_at(costs.clone(), ref, "Id")
+                                    let id = cs_text_at(costs.clone(), ref, "Id")
                                     text.push(id.0)
                                 } else { text.push("${ref}") }
                             }
@@ -404,7 +236,7 @@ fn sk_stat_pairs(
             if ids.0.missing(j) || vals.0.missing(j) { continue }
             let stat_ref = ids.0.integer(j)
             if stat_ref < 0i64 || stat_ref >= stats.count { continue }
-            let id_pair = sk_text_at(stats.clone(), stat_ref, "Id")
+            let id_pair = cs_text_at(stats.clone(), stat_ref, "Id")
             if !id_pair.1 || id_pair.0.len() == 0u64 { continue }
             let id = id_pair.0
             let mut_seen_here = false
@@ -482,27 +314,27 @@ pub fn sk_skill1_pages_at(
     let effects = tables[0u64].clone()
     let active = tables[1u64].clone()
     let real_order = tables.len() >= 12u64
-    let stats: pypoe_blood.game.Table = if real_order { tables[7u64].clone() } else if tables.len() > 2u64 { tables[2u64].clone() } else { sk_empty_table() }
-    let level_effects: pypoe_blood.game.Table = if tables.len() > 3u64 { tables[3u64].clone() } else { sk_empty_table() }
-    let level_stats: pypoe_blood.game.Table = if tables.len() > 4u64 { tables[4u64].clone() } else { sk_empty_table() }
-    let qualities: pypoe_blood.game.Table = if real_order { tables[5u64].clone() } else { sk_empty_table() }
-    let costs: pypoe_blood.game.Table = if real_order { tables[8u64].clone() } else if tables.len() > 5u64 { tables[5u64].clone() } else { sk_empty_table() }
+    let stats: pypoe_blood.game.Table = if real_order { tables[7u64].clone() } else if tables.len() > 2u64 { tables[2u64].clone() } else { cs_empty_table() }
+    let level_effects: pypoe_blood.game.Table = if tables.len() > 3u64 { tables[3u64].clone() } else { cs_empty_table() }
+    let level_stats: pypoe_blood.game.Table = if tables.len() > 4u64 { tables[4u64].clone() } else { cs_empty_table() }
+    let qualities: pypoe_blood.game.Table = if real_order { tables[5u64].clone() } else { cs_empty_table() }
+    let costs: pypoe_blood.game.Table = if real_order { tables[8u64].clone() } else if tables.len() > 5u64 { tables[5u64].clone() } else { cs_empty_table() }
     for row in effect_rows.clone() {
         if row < 0i64 || row >= effects.count { return (pages, "Skill row out of range: ${row}") }
-        let effect_id = sk_text_at(effects.clone(), row, "Id").0
+        let effect_id = cs_text_at(effects.clone(), row, "Id").0
         if effect_id.len() == 0u64 { return (pages, "Missing GrantedEffects.Id at row ${row}") }
-        let active_ref = sk_ref_at(effects.clone(), row, "ActiveSkill")
+        let active_ref = cs_ref_at(effects.clone(), row, "ActiveSkill")
         let active_name = if active_ref >= 0i64 && active_ref < active.count {
-            sk_text_at(active.clone(), active_ref, "DisplayedName").0
+            cs_text_at(active.clone(), active_ref, "DisplayedName").0
         } else { "" }
         let description = if active_ref >= 0i64 && active_ref < active.count {
-            sk_text_at(active.clone(), active_ref, "Description").0
+            cs_text_at(active.clone(), active_ref, "Description").0
         } else { "" }
-        let support = sk_int_at(effects.clone(), row, "IsSupport").0 != 0i64
-        let cast_time = sk_int_at(effects.clone(), row, "CastTime").0
-        let attribute_pair = sk_int_at(effects.clone(), row, "Attribute")
+        let support = cs_int_at(effects.clone(), row, "IsSupport").0 != 0i64
+        let cast_time = cs_int_at(effects.clone(), row, "CastTime").0
+        let attribute_pair = cs_int_at(effects.clone(), row, "Attribute")
         let attribute = if attribute_pair.1 { attribute_pair.0 } else { 4i64 }
-        let stat_set = sk_ref_at(effects.clone(), row, "StatSet1")
+        let stat_set = cs_ref_at(effects.clone(), row, "StatSet1")
         let effect_levels = sk_level_rows(level_effects.clone(), row, row, "GrantedEffect", "Level")
         let effect_axis = sk_unique_levels(effect_levels.clone())
         if effect_axis.1.len() > 0u64 { return (pages, "${effect_id}: ${effect_axis.1}") }
@@ -549,7 +381,7 @@ pub fn sk_skill1_pages_at(
                 if ids.0.missing(j) || vals.0.missing(j) { continue }
                 let stat_ref = ids.0.integer(j)
                 if stat_ref < 0i64 || stat_ref >= stats.count { continue }
-                let id_pair = sk_text_at(stats.clone(), stat_ref, "Id")
+                let id_pair = cs_text_at(stats.clone(), stat_ref, "Id")
                 if !id_pair.1 || id_pair.0.len() == 0u64 { continue }
                 let mut_dup = false
                 for prior in level_st.clone() { if prior.id == id_pair.0 { mut_dup = true } }
@@ -585,7 +417,7 @@ pub fn sk_skill1_pages_at(
                     for j in 0i64..klist.0.count {
                         if klist.0.missing(j) || vlist.0.missing(j) { continue }
                         let k = klist.0.integer(j)
-                        let sid = sk_text_at(stats.clone(), k, "Id")
+                        let sid = cs_text_at(stats.clone(), k, "Id")
                         if !sid.1 || sid.0.len() == 0u64 { return (pages, "${effect_id}: invalid quality stat at slot ${j}") }
                         let value = vlist.0.integer(j)
                         let mut_found = false
@@ -631,10 +463,10 @@ fn sk_select_effects(
     for gem in gems.clone() {
         let found = false
         for g in 0i64..gem_effects.count {
-            let gid = sk_text_at(gem_effects.clone(), g, "Id")
-            let gname = sk_text_at(gem_effects.clone(), g, "Name")
+            let gid = cs_text_at(gem_effects.clone(), g, "Id")
+            let gname = cs_text_at(gem_effects.clone(), g, "Name")
             if (gid.1 && gid.0 == gem) || (gname.1 && gname.0 == gem) {
-                let effect = sk_ref_at(gem_effects.clone(), g, "GrantedEffect")
+                let effect = cs_ref_at(gem_effects.clone(), g, "GrantedEffect")
                 if effect >= 0i64 { gem_rows.push(effect) }
                 found = true
                 break
@@ -649,13 +481,13 @@ fn sk_select_effects(
         for term in terms.clone() {
             let before = out.len()
             for row in 0i64..effects.count {
-                let eid = sk_text_at(effects.clone(), row, "Id")
+                let eid = cs_text_at(effects.clone(), row, "Id")
                 let mut_match = (by_id || eid.1) && eid.0 == term
                 if !by_id && !mut_match {
-                    let active_ref = sk_ref_at(effects.clone(), row, "ActiveSkill")
+                    let active_ref = cs_ref_at(effects.clone(), row, "ActiveSkill")
                     if active_ref >= 0i64 && active_ref < active.count {
-                        let an = sk_text_at(active.clone(), active_ref, "DisplayedName")
-                        let ai = sk_text_at(active.clone(), active_ref, "Id")
+                        let an = cs_text_at(active.clone(), active_ref, "DisplayedName")
+                        let ai = cs_text_at(active.clone(), active_ref, "Id")
                         if (an.1 && an.0 == term) || (ai.1 && ai.0 == term) { mut_match = true }
                     }
                 }
@@ -681,7 +513,7 @@ fn sk_select_effects(
     let first = if start < 0i64 { 0i64 } else if start > last { last } else { start }
     for row in first..last {
         if filter.len() > 0u64 {
-            let eid = sk_text_at(effects.clone(), row, "Id").0
+            let eid = cs_text_at(effects.clone(), row, "Id").0
             let at = eid.find(filter.clone()) catch { std.NotFound { .. } => u64.MAX }
             if at == u64.MAX { continue }
         }
@@ -692,47 +524,47 @@ fn sk_select_effects(
 
 fn sk_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
     let route = "skill export"
-    let game = sk_value(inv.clone(), "--game")
+    let game = cs_opt(inv.clone(), "--game")
     let game_id = if game == "1" { 1i64 } else { 2i64 }
-    let gems = sk_values(inv.clone(), "--gem")
+    let gems = cs_vals(inv.clone(), "--gem")
     if game_id == 2i64 && gems.len() > 0u64 {
         return rl_usage(route, "For a PoE 2 gem, use 'pypoe gem export NAME'")
     }
-    let root = sk_value(inv.clone(), "--data-dir")
+    let root = cs_opt(inv.clone(), "--data-dir")
     if root.len() == 0u64 {
         if game_id == 1i64 { return rl_failure("Provide --data-dir DIR to read local game files.") }
-        return rl_failure("No local PoE 2 data found. Run: pypoe build download --patch ${sk_default_build(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
+        return cs_missing_data_poe2()
     }
-    let lang = sk_value(inv.clone(), "--language")
+    let lang = cs_opt(inv.clone(), "--language")
     let language = if lang.len() == 0u64 { "English" } else { lang }
-    let build = sk_build(root.clone(), sk_value(inv.clone(), "--patch"), game_id)
+    let build = cs_build(root.clone(), cs_opt(inv.clone(), "--patch"), game_id)
     let names = skill1_tables()
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
     for i in 0u64..names.len() {
         if i < 2u64 {
-            let loaded = try { sk_load_table(root.clone(), build.clone(), language.clone(), game_id, names[i].clone())? } catch {
+            let loaded = try { cs_load_table(root.clone(), build.clone(), language.clone(), game_id, names[i].clone())? } catch {
                 RootError.Failure { message } => return rl_failure(message),
                 RootError.Usage { message, .. } => return rl_usage(route, message),
             }
             tables.push(loaded)
         } else {
-            tables.push(sk_load_optional(root.clone(), build.clone(), language.clone(), game_id, names[i].clone()))
+            tables.push(cs_load_optional(root.clone(), build.clone(), language.clone(), game_id, names[i].clone()))
         }
     }
-    let (start, stop) = sk_rows(inv.clone())
-    let every = sk_has(inv.clone(), "--all")
-    let gem_table: pypoe_blood.game.Table = if tables.len() > 10u64 { tables[10u64].clone() } else { sk_empty_table() }
+    let (start, stop) = cs_rows(inv.clone())
+    let every = cs_has(inv.clone(), "--all")
+    let gem_table: pypoe_blood.game.Table = if tables.len() > 10u64 { tables[10u64].clone() } else { cs_empty_table() }
     let selected = sk_select_effects(
         tables[0u64].clone(), tables[1u64].clone(), gem_table,
-        sk_values(inv.clone(), "--id"), inv.operands.clone(), gems,
+        cs_vals(inv.clone(), "--id"), inv.operands.clone(), gems,
         "", start, stop, every,
     )
     if selected.1.len() > 0u64 { return rl_failure(selected.1.clone()) }
-    let lua = sk_value(inv.clone(), "--format") == "lua"
+    let lua = cs_opt(inv.clone(), "--format") == "lua"
     let pages = sk_skill1_pages_at(tables, selected.0, lua, root.clone(), language.clone())
     if pages.1.len() > 0u64 { return rl_failure(pages.1.clone()) }
-    let output_dir = sk_value(inv.clone(), "--output-dir")
-    let output_file = sk_value(inv.clone(), "--output")
+    let output_dir = cs_opt(inv.clone(), "--output-dir")
+    let output_file = cs_opt(inv.clone(), "--output")
     let folder = output_dir.len() > 0u64
     let target = if folder { output_dir } else if output_file.len() > 0u64 { output_file } else { "-" }
     cam_publish(pages.0, target, folder, inv.quiet)

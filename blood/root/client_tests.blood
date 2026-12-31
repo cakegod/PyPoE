@@ -23,3 +23,15 @@ test "client mod helpers map tablet and chart description files" {
         assert mod_matches(1i64, generation, mode, 0i64, 2i64, 2i64) == (i == 1i64 || i == 5i64)
     }
 }
+
+test "client mod helpers handle unknown names, empty patches and mode mismatches" {
+    let names = mod_domains(false, "")
+    assert mod_code(names.clone(), "") == 0i64
+    assert mod_code(names.clone(), "unknown-domain") == -1i64
+    assert mod_code(names.clone(), " tablet ") > 0i64
+    let old = mod_domains(false, "0.5.5.10")
+    assert mod_code(old, "unknown-domain") == -1i64
+    assert mod_matches(1i64, 1i64, 0i64, 1i64, 1i64, 2i64)
+    assert !mod_matches(1i64, 1i64, 1i64, 1i64, 1i64, 2i64)
+    assert !mod_matches(1i64, 1i64, 0i64, 2i64, 1i64, 0i64)
+}

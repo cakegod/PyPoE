@@ -19,41 +19,27 @@ pub struct CiTable {
 }
 
 fn ci_out(text: str) needs { std.sys.Stdio } {
-    std.sys.Stdio.write_out(std.bytes.of_str(text).view_of()) ?? ()
+    cs_out(text)
 }
 
 pub fn ci_failure(message: str) -> i64 needs { std.sys.Stdio } {
-    std.sys.Stdio.eprintln("Error: $message")
-    1i64
+    rl_failure(message)
 }
 
 fn ci_usage(route: str, message: str) -> i64 needs { std.sys.Stdio } {
-    let suffix = if message.ends_with(" ") { "" } else { "\n" }
-    std.sys.Stdio.eprintln("pypoe $route: $message${suffix}Try: pypoe $route --help")
-    2i64
+    rl_usage(route, message)
 }
 
 pub fn ci_has(list: OptionList, name: str) -> bool {
-    for i in 0u64..list.names.len() {
-        if list.names[i] == name { return true }
-    }
-    false
+    cs_has_list(list, name)
 }
 
 pub fn ci_opt(inv: RouteInvocation, name: str) -> str {
-    let value = ""
-    for i in 0u64..inv.options.names.len() {
-        if inv.options.names[i] == name { value = inv.options.values[i].clone() }
-    }
-    value
+    cs_opt(inv, name)
 }
 
 pub fn ci_vals(inv: RouteInvocation, name: str) -> Vec<str> {
-    let values: Vec<str> = Vec.new<str>()
-    for i in 0u64..inv.options.names.len() {
-        if inv.options.names[i] == name { values.push(inv.options.values[i].clone()) }
-    }
-    values
+    cs_vals(inv, name)
 }
 
 pub fn ci_default_patch(game: i64) -> str needs { std.sys.Fs } {
@@ -64,11 +50,7 @@ pub fn ci_default_patch(game: i64) -> str needs { std.sys.Fs } {
 }
 
 pub fn ci_local_path(inv: RouteInvocation, value: str) -> str needs { std.sys.Env } {
-    let home = match std.sys.Env.var_non_empty("HOME") {
-        .Some(v) => v,
-        .None => "",
-    }
-    pypoe_blood.root.local_path(value.clone(), home)
+    cs_local_path(inv, value)
 }
 
 fn ci_path_candidates(game: i64, lang: str, table: str) -> Vec<str> {
@@ -364,12 +346,53 @@ fn ci_catalogue(root: str, game: i64, patch: str, lang: str, base: pypoe_blood.g
     CiCatalog { names: labels, choices: choices, error: "" }
 }
 
+/// Gem discovery through the real gem catalogue loader (goose/discovery.goose).
+fn ci_gem_find(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } fails { std.sys.IoError } {
+    let root_opt = ci_opt(inv.clone(), "--data-dir")
+    let root = if root_opt.len() > 0u64 { ci_local_path(inv.clone(), root_opt.clone()) } else { "" }
+    if root.len() == 0u64 {
+        return cs_missing_data_poe2()
+    }
+    let root_exists = try { std.sys.Fs.exists(root.clone())? } catch { std.sys.IoError { .. } => false }
+    if !root_exists { return ci_failure("Cannot read data directory: $root") }
+    let patch_opt = ci_opt(inv.clone(), "--patch")
+    let patch = if patch_opt.len() > 0u64 { patch_opt.clone() } else { ci_default_patch(2i64) }
+    let lang_req = ci_opt(inv.clone(), "--language")
+    let cfg = ci_opt(inv.clone(), "--config")
+    let raw_lang = if lang_req.len() > 0u64 { lang_req.clone() } else if cfg.len() > 0u64 {
+        let loaded = load_profile(cfg.clone())
+        setting(loaded.0.clone(), "language")
+    } else { "English" }
+    let lang = language_name(raw_lang.clone())
+    if lang.starts_with("Invalid language") { return ci_failure(lang) }
+    let err = ""
+    let (data, loaded) = pypoe_blood.gems.gem_load_client(root.clone(), patch.clone(), lang.clone(), mut err, true)
+    if !loaded { return ci_failure(err) }
+    let names = pypoe_blood.gems.gem_catalogue_names(data.clone())
+    let choices: Vec<Choice> = Vec.new<Choice>()
+    for name in names {
+        choices.push(Choice { name: name.clone(), target: choices.len().to_i64(), key: folded(name.clone(), 0i64) })
+    }
+    if choices.len() == 0u64 { return ci_failure("No gem names available.") }
+    let query = if inv.operands.len() > 0u64 { inv.operands[0u64].clone() } else { "" }
+    let hits = search(choices.clone(), choices.len().to_i64(), query, false)
+    let out = ""
+    for hit in hits {
+        if hit.index >= 0i64 && hit.index.to_u64() < choices.len() {
+            out.push(choices[hit.index.to_u64()].name.clone())
+            out.push("\n")
+        }
+    }
+    ci_out(out)
+    0i64
+}
+
 fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     let root_opt = ci_opt(inv.clone(), "--data-dir")
     let root = if root_opt.len() > 0u64 { ci_local_path(inv.clone(), root_opt.clone()) } else { "" }
     if root.len() == 0u64 {
         if resource == "gem" {
-            return ci_failure("No local PoE 2 data found. Run: pypoe build download --patch ${ci_default_patch(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
+            return cs_missing_data_poe2()
         }
         return ci_failure("Provide --data-dir DIR to read local game files.")
     }
@@ -481,58 +504,15 @@ pub fn ci_publish(drafts: Vec<CiDraft>, target: str, folder: bool, lua: bool, qu
     if lua && !folder && drafts.len() > 1u64 {
         return ci_failure("This export produces multiple Lua modules. Use --output-dir DIR.")
     }
-    let combined = ""
-    for i in 0u64..drafts.len() {
-        let d = drafts[i]
+    let out: Vec<CsOutPage> = Vec.new<CsOutPage>()
+    for d in drafts {
         if d.hold.len() > 0u64 {
-            // Review notes are printed once, in the same compact form as Goose.
-            ci_out("")
             std.sys.Stdio.eprintln("Review ${draft_review_escape(d.body.clone())} · ${draft_review_escape(d.hold.clone())}")
         }
-        if i > 0u64 { combined.push("\n") }
-        combined.push(d.body.clone())
-        combined.push("\n")
+        let label = if d.hold.len() > 0u64 { review_filename(d.label.clone()) } else { d.label.clone() }
+        out.push(CsOutPage { label: label, body: d.body.clone() })
     }
-    let stdout = !folder && target == "-"
-    if stdout {
-        ci_out(combined)
-        return 0i64
-    }
-    if folder {
-        let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
-        if exists { return ci_failure("$target already exists. Choose a new destination.") }
-        try { std.sys.Fs.make_dir_all(target.clone())? } catch {
-            std.sys.IoError { .. } => return ci_failure("A parent is not a folder. Choose a different path.")
-        }
-        for d in drafts.clone() {
-            let label = if d.hold.len() > 0u64 { review_filename(d.label.clone()) } else { d.label.clone() }
-            let path = "${target}/${label}"
-            try { std.sys.Fs.write(path, std.bytes.of_str(d.body.clone()))? } catch {
-                std.sys.IoError { .. } => return ci_failure("Export incomplete: $target")
-            }
-        }
-        if !quiet {
-            let word = if drafts.len() == 1u64 { "file" } else { "files" }
-            std.sys.Stdio.eprintln("Saved ${drafts.len()} ${word} in ${target}")
-        }
-        return 0i64
-    }
-    let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
-    if exists { return ci_failure("$target already exists. Choose a new destination.") }
-    let parent = pypoe_blood.source.parent_path(target.clone())
-    if parent.len() > 0u64 && parent != "." && parent != "/" {
-        let parent_exists = try { std.sys.Fs.exists(parent.clone())? } catch { std.sys.IoError { .. } => false }
-        if !parent_exists {
-            try { std.sys.Fs.make_dir_all(parent.clone())? } catch {
-                std.sys.IoError { .. } => return ci_failure("A parent is not a folder. Choose a different path.")
-            }
-        }
-    }
-    try { std.sys.Fs.write(target.clone(), std.bytes.of_str(combined))? } catch {
-        std.sys.IoError { .. } => return ci_failure("Export incomplete: $target")
-    }
-    if !quiet { std.sys.Stdio.eprintln("Saved to ${target}") }
-    0i64
+    cs_publish_pages(out, target, folder, quiet, false)
 }
 
 fn ci_item_markup(raw: str, first: bool) -> str {
@@ -597,7 +577,7 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
     if root_opt.len() == 0u64 {
         let game = if ci_opt(inv.clone(), "--game") == "1" { 1i64 } else { 2i64 }
         if game == 1i64 { return ci_failure("Provide --data-dir DIR to read local game files.") }
-        return ci_failure("No local PoE 2 data found. Run: pypoe build download --patch ${ci_default_patch(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
+        return cs_missing_data_poe2()
     }
     let root = ci_local_path(inv.clone(), root_opt.clone())
     let game = if ci_opt(inv.clone(), "--game") == "1" { 1i64 } else { 2i64 }
@@ -1124,6 +1104,7 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
                 if outcomes.tables.len() == 0u64 {
                     load_item_outcomes(mut outcomes, root.clone(), patch.clone(), lang.clone(), base.count)
                 }
+                prepare_outcome_text(mut outcomes, root.clone(), patch.clone(), lang.clone())
                 match extra.currency.lookup(i) {
                     .Some(row) => {
                         let outcome = item_outcome_fields(outcomes.clone(), base, i, extra.tables[0], row, mut fields)
@@ -1291,10 +1272,10 @@ fn ci_basename(path: str) -> str {
     "${path[slash..]}"
 }
 
-pub fn run_cli_item(inv: pypoe_blood.root.RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+pub fn run_cli_item(inv: pypoe_blood.root.RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } fails { std.sys.IoError } {
     let route = inv.route.clone()
     if route == "item find" { return ci_run_discover(inv.clone(), "item") }
-    if route == "gem find" { return ci_run_discover(inv.clone(), "gem") }
+    if route == "gem find" { return ci_gem_find(inv.clone())? }
     if route == "item export" { return ci_run_item_export(inv.clone()) }
     if route == "ascendancy export" { return run_cli_ascendancy(inv.clone()) }
     ci_failure("Unsupported item route: $route")

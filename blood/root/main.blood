@@ -24,7 +24,7 @@ fn usage(route: str, message: str) -> i64 needs { std.sys.Stdio } {
     2i64
 }
 
-pub fn run(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo } fails { std.sys.IoError } {
+pub fn run(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo } fails { std.sys.IoError } {
     if args.len() == 0u64 { return usage("", "expected a command") }
     let first = 1u64
     while first < args.len() && (args[first] == "--offline" || args[first] == "--debug" || args[first] == "--quiet" || args[first] == "-q") {

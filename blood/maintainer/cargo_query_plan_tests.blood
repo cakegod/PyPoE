@@ -56,3 +56,24 @@ test "cargo query intent validates connectivity and safe literals" {
     assert cargo_sample_key_status(intent, CargoSample { captured: true, matching_rows: 2i64 }) == "duplicate_in_sample"
     assert cargo_sample_key_status(intent, CargoSample {}) == "not_observed"
 }
+
+test "cargo query plan array and observed column checks" {
+    assert cargo_plan_array(true, true)
+    assert !cargo_plan_array(false, true)
+    assert cargo_plan_array(false, false)
+    let alias = CargoAlias { table: "items", alias: "i" }
+    let observed: Vec<CargoAlias> = Vec.new<CargoAlias>()
+    assert cargo_observed_table(alias.clone(), observed.clone()) == -1i64
+    observed.push(CargoAlias { table: "items", alias: "i" })
+    assert cargo_observed_table(alias, observed) == 0i64
+    let col = CargoColumn { owner: 0i32, field: "metadata_id", label: "id" }
+    let cols: Vec<CargoColumn> = Vec.new<CargoColumn>()
+    assert cargo_observed_key(col.clone(), 0i64, cols.clone()) == -1i64
+    cols.push(CargoColumn { owner: 0i32, field: "metadata_id", label: "id" })
+    assert cargo_observed_key(col, 0i64, cols.clone()) == 0i64
+    assert cargo_observed_key(CargoColumn { owner: 0i32, field: "other", label: "id" }, 0i64, cols) == -1i64
+    let eq = CargoFilter { owner: 0i32, field: "x", op: "eq", literal: "y" }
+    assert cargo_filter_consistency(eq, CargoValue { kind: CargoValueKind.Null }) == 1i32
+    let lt = CargoFilter { owner: 0i32, field: "x", op: "lt", literal: "y" }
+    assert cargo_filter_consistency(lt, CargoValue { kind: CargoValueKind.Null }) == 0i32
+}

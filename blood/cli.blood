@@ -1,42 +1,12 @@
 namespace pypoe_blood.cli
 
-fn data_text(name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
-    let chosen = pypoe_blood.root.data_path("data/$name")
-    std.sys.Fs.read_text(chosen)?
-}
-
-fn data_bytes(name: str) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError } {
-    let chosen = pypoe_blood.root.data_path("data/$name")
-    std.sys.Fs.read(chosen)?
-}
-
-fn parse_dec(s: str) -> i64 {
-    if s.len() == 0u64 { return -1i64 }
-    let value: i64 = 0i64
-    for i in 0..s.len() {
-        let c = s.byte(i)
-        if c < 48u8 || c > 57u8 { return -1i64 }
-        value = value * 10i64 + (c - 48u8).to_i64()
+/// Read the exact help text from the shared command index.
+fn help_text(program: str) -> str needs { std.sys.Fs } {
+    let command = try { pypoe_blood.root.load_command(program)? } catch {
+        pypoe_blood.root.RootError.Failure { .. } => return "",
+        pypoe_blood.root.RootError.Usage { .. } => return "",
     }
-    value
-}
-
-/// Read the exact help text from the bundled command table.
-fn help_text(program: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
-    let tsv = data_text("commands.tsv")?
-    let blob = data_bytes("commands.bin")?
-    for line in tsv.split("\n") {
-        let parts = line.split("\t")
-        if parts.len() >= 7u64 && parts[0] == program {
-            let first = parse_dec(parts[5])
-            let last = parse_dec(parts[6])
-            if first >= 0i64 && last >= first && last.to_u64() <= blob.len() {
-                let piece = blob[first.to_u64()..last.to_u64()]
-                return std.text.from_utf8_slice(piece)?
-            }
-        }
-    }
-    ""
+    command.text
 }
 
 fn is_blank(s: str) -> bool {
@@ -75,17 +45,15 @@ fn build_number_ok(s: str) -> bool {
 }
 
 fn write_out_str(s: str) -> () needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out(std.bytes.of_str(s).view_of())?
+    pypoe_blood.root.rl_write_out(s)?
 }
 
 fn usage_line(route: str, message: str) -> i64 needs { std.sys.Stdio } {
-    std.sys.Stdio.eprintln("pypoe $route: $message\nTry: pypoe $route --help")
-    2i64
+    pypoe_blood.root.rl_usage(route, message)
 }
 
 fn failure_line(message: str) -> i64 needs { std.sys.Stdio } {
-    std.sys.Stdio.eprintln("Error: $message")
-    1i64
+    pypoe_blood.root.rl_failure(message)
 }
 
 fn command_name(route: str) -> str {
@@ -141,9 +109,6 @@ pub fn run(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood
                     operands.push(arg)
                     continue
                 }
-                if arg == "catalog" {
-                    return failure_line("Table catalog export is not available in the Blood build yet.")
-                }
                 let found = pypoe_blood.gems.gem_suggestion(["find", "export"], arg.clone())
                 let hint = ""
                 if found.len() > 14u64 {
@@ -158,10 +123,7 @@ pub fn run(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood
         }
         if arg == "--help" || arg == "-h" {
             let program = if route == "table find" && operands.len() == 1u64 { "pypoe table" } else { command_name(route) }
-            let text = try { help_text(program)? } catch {
-                std.sys.IoError { .. } => "Help text unavailable.",
-                std.Malformed { .. } => "Help text unavailable."
-            }
+            let text = help_text(program)
             if text.len() == 0u64 { return usage_line(route, "Help text unavailable.") }
             write_out_str(text)?
             return 0i64
@@ -310,10 +272,7 @@ pub fn run(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood
         }
     }
     if route.len() == 0u64 {
-        let text = try { help_text("pypoe")? } catch {
-            std.sys.IoError { .. } => "Help text unavailable.",
-            std.Malformed { .. } => "Help text unavailable."
-        }
+        let text = help_text("pypoe")
         if text.len() > 0u64 {
             write_out_str(text)?
             return 0i64

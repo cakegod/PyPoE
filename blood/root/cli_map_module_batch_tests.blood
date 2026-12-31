@@ -139,20 +139,20 @@ test "tag module writes ids, names and gem tag lookup" {
     ])?
     let pages = tag_module(tags.clone(), false)?
     assert pages.len() == 1u64
-    assert pages[0].label == "tags.lua"
+    assert pages[0].label == "lua_module_tags.lua"
     assert pages[0].route == "Game/tags"
-    assert pages[0].body.contains("id = \"fire\"")
-    assert pages[0].body.contains("name = \"Fire\"")
-    assert !pages[0].body.contains("name = \"\"")
+    assert pages[0].body.contains("\tfire = {\n\t\tname = 'Fire',\n\t},")
+    assert pages[0].body.contains("\tcold = {},")
+    assert !pages[0].body.contains("name = ''")
     let gem = cmbt_string_table("Id:ref|string Name:ref|string", [
         ["Metadata/Items/Gems/SkillGemFireball", "[Fire|Fireball]"],
     ])?
     let gem_pages = tag_module(gem, true)?
-    assert gem_pages.len() == 2u64
-    assert gem_pages[0].label == "gem_tags.lua"
-    assert gem_pages[0].body.contains("id = \"Metadata/Items/Gems/SkillGemFireball\"")
-    assert gem_pages[0].body.contains("ordinal = 1")
-    assert gem_pages[1].body.contains("Fireball = \"Metadata/Items/Gems/SkillGemFireball\"")
+    assert gem_pages.len() == 1u64
+    assert gem_pages[0].label == "lua_module_gem_tags.lua"
+    assert gem_pages[0].body.contains("id = 1")
+    assert gem_pages[0].body.contains("tag = 'Fireball'")
+    assert gem_pages[0].body.contains("data.lookup = {\n\tFireball = 'Metadata/Items/Gems/SkillGemFireball',\n}")
 }
 
 test "keyword module rejects duplicates and emits lookup" {

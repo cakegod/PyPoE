@@ -1,0 +1,211 @@
+namespace pypoe_blood.root
+
+pub fn rl_reject_offline(program: str, route: str, inv: RouteInvocation) -> i64 needs { std.sys.Stdio } {
+    if rl_has(inv.options.clone(), "--offline") {
+        let live = rl_has(inv.options.clone(), "--live")
+        let network = route == "build download" || route == "wiki publish" || route == "wiki verify"
+            || route == "wiki login" || live
+            || rl_has(inv.options.clone(), "--allow-download")
+        if network {
+            let _ = program
+            return rl_usage(route, "This action requires network access and cannot be used with --offline.")
+        }
+    }
+    -1i64
+}
+
+pub fn rl_export_needs_data(route: str, inv: RouteInvocation) -> (bool, str) {
+    // Validate the common `--data-dir`/`--patch`/`--game` rules and report
+    // whether a PoE 2 data directory was supplied.
+    let root = rl_value(inv.options.clone(), "--data-dir")
+    if root.len() == 0u64 { return (false, "") }
+    (true, root)
+}
+
+
+pub fn rl_gem_usage(route: str, message: str) -> i64 needs { std.sys.Stdio } {
+    rl_write_err("pypoe ${route}: ${message}")
+    2i64
+}
+
+pub fn rl_validate(program: str, route: str, inv: RouteInvocation) -> i64 needs { std.sys.Stdio } {
+    let _ = program
+    let opts = inv.options.clone()
+    let game = rl_value(opts.clone(), "--game")
+    let game_id = if game == "1" { 1i64 } else { 2i64 }
+    // --patch format
+    if rl_has(opts.clone(), "--patch") {
+        let v = rl_value(opts.clone(), "--patch")
+        if !build_number(v.clone()) {
+            return rl_usage(route, "argument --patch: Invalid patch version '$v'; expected dotted numbers")
+        }
+    }
+    // PoE 1 sources: --patch or --data-dir, not both (route specific).
+    let has_data = rl_has(opts.clone(), "--data-dir")
+    let has_patch = rl_has(opts.clone(), "--patch")
+    if has_data && has_patch {
+        if route == "mastery export" || route == "map export" {
+            return rl_usage(route, "argument --patch: not allowed with argument --data-dir")
+        }
+        if route == "item export" || route == "mod export" || route == "area export" || route == "ascendancy export" || route == "module export" {
+            if game_id == 1i64 { return rl_usage(route, "For PoE 1, use --patch or --data-dir, not both.") }
+        }
+        if route == "item export" {
+            return rl_usage(route, "use --patch or --data-dir")
+        }
+    }
+    // --language validation
+    if rl_has(opts.clone(), "--language") {
+        let lang = rl_value(opts.clone(), "--language")
+        if game_id == 1i64 && (route == "area export" || route == "item export" || route == "mod export" || route == "ascendancy export" || route == "module export") {
+            return rl_usage(route, "--language for ${route} is PoE 2 only. For PoE 1 use --config FILE.")
+        }
+        if lang.trim().len() == 0u64 || !valid_language(lang.clone()) {
+            let choices = preferences()[0].choices
+            return rl_usage(route, "argument --language: Invalid language '$lang'. Choose from ${choices}.")
+        }
+    }
+    // --filter-id blank and --filter-name regex basics
+    if rl_has(opts.clone(), "--filter-id") && rl_value(opts.clone(), "--filter-id").trim().len() == 0u64 {
+        return rl_usage(route, "argument --filter-id: give a pattern, or use --all to select every row")
+    }
+    if rl_has(opts.clone(), "--filter-name") {
+        let pat = rl_value(opts.clone(), "--filter-name")
+        if pat.contains("[") && !pat.contains("]") {
+            return rl_usage(route, "argument --filter-name: invalid regular expression: regex: unclosed class in ${pat}")
+        }
+    }
+    // gem routes
+    if route == "gem export" || route == "gem inspect" || route == "gem package" || route == "gem find" {
+        if inv.operands.len() > 1u64 {
+            return rl_usage(route, "unrecognized arguments: ${inv.operands[1u64]}\nQuote a name or search phrase as one argument. ")
+        }
+        let has_id = rl_has(opts.clone(), "--id")
+        let has_all = rl_has(opts.clone(), "--all")
+        let has_name = inv.operands.len() == 1u64
+        if route != "gem find" {
+            if has_id && has_name {
+                if inv.id_pos >= 0i64 && inv.operand_pos >= 0i64 && inv.id_pos < inv.operand_pos {
+                    return rl_usage(route, "argument NAME: not allowed with argument --id")
+                }
+                return rl_usage(route, "argument --id: not allowed with argument NAME")
+            }
+            if route == "gem inspect" && has_all {
+                return rl_usage(route, "unrecognized arguments: --all")
+            }
+            if route == "gem export" && has_all && (has_id || has_name) {
+                if has_id { return rl_usage(route, "argument --all: not allowed with argument --id") }
+                return rl_usage(route, "argument --all: not allowed with argument NAME")
+            }
+            if has_id {
+                let id = rl_value(opts.clone(), "--id")
+                let valid = id.starts_with("Metadata/") && id.len() > 9u64 && "${id[9u64..]}".trim().len() > 0u64
+                if !valid { return rl_usage(route, "--id needs the exact Metadata/... identifier.") }
+            }
+            if has_name {
+                let name = inv.operands[0].clone()
+                if route != "gem package" && (name.trim().len() == 0u64 || rl_ascii_fold(name.clone()).starts_with("metadata/")) {
+                    return rl_usage(route, "Give one gem name or use --id Metadata/… for an exact game ID.")
+                }
+            }
+            if route == "gem export" && !has_id && !has_all && !has_name {
+                return rl_gem_usage(route, "one of the arguments NAME --id --all is required\nExample: pypoe gem export -o ice.wiki \"Ice Nova\"")
+            }
+            if route == "gem inspect" && !has_id && !has_name {
+                return rl_gem_usage(route, "one of the arguments NAME --id is required\nExample: pypoe gem inspect \"Ice Nova\"")
+            }
+            if route == "gem package" {
+                if !has_id && !has_name {
+                    return rl_gem_usage(route, "Give a gem name or --id Metadata/….")
+                }
+                if !rl_has(opts.clone(), "--output-dir") {
+                    return rl_usage(route, "missing --output-dir")
+                }
+            }
+            if route == "gem inspect" && rl_has(opts.clone(), "--base-revision") {
+                let rev = rl_value(opts.clone(), "--base-revision")
+                if !rl_has(opts.clone(), "--article") {
+                    return rl_usage(route, "--base-revision requires --article")
+                }
+                let parsed = try { std.num.parse_i64(rev.clone())? } catch { std.Malformed { .. } => -999i64, std.Overflow { .. } => -999i64 }
+                if parsed == -999i64 {
+                    return rl_usage(route, "argument --base-revision: invalid int value: '${rev}'")
+                }
+                if parsed <= 0i64 {
+                    return rl_usage(route, "--base-revision must be positive")
+                }
+            }
+        }
+    }
+    if route == "skill export" && rl_has(opts.clone(), "--gem") {
+        return rl_usage(route, "For a PoE 2 gem, use 'pypoe gem export NAME'")
+    }
+    if route == "gem check" && rl_has(opts.clone(), "--fail-on-change") && !rl_has(opts.clone(), "--baseline") {
+        return rl_usage(route, "--fail-on-change requires --baseline")
+    }
+    // selection conflicts for export routes
+    if route.contains(" export") {
+        let has_rows = rl_has(opts.clone(), "--rows")
+        let has_id = rl_has(opts.clone(), "--id")
+        let has_filter = rl_has(opts.clone(), "--filter-id")
+        let has_all = rl_has(opts.clone(), "--all")
+        if has_rows && has_id { return rl_usage(route, "argument --id: not allowed with argument --rows") }
+        if has_rows && has_filter { return rl_usage(route, "argument --filter-id: not allowed with argument --rows") }
+        if (has_all || has_id || has_filter) && inv.operands.len() > 0u64 && route != "unique export" && route != "wiki publish" && route != "wiki review" && route != "wiki compare" && route != "wiki verify" && route != "wiki audit" {
+            if route != "gem export" && route != "gem package" {
+                return rl_usage(route, "Use names or a selection flag, not both")
+            }
+        }
+        if route == "mastery export" && inv.operands.len() == 0u64 && !has_rows && !has_id && !has_all && !has_filter {
+            return rl_usage(route, "Give a name or choose a selection such as --id, --rows or --all")
+        }
+    }
+    // wiki publish / compare validation
+    if route == "wiki review" && inv.operands.len() == 0u64 { return rl_usage(route, "missing RUN") }
+    if route == "wiki publish" {
+        if inv.operands.len() == 0u64 { return rl_usage(route, "missing APPROVAL") }
+        if !rl_has(opts.clone(), "--sha256") { return rl_usage(route, "missing --sha256") }
+        if rl_has(opts.clone(), "--limit") {
+            let v = rl_value(opts.clone(), "--limit")
+            let n = try { std.num.parse_i64(v.clone())? } catch { std.Malformed { .. } => 0i64, std.Overflow { .. } => 0i64 }
+            if n <= 0i64 { return rl_usage(route, "argument --limit: invalid count") }
+        }
+        if rl_has(opts.clone(), "--batch-size") {
+            let v = rl_value(opts.clone(), "--batch-size")
+            let n = try { std.num.parse_i64(v.clone())? } catch { std.Malformed { .. } => 0i64, std.Overflow { .. } => 0i64 }
+            if n <= 0i64 || n > 50i64 { return rl_usage(route, "argument --batch-size: invalid count") }
+        }
+    }
+    if route == "wiki compare" {
+        if rl_has(opts.clone(), "--all") && rl_has(opts.clone(), "--topic") && rl_value(opts.clone(), "--topic").contains("gem") {
+            return rl_usage(route, "Choose individual gem pages instead of --all.")
+        }
+        let live = rl_has(opts.clone(), "--live")
+        let snapshot = rl_value(opts.clone(), "--wiki-snapshot")
+        if live == (snapshot.len() > 0u64) {
+            return rl_usage(route, "Choose --live or --wiki-snapshot FILE.")
+        }
+    }
+    if route == "wiki audit" {
+        let live = rl_has(opts.clone(), "--live")
+        let snapshot = rl_value(opts.clone(), "--wiki-snapshot")
+        if live == (snapshot.len() > 0u64) {
+            return rl_usage(route, "Choose --live or --wiki-snapshot FILE.")
+        }
+    }
+    if route == "build download" && rl_has(opts.clone(), "--latest") && rl_has(opts.clone(), "--patch") {
+        return rl_usage(route, "Choose --latest or --patch.")
+    }
+    if route == "schema generate" {
+        let upstream = rl_has(opts.clone(), "--upstream")
+        let source = inv.operands.len() > 0u64
+        if upstream == source { return rl_usage(route, "Choose one of --upstream or SOURCE.") }
+        if rl_has(opts.clone(), "--offline") {
+            if upstream { return rl_usage(route, "This action requires network access and cannot be used with --offline.") }
+            if source && inv.operands[0].contains("://") {
+                return rl_usage(route, "Cannot download a schema with --offline.")
+            }
+        }
+    }
+    -1i64
+}

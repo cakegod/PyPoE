@@ -102,12 +102,12 @@ pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
 }
 
 fn gr_project_variant(mut batch: GemBatch, data: pypoe_blood.gems.SkillData, pick: pypoe_blood.gems.GemChoice,
-    mut page: pypoe_blood.gems.SkillPage) -> GemRecord {
+    mut page: pypoe_blood.gems.SkillPage) -> GemRecord needs { std.sys.Fs } {
     let levels = pypoe_blood.gems.GemLevels { timing: pypoe_blood.gems.gem_axis_new(),
         primary: pypoe_blood.gems.gem_axis_new(), requirements: pypoe_blood.gems.gem_axis_new() }
     let audit = pypoe_blood.gems.GemAudit {}
-    let resources = pypoe_blood.gems.GemResources { index: data.index.clone(),
-        book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {} }
+    let prepared = pypoe_blood.gems.gem_resources_for(data.clone(), pick.clone(), data.client.root.clone(), data.client.lang.clone(), false)
+    let resources = prepared.0
     let ok = pypoe_blood.gems.project_gem(data.clone(), pick.clone(), resources, mut page, mut levels, mut audit)
     let _ = ok
     let fields = page.fields.clone()

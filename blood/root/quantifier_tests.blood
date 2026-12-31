@@ -1,0 +1,61 @@
+// Quantifier lookup table and slot resolution contracts.
+namespace pypoe_blood.root
+
+test "stat lookup fields parse fallback offset and hashes" {
+    let fields: Vec<str> = ["passive_hash", "PassiveSkills", "Name", "PassiveSkillGraphId", "0", "&lt;random Passive Skill&gt;"]
+    let parsed = stat_lookup_from_fields(fields)
+    assert parsed.1
+    assert parsed.0.name == "passive_hash"
+    assert parsed.0.offset == 0i64
+    assert parsed.0.fallback == "&lt;random Passive Skill&gt;"
+    let short_fields: Vec<str> = ["a", "b", "c", "d", "1"]
+    let short = stat_lookup_from_fields(short_fields)
+    assert short.1 && short.0.offset == 1i64 && short.0.fallback.len() == 0u64
+    let bad: Vec<str> = ["only", "four"]
+    assert !stat_lookup_from_fields(bad).1
+    assert stat_hash_key("passive_hash", -1i64, 0i64) == 65535i64
+    assert stat_hash_key("other", -1i64, 0i64) == -1i64
+    assert stat_hash_key("ultimatum_wager_type_hash", -2i64, 0i64) == 65534i64
+    assert choice_family("lesser_affinity") == 0i64
+    assert choice_family("headhunter_indexable_monster_mod_name") == 3i64
+    assert choice_family("unknown") == -1i64
+    assert choice_tier(1i64) == "Medium"
+    assert !stat_lookup_uses_row(parsed.0)
+}
+
+test "lookup slots resolves fallback labels and passes unknown tokens to numeric" {
+    let rule = StatLookup {
+        name: "mod_value_to_item_class", table: "ItemClasses", value: "Name",
+        index: "row", offset: 0i64, fallback: "&lt;random item class&gt;",
+    }
+    let rules: Map<str, StatLookup> = Map.new<str, StatLookup>()
+    rules.insert("mod_value_to_item_class", rule)
+    let q = Quantifiers { rules: rules }
+    let low: Vec<i64> = [3i64, 7i64]
+    let high: Vec<i64> = [3i64, 7i64]
+    let labels: Vec<pypoe_blood.game.StatLabel> = Vec.new<pypoe_blood.game.StatLabel>()
+    let bytes = ""
+    let numeric = ""
+    let err = lookup_slots(q.clone(), "fire_damage mod_value_to_item_class 1 divide_by_one_thousand 2", low, high, mut labels, mut bytes, mut numeric)
+    assert err == ""
+    assert numeric == "fire_damage divide_by_one_thousand 2"
+    assert labels.len() == 1u64
+    assert labels[0u64].slot == 0i64
+    assert labels[0u64].text == "&lt;random item class&gt;"
+    let bad_low: Vec<i64> = Vec.new<i64>()
+    let bad_high: Vec<i64> = [1i64]
+    let labels2: Vec<pypoe_blood.game.StatLabel> = Vec.new<pypoe_blood.game.StatLabel>()
+    assert lookup_slots(q, "mod_value_to_item_class 1", bad_low, bad_high, mut labels2, mut bytes, mut numeric) == "Mismatched stat range lengths"
+}
+
+test "register stat lookups loads bundled rules and reports lookup tables" {
+    provide { std.sys.Host } {
+        let start = Quantifiers {}
+        let q = register_stat_lookups(mut start, "", "1.0.0.5.2", "English", 2i64)
+        assert q.rules.lookup("mod_value_to_item_class").is_some()
+        assert q.rules.lookup("passive_hash").is_some()
+        assert q.rules.lookup("lesser_affinity").is_some()
+        assert q.rules.len() >= 27u64
+        assert q.root.len() == 0u64 && q.game_id == 2i64
+    }
+}

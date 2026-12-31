@@ -1,0 +1,18 @@
+namespace pypoe_blood.root
+
+pub fn rl_tui(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+    if inv.route == "tui table" {
+        let folder = rl_value(inv.options.clone(), "--data-dir")
+        if folder.len() == 0u64 {
+            return rl_usage("tui table", "missing --data-dir")
+        }
+        let game = rl_value(inv.options.clone(), "--game")
+        let g = if game == "1" { 1i64 } else { 2i64 }
+        let resolved = pypoe_blood.source.local_path_checked(folder.clone())
+        if resolved.failed { return rl_failure("Cannot read data directory: $folder") }
+        return rl_failure("The browser requires an interactive terminal. Try: pypoe table find Item --game ${g}")
+    }
+    rl_failure("The browser requires an interactive terminal. Try: pypoe unique find hail")
+}
+
+// ------------------------------ generic route validation/dispatch ------------------------------

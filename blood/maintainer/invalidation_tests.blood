@@ -47,3 +47,14 @@ test "invalidation validates source changes, seeds and timed captures" {
     assert !invalidate_sources("", "", "", "", Vec.new<InvalidationChange>(), no_captures.clone(), 10i64, mut out)
     assert !invalidate_sources("", "", "", "", one, no_captures, 10001i64, mut out)
 }
+
+test "invalidation rejects unchanged or timed revisions without matching evidence" {
+    assert invalidation_change_valid(InvalidationChange { pageid: 1i64, old_revision: 0i64, new_revision: 1i64 })
+    assert !invalidation_change_valid(InvalidationChange { pageid: 1i64, old_revision: 0i64, new_revision: 0i64 })
+    assert !invalidation_change_valid(InvalidationChange { pageid: -1i64, old_revision: 0i64, new_revision: 1i64 })
+    assert invalidation_change_valid(InvalidationChange { pageid: 1i64, old_revision: 1i64, new_revision: 0i64 })
+    assert !invalidation_change_valid(InvalidationChange { pageid: 1i64, old_revision: 1i64, new_revision: 2i64, observed_at: "2026-01-01T00:00:00Z" })
+    assert !invalidation_role("")
+    let empty: Vec<InvalidationCapture> = Vec.new<InvalidationCapture>()
+    assert invalidation_parse_captures(empty)
+}

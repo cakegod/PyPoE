@@ -46,3 +46,17 @@ test "dependency entities, lexical roles and bounded frontier validation" {
     assert plan_dependencies(Vec.new<DependencyQuery>(), 1i64, 100i64, 4096i64).is_none()
     assert plan_dependencies(queries, 1i64, 100i64, 1i64).is_none()
 }
+
+test "dependency title and entity grammar rejects malformed titles" {
+    assert dependency_title("Page:Item#section") == "Item#section"
+    assert dependency_title("Page:Template:Item#x") == "Template:Item#x"
+    assert dependency_title("Template:Item") == ""
+    assert dependency_title("TemplateParam:Item#x") == ""
+    assert dependency_title("LuaFunction:Module:Item#f") == "Module:Item"
+    assert dependency_title("LuaFunction:Module:Item") == ""
+    assert dependency_title("LuaFunction:Item") == ""
+    assert !dependency_entity("Bad Entity")
+    assert !dependency_entity("Page:")
+    assert !dependency_intent("")
+    assert !dependency_intent("all")
+}

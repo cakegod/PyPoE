@@ -25,3 +25,81 @@ pub fn skill_file(s: SkillData, effect: i64, book: pypoe_blood.game.Descriptions
     }
     gem_book_source(book, path)
 }
+
+fn gem_csd_resolve(root: str, path: str) -> str needs { std.sys.Fs } {
+    let candidates = [
+        "${root}/${path}",
+        "${root}/Data/${path}",
+        "${root}/Data/StatDescriptions/${path}",
+        "${root}/Metadata/StatDescriptions/${path}",
+    ]
+    for candidate in candidates.clone() {
+        if std.sys.Fs.exists(candidate.clone()) ?? false { return candidate.clone() }
+    }
+    ""
+}
+
+/// Load one CSD file and its includes into the description book.
+pub fn gem_csd_load(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, optional: bool) -> (i64, str) needs { std.sys.Fs } {
+    let saved = book.sources.lookup(path.clone())
+    if saved.is_some() { return (saved.unwrap_or(-1i64), "") }
+    let chosen = gem_csd_resolve(root.clone(), path.clone())
+    if chosen.len() == 0u64 {
+        if optional { return (-1i64, "") }
+        return (-1i64, "Cannot read ${path}")
+    }
+    let raw = try { std.sys.Fs.read(chosen.clone())? } catch {
+        std.sys.IoError { .. } => {
+            if optional { return (-1i64, "") }
+            return (-1i64, "Cannot read ${path}")
+        }
+    }
+    if !book.index_utf16(path.clone(), raw.view_of(), lang.clone()) {
+        return (-1i64, "${path}: invalid UTF-16 stat description near ${book.error}")
+    }
+    let hit = book.sources.lookup(path.clone())
+    if hit.is_none() { return (-1i64, "Cannot index ${path}") }
+    let idx = hit.unwrap_or(-1i64)
+    let includes = book.files[idx.to_u64()].includes.clone()
+    let dir = pypoe_blood.source.parent_path(path.clone())
+    for parent in includes {
+        let direct = gem_csd_load(mut book, root.clone(), parent.clone(), lang.clone(), false)
+        if direct.0 >= 0i64 { continue }
+        if dir.len() > 0u64 {
+            let nested = gem_csd_load(mut book, root.clone(), "${dir}/${parent}", lang.clone(), false)
+            if nested.0 >= 0i64 { continue }
+        }
+        return (-1i64, direct.1)
+    }
+    (idx, "")
+}
+
+/// Prepare CSD descriptions and keyword links for one gem projection.
+pub fn gem_resources_for(s: SkillData, pick: GemChoice, root: str, lang: str, first: bool) -> (GemResources, str) needs { std.sys.Fs } {
+    let book = pypoe_blood.game.Descriptions {}
+    let links = pypoe_blood.game.Links {}
+    let _ = links.init_links(first)
+    let terms = gem_table(s.client.clone(), "KeywordPopups")
+    if terms.count > 0i64 { links.keyword_terms(terms) }
+    let mut_err = ""
+    if pick.effect >= 0i64 {
+        let path = skill_path(s.clone(), pick.effect)
+        let loaded = gem_csd_load(mut book, root.clone(), path.clone(), lang.clone(), true)
+        if loaded.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = loaded.1.clone() }
+        let extra = gem_table_list(s.variants.clone(), pick.variant, "AdditionalGrantedEffects")
+        if extra.1 {
+            for i in 0i64..extra.0.count {
+                if extra.0.missing(i) { continue }
+                let e = extra.0.integer(i)
+                let ep = skill_path(s.clone(), e)
+                let l2 = gem_csd_load(mut book, root.clone(), ep.clone(), lang.clone(), true)
+                if l2.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = l2.1.clone() }
+            }
+        }
+        // Shared fallbacks used by quality and meta gems.
+        let _ = gem_csd_load(mut book, root.clone(), "Data/StatDescriptions/gem_stat_descriptions.csd", lang.clone(), true)
+        let _ = gem_csd_load(mut book, root.clone(), "Data/StatDescriptions/meta_gem_stat_descriptions.csd", lang.clone(), true)
+    }
+    let resources = GemResources { index: s.index.clone(), book: book, links: links }
+    (resources, mut_err)
+}

@@ -25,6 +25,11 @@ pub struct Quantifiers {
     pub choices: Vec<ChoiceSpan> = Vec.new<ChoiceSpan>()
     pub choice_text: Vec<str> = Vec.new<str>()
     pub built_drops: bool = false
+    pub tables: Map<str, pypoe_blood.game.Table> = Map.new<str, pypoe_blood.game.Table>()
+    pub root: str = ""
+    pub build: str = ""
+    pub lang: str = "English"
+    pub game_id: i64 = 2i64
 }
 
 /// Parse one TSV row from game/data/stat_lookups.tsv. A missing fallback is
@@ -65,4 +70,408 @@ pub fn stat_lookup_uses_row(lookup: StatLookup) -> bool {
 pub fn stat_hash_key(name: str, raw: i64, offset: i64) -> i64 {
     let key = raw - offset
     if key < 0i64 && (name == "passive_hash" || name == "ultimatum_wager_type_hash") { key + 65536i64 } else { key }
+}
+
+fn q_at_least(build: str, minimum: str) -> bool {
+    if build.len() == 0u64 { return true }
+    let a = build.split(".")
+    let b = minimum.split(".")
+    let n = if a.len() < b.len() { a.len() } else { b.len() }
+    for i in 0u64..n {
+        let x = sl_parse_i64_public(a[i].clone())
+        let y = sl_parse_i64_public(b[i].clone())
+        if x != y { return x > y }
+    }
+    a.len() >= b.len()
+}
+
+fn q_empty_table() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table {
+        data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64,
+        count: 0i64, width: 0i64, base: 0i64,
+    }
+}
+
+fn q_table_text(t: pypoe_blood.game.Table, row: i64, name: str) -> (str, bool) {
+    let col = t.column(name)
+    if col.size == 0i64 || row < 0i64 || row >= t.count { return ("", false) }
+    t.text(row, col)
+}
+
+fn q_field_text(t: pypoe_blood.game.Table, row: i64, name: str) -> str {
+    let value = q_table_text(t, row, name)
+    if value.1 { value.0 } else { "" }
+}
+
+fn q_field_int(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
+    let col = t.column(name)
+    if col.size == 0i64 || row < 0i64 || row >= t.count { return 0i64 }
+    let xs = t.cells(row, col)
+    if xs.count <= 0i64 || xs.missing(0i64) { return 0i64 }
+    xs.integer(0i64)
+}
+
+fn q_list_values(t: pypoe_blood.game.Table, row: i64, name: str) -> pypoe_blood.game.Cells {
+    let col = t.column(name)
+    if col.size == 0i64 || row < 0i64 || row >= t.count { return pypoe_blood.game.Cells { data: Vec.new<u8>(), kind: pypoe_blood.game.Kind.Invalid, count: 0i64, size: 0i64, word: 8i64 } }
+    t.list(row, col).0
+}
+
+fn q_load_table(q: Quantifiers, name: str) -> (pypoe_blood.game.Table, bool) {
+    let known = q.tables.lookup(name.clone())
+    if known.is_some() { return (known.unwrap_or(q_empty_table()), true) }
+    (q_empty_table(), false)
+}
+
+fn q_ensure_table(mut q: Quantifiers, name: str) -> Quantifiers needs { std.sys.Fs } {
+    if q.tables.lookup(name.clone()).is_some() { return q.clone() }
+    let loaded = ci_load(q.root.clone(), q.game_id, q.build.clone(), q.lang.clone(), name.clone(), true)
+    if loaded.ok { q.tables.insert(name.clone(), loaded.table.clone()) }
+    q.clone()
+}
+
+/// Load stat_lookups.tsv and every table referenced by the lookup rules.
+/// Missing optional tables stay absent; lookup callers then use fallbacks.
+pub fn register_stat_lookups(mut q: Quantifiers, root: str, build: str, lang: str, game_id: i64) -> Quantifiers needs { std.sys.Fs } {
+    q.root = root.clone()
+    q.build = build.clone()
+    q.lang = lang.clone()
+    q.game_id = game_id
+    let source = try { pypoe_blood.game.read_data("stat_lookups.tsv")? } catch {
+        std.sys.IoError { .. } => "unreadable stat_lookups.tsv",
+        std.Malformed { .. } => "invalid stat_lookups.tsv",
+    }
+    for row in source.split("\n") {
+        if row.len() == 0u64 { continue }
+        let parsed = stat_lookup_from_fields(row.split("\t"))
+        if !parsed.1 { continue }
+        let rule = parsed.0
+        q.rules.insert(rule.name.clone(), rule.clone())
+        q = q_ensure_table(mut q, rule.table.clone())
+    }
+    for extra in ["BaseItemTypes", "SkillGems", "ClientStrings", "AffinityTiers", "Stats", "ItemClasses", "Mods"] {
+        q = q_ensure_table(mut q, extra.clone())
+    }
+    q.clone()
+}
+
+fn q_drop_classes(mut q: Quantifiers) -> str {
+    if q.built_drops { return "" }
+    let classes = q_load_table(q.clone(), "ItemClasses")
+    let stats = q_load_table(q.clone(), "Stats")
+    let mods = q_load_table(q.clone(), "Mods")
+    if !classes.1 || !stats.1 || !mods.1 { return "Cannot read lookup tables for drop classes" }
+    for i in 0i64..mods.0.count {
+        let key = q_field_text(mods.0.clone(), i, "Id")
+        if !key.starts_with("DarkshrineDrop") { continue }
+        let rest = "${key[14u64..]}"
+        let rare_at = rest.find("Rare") catch { std.NotFound { .. } => u64.MAX }
+        if rare_at == u64.MAX || rare_at == 0u64 { continue }
+        let count = "${rest[0u64..rare_at]}"
+        let mut_digits = count.len() > 0u64
+        for ci in 0u64..count.len() { let c = count.byte(ci); if c < 48u8 || c > 57u8 { mut_digits = false } }
+        if !mut_digits { continue }
+        let mut_kind = rest[rare_at + 4u64..].clone()
+        let mut_end = mut_kind.len()
+        while mut_end > 0u64 && mut_kind.byte(mut_end - 1u64) == 95u8 { mut_end -= 1u64 }
+        let token = "${mut_kind[0u64..mut_end]}"
+        let n = q_field_int(mods.0.clone(), i, "Stat2Min")
+        if n != q_field_int(mods.0.clone(), i, "Stat2Max") { continue }
+        let stat = q_field_int(mods.0.clone(), i, "Stat2")
+        if stat < 0i64 || stat >= stats.0.count { continue }
+        if q_field_text(stats.0.clone(), stat, "Id") != "unique_map_boss_class_of_rare_items_to_drop" { continue }
+        let label = ""
+        for j in 0i64..classes.0.count {
+            let name = q_field_text(classes.0.clone(), j, "Name")
+            let compact = name.replace(" ", "")
+            let class_id = q_field_text(classes.0.clone(), j, "Id").replace(" ", "")
+            if compact == token || class_id == token { label = name.clone() }
+        }
+        if label.len() == 0u64 {
+            for k in 0u64..token.len() {
+                if k > 0u64 && token.byte(k) >= 65u8 && token.byte(k) <= 90u8 { label.push(" ") }
+                std.text.push_scalar(mut label, token.byte(k).to_u32())
+            }
+        }
+        let previous = q.drops.lookup(n)
+        if previous.is_some() {
+            if previous.unwrap_or("") != label { return "Conflicting drop classes for ${n}" }
+        }
+        q.drops.insert(n, label.clone())
+    }
+    q.built_drops = true
+    ""
+}
+
+fn q_build_choices(mut q: Quantifiers, rule: StatLookup, family: i64) -> str {
+    let monster = family == 3i64
+    let table = q_load_table(q.clone(), rule.table.clone())
+    if !table.1 {
+        if rule.fallback.len() > 0u64 { return "" }
+        return rule.name.clone()
+    }
+    let source_name = if monster { "Mods" } else { "AffinityTiers" }
+    let source = q_load_table(q.clone(), source_name.clone())
+    if !source.1 { return "Cannot read ${source_name}" }
+    let tier = choice_tier(family)
+    let refs_col = if monster { "ModsRow" } else { "AffinityTier" }
+    let mut_sparse: Vec<i64> = Vec.new<i64>()
+    let mut_names: Vec<str> = Vec.new<str>()
+    for row in 0i64..table.0.count {
+        let name = ""
+        if monster {
+            let ref = q_field_int(table.0.clone(), row, refs_col)
+            if ref < 0i64 || ref >= source.0.count { return "Unknown monster modifier row ${ref}" }
+            let display = q_field_text(source.0.clone(), ref, "Name")
+            if display == "TBD" { name = q_field_text(source.0.clone(), ref, "Id") } else { name = display }
+        } else {
+            let ref = q_field_int(table.0.clone(), row, refs_col)
+            if ref < 0i64 || ref >= source.0.count { continue }
+            if q_field_text(source.0.clone(), ref, "Id") != tier { continue }
+            name = q_field_text(table.0.clone(), row, rule.value.clone())
+        }
+        let index = q_field_int(table.0.clone(), row, rule.index.clone())
+        if name.len() == 0u64 { return "${rule.name}: missing or duplicate choice ${index}" }
+        let mut_seen = false
+        for k in 0u64..mut_sparse.len() {
+            if mut_sparse[k] == index { mut_seen = true }
+        }
+        if mut_seen { return "${rule.name}: missing or duplicate choice ${index}" }
+        mut_sparse.push(index)
+        mut_names.push(name.clone())
+    }
+    let count = mut_sparse.len().to_i64()
+    let ordered: Vec<str> = Vec.new<str>()
+    for want in 1i64..count + 1i64 {
+        let found = ""
+        for k in 0u64..mut_sparse.len() {
+            if mut_sparse[k] == want { found = mut_names[k].clone() }
+        }
+        if found.len() == 0u64 { return "${rule.name}: incomplete choice index" }
+        ordered.push(found.clone())
+    }
+    let start = q.choice_text.len().to_i64()
+    for item in ordered.clone() { q.choice_text.push(item.clone()) }
+    let span = ChoiceSpan { start: start, count: if count > 0i64 { count } else { -1i64 } }
+    while q.choices.len() <= family.to_u64() { q.choices.push(ChoiceSpan {}) }
+    q.choices[family.to_u64()] = span
+    ""
+}
+
+fn q_lookup_label(mut q: Quantifiers, rule: StatLookup, raw: i64, version: i64, revision: i64) -> (str, bool) {
+    if rule.name == "mod_value_to_item_class" && q.game_id == 2i64 && q_at_least(q.build.clone(), "1.0.0.1") {
+        let err = q_drop_classes(mut q)
+        if err.len() > 0u64 { return (err, false) }
+        let name = q.drops.lookup(raw)
+        if name.is_some() { return (name.unwrap_or(""), true) }
+        return ("&lt;item class ${raw}&gt;", true)
+    }
+    let table = q_load_table(q.clone(), rule.table.clone())
+    if !table.1 {
+        if rule.fallback.len() > 0u64 { return (rule.fallback.clone(), true) }
+        return ("${rule.name}: cannot read ${rule.table}", false)
+    }
+    let key = stat_hash_key(rule.name.clone(), raw, rule.offset)
+    let row: i64 = if rule.index == "row" {
+        key
+    } else {
+        let col = table.0.column(rule.index.clone())
+        if col.size == 0i64 { -1i64 } else {
+            let mut_row: i64 = -1i64
+            for i in 0i64..table.0.count {
+                let xs = table.0.cells(i, col)
+                if xs.count <= 0i64 || xs.missing(0i64) { continue }
+                if xs.integer(0i64) != key { continue }
+                if rule.table == "AlternateTreeVersionKeystones" {
+                    if q_field_int(table.0.clone(), i, "Version") != version { continue }
+                    if q_field_int(table.0.clone(), i, "InternalVersion") != revision { continue }
+                }
+                if mut_row >= 0i64 { return ("${rule.name}: ambiguous ${rule.table} lookup", false) }
+                mut_row = i
+            }
+            mut_row
+        }
+    }
+    if row < 0i64 || row >= table.0.count {
+        if rule.fallback.len() > 0u64 { return (rule.fallback.clone(), true) }
+        return ("${rule.name}: no ${rule.table} entry for ${key}", false)
+    }
+    if rule.table == "PassiveJewelRadii" {
+        let strings = q_load_table(q.clone(), "ClientStrings")
+        if !strings.1 { return ("Cannot read ClientStrings", false) }
+        let ref = q_field_int(table.0.clone(), row, rule.value.clone())
+        return q_table_text(strings.0.clone(), ref, "Text")
+    }
+    if rule.table == "ConquerorsCurrencyTypes" {
+        let base = q_load_table(q.clone(), "BaseItemTypes")
+        if !base.1 { return ("Cannot read BaseItemTypes", false) }
+        let ref = q_field_int(table.0.clone(), row, rule.value.clone())
+        return q_table_text(base.0.clone(), ref, "Name")
+    }
+    if rule.table == "SkillGemsForUniqueStat" {
+        let gems = q_load_table(q.clone(), "SkillGems")
+        let base = q_load_table(q.clone(), "BaseItemTypes")
+        if !gems.1 || !base.1 { return ("Cannot read skill gem lookup tables", false) }
+        let refs = q_list_values(table.0.clone(), row, rule.value.clone())
+        let out = ""
+        for i in 0i64..refs.count {
+            if i > 0i64 { out.push(" and ") }
+            let gem = refs.integer(i)
+            let base_ref = q_field_int(gems.0.clone(), gem, "BaseItemType")
+            let name = q_table_text(base.0.clone(), base_ref, "Name")
+            if name.1 { out.push(name.0.clone()) }
+        }
+        return (out, true)
+    }
+    q_table_text(table.0.clone(), row, rule.value.clone())
+}
+
+/// Resolve quantifier tokens in a CSD modifier string. Empty result means
+/// success. Errors are returned as text; callers discard scratch labels.
+pub fn lookup_slots(
+    q: Quantifiers,
+    modifiers: str,
+    low: Vec<i64>,
+    high: Vec<i64>,
+    mut labels: Vec<pypoe_blood.game.StatLabel>,
+    mut bytes: str,
+    mut numeric: str,
+) -> str {
+    if low.len() != high.len() { return "Mismatched stat range lengths" }
+    let tokens = sl_words_public(modifiers)
+    let mut_q = q.clone()
+    let i: u64 = 0u64
+    while i < tokens.len() {
+        let name = tokens[i].clone()
+        let found = mut_q.rules.lookup(name.clone())
+        let mut_i = i + 1u64
+        if found.is_none() {
+            if numeric.len() > 0u64 { numeric.push(" ") }
+            numeric.push(name.clone())
+            i = mut_i
+            continue
+        }
+        let lookup = found.unwrap_or(StatLookup { name: "", table: "", value: "", index: "", offset: 0i64, fallback: "" })
+        let count: i64 = if name == "alternate_tree_version_keystone" { 3i64 } else { 1i64 }
+        let mut_slots: Vec<i64> = Vec.new<i64>()
+        let ranged = false
+        for _j in 0i64..count {
+            if mut_i >= tokens.len() { return "Expected position for ${name}" }
+            let p = sl_parse_i64_public(tokens[mut_i].clone())
+            mut_i += 1u64
+            if p < 1i64 || p > low.len().to_i64() { return "Invalid stat position for ${name}" }
+            let slot = p - 1i64
+            mut_slots.push(slot)
+            if low[slot.to_u64()] != high[slot.to_u64()] { ranged = true }
+        }
+        while mut_i < tokens.len() {
+            let t = tokens[mut_i].clone()
+            let mut_digit = t.len() > 0u64
+            for k in 0u64..t.len() { if t.byte(k) < 48u8 || t.byte(k) > 57u8 { mut_digit = false } }
+            if !mut_digit { break }
+            mut_i += 1u64
+        }
+        let pos = mut_slots[0u64]
+        let family = choice_family(name.clone())
+        if family >= 0i64 {
+            let current = if family.to_u64() < mut_q.choices.len() { mut_q.choices[family.to_u64()].count } else { 0i64 }
+            if current == 0i64 {
+                let error = q_build_choices(mut mut_q, lookup.clone(), family)
+                if error.len() > 0u64 {
+                    if lookup.fallback.len() > 0u64 {
+                        labels.push(pypoe_blood.game.StatLabel { slot: pos, text: lookup.fallback.clone() })
+                        i = mut_i
+                        continue
+                    }
+                    return error
+                }
+            }
+            let span = if family.to_u64() < mut_q.choices.len() { mut_q.choices[family.to_u64()] } else { ChoiceSpan { start: 0i64, count: 0i64 } }
+            let low_id = low[pos.to_u64()]
+            let high_id = high[pos.to_u64()]
+            if span.count > 0i64 {
+                if low_id < 1i64 || low_id > span.count || high_id < 1i64 || high_id > span.count {
+                    if lookup.fallback.len() > 0u64 {
+                        labels.push(pypoe_blood.game.StatLabel { slot: pos, text: lookup.fallback.clone() })
+                        i = mut_i
+                        continue
+                    }
+                    return "${name}: unknown choice ${low_id}"
+                }
+            }
+            let label = if ranged {
+                lookup.fallback.clone()
+            } else if span.count > 0i64 {
+                let at = (span.start + low_id - 1i64).to_u64()
+                if at < mut_q.choice_text.len() { mut_q.choice_text[at].clone() } else { "" }
+            } else { lookup.fallback.clone() }
+            if label.len() > 0u64 { labels.push(pypoe_blood.game.StatLabel { slot: pos, text: label.clone() }) }
+            i = mut_i
+            continue
+        }
+        if count == 3i64 && ranged {
+            if lookup.fallback.len() > 0u64 { labels.push(pypoe_blood.game.StatLabel { slot: pos, text: lookup.fallback.clone() }) }
+            i = mut_i
+            continue
+        }
+        let v1 = if count == 3i64 { low[mut_slots[1u64].to_u64()] } else { 0i64 }
+        let v2 = if count == 3i64 { low[mut_slots[2u64].to_u64()] } else { 0i64 }
+        let a = q_lookup_label(mut mut_q, lookup.clone(), low[pos.to_u64()], v1, v2)
+        if !a.1 {
+            if lookup.fallback.len() > 0u64 {
+                labels.push(pypoe_blood.game.StatLabel { slot: pos, text: lookup.fallback.clone() })
+                i = mut_i
+                continue
+            }
+            return a.0
+        }
+        if !ranged {
+            bytes.push(a.0.clone())
+            labels.push(pypoe_blood.game.StatLabel { slot: pos, text: a.0.clone() })
+            i = mut_i
+            continue
+        }
+        let h1 = if count == 3i64 { high[mut_slots[1u64].to_u64()] } else { 0i64 }
+        let h2 = if count == 3i64 { high[mut_slots[2u64].to_u64()] } else { 0i64 }
+        let b = q_lookup_label(mut mut_q, lookup.clone(), high[pos.to_u64()], h1, h2)
+        if !b.1 {
+            if lookup.fallback.len() > 0u64 {
+                labels.push(pypoe_blood.game.StatLabel { slot: pos, text: lookup.fallback.clone() })
+                i = mut_i
+                continue
+            }
+            return b.0
+        }
+        if a.0 == b.0 {
+            bytes.push(a.0.clone())
+            labels.push(pypoe_blood.game.StatLabel { slot: pos, text: a.0.clone() })
+        } else if lookup.fallback.len() > 0u64 {
+            labels.push(pypoe_blood.game.StatLabel { slot: pos, text: lookup.fallback.clone() })
+        } else {
+            let range = "(${a.0}-${b.0})"
+            bytes.push(range.clone())
+            labels.push(pypoe_blood.game.StatLabel { slot: pos, text: range.clone() })
+        }
+        i = mut_i
+    }
+    ""
+}
+
+pub fn sl_words_public(text: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for part in text.split(" ") {
+        if part.len() > 0u64 { out.push(part.clone()) }
+    }
+    out
+}
+
+pub fn sl_parse_i64_public(text: str) -> i64 {
+    if text.len() == 0u64 { return -1i64 }
+    let value: i64 = 0i64
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c < 48u8 || c > 57u8 { return -1i64 }
+        value = value * 10i64 + (c - 48u8).to_i64()
+    }
+    value
 }

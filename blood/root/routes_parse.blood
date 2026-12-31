@@ -1,0 +1,458 @@
+namespace pypoe_blood.root
+
+// CLI option model, option parsing and command-line validation helpers.
+
+pub struct OptionList {
+    pub names: Vec<str> = Vec.new<str>()
+    pub values: Vec<str> = Vec.new<str>()
+    pub flags: Vec<bool> = Vec.new<bool>()
+}
+
+pub struct RouteInvocation {
+    pub program: str = "pypoe"
+    pub route: str = ""
+    pub operands: Vec<str> = Vec.new<str>()
+    pub options: OptionList = OptionList {}
+    pub quiet: bool = false
+    pub help: bool = false
+    pub pending_duplicate: str = ""
+    pub id_pos: i64 = -1i64
+    pub operand_pos: i64 = -1i64
+}
+
+pub fn rl_write_out(text: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(std.bytes.of_str(text).view_of())?
+}
+
+pub fn rl_out(text: str) needs { std.sys.Stdio } {
+    rl_write_out(text) ?? ()
+}
+
+pub fn rl_write_err(text: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(text)
+}
+
+pub fn rl_failure(message: str) -> i64 needs { std.sys.Stdio } {
+    rl_write_err("Error: $message")
+    1i64
+}
+
+pub fn rl_usage(route: str, message: str) -> i64 needs { std.sys.Stdio } {
+    let suffix = if message.ends_with(" ") { "" } else { "\n" }
+    if route.len() == 0u64 {
+        rl_write_err("pypoe: $message${suffix}Try: pypoe --help")
+    } else {
+        rl_write_err("pypoe $route: $message${suffix}Try: pypoe $route --help")
+    }
+    2i64
+}
+
+pub fn rl_has(list: OptionList, name: str) -> bool {
+    for i in 0u64..list.names.len() {
+        if list.names[i] == name { return true }
+    }
+    false
+}
+
+pub fn rl_value(list: OptionList, name: str) -> str {
+    let out = ""
+    for i in 0u64..list.names.len() {
+        if list.names[i] == name { out = list.values[i].clone() }
+    }
+    out
+}
+
+pub fn rl_values(list: OptionList, name: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for i in 0u64..list.names.len() {
+        if list.names[i] == name { out.push(list.values[i].clone()) }
+    }
+    out
+}
+
+pub fn rl_add(mut list: OptionList, name: str, value: str, flag: bool) {
+    list.names.push(name.clone())
+    list.values.push(value.clone())
+    list.flags.push(flag)
+}
+
+pub fn rl_count(list: OptionList, name: str) -> i64 {
+    let n: i64 = 0i64
+    for i in 0u64..list.names.len() {
+        if list.names[i] == name { n += 1i64 }
+    }
+    n
+}
+
+pub fn rl_repeatable(command: Command, name: str) -> bool {
+    // Repeatable markers appear as `--id[]`, `--table[]`, etc. in the local
+    // option list. Also check command.options for the same token form.
+    for token in command.local_options.split(" ") {
+        if token.len() > 2u64 && token.ends_with("[]") {
+            let base = "${token[0u64..token.len() - 2u64]}"
+            if base == name { return true }
+        }
+    }
+    false
+}
+
+/// Find the canonical long option name and whether it takes a value.
+pub fn rl_option_spec(command: Command, raw: str) -> (bool, str, bool) {
+    // Returns (found, canonical, takes_value).
+    for token in command.options.split(" ") {
+        if token.len() == 0u64 { continue }
+        let parts = token.split("/")
+        let mut_found = false
+        let mut_canonical = ""
+        for part in parts {
+            let p = "${part}"
+            let clean = if p.ends_with(":0") { "${p[0u64..p.len() - 2u64]}" } else { p.clone() }
+            if clean == raw {
+                mut_found = true
+                if clean.starts_with("--") { mut_canonical = clean.clone() }
+                else if mut_canonical.len() == 0u64 { mut_canonical = clean.clone() }
+            }
+        }
+        if mut_found {
+            let canonical = if mut_canonical.len() == 0u64 { raw.clone() } else { mut_canonical }
+            let rule = option_rule(command, raw.clone())
+            let canonical_rule = if rule.found { rule } else { option_rule(command, canonical.clone()) }
+            let takes_value = if canonical_rule.found { canonical_rule.kind != "flag" } else {
+                !(canonical == "--help" || canonical == "--version" || canonical == "-h" || canonical == "-V"
+                    || canonical == "--quiet" || canonical == "--debug" || canonical == "--offline")
+            }
+            return (true, canonical, takes_value)
+        }
+    }
+    (false, "", false)
+}
+
+pub fn rl_option_label(name: str) -> str {
+    if name == "--quiet" { "-q/--quiet" }
+    else if name == "--output" { "-o/--output" }
+    else { name.clone() }
+}
+
+pub fn rl_route_label(program: str) -> str {
+    if program.len() <= 5u64 { "" } else { "${program[6u64..]}" }
+}
+
+pub fn rl_unknown_error(command: Command, raw: str) -> RootError {
+    let err = unknown_option(command, raw)
+    match err {
+        RootError.Usage { route, message } => RootError.Usage {
+            route: rl_route_label(route.clone()), message: message.clone() },
+        RootError.Failure { message } => RootError.Failure { message: message.clone() },
+    }
+}
+
+/// Parse argv with subcommand descent. This wrapper exists so the mutable
+/// command variable can move between subcommand levels without closures.
+pub fn rl_parse_command(args: Vec<str>, index: CommandIndex) -> (i64, RouteInvocation, RootError) {
+    let inv = RouteInvocation { program: "pypoe", route: "" }
+    let root = try { command_info(index, "pypoe")? } catch {
+        RootError.Failure { message } => return (1i64, inv, RootError.Failure { message }),
+        RootError.Usage { route, message } => return (2i64, inv, RootError.Usage { route, message }),
+    }
+    return rl_parse_level(args, index, root, inv.clone(), 1u64, true)
+}
+
+pub fn rl_option_duplicate_error(route: str, name: str) -> RootError {
+    RootError.Usage { route: route.clone(), message: "argument ${rl_option_label(name)}: can only be supplied once" }
+}
+
+pub fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Command,
+    inv_in: RouteInvocation, start_i: u64, start_flags: bool) -> (i64, RouteInvocation, RootError) {
+    let inv = inv_in.clone()
+    let command = start_command.clone()
+    let flags = start_flags
+    let i = start_i
+    let operands_started = false
+    let stop = false
+    while i < args.len() && !stop {
+        let arg = args[i].clone()
+        i += 1u64
+        if flags && arg == "--" {
+            flags = false
+            continue
+        }
+        if flags && (arg == "-h" || arg == "--help") {
+            inv.help = true
+            continue
+        }
+        if flags && arg.starts_with("-") && arg != "-" {
+            if arg.starts_with("--") {
+                let eq = arg.find("=") catch { std.NotFound { .. } => u64.MAX }
+                let name = if eq != u64.MAX { "${arg[0..eq]}" } else { arg.clone() }
+                let inline = if eq != u64.MAX { "${arg[eq + 1u64..]}" } else { "" }
+                let spec = rl_option_spec(command.clone(), name.clone())
+                if !spec.0 {
+                    return (2i64, inv, rl_unknown_error(command, arg.clone()))
+                }
+                let canonical = spec.1
+                let takes = spec.2
+                if !rl_repeatable(command.clone(), canonical.clone()) && rl_has(inv.options, canonical.clone()) {
+                    if inv.pending_duplicate.len() == 0u64 { inv.pending_duplicate = canonical.clone() }
+                }
+                if canonical == "--id" && inv.id_pos < 0i64 { inv.id_pos = i.to_i64() }
+                if takes {
+                    let value = if eq != u64.MAX { inline.clone() } else {
+                        if i >= args.len() {
+                            return (2i64, inv, RootError.Usage { route: rl_route_label(command.program),
+                                message: "argument ${rl_option_label(canonical)}: expected one argument" })
+                        }
+                        let v = args[i].clone()
+                        i += 1u64
+                        v
+                    }
+                    if canonical == "--game" && value != "1" && value != "2" {
+                        return (2i64, inv, RootError.Usage { route: rl_route_label(command.program), message: "Expected --game 1 or 2" })
+                    }
+                    let exempt_blank = canonical == "--filter-id" || canonical == "--language"
+                    if !exempt_blank && value.trim().len() == 0u64 {
+                        return (2i64, inv, RootError.Usage { route: rl_route_label(command.program),
+                            message: "argument ${rl_option_label(canonical)}: expected a non-blank value" })
+                    }
+                    rl_add(mut inv.options, canonical, value, false)
+                } else {
+                    if eq != u64.MAX {
+                        return (2i64, inv, rl_unknown_error(command, arg.clone()))
+                    }
+                    rl_add(mut inv.options, canonical.clone(), "", true)
+                    if canonical == "--quiet" { inv.quiet = true }
+                }
+                continue
+            }
+            let j: u64 = 1u64
+            let short_done = false
+            while j < arg.len() && !short_done {
+                let c = arg.byte(j)
+                if c == 113u8 {
+                    if rl_has(inv.options, "--quiet") {
+                        if inv.pending_duplicate.len() == 0u64 { inv.pending_duplicate = "--quiet" }
+                    }
+                    rl_add(mut inv.options, "--quiet", "", true)
+                    inv.quiet = true
+                    j += 1u64
+                    continue
+                }
+                if c == 104u8 {
+                    inv.help = true
+                    j += 1u64
+                    continue
+                }
+                if c == 86u8 {
+                    rl_add(mut inv.options, "--version", "", true)
+                    short_done = true
+                    continue
+                }
+                if c == 111u8 {
+                    let spec = rl_option_spec(command.clone(), "-o")
+                    if !spec.0 { return (2i64, inv, rl_unknown_error(command, "-o")) }
+                    if rl_has(inv.options, "--output") {
+                        if inv.pending_duplicate.len() == 0u64 { inv.pending_duplicate = "--output" }
+                    }
+                    let rest = if j + 1u64 < arg.len() { "${arg[j + 1u64..]}" } else { "" }
+                    let value = if rest.len() > 0u64 { rest } else {
+                        if i >= args.len() {
+                            return (2i64, inv, RootError.Usage { route: rl_route_label(command.program),
+                                message: "argument -o/--output: expected one argument" })
+                        }
+                        let v = args[i].clone()
+                        i += 1u64
+                        v
+                    }
+                    rl_add(mut inv.options, "--output", value, false)
+                    short_done = true
+                    continue
+                }
+                let bad = if j + 1u64 < arg.len() { "${arg[0..j + 1u64]}" } else { "-${std.text.from_utf8_lossy([c])}" }
+                return (2i64, inv, rl_unknown_error(command, bad))
+            }
+            continue
+        }
+        // Stop parsing subcommands once the command is a leaf, or once an
+        // operand has already been seen, or flags were disabled by `--`.
+        let has_children = command.children.len() > 0u64
+        if has_children && inv.operands.len() == 0u64 && !operands_started && flags {
+            if command_word(command.children, arg.clone()) {
+                let next_program = "${command.program} ${arg}"
+                let next = try { command_info(index, next_program)? } catch {
+                    RootError.Failure { .. } => command.clone(),
+                    RootError.Usage { .. } => command.clone(),
+                }
+                // Continue parsing the rest at this child level.
+                command = next
+                continue
+            }
+            if command.program == "pypoe" {
+                let hint = command_hint(command.children.clone(), arg.clone(), "pypoe ")
+                return (2i64, inv, RootError.Usage { route: "",
+                    message: "argument COMMAND: invalid choice: '$arg'$hint" })
+            }
+            let hint = command_hint(command.children.clone(), arg.clone(), "${command.program} ")
+            return (2i64, inv, RootError.Usage { route: rl_route_label(command.program),
+                message: "argument COMMAND: invalid choice: '$arg'$hint" })
+        }
+        if inv.operand_pos < 0i64 { inv.operand_pos = i.to_i64() }
+        inv.operands.push(arg.clone())
+    }
+    inv.program = command.program.clone()
+    inv.route = rl_route_label(command.program)
+    (0i64, inv, RootError.Failure { message: "" })
+}
+
+pub fn rl_program_command(program: str, index: CommandIndex) -> Command {
+    command_info(index, program) ?? Command {
+        program: program.clone(), children: "", options: "", directories: "", required: "",
+        text: "", local_options: "", summary: "", rules: "" }
+}
+
+pub fn rl_error_text(err: RootError) -> (bool, str, str) {
+    match err {
+        RootError.Usage { route, message } => (false, route.clone(), message.clone()),
+        RootError.Failure { message } => (true, "", message.clone()),
+    }
+}
+
+// ------------------------------ config ------------------------------
+
+pub fn rl_expand_home(path: str) -> str needs { std.sys.Env } {
+    let value = path.clone()
+    if value == "~" || value.starts_with("~/") {
+        let home = match std.sys.Env.var("HOME") {
+            Option.Some(v) => v,
+            Option.None => "",
+        }
+        if home.len() == 0u64 { return value }
+        if value.len() == 1u64 { return home }
+        return "${home}${value[1u64..]}"
+    }
+    value
+}
+
+pub fn rl_absolute_user_path(path: str) -> str needs { std.sys.Env, std.sys.Fs } {
+    let expanded = rl_expand_home(path)
+    let joined = if expanded.len() > 0u64 && expanded.byte(0u64) == 47u8 {
+        expanded
+    } else {
+        let cwd = pypoe_blood.source.cwd_path()
+        if cwd.len() > 0u64 { "${cwd}/${expanded}" } else { expanded }
+    }
+    pypoe_blood.source.normalize_segments(joined)
+}
+
+pub fn rl_read_config(path: str) -> (Profile, str, bool) needs { std.sys.Fs } {
+    let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+    if !exists { return (profile_values("", path).0, "", false) }
+    let is_dir = try {
+        let st = std.sys.Fs.stat(path)?
+        st.kind is std.sys.FileKind.Dir
+    } catch { std.sys.IoError { .. } => false }
+    if is_dir {
+        return (profile_values("", path).0,
+            "Could not read config $path.\nUse --config PATH to select another file.", true)
+    }
+    let doc = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => return (profile_values("", path).0,
+            "Could not read config $path.\nUse --config PATH to select another file.", true),
+        std.Malformed { .. } => return (profile_values("", path).0,
+            "Could not read config $path.\nUse --config PATH to select another file.", true),
+    }
+    let (prof, err) = profile_values(doc.clone(), path)
+    (prof, err, true)
+}
+
+pub fn rl_write_setting_part(out: str, key: str, value: str, comment: str) -> (str, bool) {
+    let scratch = out.clone()
+    write_setting(mut scratch, key.clone(), value.clone(), comment.clone())
+}
+
+pub fn rl_save_config(path: str, document: str, profile: Profile, selected: u64, value: str, clear: bool) -> (bool, str) needs { std.sys.Fs } {
+    let prefs = preferences()
+    let pref = prefs[selected]
+    let out = ""
+    let stale = ""
+    if pref.choices == "path" {
+        let old_norm = normalized(pref.clone(), profile.saved[selected].value.clone())
+        let old = old_norm.0
+        if clear || !old_norm.1 || value.len() == 0u64 || old != value {
+            stale = if pref.key == "ggpk_path" { "build1" } else { "build2" }
+        }
+    }
+    // We expand the two insert sites directly below.
+    let lines = document.split("\n")
+    for li in 0u64..lines.len() {
+        let line = lines[li]
+        if li + 1u64 == lines.len() && line.len() == 0u64 { break }
+        let keep = true
+        for j in 0u64..prefs.len() {
+            if li.to_i64() == profile.old[j].line { keep = false; break }
+            let entry = profile.saved[j]
+            if li.to_i64() != entry.line { continue }
+            let p = prefs[j]
+            if p.key == stale {
+                keep = false
+            } else if j == selected {
+                keep = false
+                if !clear {
+                    let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), value.clone(), entry.comment.clone())
+                    if !ok { return (false, "Cannot quote value for ${p.key}") }
+                    out = next
+                }
+            } else if profile.old[j].line >= 0i64 && entry.value.len() > 0u64 {
+                keep = false
+                let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), entry.value.clone(), entry.comment.clone())
+                if !ok { return (false, "Cannot quote value for ${p.key}") }
+                out = next
+            }
+            break
+        }
+        if keep { out.push("${line}\n") }
+        if li.to_i64() == profile.section {
+            for j in 0u64..prefs.len() {
+                let p = prefs[j]
+                if p.key == stale || profile.saved[j].line >= 0i64 { continue }
+                if j == selected {
+                    if !clear {
+                        let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), value.clone(), "")
+                        if !ok { return (false, "Cannot quote value for ${p.key}") }
+                        out = next
+                    }
+                } else if profile.saved[j].value.len() > 0u64 {
+                    let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), profile.saved[j].value.clone(), profile.old[j].comment.clone())
+                    if !ok { return (false, "Cannot quote value for ${p.key}") }
+                    out = next
+                }
+            }
+        }
+    }
+    if profile.section < 0i64 {
+        out.push("[Config]\n")
+        for j in 0u64..prefs.len() {
+            let p = prefs[j]
+            if p.key == stale || profile.saved[j].line >= 0i64 { continue }
+            if j == selected {
+                if !clear {
+                    let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), value.clone(), "")
+                    if !ok { return (false, "Cannot quote value for ${p.key}") }
+                    out = next
+                }
+            } else if profile.saved[j].value.len() > 0u64 {
+                let (next, ok) = rl_write_setting_part(out.clone(), p.key.clone(), profile.saved[j].value.clone(), profile.old[j].comment.clone())
+                if !ok { return (false, "Cannot quote value for ${p.key}") }
+                out = next
+            }
+        }
+    }
+    let parent = pypoe_blood.source.parent_path(path.clone())
+    if parent.len() > 0u64 && parent != "." && parent != "/" {
+        try { std.sys.Fs.make_dir_all(parent)? } catch {
+            std.sys.IoError { .. } => return (false, "Cannot create settings folder.")
+        }
+    }
+    try { std.sys.Fs.write(path, std.bytes.of_str(out))? } catch {
+        std.sys.IoError { .. } => return (false, "Cannot save config $path")
+    }
+    (true, "")
+}

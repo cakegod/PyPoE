@@ -21,3 +21,8 @@ __pycache__
 .coverage*
 /htmlcov/
 /report/
+
+# Blood native build outputs (rebuilt by tools/blood/setup-toolchain.sh)
+/blood/ffi/lib/
+/blood/pypoe_blood
+/blood/pypoe_blood.exe

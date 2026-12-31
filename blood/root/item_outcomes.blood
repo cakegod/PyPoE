@@ -88,6 +88,186 @@ fn outcome_nonzero(table: pypoe_blood.game.Table, row: i64, col: str, key: str, 
     }
 }
 
+fn outcome_client_text(strings: pypoe_blood.game.Table, key: str) -> str {
+    for row in 0i64..strings.count {
+        if ci_text(strings.clone(), row, ["Id"]) == key { return ci_text(strings, row, ["Text"]) }
+    }
+    ""
+}
+
+fn outcome_mod_stats(mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table, row: i64,
+    liquid: bool, mut issue: str) -> Vec<pypoe_blood.game.Stat> {
+    let values: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+    if row < 0i64 || row >= mods.count { return values }
+    let mid = ci_text(mods.clone(), row, ["Id"])
+    let inverted = mid.contains("Inverted")
+    for i in 1i64..9i64 {
+        let link_name = "Stat${i}"
+        let n = ci_linked(mods.clone(), row, [link_name.clone()])
+        if n < 0i64 { continue }
+        if n >= stats.count {
+            add_issue(mut issue, "${mid}: invalid linked stat")
+            return Vec.new<pypoe_blood.game.Stat>()
+        }
+        let mut_low = ci_linked(mods.clone(), row, ["${link_name}Min"])
+        let mut_high = ci_linked(mods.clone(), row, ["${link_name}Max"])
+        if mut_low == 0i64 && mut_high == 0i64 { continue }
+        if inverted {
+            mut_low = -mut_low
+            mut_high = -mut_high
+        }
+        let key = ci_text(stats.clone(), n, ["Id"])
+        if liquid && key != "local_jewel_effect_base_radius" {
+            // Liquid outcomes render all non-radius jewel stats.
+        }
+        let mut_duplicate = false
+        for old in values.clone() {
+            if old.id == key {
+                if old.low != mut_low || old.high != mut_high {
+                    add_issue(mut issue, "${mid}: conflicting ranges for ${key}")
+                    return Vec.new<pypoe_blood.game.Stat>()
+                }
+                mut_duplicate = true
+            }
+        }
+        if mut_duplicate { continue }
+        values.push(pypoe_blood.game.Stat { id: key.clone(), low: mut_low, high: mut_high })
+    }
+    values
+}
+
+fn outcome_render_mod(root: str, lang: str, mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table,
+    row: i64, liquid: bool, mut issue: str) -> str needs { std.sys.Fs } {
+    let values = outcome_mod_stats(mods.clone(), stats.clone(), row, liquid, mut issue)
+    if values.len() == 0u64 { return "" }
+    let csd_names: Vec<str> = ["stat_descriptions.csd", "essence_stat_descriptions.csd"]
+    let rendered = render_csd_stats(true, root, lang, csd_names, values.clone(), false)
+    if rendered.0.len() > 0u64 { return rendered.0 }
+    let text = ""
+    for v in values {
+        if text.len() > 0u64 { text.push("<br>") }
+        if v.low == v.high { text.push("${v.id}: ${v.low}") }
+        else { text.push("${v.id}: ${v.low}..${v.high}") }
+    }
+    text
+}
+
+fn outcome_existing_description(fields: Vec<pypoe_blood.gems.GemField>) -> str {
+    for field in fields {
+        if field.key == "description" { return field.value.clone() }
+    }
+    ""
+}
+
+/// Render essence and liquid-emotion outcome text once per item export.
+pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: str) needs { std.sys.Fs } {
+    if s.rendered { return }
+    s.rendered = true
+    let _ = build
+    let essence = s.tables[1]
+    let choices = s.tables[6]
+    let targets = s.tables[7]
+    let mods = s.tables[8]
+    let stats = s.tables[10]
+    let strings = s.tables[11]
+    let liquid = s.tables[5]
+    for row in 0i64..essence.count {
+        let lines = ""
+        let issue = ""
+        for choice in 0i64..choices.count {
+            if ci_linked(choices.clone(), choice, ["Essence"]) != row { continue }
+            let tref = ci_linked(choices.clone(), choice, ["TargetItemCategory"])
+            let target = if tref >= 0i64 && tref < targets.count { ci_text(targets.clone(), tref, ["Text"]) } else { "" }
+            let explicit = ci_text(choices.clone(), choice, ["Text"])
+            let mut_effect = ""
+            if explicit.len() > 0u64 { mut_effect = explicit.clone() }
+            else {
+                let m = ci_linked(choices.clone(), choice, ["Mod"])
+                if m < 0i64 { m = ci_linked(choices.clone(), choice, ["DisplayMod"]) }
+                if m >= 0i64 && m < mods.count {
+                    let mod_issue = ""
+                    mut_effect = outcome_render_mod(root.clone(), lang.clone(), mods.clone(), stats.clone(), m, false, mut mod_issue)
+                    if mod_issue.len() > 0u64 { add_issue(mut issue, mod_issue) }
+                }
+            }
+            if target.len() > 0u64 || mut_effect.len() > 0u64 {
+                if lines.len() > 0u64 { lines.push("<br>") }
+                lines.push(target.clone())
+                if target.len() > 0u64 && mut_effect.len() > 0u64 { lines.push(": ") }
+                lines.push(mut_effect.clone())
+            }
+        }
+        s.essence.push(OutcomeText { body: lines.clone(), issue: issue.clone() })
+    }
+    let jewels = ["Ruby", "Sapphire", "Emerald", "Diamond"]
+    let heads = ["LiquidEmotionStr", "LiquidEmotionInt", "LiquidEmotionDex", "LiquidEmotionDiamond"]
+    let affixes = ["Prefix", "Suffix"]
+    for row in 0i64..liquid.count {
+        let mut_refs: Vec<i64> = Vec.new<i64>()
+        for j in 0u64..4u64 {
+            for a in 0u64..2u64 {
+                let col = "${jewels[j]}${affixes[a]}"
+                mut_refs.push(ci_linked(liquid.clone(), row, [col.clone()]))
+            }
+        }
+        let groups = outcome_pair_groups(mut_refs.clone())
+        for fractured in [false, true] {
+            let lines = ""
+            let problem = ""
+            let mut_shown = false
+            for j in 0i64..groups {
+                for a in 0i64..2i64 {
+                    let idx = 2i64 * j + a
+                    let n = if idx.to_u64() < mut_refs.len() { mut_refs[idx.to_u64()] } else { -1i64 }
+                    if n < 0i64 { continue }
+                    if n >= mods.count {
+                        add_issue(mut problem, "invalid jewel modifier reference")
+                        continue
+                    }
+                    let mod_issue = ""
+                    let words = outcome_render_mod(root.clone(), lang.clone(), mods.clone(), stats.clone(), n, true, mut mod_issue)
+                    if mod_issue.len() > 0u64 { add_issue(mut problem, mod_issue) }
+                    if words.len() == 0u64 {
+                        let mod_id = ci_text(mods.clone(), n, ["Id"])
+                        add_issue(mut problem, "no text for ${mod_id}")
+                        continue
+                    }
+                    let radius = ci_linked(mods.clone(), n, ["RadiusJewelType"])
+                    let rendered = ""
+                    if radius == 1i64 || radius == 2i64 {
+                        let key = if radius == 1i64 { "ModStatJewelAddToSmall" } else { "ModStatJewelAddToNotable" }
+                        let format_text = outcome_client_text(strings.clone(), key)
+                        if format_text.len() == 0u64 {
+                            add_issue(mut problem, "missing radius stat placeholder")
+                            continue
+                        }
+                        rendered = format_text.replace("{0}", words.clone())
+                    } else if radius == 3i64 {
+                        rendered = words.clone()
+                    } else {
+                        add_issue(mut problem, "unknown jewel radius type ${radius}")
+                        continue
+                    }
+                    let head = if mut_shown { "LiquidEmotionAllGemsEitherMod" }
+                        else if groups == 1i64 { "LiquidEmotionAllGems" } else { heads[j.to_u64()] }
+                    let label = outcome_client_text(strings.clone(), head)
+                    if label.len() == 0u64 { label = head.clone() }
+                    let slot_key = "UnifiedCraftingCategory${affixes[a.to_u64()]}"
+                    let slot = outcome_client_text(strings.clone(), slot_key)
+                    if slot.len() == 0u64 { slot = affixes[a.to_u64()].clone() }
+                    if lines.len() > 0u64 { lines.push("<br>") }
+                    lines.push("${label} ${slot}: ")
+                    if fractured { lines.push("{{c|fractured|${rendered}}}") } else { lines.push(rendered.clone()) }
+                    mut_shown = true
+                }
+            }
+            if lines.len() == 0u64 { add_issue(mut problem, "no jewel modifiers") }
+            let outcome = OutcomeText { body: lines.clone(), issue: problem.clone() }
+            if fractured { s.fractured.push(outcome) } else { s.ordinary.push(outcome) }
+        }
+    }
+}
+
 /// Append crafting outcome fields for a PoE 2 currency item. Returns the
 /// updated cache and a review issue (empty when complete).
 pub fn item_outcome_fields(s: ItemOutcomes, base: pypoe_blood.game.Table, item: i64,
@@ -112,6 +292,16 @@ pub fn item_outcome_fields(s: ItemOutcomes, base: pypoe_blood.game.Table, item: 
             let id = ci_text(s.tables[8], mod, ["Id"])
             if id.len() > 0u64 { pypoe_blood.root.set_item_field(mut fields, "essence_monster_modifier_ids", id) }
         }
+        if essence.to_u64() < s.essence.len() {
+            let text = s.essence[essence.to_u64()].clone()
+            if text.body.len() > 0u64 {
+                let lines = outcome_existing_description(fields.clone())
+                if lines.len() > 0u64 { lines.push("<br>") }
+                lines.push(text.body.clone())
+                pypoe_blood.root.set_item_field(mut fields, "description", lines)
+            }
+            if text.issue.len() > 0u64 { pypoe_blood.root.add_issue(mut issue, text.issue.clone()) }
+        }
     }
     let liquid = action == "use_liquid_emotion" || action == "use_liquid_emotion_then_fracture"
     if liquid {
@@ -119,6 +309,21 @@ pub fn item_outcome_fields(s: ItemOutcomes, base: pypoe_blood.game.Table, item: 
         let count = if pos >= 0i64 && pos.to_u64() < s.counts.len() { s.counts[pos.to_u64()] } else { 0i32 }
         if count != 1i32 {
             pypoe_blood.root.add_issue(mut issue, "Incomplete liquid emotion outcomes: expected one LiquidEmotionOutcomes row, found ${count}")
+        } else {
+            let found = if pos >= 0i64 && pos.to_u64() < s.rows.len() { s.rows[pos.to_u64()].to_i64() } else { -1i64 }
+            if found >= 0i64 {
+                let table = if action == "use_liquid_emotion" { s.ordinary.clone() } else { s.fractured.clone() }
+                if found.to_u64() < table.len() {
+                    let text = table[found.to_u64()].clone()
+                    if text.body.len() > 0u64 {
+                        let lines = outcome_existing_description(fields.clone())
+                        if lines.len() > 0u64 { lines.push("<br><br>") }
+                        lines.push(text.body.clone())
+                        pypoe_blood.root.set_item_field(mut fields, "description", lines)
+                    }
+                    if text.issue.len() > 0u64 { pypoe_blood.root.add_issue(mut issue, text.issue.clone()) }
+                }
+            }
         }
     }
     let blight = try { outcome_row(s.clone(), item, 2i64, base)? } catch { pypoe_blood.root.RootError.Failure { message } => return (s.clone(), message), pypoe_blood.root.RootError.Usage { message, .. } => return (s.clone(), message) }

@@ -43,3 +43,15 @@ test "generation pins sources, stores pages and seals an active selection" {
     assert generation_replay_source(g.clone(), raw, CorpusFormat.Api, sha.clone()) == -1i64
     assert !generation_apply(g.clone(), g.clone(), raw, sha, ActiveGeneration {})
 }
+
+test "generation pins empty bytes, slot numbering and error states" {
+    let empty_sha = pypoe_blood.source.sha256_hex_str("")
+    assert !generation_pin("", "bad").pinned
+    assert generation_pin("", empty_sha.clone()).pinned
+    assert generation_slot(0i64, 0i64) == 0i64
+    assert generation_slot(2i64, 7i64) == 4000007i64
+    let g = ActiveGeneration {}
+    assert generation_empty(g.clone())
+    assert generation_manifest(g.clone()).is_none()
+    assert !generation_verify_source(mut g, "", CorpusFormat.Api, "short")
+}

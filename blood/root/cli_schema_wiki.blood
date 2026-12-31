@@ -3,41 +3,6 @@
 // goose/guide.goose. Kept in its own module so the main router stays readable.
 namespace pypoe_blood.root
 
-fn sw_out(text: str) needs { std.sys.Stdio } {
-    std.sys.Stdio.write_out(std.bytes.of_str(text).view_of()) ?? ()
-}
-
-fn sw_err_raw(text: str) needs { std.sys.Stdio } {
-    std.sys.Stdio.write_err_bytes(std.bytes.of_str(text).view_of()) ?? ()
-}
-
-fn sw_opt(inv: RouteInvocation, name: str) -> str {
-    let out = ""
-    for i in 0u64..inv.options.names.len() {
-        if inv.options.names[i] == name { out = inv.options.values[i].clone() }
-    }
-    out
-}
-
-fn sw_has(inv: RouteInvocation, name: str) -> bool {
-    for i in 0u64..inv.options.names.len() {
-        if inv.options.names[i] == name { return true }
-    }
-    false
-}
-
-fn sw_read_text(rel: str) -> (str, bool) needs { std.sys.Fs } {
-    let paths = ["${rel}", "blood/${rel}", "../${rel}"]
-    for p in paths {
-        let ok = try { std.sys.Fs.exists(p.clone())? } catch { std.sys.IoError { .. } => false }
-        if ok {
-            let text = std.sys.Fs.read_text(p.clone()) ?? ""
-            return (text, true)
-        }
-    }
-    ("", false)
-}
-
 fn sw_json_text(node: std.json.Value, label: str, key: str, required: bool) -> (str, str) {
     let got = gr_jfield(node.clone(), key.clone())
     if got.is_none() {
@@ -393,7 +358,7 @@ fn sw_import_schema(id: i64, document: str) -> (str, str) needs { std.sys.Fs } {
     let (tables, terr) = sw_json_array(root.clone(), "schema", "tables")
     if terr.len() > 0u64 { return ("", terr) }
     let rules = SchemaRules {}
-    let (rules_text, rules_ok) = sw_read_text("data/schema-rules.tsv")
+    let (rules_text, rules_ok) = cs_read_text_rel("data/schema-rules.tsv")
     if !rules_ok { return ("", "Cannot read schema rules.") }
     schema_rules_text(mut rules, id, rules_text)
     let sources: Vec<SwSource> = Vec.new<SwSource>()
@@ -456,7 +421,7 @@ fn sw_import_schema(id: i64, document: str) -> (str, str) needs { std.sys.Fs } {
 fn sw_publish_text(target: str, text: str) -> (i64, str) needs { std.sys.Fs, std.sys.Stdio } {
     let data = "${text}\n"
     if target == "-" {
-        sw_out(data)
+        cs_out(data)
         return (0i64, "")
     }
     let exists = try { std.sys.Fs.exists(target.clone())? } catch { std.sys.IoError { .. } => false }
@@ -467,18 +432,18 @@ fn sw_publish_text(target: str, text: str) -> (i64, str) needs { std.sys.Fs, std
 }
 
 fn sw_schema_generate(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
-    let upstream = sw_has(inv, "--upstream")
+    let upstream = cs_has(inv, "--upstream")
     let source = if inv.operands.len() > 0u64 { inv.operands[0u64].clone() } else { "" }
     if upstream == (source.len() > 0u64) {
         return rl_usage("schema generate", "Choose one of --upstream or SOURCE.")
     }
     if upstream || source.contains("://") {
-        if sw_has(inv, "--offline") {
+        if cs_has(inv, "--offline") {
             return rl_usage("schema generate", "Cannot download a schema with --offline.")
         }
         return rl_failure("Provide a local schema file for native generation.")
     }
-    let target = sw_opt(inv.clone(), "--output")
+    let target = cs_opt(inv.clone(), "--output")
     let device = if target.len() == 0u64 { "-" } else { target.clone() }
     if device != "-" && device == source {
         return rl_failure("Choose an output file separate from the schema source.")
@@ -492,7 +457,7 @@ fn sw_schema_generate(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         let exists = try { std.sys.Fs.exists(source.clone())? } catch { std.sys.IoError { .. } => false }
         if !exists { return rl_failure("Cannot read ${source}") }
     }
-    let game_text = sw_opt(inv.clone(), "--game")
+    let game_text = cs_opt(inv.clone(), "--game")
     let game_id: i64 = if game_text == "1" { 1i64 } else { 2i64 }
     let imported = sw_import_schema(game_id, text)
     if imported.1.len() > 0u64 { return rl_failure(imported.1) }
@@ -502,11 +467,11 @@ fn sw_schema_generate(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
 }
 
 fn sw_guide_banner() needs { std.sys.Stdio } {
-    sw_err_raw("PoE 2 wiki drafts\nCreate a local infobox. Nothing is published.\nType back to go back or q to quit.\n\n")
+    cs_err_raw("PoE 2 wiki drafts\nCreate a local infobox. Nothing is published.\nType back to go back or q to quit.\n\n")
 }
 
 fn sw_guide_menu() needs { std.sys.Stdio } {
-    sw_err_raw("  1  Unique item  Widowhail (included)\n  2  Base item    Crude Bow (game data)\n  3  Gem          Ice Nova (game data)\n")
+    cs_err_raw("  1  Unique item  Widowhail (included)\n  2  Base item    Crude Bow (game data)\n  3  Gem          Ice Nova (game data)\n")
 }
 
 fn sw_stdin_lines() -> (Vec<str>, bool) needs { std.sys.Stdio } {
@@ -525,8 +490,8 @@ fn sw_stdin_lines() -> (Vec<str>, bool) needs { std.sys.Stdio } {
 }
 
 fn sw_guide(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
-    let quiet = sw_has(inv.clone(), "--quiet") || sw_has(inv.clone(), "-q")
-    let offline = sw_has(inv.clone(), "--offline")
+    let quiet = cs_has(inv.clone(), "--quiet") || cs_has(inv.clone(), "-q")
+    let offline = cs_has(inv.clone(), "--offline")
     sw_guide_banner()
     let args: Vec<str> = Vec.new<str>()
     for i in 0u64..inv.operands.len() { args.push(inv.operands[i].clone()) }
@@ -536,15 +501,15 @@ fn sw_guide(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     if args.len() > 0u64 {
         let route = args[0u64].clone()
         if route != "unique" && route != "item" && route != "gem" {
-            sw_err_raw("pypoe start: Expected unique, item or gem.\nTry: pypoe start --help\n")
+            cs_err_raw("pypoe start: Expected unique, item or gem.\nTry: pypoe start --help\n")
             return 2i64
         }
         if route == "item" || route == "gem" {
             if !quiet && offline {
-                sw_err_raw("No local PoE 2 data found. Downloading is disabled by --offline.\n")
+                cs_err_raw("No local PoE 2 data found. Downloading is disabled by --offline.\n")
             }
             sw_guide_menu()
-            sw_err_raw("\nChoose 1-3 [1] Cancelled. No draft saved.\n")
+            cs_err_raw("\nChoose 1-3 [1] Cancelled. No draft saved.\n")
             return 0i64
         }
         // Unique guide: ask for name, default Widowhail; EOF cancels.
@@ -552,28 +517,28 @@ fn sw_guide(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
             let query = args[1u64].clone()
             let _ = query
         }
-        sw_err_raw("Name or part of a name [Widowhail] ")
+        cs_err_raw("Name or part of a name [Widowhail] ")
         if !has_input || lines.len() == 0u64 {
-            sw_err_raw("Cancelled. No draft saved.\n")
+            cs_err_raw("Cancelled. No draft saved.\n")
             return 0i64
         }
         let answer = lines[0u64].clone()
         if answer.len() == 0u64 {
-            sw_err_raw("Cancelled. No draft saved.\n")
+            cs_err_raw("Cancelled. No draft saved.\n")
             return 0i64
         }
-        sw_err_raw("No unique item names match '${answer}'. Try a shorter search or omit it.\n")
-        sw_err_raw("Search again Cancelled. No draft saved.\n")
+        cs_err_raw("No unique item names match '${answer}'. Try a shorter search or omit it.\n")
+        cs_err_raw("Search again Cancelled. No draft saved.\n")
         return 0i64
     }
     // Menu with no operands.
     sw_guide_menu()
-    sw_err_raw("\nChoose 1-3 [1] ")
+    cs_err_raw("\nChoose 1-3 [1] ")
     if !has_input || lines.len() == 0u64 {
-        sw_err_raw("Cancelled. No draft saved.\n")
+        cs_err_raw("Cancelled. No draft saved.\n")
         return 0i64
     }
-    sw_err_raw("Cancelled. No draft saved.\n")
+    cs_err_raw("Cancelled. No draft saved.\n")
     let _ = next_line
     0i64
 }

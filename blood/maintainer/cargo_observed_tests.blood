@@ -41,3 +41,24 @@ test "cargo identifiers, qualified names and numeric join comparison" {
     assert cargo_capture_valid(capture, request, response)
     assert !cargo_capture_valid(CargoCapture { request_sha256: request_sha, response_sha256: response_sha }, request, response)
 }
+
+test "cargo observed joins reject malformed aliases and non numeric values" {
+    let empty: Vec<CargoAlias> = Vec.new<CargoAlias>()
+    assert cargo_alias_at(empty.clone(), "i") == -1i64
+    let tables: Vec<CargoAlias> = Vec.new<CargoAlias>()
+    tables.push(CargoAlias { table: "items", alias: "i" })
+    let cols: Vec<CargoColumn> = Vec.new<CargoColumn>()
+    cols.push(CargoColumn { owner: 0i32, field: "metadata_id", label: "id" })
+    assert cargo_join_column(cols.clone(), 0i32, "metadata_id") == 0i32
+    assert cargo_join_column(cols.clone(), 1i32, "metadata_id") == -1i32
+    assert cargo_join_column(cols.clone(), 0i32, "name") == -1i32
+    assert cargo_numeric_join_value(CargoValue { kind: CargoValueKind.Text, text: "" }).is_none()
+    assert cargo_numeric_join_value(CargoValue { kind: CargoValueKind.Text, text: "-7" }) == Option.Some(-7i64)
+    assert cargo_numeric_join_value(CargoValue { kind: CargoValueKind.Text, text: "+7" }).is_none()
+    let values: Vec<CargoValue> = Vec.new<CargoValue>()
+    values.push(CargoValue { kind: CargoValueKind.Null })
+    values.push(CargoValue { kind: CargoValueKind.Integer, number: 5i64 })
+    let pair = CargoJoinColumns { left: 0i32, right: 1i32 }
+    assert cargo_numeric_join_state(pair, values) == 0i32
+    assert cargo_qualified(tables, "i.bad-field").table == -1i64
+}

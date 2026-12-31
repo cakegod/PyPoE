@@ -29,3 +29,13 @@ test "catalog layouts are non-empty and parse for both word sizes" {
         }
     }
 }
+
+test "layout parser rejects unknown types and malformed definitions" {
+    let bad = pypoe_blood.game.checked_layout("A:cube", 8i64, "Demo")
+    assert bad.0.len() == 0u64
+    assert bad.1 == "Demo.A: Unknown or unsupported DAT field type 'cube'"
+    let nameless = pypoe_blood.game.checked_layout("weird", 8i64, "")
+    assert nameless.1 == "weird: Unknown or unsupported DAT field type ''"
+    let ok = pypoe_blood.game.checked_layout("A:int B:ref|list|ref|out", 8i64, "")
+    assert ok.1 == "" && ok.0.len() == 2u64 && ok.0[1u64].many
+}

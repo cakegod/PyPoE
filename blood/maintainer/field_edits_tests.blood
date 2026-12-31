@@ -54,3 +54,22 @@ test "field spans replace exact scalar values and guard numeric edits" {
     assert plan_field_edits("bad", "{}", "{}", snapshots.clone(), 10i64, 4096i64).is_none()
     assert plan_field_edits("item", "{}", "{}", Vec.new<str>(), 10i64, 4096i64).is_none()
 }
+
+test "field helpers reject absent values and out of range edits" {
+    let args = FieldArgs {}
+    assert !field_value(args.clone(), "{{Item\n}}", "name").present
+    assert field_numeric("0", true, true)
+    assert !field_numeric("-", true, true)
+    assert !field_numeric("1.0000000", true, true)
+    let old = FieldValue { value: "10", present: true }
+    assert field_guard("item", "physical_damage_min", old.clone(), old.clone()) == "field is unchanged"
+    assert field_guard("item", "physical_damage_min", old.clone(), FieldValue { value: "10", present: true }) == "field is unchanged"
+    let footer = field_footer(FieldCoverage {})
+    assert footer.contains("\"changed_records\":0")
+    assert footer.contains("\"eligible_replacements\":0")
+    let snapshots: Vec<str> = Vec.new<str>()
+    snapshots.push("snapshot")
+    assert plan_field_edits("item", "{}", "{}", snapshots.clone(), 0i64, 4096i64).is_none()
+    assert plan_field_edits("item", "{}", "{}", snapshots, 1001i64, 4096i64).is_none()
+    assert field_json_value("x", old, DraftPosition {}).contains("\"x\":{\"value\":\"10\"")
+}

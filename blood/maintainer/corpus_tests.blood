@@ -42,3 +42,16 @@ test "corpus identity, staging conflict detection and coverage completeness" {
     assert !corpus_jsonl_shape("{\"a\":1}")
     assert !corpus_jsonl_shape("\n")
 }
+
+test "corpus namespace and coverage reject invalid identities and missing batches" {
+    assert !corpus_namespace(-1i64)
+    assert !corpus_namespace(100000i64)
+    assert !corpus_identity("", 0i64, 1i64, 2i64)
+    assert !corpus_identity("Item", 0i64, 1i64, 0i64)
+    let c = Corpus {}
+    assert !corpus_complete_ns(c.clone(), 0i64)
+    let digest = [0u8; 32]
+    assert corpus_batch_at(c.clone(), digest) == -1i64
+    assert corpus_page_status("Item", 0i64, 10i64, 5i64, 5i64, "", "") == .Invalid
+    assert !corpus_jsonl_shape("")
+}

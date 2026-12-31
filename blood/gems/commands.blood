@@ -60,3 +60,21 @@ pub fn resolve_command_ids(mut s: SkillData, commands: Vec<i64>, cleric: bool) -
     if cleric { s.index.cleric = commands.clone() }
     true
 }
+
+/// Build the skill index used by projection from the loaded gem tables.
+pub fn gem_build_index(d: GemData) -> SkillIndex {
+    let idx = SkillIndex {}
+    let types = gem_table(d.clone(), "ActiveSkillType")
+    for i in 0i64..types.count {
+        let id = gem_table_text(types.clone(), i, "Id")
+        if id == "Attack" { idx.attack = i }
+        if id == "Spell" { idx.spell = i }
+        if id == "Warcry" { idx.warcry = i }
+    }
+    let stats = gem_table(d.clone(), "Stats")
+    for i in 0i64..stats.count {
+        let id = gem_table_text(stats.clone(), i, "Id")
+        if id.len() > 0u64 { idx.stats.push(id) }
+    }
+    idx
+}

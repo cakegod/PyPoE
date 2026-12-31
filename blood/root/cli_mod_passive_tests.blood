@@ -229,6 +229,45 @@ test "passive export emits passive pages and alternate fields" {
     }
 }
 
+test "passive and mastery exports collect artwork when images are enabled" {
+    provide { std.sys.Host } {
+        let passives = ct_table(
+            "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
+            [[CtValue.Str("PassiveLava"), CtValue.Str("Lava Lash"), CtValue.Str(""), CtValue.Str("Art/2DArt/SkillIcons/lavalash.dds"), CtValue.Int(0), CtValue.Int(0)]],
+        )
+        let request = CmpRequest {}
+        request.game_id = 2i64
+        request.names.push("Lava Lash")
+        request.images = true
+        request.images_dir = "/tmp/blood-passive-art"
+        let tables = CmpPassiveTables {
+            passives: passives, alternate: ct_empty(), graphs: ct_empty(), stats: ct_empty(), alternate_trees: ct_empty(),
+        }
+        let out = CmpDrafts {}
+        let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
+        assert error == ""
+        assert out.art.len() == 1u64
+        assert out.art[0u64].label == "lavalash passive skill icon.dds"
+        assert out.art[0u64].body == "Art/2DArt/SkillIcons/lavalash.dds"
+        let groups = ct_mastery_groups()
+        let mp = ct_mastery_passives()
+        let arts = ct_mastery_arts()
+        let effects = ct_table("Id:ref|string", [[CtValue.Str("EffectFire")]])
+        let stats = ct_table("Id:ref|string", [[CtValue.Str("fire_damage")]])
+        let mreq = CmpRequest {}
+        mreq.game_id = 1i64
+        mreq.ids.push("fire_mastery")
+        mreq.images = true
+        mreq.images_dir = "/tmp/blood-mastery-art"
+        let mout = CmpDrafts {}
+        let merror = mastery_export_tables(groups, mp, arts, effects, stats, mreq, mut mout)
+        assert merror == ""
+        assert mout.art.len() == 1u64
+        assert mout.art[0u64].label == "fire mastery icon.dds"
+        assert mout.art[0u64].body == "Art/2DArt/Mastery/fire.dds"
+    }
+}
+
 fn ct_mastery_groups() -> pypoe_blood.game.Table {
     ct_table(
         "Id:ref|string MasteryEffects:ref|list|int Art:int",

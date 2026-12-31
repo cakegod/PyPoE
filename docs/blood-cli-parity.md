@@ -6,13 +6,16 @@ temporary working directories, away from the repository root.
 
 ## Verified matches
 
-- `blood check`: `ok: check`; `blood test`: 477 passed, 0 failed, 0 refused.
-- `blood build --release`: `ok: built pypoe_blood.main -> pypoe_blood`.
+- `blood check`: `ok: check`; `blood test`: **629 passed**, 0 failed, 0
+  refused; `blood lint`: exit 0 with **0 warnings**; release build succeeds.
 - `tools/blood/parity.py`: `RESULT PASS` (9 table export option sets, 4 table
   find cases, `--help`; the `/missing` case compares Blood against Goose
   directly and records the Python error-wording difference).
 - `tools/blood/compare-goose.py --write docs/blood-goose-parity.md`:
   PASS on all export and find cases.
+- `tools/blood/differential.py --write docs/blood-differential.md`: **41
+  cases, Blood = Goose on 29, Blood != Goose on 12** (details below and in
+  `docs/blood-differential.md`).
 - CLI from a temporary cwd: `--version`, `--help`, `config show/get/set/unset`,
   `unique find`, `unique export` (wikitext and lua), `--completion bash`,
   `tui`, `tui table`, `build verify` and option-argument rejections match Goose
@@ -35,38 +38,75 @@ temporary working directories, away from the repository root.
 - `gem check --baseline FILE -o OUT`: loads and validates the v2 baseline before
   writing, rejects an existing output file and keeps validation errors distinct
   from the missing-game-data error.
+- `table catalog --help`, `wiki compare --live`, `wiki audit --live`,
+  `build verify` and `build download --offline` match Goose native exit codes
+  and text.
 
 ## Routes wired
 
-The dispatcher in `blood/root/routes.blood` parses argv with the command index
-(options, aliases, short clusters, `--`, duplicate detection, blank checks,
-subcommand hints), prints command help, and handles:
+The dispatcher is split by concern: `blood/root/routes.blood` (95 lines,
+dispatch), `routes_parse.blood` (458, option/help parsing),
+`routes_validate.blood` (211), `routes_unique.blood` (511),
+`routes_config.blood` (96), `routes_site.blood` (86),
+`routes_tui.blood` (18) and `routes_build.blood` (41).
+`blood/cli.blood` now reuses `root.load_command` help metadata instead of
+duplicating the command table parse. `blood/root/cli_support.blood` (399
+lines) provides shared option, table-loading and publishing helpers used by
+the seven `cli_*.blood` drivers.
+
+Every command in `blood/data/commands.tsv` now reaches either a real driver or
+an exact native-build error:
 
 - `completion` (`bash`, `zsh`, `fish`, `powershell`) from the embedded command
   table text, byte-identical to Goose.
 - `config show/get/set/unset` with INI parsing, validation, normalisation,
   atomic-style writes and `--config FILE`.
-- `unique find/export`, `start` (guide banner and snapshot search), `tui` and
-  `tui table` (native non-interactive errors), `build verify`, `build download`
-  (offline rejection; online returns a typed limitation), `site export`.
-- `table find/export` continue through `blood/cli.blood`; invalid table
-  subcommands now produce the Goose `invalid choice` hint, and `table --help`
-  prints the table command help.
-- All remaining routes parse and validate their documented options and then
-  return a route-specific typed error. They never print placeholder output.
+- `unique find/export`, `start` (banner/menu, snapshot search, partial guide),
+  `tui` and `tui table`, `build verify`, `build download` (offline rejection;
+  online returns a limitation), `site export`.
+- `table find/export` continue through `blood/cli.blood`; `table catalog` runs
+  through the map/module/batch driver.
+- `item find/export`, `gem find/check/inspect/export/package`, `mod export`,
+  `passive export`, `mastery export`, `area export`, `monster export`,
+  `skill export`, `incursion export`, `map export`, `module export`,
+  `ascendancy export` and `batch export` run real drivers through
+  `root/cli_*.blood` and `gems/*`.
+- `schema generate` is a real local schema importer; `wiki *` routes return
+  Goose's native-build `unavailable` error.
+- `gem find` now uses the real gem catalogue/table loader; `gem package` uses
+  temp-and-publish staging and writes drafts, manifest and PNG artwork.
+
+## Differential differences (12 of 41 cases)
+
+These are recorded in full in `docs/blood-differential.md`:
+
+| Cases | Cause |
+|---|---|
+| `table catalog`, `gem check`, `gem export`, `gem inspect`, `gem package` | Blood accepts loose extracted `Data/` fixtures. Goose/Python require a `Bundles2/_.index.bin` in these synthetic fixtures and fail with `Cannot read .../Bundles2/_.index.bin`; Blood succeeds. This is a Blood extension for loose data, not yet compared on a shared bundle fixture. |
+| `mod export` | Goose detects the conflicting-range fixture and emits `mod_ModFire - review.txt` with a Review line; Blood emits plain `mod_ModFire.txt` and no hold note. Real gap. |
+| `passive export` | Goose requires `PassiveSkillTrees.dat64`, which the synthetic fixture does not provide; Blood tolerates the missing optional table. Fixture/optional-table difference. |
+| `area export`, `monster export` | Synthetic DAT text/reference layout is rejected by Goose (`Invalid FlavourText text`, `Invalid MonsterVarieties.MonsterCategory`); Blood accepts its own loose fixture. |
+| `skill export`, `incursion export` | Goose's native parser rejects `--data-dir` for these synthetic cases (`unrecognized arguments: --data-dir`), while Blood accepts it; Python reports a flag conflict. |
+| `batch export` | The synthetic fixture causes Goose families to fail and emits different page/stream/report files; Blood's in-process batch writes a different set of pages. Real/fixture divergence. |
+
+Five further listed cases (`wiki compare`, `wiki audit`, `item export`,
+`ascendancy export`, `module export`) are **Blood = Goose with only Python
+differing**; they are not Blood-vs-Goose mismatches.
 
 ## Known gaps (honest)
 
-- Bulk exporters (`item`, `mod`, `passive`, `area`, `ascendancy`, `skill`,
-  `monster`, `mastery`, `incursion`, `map`, `module`, `batch`) and the gem
-  export/check/inspect/package/find paths validate options and report the
-  Goose-style missing-data error, but with a supplied `--data-dir` they still
-  return a typed "not available for local data in the Blood build yet" error.
-  Their helper-level Blood ports exist, but the table-to-draft CLI adapters
-  are not complete.
-- `table catalog`, `wiki compare/review/publish/verify/login/audit`,
-  `schema generate`, and online `build download` return typed limitations.
-- `start` does not implement the full interactive guide flow (prompts, draft
-  writes, back/cancel, download prompts).
-- `gem check` baseline validation uses the default English language rather
-  than loading the configured language before validation.
+- `gem` projection still lacks every Goose minion/command action-section and
+  meta-support case; `gem package` does not download uncached bundles.
+- Bulk exporters: item outcome/soulcore/charm text is now CSD-backed but omits
+  some Goose edge cases; PNG artwork composition/resizing is missing (DDS and
+  MD5SUM work); passive/mastery PNG output is missing; skill PoE 2 schema
+  variants and full quality translation are incomplete; batch families are
+  isolated transactionally in-process rather than through worker processes;
+  some map/module artwork topics are missing.
+- `start` does not implement the full interactive Goose guide flow.
+- Online `build download`, live `wiki *` and upstream `schema generate`
+  network paths are unavailable by design in this environment; they return
+  Goose-compatible native errors.
+- `table catalog` and gem commands intentionally work on loose extracted data
+  as well as bundle indexes, so they can succeed where Goose native fails on
+  a loose-only fixture.

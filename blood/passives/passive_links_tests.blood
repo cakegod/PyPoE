@@ -153,3 +153,18 @@ test "tree links use visible row and skip trees without targets" {
         assert pl_fields_text(none) == "connections=\n"
     }
 }
+
+test "missing tree graphs fail and empty edge sets emit an empty connection field" {
+    provide { std.sys.MemFs } {
+        let built = pl_build_graphs()?
+        let failed = try {
+            passive_graph_index("/no-such-graph-root", built.0, built.1, false)?
+            false
+        } catch { PassiveError.Failure { .. } => true }
+        assert failed
+        let built2 = pl_build_graphs()?
+        let empty_order: Vec<i64> = Vec.new<i64>()
+        let links = passive2_tree_links(built2.0, built2.1, Vec.new<PassiveEdge>(), empty_order)
+        assert pl_fields_text(links) == "connections=\n"
+    }
+}

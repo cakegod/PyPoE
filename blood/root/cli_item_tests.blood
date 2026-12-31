@@ -2,7 +2,7 @@
 namespace pypoe_blood.root
 
 test "item and gem discovery helpers match Goose rule contracts" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec } {
     let rules = ci_rules("item-rules.tsv")
     assert rules.len() > 0u64
     assert ci_excluded(rules.clone(), "QuestItem", "Metadata/Items/QuestItems/Test", false, false) == false
@@ -50,7 +50,7 @@ test "ascendancy bodies follow the wiki and lua templates" {
 }
 
 test "item and gem routes validate local data and arguments" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let inv = RouteInvocation { program: "pypoe", route: "item find" }
         assert (run_cli_item(inv.clone()) ?? -1i64) == 1i64
         let gem_inv = RouteInvocation { program: "pypoe", route: "gem find" }
@@ -176,7 +176,7 @@ fn cit_definition(root: str, id: str, body: str) -> bool needs { std.sys.Fs } {
 }
 
 test "item export merges definition inheritance, belt implicit default and client help" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-ci-inherit")?
         let root = td.path().clone()
         let classes = cit_schema_raw(2i64, "1.0.0.5.2", "ItemClasses", [
@@ -207,7 +207,7 @@ test "item export merges definition inheritance, belt implicit default and clien
         assert cit_definition(root.clone(), "Metadata/Items/Belts/TestBelt", "extends \"Metadata/Items/Test/Base\"\r\ndescription_text = \"TestHelpText\"\r\n")
         let out = td.join("belt.txt") ?? ""
         let rc = run_routes([
-            "pypoe", "item", "export", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
+            "pypoe", "item", "export", "--data-dir", root.clone(),
             "--all", "-o", out.clone(),
         ]) ?? -1i64
         assert rc == 0i64
@@ -222,7 +222,7 @@ test "item export merges definition inheritance, belt implicit default and clien
 }
 
 test "item export projects currency stack fields and map waystone fields" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-ci-components")?
         let root = td.path().clone()
         let classes = cit_schema_raw(2i64, "1.0.0.5.2", "ItemClasses", [
@@ -271,7 +271,7 @@ test "item export projects currency stack fields and map waystone fields" {
         assert cit_table(root.clone(), "MapTiers", tiers)
         let out = td.join("components.txt") ?? ""
         let rc = run_routes([
-            "pypoe", "item", "export", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
+            "pypoe", "item", "export", "--data-dir", root.clone(),
             "--all", "-o", out.clone(),
         ]) ?? -1i64
         assert rc == 0i64
@@ -286,7 +286,7 @@ test "item export projects currency stack fields and map waystone fields" {
 }
 
 test "item export copies DDS artwork into images directory" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-ci-art")?
         let root = td.path().clone()
         let classes = cit_schema_raw(2i64, "1.0.0.5.2", "ItemClasses", [
@@ -315,7 +315,7 @@ test "item export copies DDS artwork into images directory" {
         let out = td.join("art.txt") ?? ""
         let images = td.join("images") ?? ""
         let rc = run_routes([
-            "pypoe", "item", "export", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
+            "pypoe", "item", "export", "--data-dir", root.clone(),
             "--all", "-o", out.clone(), "--images-dir", images.clone(),
         ]) ?? -1i64
         assert rc == 0i64

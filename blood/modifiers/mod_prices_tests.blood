@@ -75,3 +75,17 @@ test "only selected known prices resolve currency" {
     assert missing.0.start == missing.0.stop
     assert cache.items.len() == 1u64
 }
+
+test "price cache stays empty for unknown and partial prices" {
+    let prices = mp_text_table("Id:ref|string", [["NoPrice"], ["Medium"]])?
+    let items = mp_text_table("Id:ref|string Name:ref|string", [["Metadata/Items/Currency/CurrencyRerollMagicShard", "Shard"]])?
+    let cache = ModPrices {}
+    let currency = CurrencyIndex {}
+    let none = cache.resolve(prices.clone(), items.clone(), mut currency, 0)
+    assert none.1 == "" && none.0.start == none.0.stop
+    assert cache.items.len() == 0u64 && currency.count() == 0i64
+    let resolved = cache.resolve(prices, items, mut currency, 1)
+    assert resolved.1 == ""
+    assert resolved.0.start == 0i64 && resolved.0.stop == 1i64
+    assert cache.items.len() == 1u64 && currency.count() == 1i64
+}

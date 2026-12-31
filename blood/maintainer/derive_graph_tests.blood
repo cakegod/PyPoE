@@ -44,3 +44,19 @@ test "rooted diamond graph has two shortest paths and stable predecessors" {
     assert derive_matches(LineagePredicate { relation: "tree", value: "1" }, "tree", "1")
     assert !derive_matches(LineagePredicate { relation: "tree", value: "1" }, "tree", "2")
 }
+
+test "directed cycle keeps one shortest path per node" {
+    let arcs: Vec<DeriveArc> = Vec.new<DeriveArc>()
+    arcs.push(DeriveArc { src: 0i32, dst: 1i32, witness: 0i32 })
+    arcs.push(DeriveArc { src: 1i32, dst: 2i32, witness: 1i32 })
+    arcs.push(DeriveArc { src: 2i32, dst: 1i32, witness: 2i32 })
+    let graph = with_derive_graph(3i64, arcs, DeriveMode.Directed, DeriveBudget {}).unwrap_or(DeriveGraph {})
+    assert derive_node_count(graph) == 3i64
+    let roots: Vec<i32> = Vec.new<i32>()
+    roots.push(0i32)
+    let paths = derive_rooted(graph.clone(), roots).unwrap_or(DerivedPaths {})
+    assert paths.states[0u64].distance == 0i32
+    assert paths.states[1u64].distance == 1i32 && paths.states[1u64].paths == 1u8
+    assert paths.states[2u64].distance == 2i32 && paths.states[2u64].paths == 1u8
+    assert derive_predicate_valid(LineagePredicate { relation: "tree", value: "1" }, true)
+}

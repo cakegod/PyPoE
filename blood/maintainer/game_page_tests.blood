@@ -49,3 +49,15 @@ test "game page scan recognises explicit template fields and holds ambiguity" {
     assert scan_game_page("Draft:Test", 1i64, "plain text").unresolved == "missing game template"
     assert scan_game_page("Draft:Test", 0i64, text).unresolved == "invalid title or revision"
 }
+
+test "game page tokens and scan reject malformed metadata and templates" {
+    assert !game_id_token("", false)
+    assert !game_id_token("bad token", false)
+    assert game_metadata("Metadata/Items/Item")
+    assert !game_metadata("Metadata//Items/Item")
+    assert game_internal_effect("Metadata/Skills/FireballPlayer", "[DNT] test")
+    let scan = scan_game_page("Draft:Test", 2i64, "{{Item\n| name = A\n| class_id = Bow\n}}\n")
+    assert scan.box == .Item && !scan.held && scan.unresolved.len() == 0u64
+    assert scan.params.len() == 2u64
+    assert scan_game_page("Draft:Test", 1i64, "{{Unknown\n| name = A\n}}").unresolved == "missing recognised game template"
+}

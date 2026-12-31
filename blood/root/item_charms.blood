@@ -66,6 +66,7 @@ pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, fla
             }
             let mut_line = ""
             let mut_bad = false
+            let mut_values: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
             for n in 0i64..ids.0.count {
                 if ids.0.missing(n) || amounts.0.missing(n) {
                     add_issue(mut issues, "Missing charm buff stat ID")
@@ -84,8 +85,18 @@ pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, fla
                     mut_bad = true
                     break
                 }
+                for old in mut_values.clone() {
+                    if old.id == id {
+                        add_issue(mut issues, "Missing or duplicate charm buff stat ID")
+                        mut_bad = true
+                        break
+                    }
+                }
+                if mut_bad { break }
+                let amount = amounts.0.integer(n)
+                mut_values.push(pypoe_blood.game.Stat { id: id.clone(), low: amount, high: amount })
                 if mut_line.len() > 0u64 { mut_line.push("<br>") }
-                mut_line.push("${id}: ${amounts.0.integer(n)}")
+                mut_line.push("${id}: ${amount}")
             }
             if !mut_bad && flags.1 && flags.0.count > 0i64 {
                 for n in 0i64..flags.0.count {
@@ -101,13 +112,30 @@ pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, fla
                         break
                     }
                     let id = ci_text(stats, stat_row, ["Id"])
+                    if id.len() == 0u64 {
+                        add_issue(mut issues, "Missing or duplicate charm buff stat ID")
+                        mut_bad = true
+                        break
+                    }
+                    for old in mut_values.clone() {
+                        if old.id == id {
+                            add_issue(mut issues, "Missing or duplicate charm buff stat ID")
+                            mut_bad = true
+                            break
+                        }
+                    }
+                    if mut_bad { break }
+                    mut_values.push(pypoe_blood.game.Stat { id: id.clone(), low: 1i64, high: 1i64 })
                     if mut_line.len() > 0u64 { mut_line.push("<br>") }
                     mut_line.push("${id}: 1")
                 }
             }
-            if !mut_bad && mut_line.len() > 0u64 {
+            if !mut_bad && mut_values.len() > 0u64 {
+                let csd_names: Vec<str> = ["stat_descriptions.csd"]
+                let rendered = render_csd_stats(true, root.clone(), lang.clone(), csd_names, mut_values.clone(), false)
+                let final_line = if rendered.0.len() > 0u64 { rendered.0 } else { mut_line }
                 if body.len() > 0u64 { body.push("<br>") }
-                body.push(mut_line)
+                body.push(final_line)
             }
         }
         if body.len() > 0u64 || issues.len() > 0u64 {

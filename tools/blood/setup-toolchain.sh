@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Reproducible Blood 0.0.28 toolchain for this machine: no root, no system installs.
 # Downloads the pinned Blood release, Ubuntu 24.04 Clang 18.1.3/lld, Brotli and
-# ImageMagick 6 runtime, pyooz Kraken sources, builds libpypoe_codec.a, then
-# writes the wrappers tools/blood/blood and tools/blood/clang.
+# ImageMagick 6 runtime, pyooz Kraken sources and the rootless Arrow/Parquet SDK,
+# then builds codec/tables/Parquet FFI from source via tools/blood/build-ffi.sh
+# and writes the wrappers tools/blood/blood and tools/blood/clang.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd -P)
@@ -48,21 +49,6 @@ if [[ ! -f "$ffi/ooz/ooz/dep/ooz/kraken.cpp" ]]; then
     tar -xzf "$archive" -C "$ffi/ooz" --strip-components=1 "pyooz-$version/ooz/dep/ooz"
 fi
 
-if [[ ! -s "$root/blood/ffi/lib/libpypoe_codec.a" ]]; then
-    # pyooz headers use GCC's _rotl intrinsic, so build this archive with g++.
-    mkdir -p "$ffi/obj"
-    for src in kraken.cpp lzna.cpp bitknit.cpp; do
-        g++ -std=c++17 -O2 -fPIC -DOOZ_BUILD_DLL=1 \
-            -I "$ffi/ooz/ooz/dep/ooz/simde" \
-            -c "$ffi/ooz/ooz/dep/ooz/$src" -o "$ffi/obj/${src%.cpp}.o"
-    done
-    g++ -std=c++17 -O2 -fPIC -DOOZ_BUILD_DLL=1 \
-        -I "$ffi/ooz/ooz/dep/ooz/simde" -I "$ffi/sysroot/usr/include" \
-        -c "$root/blood/ffi/pypoe_codec.cpp" -o "$ffi/obj/pypoe_codec.o"
-    ar rcs "$root/blood/ffi/lib/libpypoe_codec.a" \
-        "$ffi/obj/pypoe_codec.o" "$ffi/obj/kraken.o" "$ffi/obj/lzna.o" "$ffi/obj/bitknit.o"
-fi
-
 # Apache Arrow/Parquet 16.1.0 (noble) and runtime dependencies for real
 # Parquet export. Everything is unpacked under .cache/blood-ffi/arrow.
 arrow="$root/.cache/blood-ffi/arrow"
@@ -82,18 +68,11 @@ if [[ ! -f "$arrow_sys/usr/include/arrow/api.h" || ! -e "$arrow_sys/usr/lib/x86_
     for deb in "$arrow"/udebs/*.deb; do [ -f "$deb" ] && dpkg-deb -x "$deb" "$arrow_sys"; done
 fi
 
-if [[ ! -s "$root/blood/ffi/lib/libpypoe_tables.a" || ! -s "$root/blood/ffi/lib/pypoe_parquet.so" || "$root/blood/ffi/table_io.cpp" -nt "$root/blood/ffi/lib/libpypoe_tables.a" ]]; then
-    mkdir -p "$ffi/obj"
-    arrow_lib="$arrow_sys/usr/lib/x86_64-linux-gnu"
-    g++ -std=c++20 -O2 -fPIC -I "$arrow_sys/usr/include" -DPYPOE_ARROW_WRITER \
-        -shared "$root/blood/ffi/table_io.cpp" \
-        "$arrow_lib/libparquet.so.1601" "$arrow_lib/libarrow.so.1601" \
-        -Wl,--disable-new-dtags -Wl,-rpath,'$ORIGIN/../../../.cache/blood-ffi/arrow/sysroot/usr/lib/x86_64-linux-gnu' \
-        -o "$root/blood/ffi/lib/pypoe_parquet.so"
-    g++ -std=c++20 -O2 -fPIC \
-        -c "$root/blood/ffi/table_io.cpp" -o "$ffi/obj/table_io.o"
-    ar rcs "$root/blood/ffi/lib/libpypoe_tables.a" "$ffi/obj/table_io.o"
-fi
+# Build codec/tables/Parquet plugin from source (idempotent; rebuilds stale outputs)
+# and compile-check the DDS/texture C sources. Set BLOOD_FFI_FORCE=1 to rebuild all.
+ffi_args=()
+[[ "${BLOOD_FFI_FORCE:-0}" == 1 ]] && ffi_args+=(--force)
+"$root/tools/blood/build-ffi.sh" "${ffi_args[@]}"
 
 mkdir -p "$root/tools/blood"
 cat > "$root/tools/blood/clang" <<'EOF'

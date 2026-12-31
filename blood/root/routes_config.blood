@@ -1,0 +1,96 @@
+namespace pypoe_blood.root
+
+pub fn rl_config(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+    let route = inv.route.clone()
+    let action = if route.len() > 6u64 { "${route[7u64..]}" } else { "" }
+    if action != "show" && action != "get" && action != "set" && action != "unset" {
+        return rl_usage("config", "Expected show, get, set or unset")
+    }
+    let want = if action == "show" { 0u64 } else if action == "set" { 2u64 } else { 1u64 }
+    if inv.operands.len() != want {
+        return rl_usage("config", "Invalid number of arguments")
+    }
+    let prefs = preferences()
+    let key = if action == "show" { "" } else { inv.operands[0].clone() }
+    let selected: i64 = -1i64
+    if action != "show" {
+        for i in 0u64..prefs.len() {
+            if prefs[i].key == key { selected = i.to_i64() }
+        }
+        if selected < 0i64 {
+            let names = ""
+            let words = ""
+            for i in 0u64..prefs.len() {
+                if i > 0u64 { names.push(", ") }
+                names.push("'${prefs[i].key}'")
+                if i > 0u64 { words.push(" ") }
+                words.push(prefs[i].key.clone())
+            }
+            let hint = command_hint(words, key.clone(), "")
+            if hint.len() > 0u64 {
+                rl_write_err("pypoe config ${action}: invalid KEY: '$key'${hint}")
+                return 2i64
+            }
+            return rl_usage("config ${action}", "argument KEY: invalid choice: '$key' (choose from $names)")
+        }
+    }
+    let file = rl_value(inv.options.clone(), "--config")
+    let path = rl_absolute_user_path(if file.len() > 0u64 { file.clone() } else { "~/.PyPoE/exporter.conf" })
+    let (profile, err, exists) = rl_read_config(path.clone())
+    if err.len() > 0u64 { return rl_failure(err) }
+    if action == "show" {
+        let suffix = if exists { "" } else { " (using defaults)" }
+        rl_out("Config file: $path${suffix}\n\n")
+    }
+    for i in 0u64..prefs.len() {
+        let pref = prefs[i]
+        if action != "show" && key != pref.key { continue }
+        let entry = profile.saved[i]
+        let saved = entry.line >= 0i64 || entry.value.len() > 0u64
+        if action == "unset" && !saved {
+            rl_out("${pref.key} already uses its default.\n")
+            return 0i64
+        }
+        let raw = if action == "set" { inv.operands[1].clone() }
+            else if action == "unset" || !saved { pref.initial.clone() }
+            else { entry.value.clone() }
+        let norm = normalized(pref.clone(), raw)
+        let value = norm.0
+        let ok = norm.1
+        let display = if value.len() == 0u64 { "(auto)" } else { value.clone() }
+        if action == "show" {
+            let pad_len = if pref.key.len() < 14u64 { 14u64 - pref.key.len() } else { 0u64 }
+            let pad = ""
+            for _ in 0u64..pad_len { pad.push(" ") }
+            let state_label = if saved { "[saved]" } else { "[default]" }
+            let field = if ok {
+                "  ${pref.key}${pad} ${display} ${state_label}  — ${pref.label}\n"
+            } else {
+                "  ${pref.key}${pad} ${value}\n"
+            }
+            rl_out(field)
+            if !ok {
+                let opt = if file.len() == 0u64 { "" } else { " --config ${quoted(path.clone())}" }
+                rl_out("  Reset with pypoe${opt} config unset ${pref.key}\n")
+            }
+            continue
+        }
+        if !ok { return rl_failure(value) }
+        if action == "get" {
+            rl_out("${value}\n")
+            return 0i64
+        }
+        let document = if exists { std.sys.Fs.read_text(path.clone()) ?? "" } else { "" }
+        let (saved_ok, save_err) = rl_save_config(path.clone(), document, profile.clone(), i, value.clone(), action == "unset")
+        if !saved_ok { return rl_failure(save_err) }
+        if action == "unset" { rl_out("Restored ${pref.key} to ${display}.\n") }
+        else { rl_out("Saved ${pref.key} = ${value}\n") }
+        return 0i64
+    }
+    if action == "show" {
+        rl_out("\nRun pypoe config set --help for accepted values.\n")
+    }
+    0i64
+}
+
+// ------------------------------ unique snapshot ------------------------------

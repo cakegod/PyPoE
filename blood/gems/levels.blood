@@ -68,6 +68,8 @@ pub struct SkillData {
 }
 
 pub fn gem_skill_data(d: GemData, idx: SkillIndex) -> SkillData {
+    let built = if idx.stats.len() == 0u64 { gem_build_index(d.clone()) } else { idx }
+    let idx = built
     SkillData { client: d.clone(), index: idx.clone(),
         summons: gem_table(d.clone(), "MinionType"),
         skills: gem_table(d.clone(), "SkillGems"),

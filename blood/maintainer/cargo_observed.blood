@@ -92,6 +92,7 @@ pub fn cargo_numeric_join_value(value: CargoValue) -> Option<i64> {
             n = n * 10i64 + (c - 48u8).to_i64()
             i += 1u64
         }
+        if s.byte(0u64) == '-' { return Option.Some(-n) }
         return Option.Some(n)
     }
     Option.None

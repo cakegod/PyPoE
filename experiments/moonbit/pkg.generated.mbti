@@ -1,0 +1,135 @@
+// Generated file, DON'T EDIT IT
+package "cakegod/pypoe_moonbit"
+
+// Values
+pub const BATCH_ROWS : Int32 = 512
+
+pub fn can_stream_directly(Table) -> Bool
+
+pub fn write_tables((String) -> Unit, Array[Table], JsonOptions) -> Int32 raise WriteError
+
+// Errors
+pub(all) suberror SpecError {
+  UnknownFieldType(String)
+  DuplicateField(String)
+  DuplicateVirtualField(String)
+  EmptyVirtualField(String)
+  UnknownVirtualField(String, String)
+  RowWidth(String, Int32, Int32, Int32)
+  InvalidCell(String, Int32, String)
+}
+pub fn SpecError::message(Self) -> String
+
+pub suberror WriteError {
+  NonFinite(String, Int32, String)
+}
+pub fn WriteError::message(Self) -> String
+
+// Types and methods
+pub(all) enum Cell {
+  CNull
+  CBool(Bool)
+  CInt(Int64)
+  CUInt(UInt64)
+  CFloat(Double)
+  CText(String)
+  CList(Array[Cell])
+}
+
+pub struct Field {
+  name : String
+  field_type : FieldType
+  key : String?
+  key_id : String?
+  key_offset : Int64
+  enum_name : String?
+  unique : Bool
+  file_path : Bool
+  file_ext : String?
+  display : String?
+  display_type : String?
+  description : String?
+}
+pub fn Field::make(String, FieldType, key? : String?, key_id? : String?, key_offset? : Int64, enum_name? : String?, unique? : Bool, file_path? : Bool, file_ext? : String?, display? : String?, display_type? : String?, description? : String?) -> Self
+pub fn Field::new(String, FieldType) -> Self
+
+pub(all) enum FieldType {
+  Scalar(Scalar)
+  StringRef
+  GenericRef
+  SelfRef
+  OutRef
+  List(FieldType)
+}
+pub fn FieldType::parse(String) -> Self?
+pub fn FieldType::to_type_string(Self) -> String
+
+pub(all) enum Json {
+  JNull
+  JBool(Bool)
+  JInt(Int64)
+  JUInt(UInt64)
+  JFloat(Double)
+  JText(String)
+  JArray(Array[Json])
+  JObject(Array[JsonMember])
+}
+
+pub struct JsonMember {
+  key : String
+  value : Json
+}
+
+pub struct JsonOptions {
+  compact : Bool
+  ascii : Bool
+  objects : Bool
+  virtual_fields : Bool
+  record_length : Bool
+}
+pub fn JsonOptions::new(compact? : Bool, ascii? : Bool, objects? : Bool, virtual_fields? : Bool, record_length? : Bool) -> Self
+
+pub struct Row {
+  cells : Array[Cell]
+}
+pub fn Row::new(Array[Cell]) -> Self
+
+pub(all) enum Scalar {
+  SBool
+  SByte
+  SUByte
+  SShort
+  SUShort
+  SInt
+  SUInt
+  SLong
+  SULong
+  SFloat
+  SDouble
+}
+
+pub struct Table {
+  name : String
+  fields : Array[Field]
+  virtual_fields : Array[VirtualField]
+  rows : Array[Row]
+  record_length : Int32
+}
+pub fn Table::new(String, Array[Field], Array[VirtualField], Array[Row], Int32) -> Self raise SpecError
+
+pub struct VirtualField {
+  name : String
+  fields : Array[String]
+  mode : VirtualMode
+}
+pub fn VirtualField::new(String, Array[String], VirtualMode) -> Self
+
+pub(all) enum VirtualMode {
+  Group
+  Zip
+  Alias
+}
+
+// Type aliases
+
+// Traits

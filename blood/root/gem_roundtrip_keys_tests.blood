@@ -22,3 +22,27 @@ test "gem decode and pack round trip the format and level keys" {
     assert pypoe_blood.gems.gem_value(out.clone(), "gem_levels") == "\nlevel; field; value\n1; level_requirement; 1"
     assert pypoe_blood.gems.gem_value(out.clone(), "gem_stats") == "\nlevel; slot; value; stat_id\n1; 1; 7; fire_damage"
 }
+
+test "gem decode and pack reject missing format invalid counts and fixed levels" {
+    let empty: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    let p = pypoe_blood.gems.GemProgression {}
+    assert pypoe_blood.gems.decode_gem(empty, mut p) == ""
+    let bad_count: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "gem_format", value: "1" },
+        pypoe_blood.gems.GemField { key: "gem_level_count", value: "201" },
+    ]
+    let q = pypoe_blood.gems.GemProgression {}
+    assert pypoe_blood.gems.decode_gem(bad_count, mut q) == "gem_level_count"
+    let bad_fixed: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "gem_format", value: "1" },
+        pypoe_blood.gems.GemField { key: "gem_level_count", value: "2" },
+        pypoe_blood.gems.GemField { key: "gem_fixed_level", value: "1" },
+    ]
+    let r = pypoe_blood.gems.GemProgression {}
+    assert pypoe_blood.gems.decode_gem(bad_fixed, mut r) == "gem_fixed_level"
+    let existing: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "gem_format", value: "1" },
+    ]
+    let s = pypoe_blood.gems.GemProgression {}
+    assert pypoe_blood.gems.pack_gem(mut s, mut existing) == "gem_format"
+}

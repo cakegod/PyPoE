@@ -18,3 +18,16 @@ test "harvest links keep special cases and game record counts" {
     assert harvest_tags("A {{c|currencyitem|3x <white>{Orb}}}", links) == "A {{c|currencyitem|3x {{c|white|Orb}}}}"
     assert harvest_tags("plain <<rune>>", links) == "plain <<rune>>"
 }
+
+test "harvest special item names keep Goose aliases" {
+    let links = HarvestLinks {
+        base: [("Orb", 1i64), ("Ambiguous", 2i64)],
+        categories: ["Amulet"],
+        words: [("Relic", true)],
+    }
+    assert harvest_link(links, "Torrent's Reclamation", false) == "{{iil|The Torrent's Reclamation|Torrent's Reclamation}}"
+    assert harvest_link(links, "Horned Scarab", false) == "[[Horned Scarab]]"
+    assert harvest_link(links, "Cartography Scarab", false) == "[[Cartography Scarab (disambiguation)|Cartography Scarab]]"
+    assert harvest_link(links, "Grand Spectrum", false) == "Grand Spectrum"
+    assert harvest_link(links, "4x Scarab", false) == "4x [[Scarab]]"
+}

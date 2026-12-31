@@ -81,6 +81,56 @@ pub fn item1_quest_title(s: ItemIdentity1, id: str, name: str, mut page: str, mu
     false
 }
 
+/// Load Quest, Tinctures, PantheonSouls and PantheonPanelLayout for PoE 1.
+/// Call this once before `item1_article` when those special titles are needed.
+pub fn load_item_identity1(mut s: ItemIdentity1, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs } {
+    if s.ready { return }
+    s.ready = true
+    let names: Vec<str> = ["Quest", "Tinctures", "PantheonSouls", "PantheonPanelLayout"]
+    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    for name in names {
+        let loaded = ci_load(root.clone(), 1i64, build.clone(), lang.clone(), name.clone(), true)
+        if loaded.ok { tables.push(loaded.table) } else {
+            tables.push(pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 })
+        }
+    }
+    let quests = tables[0]
+    for i in 0i64..quests.count {
+        let name = ci_text(quests, i, ["Id"])
+        if name.len() > 0u64 && !s.quest.contains("${name}") {
+            s.quest.insert("${name}", ci_text(quests, i, ["Name"]))
+        }
+    }
+    let tinctures = tables[1]
+    for i in 0i64..tinctures.count {
+        let item = ci_linked(tinctures, i, ["BaseItem"])
+        if item >= 0i64 { s.tinctures.insert(item, true) }
+    }
+    let souls = tables[2]
+    let panels = tables[3]
+    let counts: Vec<i64> = Vec.new<i64>()
+    for _ in 0i64..panels.count { counts.push(0i64) }
+    for i in 0i64..souls.count {
+        let panel = ci_linked(souls, i, ["PanelLayout"])
+        if panel >= 0i64 && panel < counts.len().to_i64() { counts[panel.to_u64()] = counts[panel.to_u64()] + 1i64 }
+    }
+    for i in 0i64..souls.count {
+        let panel_ref = ci_linked(souls, i, ["PanelLayout"])
+        let item = ci_linked(souls, i, ["CapturedVessel"])
+        if panel_ref < 0i64 || panel_ref >= panels.count || item < 0i64 || item >= base.count { continue }
+        let words = pypoe_blood.gems.gem_id_words(ci_text(panels, panel_ref, ["Id"]))
+        let title = "Captured Soul (${words} upgrade"
+        if ci_linked(panels, panel_ref, ["IsMajorGod"]) != 0i64 {
+            let id = ci_text(base, item, ["Id"])
+            let count = counts[panel_ref.to_u64()]
+            let n = item1_series_number(id.clone(), "Upgrade", count)
+            if n > 0i64 { title.push(" ${n} of ${count}") }
+        }
+        title.push(")")
+        s.souls.insert(item, title)
+    }
+}
+
 pub fn item1_article(t: ItemTitles, s: ItemIdentity1, base: pypoe_blood.game.Table,
     i: i64, id: str, name: str, kind: str, lang: str,
     mut display: str, mut page: str, mut icon: str) -> bool {

@@ -107,7 +107,7 @@ pub fn gem_route_options(route: str, g: GemArguments, target: str, folder: bool)
 /// Returns (exit code, output text, error text). File publication is the CLI
 /// shell's job so this module stays independent of the host file system.
 pub fn gem_command(options: GemCommandOptions, g: GemArguments, route: str,
-    target: str, folder: bool, quiet: bool) -> (i64, str, str) {
+    target: str, folder: bool, quiet: bool) -> (i64, str, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let check = gem_route_options(route.clone(), g.clone(), target.clone(), folder)
     if check.len() > 0u64 { return (2i64, "", check) }
     let (query, _) = gem_query(g.clone(), route.clone())
@@ -118,14 +118,24 @@ pub fn gem_command(options: GemCommandOptions, g: GemArguments, route: str,
     if route == "gem inspect" {
         let article_err = validate_inspect_arguments(g.article.clone(), g.revision.clone())
         if article_err.len() > 0u64 { return (2i64, "", article_err) }
-        let archive = pypoe_blood.gems.GemArchive {}
-        let (report, err) = gem_inspect(client, archive, "", "", false)
+        let (report, err) = gem_inspect_client(client, query.clone(), "", "", false)
         if err.len() > 0u64 { return (1i64, "", err) }
         return (0i64, report, "")
     }
     if route == "gem package" {
-        let err = validate_gem_package(client, query.clone(), folder)
+        let err = validate_gem_package(client.clone(), query.clone(), folder)
         if err.len() > 0u64 { return (2i64, "", err) }
+        let (code, body) = gem_export(client.clone(), query.clone(), g.effect.clone(), quiet)
+        if code != 0i64 { return (1i64, "", body) }
+        let made = try { std.sys.Fs.make_dir_all(target.clone())?; true } catch { std.sys.IoError { .. } => false }
+        if !made { return (1i64, "", "Cannot create output directory: ${target}") }
+        let draft_path = "${target}/gem.wiki"
+        let wrote = try { std.sys.Fs.write(draft_path.clone(), std.bytes.of_str(body.clone()))?; true } catch { std.sys.IoError { .. } => false }
+        if !wrote { return (1i64, "", "Cannot write ${draft_path}") }
+        let manifest = "${manifest_header(client.clone(), query.clone())}${gem_package_manifest_line(client.clone(), "gem.wiki", "", g.effect.clone(), false, "", true)}]}"
+        let manifest_path = "${target}/manifest.json"
+        let wrote_manifest = try { std.sys.Fs.write(manifest_path.clone(), std.bytes.of_str(manifest))?; true } catch { std.sys.IoError { .. } => false }
+        if !wrote_manifest { return (1i64, "", "Cannot write ${manifest_path}") }
         return (0i64, "", "")
     }
     if every {

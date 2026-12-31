@@ -140,7 +140,20 @@ struct Plugin {
 Plugin &plugin() {
     static Plugin p;
     if (!p.handle) {
-        p.handle = dlopen(PYPOE_PARQUET_PLUGIN, RTLD_NOW | RTLD_LOCAL);
+        const char *env = std::getenv("PYPOE_PARQUET_PLUGIN");
+        if (env && *env) p.handle = dlopen(env, RTLD_NOW | RTLD_LOCAL);
+        if (!p.handle) {
+            const char *candidates[] = {
+                "ffi/lib/pypoe_parquet.so",
+                "blood/ffi/lib/pypoe_parquet.so",
+                PYPOE_PARQUET_PLUGIN,
+                "pypoe_parquet.so",
+            };
+            for (const char *candidate : candidates) {
+                p.handle = dlopen(candidate, RTLD_NOW | RTLD_LOCAL);
+                if (p.handle) break;
+            }
+        }
         if (p.handle) {
             p.open = reinterpret_cast<PluginOpen>(dlsym(p.handle, "pypoe_plugin_open"));
             p.event = reinterpret_cast<PluginEvent>(dlsym(p.handle, "pypoe_plugin_event"));

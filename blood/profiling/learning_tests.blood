@@ -20,3 +20,22 @@ test "panel masking, embedding and learning" {
     let net = data.fit(vectors)
     assert net.score(vectors[0u64]) > net.score(vectors[3u64])
 }
+
+test "learning rejects empty panels and preserves deterministic embeddings" {
+    let data = Panel {}
+    assert data.sample("", "I", "class", "C:X", false)
+    assert !data.sample("badline", "I", "class", "C:X", false)
+    assert data.sample("I:a\tclass\tC:X\nI:a\tsynonym\tC:X\nI:a\ttag\tT:one\nI:b\tclass\tC:Y\nI:b\ttag\tT:one\n", "I", "class", "C:X", false)
+    assert data.entities.len() == 2u64
+    assert data.entities[0u64].label == 1i32
+    assert data.entities[1u64].label == 0i32
+    let vectors = data.embed()
+    assert vectors.len() == 2u64
+    assert vectors[0u64] == vectors[1u64]
+    let groups = data.communities()
+    assert groups.len() == 2u64
+    assert groups[0u64] == groups[1u64]
+    let learned = data.learn()
+    assert learned.positive == 1i64
+    assert learned.negative == 1i64
+}

@@ -23,3 +23,28 @@ test "join counts, retraction and recursive reach" {
     reach.change(reach.lookup("edge", "N:a", "N:b"), -1i64)
     assert !reach.rows[hit.to_u64()].live
 }
+
+test "logic programs reject unsafe rules and track verdicts" {
+    let db = Logic {}
+    assert !db.program("bad ?x ?y edge ?a ?b")
+    assert db.rules.len() == 0u64
+    assert !db.ingest("badline")
+    assert !db.ingest("a\tb")
+    assert db.verdict("edge", "A", "B") == "unknown"
+    let yes = Logic {}
+    assert yes.program("ok ?a ?b edge ?a ?b\n")
+    assert yes.ingest("A\tedge\tB\n")
+    yes.close_rules()
+    assert yes.verdict("ok", "A", "B") == "supported"
+    assert yes.verdict("ok", "A", "C") == "unknown"
+    let no = Logic {}
+    assert no.program("!ok ?a ?b edge ?a ?b\n")
+    assert no.ingest("A\tedge\tB\n")
+    no.close_rules()
+    assert no.verdict("ok", "A", "B") == "refuted"
+    let both = Logic {}
+    assert both.program("ok ?a ?b edge ?a ?b\n!ok ?a ?b edge ?a ?b\n")
+    assert both.ingest("A\tedge\tB\n")
+    both.close_rules()
+    assert both.verdict("ok", "A", "B") == "conflicting"
+}

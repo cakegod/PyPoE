@@ -31,7 +31,10 @@ fn titles_rule_path(first: bool) -> str {
 /// Load the checked-in article exception tables. Rules keep exact field order:
 /// suffix, display, page, icon.
 pub fn article_rules(mut t: ItemTitles, first: bool) -> () needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, RootError } {
-    let text = std.sys.Fs.read_text(titles_rule_path(first))?
+    let primary = titles_rule_path(first)
+    let local = if first { "data/item-article-rules1.tsv" } else { "data/item-article-rules.tsv" }
+    let chosen = if std.sys.Fs.exists(primary.clone())? { primary } else { local }
+    let text = std.sys.Fs.read_text(chosen)?
     for line in text.split("\n") {
         if line.len() == 0u64 || line.byte(0u64) == 35u8 { continue }
         let fields = line.split("\t")

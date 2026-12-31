@@ -56,6 +56,135 @@ pub fn soulcore_lines_from(ids: Vec<str>, amounts: Vec<i64>, missing_ids: Vec<bo
     values
 }
 
+fn soulcore_simple_line(stats: pypoe_blood.game.Table, effects: pypoe_blood.game.Table, row: i64,
+    field: str, mut issues: str) -> str {
+    let ids = ci_list(effects, row, [field.clone()])
+    let amounts = ci_list(effects, row, ["${field}Values"])
+    if !ids.1 { return "" }
+    if ids.0.count != amounts.0.count {
+        add_issue(mut issues, "Augment ${field} IDs and values have different lengths")
+        return ""
+    }
+    let values: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+    for k in 0i64..ids.0.count {
+        if ids.0.missing(k) || amounts.0.missing(k) {
+            add_issue(mut issues, "Augment ${field} missing or duplicate stat ID at slot ${k}")
+            return ""
+        }
+        let stat_row = ids.0.integer(k)
+        if stat_row < 0i64 || stat_row >= stats.count {
+            add_issue(mut issues, "Augment ${field} missing or duplicate stat ID at slot ${k}")
+            return ""
+        }
+        let id = ci_text(stats, stat_row, ["Id"])
+        if id.len() == 0u64 {
+            add_issue(mut issues, "Augment ${field} missing or duplicate stat ID at slot ${k}")
+            return ""
+        }
+        for old in values {
+            if old.id == id {
+                add_issue(mut issues, "Augment ${field} missing or duplicate stat ID at slot ${k}: '${id}'")
+                return ""
+            }
+        }
+        let amount = amounts.0.integer(k)
+        values.push(pypoe_blood.game.Stat { id: id, low: amount, high: amount })
+    }
+    if values.len() == 0u64 { return "" }
+    if values.len() == 1u64 && values[0u64].id == "companions_gain_onslaught_when_you_parry" && values[0u64].low == 1i64 {
+        return "[Companion|Companions] gain [Onslaught] when you [Parry] (Hidden)"
+    }
+    let text = ""
+    for v in values {
+        if text.len() > 0u64 { text.push("<br>") }
+        if v.low == v.high { text.push("${v.id}: ${v.low}") }
+        else { text.push("${v.id}: ${v.low}..${v.high}") }
+    }
+    text
+}
+
+/// Load PoE 2 SoulCores and index their augment stat lines by BaseItemTypes row.
+pub fn load_item_soulcores(mut s: ItemSoulcores, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs } {
+    if s.ready { return }
+    s.ready = true
+    let names: Vec<str> = ["SoulCores", "SoulCoreStats", "SoulCoreStatCategories", "SoulCoreTypes", "SoulCoreLimits", "ItemClasses", "Stats", "ClientStrings", "KeywordPopups", "ClientStrings2"]
+    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    for name in names {
+        let loaded = ci_load(root.clone(), 2i64, build.clone(), lang.clone(), name.clone(), true)
+        if loaded.ok { tables.push(loaded.table) } else {
+            tables.push(pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 })
+        }
+    }
+    let cores = tables[0]
+    let effects = tables[1]
+    let cats = tables[2]
+    let types = tables[3]
+    let limits = tables[4]
+    let classes = tables[5]
+    let stats = tables[6]
+    let directions = tables[9]
+    for i in 0i64..cores.count {
+        let item = ci_linked(cores, i, ["BaseItemType"])
+        if item < 0i64 || item >= base.count { continue }
+        let typ = ci_linked(cores, i, ["Type"])
+        let lim = ci_linked(cores, i, ["Limit"])
+        let dir = ci_linked(cores, i, ["Description"])
+        let type_id = if typ >= 0i64 && typ < types.count { ci_text(types, typ, ["Id"]) } else { "" }
+        let type_name = if typ >= 0i64 && typ < types.count { ci_text(types, typ, ["Name"]) } else { "" }
+        let limit = ""
+        let help = ""
+        if lim >= 0i64 && lim < limits.count {
+            let ancient = ci_text(limits, lim, ["Id"]) == "AncientAugment"
+            let pattern = ci_text(limits, lim, ["Text"])
+            let n = ci_linked(limits, lim, ["Limit"])
+            if pattern.len() == 0u64 { limit.push("${n}") }
+            else {
+                let value = pattern.replace("{0}", "${n}")
+                limit.push(value.replace("{}", "${n}"))
+            }
+            if ancient && dir >= 0i64 && dir < directions.count {
+                help.push(ci_text(directions, dir, ["Text"]))
+            }
+        }
+        let ordinary = ""
+        let bonded = ""
+        let review = ""
+        for j in 0i64..effects.count {
+            if ci_linked(effects, j, ["SoulCore"]) != i { continue }
+            let cat = ci_linked(effects, j, ["StatCategory"])
+            let mut_category = ""
+            if cat >= 0i64 && cat < cats.count {
+                mut_category = ci_text(cats, cat, ["Display"])
+                if mut_category.len() == 0u64 {
+                    let allowed = ci_list(cats, cat, ["TargetItemClasses"])
+                    if allowed.1 && allowed.0.count > 0i64 && !allowed.0.missing(0i64) {
+                        let cls = allowed.0.integer(0i64)
+                        if cls >= 0i64 && cls < classes.count { mut_category = ci_text(classes, cls, ["Name"]) }
+                    }
+                }
+            }
+            let raw = soulcore_simple_line(stats, effects, j, "Stats", mut review)
+            let extra = soulcore_simple_line(stats, effects, j, "BondedStats", mut review)
+            if raw.len() > 0u64 {
+                if ordinary.len() > 0u64 { ordinary.push("<br>") }
+                ordinary.push("${mut_category}: ${raw}")
+            }
+            if extra.len() > 0u64 {
+                if bonded.len() > 0u64 { bonded.push("<br>") }
+                bonded.push("${mut_category}: ${extra}")
+            }
+        }
+        let level = ci_linked(cores, i, ["RequiredLevel"])
+        s.items.insert(item, SoulCoreFields {
+            level: if level > 0i64 { level } else { 0i64 },
+            type_id: type_id, type_name: type_name, limit: limit,
+            ordinary: ordinary, bonded: bonded, help: help, review: review,
+            currency_optional: false,
+        })
+    }
+    let _ = lang
+}
+
 pub fn item_soulcore_fields(s: ItemSoulcores, base: pypoe_blood.game.Table, item: i64,
     mut fields: Vec<pypoe_blood.gems.GemField>) -> str {
     let entry = match s.items.lookup(item) {

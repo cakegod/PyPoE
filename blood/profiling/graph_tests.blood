@@ -23,3 +23,25 @@ test "graph v2 links, ownership and dependencies" {
     g.heads[3u64].incoming = -1i32
     assert !g.valid()
 }
+
+test "graph adjacency dependencies and impact stay consistent" {
+    let g = Graph {}
+    g.table(2i64); g.table(0i64); g.table(2i64)
+    g.relation(0i64, 2i64, 4i64)
+    g.add(0, 1, 0); g.add(0, 1, 2); g.add(1, 1, 0)
+    g.relation(2i64, 0i64, 1i64)
+    g.add(1, 0, 0)
+    g.relation(0i64, 0i64, 3i64)
+    g.add(1, 1, 0)
+    assert g.each_out(0i64).len() == 2u64
+    assert g.each_out(1i64).len() == 2u64
+    assert g.each_in(3i64).len() == 3u64
+    let counts = g.dependencies()
+    assert counts[0u64].occurrences == 3i64
+    assert counts[1u64].occurrences == 1i64 && counts[1u64].sources == 1i64
+    assert counts[2u64].occurrences == 1i64 && counts[2u64].sources == 1i64
+    assert g.neighborhood([0i32]).len() >= 3u64
+    let scores: Vec<f64> = Vec.new<f64>()
+    let diff = g.diffuse(0i32, mut scores)
+    assert diff.rounds >= 0i64 && scores.len() == g.heads.len()
+}

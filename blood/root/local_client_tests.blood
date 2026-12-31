@@ -20,3 +20,21 @@ test "loose table language resolution trims, folds case and accepts localized fo
         assert bad == "Invalid language 'Klingon'. Choose from English, French, German, Portuguese, Russian, Spanish, Thai, Simplified Chinese, Traditional Chinese, Korean, Japanese."
     }
 }
+
+test "localized data folders resolve before canonical names" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("blood-lc-lang")?
+        let root = td.path().clone()
+        let made = try {
+            std.sys.Fs.create_dir("${root}/Data")?;
+            std.sys.Fs.create_dir("${root}/Data/French")?;
+            true
+        } catch { std.sys.IoError { .. } => false }
+        assert made
+        assert (pypoe_blood.tables.table_language("French", root.clone(), 2i64) ?? "") == "French"
+        assert (pypoe_blood.tables.table_language(" french ", root.clone(), 2i64) ?? "") == "French"
+        assert (pypoe_blood.tables.table_language("", root.clone(), 2i64) ?? "") == "English"
+        assert (pypoe_blood.tables.table_language("French", "/does-not-exist", 1i64) ?? "") == "French"
+        td.close_quiet()
+    }
+}

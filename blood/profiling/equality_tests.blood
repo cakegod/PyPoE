@@ -11,3 +11,15 @@ test "exact rewrite equivalence" {
     assert equivalent("A B /", "1") == -1i64
     assert equivalent("A +", "A") == -1i64
 }
+
+test "exact rewrites fold constants and reject invalid expressions" {
+    assert equivalent("2 3 +", "5") == 1i64
+    assert equivalent("2 3 *", "6") == 1i64
+    assert equivalent("10 2 /", "5") == 1i64
+    assert equivalent("2 3 max", "3") == 1i64
+    assert equivalent("A A *", "A A *") == 1i64
+    assert equivalent("A", "B") == 0i64
+    assert equivalent("", "") == -1i64
+    assert equivalent("1 0 /", "0") == -1i64
+    assert equivalent("1 2 3 +", "1") == -1i64
+}

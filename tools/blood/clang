@@ -1,10 +1,11 @@
 #!/bin/sh
 # Clang 18.1.3 unpacked under .cache/blood-toolchain, with its shared libraries
 # and the unpacked development headers/libraries for pcre2, brotli and Magick.
-d="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-toolchain/toolchain"
-s="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-toolchain/ffi/sysroot"
-g="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/goose-toolchain/sysroot"
-a="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/blood-ffi/arrow/sysroot"
+root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
+d="$root/.cache/blood-toolchain/toolchain"
+s="$root/.cache/blood-toolchain/ffi/sysroot"
+g="$root/.cache/goose-toolchain/sysroot"
+a="$root/.cache/blood-ffi/arrow/sysroot"
 export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$g/usr/include:$g/usr/include/x86_64-linux-gnu:$a/usr/include${CPATH:+:$CPATH}"
 export C_INCLUDE_PATH="$CPATH"
 export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$g/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"

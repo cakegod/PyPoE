@@ -18,3 +18,12 @@ test "no icon validates destinations before writing drafts" {
     assert pi_dest_error("fresh", "-", false, false) == ""
     assert pi_dest_error("fresh", "draft.wiki", false, false) == ""
 }
+
+test "destination normalization catches parent and dot segments" {
+    assert pi_dest_error("draft.wiki/./images", "draft.wiki", false, false) == "separate"
+    assert pi_dest_error("draft/../other/images", "other", false, false) == "separate"
+    assert pi_dest_error("fresh/../images", "fresh", false, false) == ""
+    assert pi_dest_error("fresh", "fresh/deeper", false, false) == "separate"
+    assert pi_dest_error("fresh", "fresh", false, false) == "separate"
+    assert pi_dest_error("fresh", "-", true, false) == "already exists"
+}

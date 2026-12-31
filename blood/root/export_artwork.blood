@@ -6,6 +6,12 @@ pub fn artwork_md5(raw: str) -> str {
     hex_digest(std.crypto.md5(std.bytes.of_str(raw).view_of()))
 }
 
+/// MD5 of raw asset bytes (DDS and other binary files cannot be represented as
+/// UTF-8 text, so callers with file bytes use this overload).
+pub fn artwork_md5_bytes(raw: [u8]) -> str {
+    hex_digest(std.crypto.md5(raw))
+}
+
 pub fn dds_resolve_alias(path: str, raw: str) -> (str, str) {
     // A leading '*' is an alias to another archive path.
     if raw.len() > 0u64 && raw.byte(0u64) == 42u8 { return ("${raw[1u64..]}", "") }

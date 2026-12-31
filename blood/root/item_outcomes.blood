@@ -36,3 +36,105 @@ pub fn outcome_has_primary(group: i64, pairs: Vec<i64>) -> bool {
     let base = ((group - 1i64) * 2i64).to_u64()
     base + 1u64 < pairs.len() && (pairs[base] >= 0i64 || pairs[base + 1u64] >= 0i64)
 }
+
+fn outcome_empty_table() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+}
+
+/// Load the six PoE 2 outcome source tables and index them by BaseItemTypes row.
+/// Duplicate owners stay visible through `counts` so callers can report an
+/// ambiguous patch-local match instead of picking the first row silently.
+pub fn load_item_outcomes(mut s: ItemOutcomes, root: str, build: str, lang: str, count: i64) needs { std.sys.Fs } {
+    if s.tables.len() > 0u64 { return }
+    let names: Vec<str> = ["TieredCurrency", "Essences", "BlightCraftingItems", "AbyssBenchTicketTypes", "ConquerorsCurrencyTypes", "LiquidEmotionOutcomes", "EssenceMods", "EssenceTargetItemCategories", "Mods", "ModType", "Stats", "ClientStrings", "KeywordPopups"]
+    for name in names {
+        let loaded = ci_load(root.clone(), 2i64, build.clone(), lang.clone(), name.clone(), true)
+        if loaded.ok { s.tables.push(loaded.table) } else { s.tables.push(outcome_empty_table()) }
+    }
+    for _ in 0i64..count * 6i64 {
+        s.rows.push(-1i32)
+        s.counts.push(0i32)
+    }
+    for n in 0u64..6u64 {
+        let t = s.tables[n]
+        for row in 0i64..t.count {
+            let owner = ci_linked(t, row, ["BaseItemType"])
+            if owner >= 0i64 && owner < count {
+                let at = owner * 6i64 + n.to_i64()
+                if at >= 0i64 && at.to_u64() < s.rows.len() {
+                    s.rows[at.to_u64()] = row.to_i32()
+                    s.counts[at.to_u64()] = s.counts[at.to_u64()] + 1i32
+                }
+            }
+        }
+    }
+}
+
+fn outcome_row(s: ItemOutcomes, item: i64, n: i64, base: pypoe_blood.game.Table) -> i64 fails { pypoe_blood.root.RootError } {
+    let pos = item * 6i64 + n
+    if pos < 0i64 || pos.to_u64() >= s.counts.len() { return -1i64 }
+    if s.counts[pos.to_u64()] > 1i32 {
+        let names: Vec<str> = ["TieredCurrency", "Essences", "BlightCraftingItems", "AbyssBenchTicketTypes", "ConquerorsCurrencyTypes"]
+        let label = ci_text(base, item, ["Id"])
+        fail pypoe_blood.root.RootError.Failure { message: "Multiple ${names[n.to_u64()]}.dat64 matches found for ${label}" }
+    }
+    if s.counts[pos.to_u64()] == 1i32 { s.rows[pos.to_u64()].to_i64() } else { -1i64 }
+}
+
+fn outcome_nonzero(table: pypoe_blood.game.Table, row: i64, col: str, key: str, mut fields: Vec<pypoe_blood.gems.GemField>) {
+    let value = ci_linked(table, row, [col.clone()])
+    if value != 0i64 {
+        pypoe_blood.root.set_item_field(mut fields, key.clone(), "${value}")
+    }
+}
+
+/// Append crafting outcome fields for a PoE 2 currency item. Returns the
+/// updated cache and a review issue (empty when complete).
+pub fn item_outcome_fields(s: ItemOutcomes, base: pypoe_blood.game.Table, item: i64,
+    currency: pypoe_blood.game.Table, currency_row: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> (ItemOutcomes, str) {
+    let issue = ""
+    let action = ci_text(currency, currency_row, ["Action"])
+    if action.starts_with("conquerors_reforge_") {
+        let row = try { outcome_row(s.clone(), item, 4i64, base)? } catch { pypoe_blood.root.RootError.Failure { message } => return (s.clone(), message), pypoe_blood.root.RootError.Usage { message, .. } => return (s.clone(), message) }
+        if row >= 0i64 {
+            outcome_nonzero(s.tables[4], row, "MinimumModLevel", "crafting_mod_level_min", mut fields)
+            outcome_nonzero(s.tables[4], row, "MaximumItemLevel", "crafting_item_level_max", mut fields)
+        } else {
+            pypoe_blood.root.add_issue(mut issue, "No matching ConquerorsCurrencyTypes.dat64 record")
+        }
+    }
+    let basic = try { outcome_row(s.clone(), item, 0i64, base)? } catch { pypoe_blood.root.RootError.Failure { message } => return (s.clone(), message), pypoe_blood.root.RootError.Usage { message, .. } => return (s.clone(), message) }
+    if basic >= 0i64 { outcome_nonzero(s.tables[0], basic, "MinimumModLevel", "crafting_mod_level_min", mut fields) }
+    let essence = try { outcome_row(s.clone(), item, 1i64, base)? } catch { pypoe_blood.root.RootError.Failure { message } => return (s.clone(), message), pypoe_blood.root.RootError.Usage { message, .. } => return (s.clone(), message) }
+    if essence >= 0i64 {
+        let mod = ci_linked(s.tables[1], essence, ["MonsterMod"])
+        if mod >= 0i64 && mod < s.tables[8].count {
+            let id = ci_text(s.tables[8], mod, ["Id"])
+            if id.len() > 0u64 { pypoe_blood.root.set_item_field(mut fields, "essence_monster_modifier_ids", id) }
+        }
+    }
+    let liquid = action == "use_liquid_emotion" || action == "use_liquid_emotion_then_fracture"
+    if liquid {
+        let pos = item * 6i64 + 5i64
+        let count = if pos >= 0i64 && pos.to_u64() < s.counts.len() { s.counts[pos.to_u64()] } else { 0i32 }
+        if count != 1i32 {
+            pypoe_blood.root.add_issue(mut issue, "Incomplete liquid emotion outcomes: expected one LiquidEmotionOutcomes row, found ${count}")
+        }
+    }
+    let blight = try { outcome_row(s.clone(), item, 2i64, base)? } catch { pypoe_blood.root.RootError.Failure { message } => return (s.clone(), message), pypoe_blood.root.RootError.Usage { message, .. } => return (s.clone(), message) }
+    if blight >= 0i64 {
+        let tier = ci_linked(s.tables[2], blight, ["Tier"])
+        pypoe_blood.root.set_item_field(mut fields, "liquid_emotion_tier", "${tier}")
+        let mod = ci_linked(s.tables[2], blight, ["EnchantedMod"])
+        if mod >= 0i64 && mod < s.tables[8].count {
+            let id = ci_text(s.tables[8], mod, ["Id"])
+            if id.len() > 0u64 { pypoe_blood.root.set_item_field(mut fields, "liquid_emotion_mod", id) }
+        }
+    }
+    let abyss = try { outcome_row(s.clone(), item, 3i64, base)? } catch { pypoe_blood.root.RootError.Failure { message } => return (s.clone(), message), pypoe_blood.root.RootError.Usage { message, .. } => return (s.clone(), message) }
+    if abyss >= 0i64 {
+        outcome_nonzero(s.tables[3], abyss, "MinimumModLevel", "crafting_mod_level_min", mut fields)
+        outcome_nonzero(s.tables[3], abyss, "MaximumItemLevel", "crafting_item_level_max", mut fields)
+    }
+    (s.clone(), issue)
+}

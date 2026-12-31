@@ -167,6 +167,7 @@ fn am_granted_effects() -> pypoe_blood.game.Table fails { pypoe_blood.game.GameE
 }
 
 test "skill driver projects header, attribute, cast time and levels" {
+    provide { std.sys.Host } {
     let effects = try { am_granted_effects()? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
     let active = try { am_text_table("Id:ref|string DisplayedName:ref|string Description:ref|string", [["Fireball", "Fireball", "Hurls a fiery ball\nExplodes"]])? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
     let stats = try { am_text_table("Id:ref|string", [["fire_damage"]])? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
@@ -196,6 +197,7 @@ test "skill driver projects header, attribute, cast time and levels" {
     let page = sk_skill1_page("BadAttr", "", "", false, 0i64, 9i64, Vec.new<(i64, Vec<(str, str)>)>(), Vec.new<(str, str)>(), false)
     assert page.1.len() > 0u64
     assert page.1.contains("Invalid PoE 1 attribute")
+    }
 }
 
 test "area and skill entry points return typed CLI failures without data" {

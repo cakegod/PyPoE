@@ -10,3 +10,16 @@ test "jewel outcome pairs group only when both slots match even for diamond" {
     assert outcome_pair_groups(other_slot) == 4i64
     assert outcome_has_primary(1i64, same) && !outcome_has_primary(5i64, last_missing)
 }
+
+test "outcome grouping handles empty wrong size and negative slots" {
+    let empty: Vec<i64> = Vec.new<i64>()
+    assert outcome_pair_groups(empty.clone()) == 0i64
+    assert !outcome_has_primary(0i64, empty.clone())
+    let one: Vec<i64> = [1i64, -1i64]
+    assert outcome_pair_groups(one.clone()) == 0i64
+    assert outcome_has_primary(1i64, one.clone())
+    assert !outcome_has_primary(2i64, one)
+    let none: Vec<i64> = [-1i64, -1i64, -1i64, -1i64, -1i64, -1i64, -1i64, -1i64]
+    assert outcome_pair_groups(none.clone()) == 1i64
+    assert !outcome_has_primary(1i64, none)
+}

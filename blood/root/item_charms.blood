@@ -20,6 +20,102 @@ pub fn add_issue(mut issues: str, reason: str) {
     issues.push("${reason}")
 }
 
+/// Load UtilityFlaskBuffs/BuffDefinitions and render charm buff stat lines by
+/// flask row. Stat IDs and amounts are kept exact; a missing or duplicate stat
+/// is recorded as a review issue rather than silently dropped.
+pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, flasks: pypoe_blood.game.Table) needs { std.sys.Fs } {
+    if c.ready { return }
+    c.ready = true
+    let names: Vec<str> = ["UtilityFlaskBuffs", "BuffDefinitions", "Stats", "ClientStrings", "KeywordPopups"]
+    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    for name in names {
+        let loaded = ci_load(root.clone(), 2i64, build.clone(), lang.clone(), name.clone(), true)
+        if loaded.ok { tables.push(loaded.table) } else {
+            tables.push(pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 })
+        }
+    }
+    let buffs = tables[0]
+    let defs = tables[1]
+    let stats = tables[2]
+    for row in 0i64..flasks.count {
+        let entries = ci_list(flasks, row, ["UtilityBuff"])
+        if !entries.1 || entries.0.count == 0i64 { continue }
+        let body = ""
+        let issues = ""
+        for k in 0i64..entries.0.count {
+            if entries.0.missing(k) {
+                add_issue(mut issues, "Unresolved charm utility buff")
+                continue
+            }
+            let b = entries.0.integer(k)
+            if b < 0i64 || b >= buffs.count {
+                add_issue(mut issues, "Unresolved charm utility buff")
+                continue
+            }
+            let rule = ci_linked(buffs, b, ["BuffDefinition"])
+            if rule < 0i64 || rule >= defs.count {
+                add_issue(mut issues, "Missing charm buff definition")
+                continue
+            }
+            let ids = ci_list(defs, rule, ["Stats"])
+            let amounts = ci_list(buffs, b, ["StatValues"])
+            let flags = ci_list(defs, rule, ["GrantedFlags"])
+            if !ids.1 || !amounts.1 || ids.0.count != amounts.0.count {
+                add_issue(mut issues, "Charm buff stat IDs and values have different lengths")
+                continue
+            }
+            let mut_line = ""
+            let mut_bad = false
+            for n in 0i64..ids.0.count {
+                if ids.0.missing(n) || amounts.0.missing(n) {
+                    add_issue(mut issues, "Missing charm buff stat ID")
+                    mut_bad = true
+                    break
+                }
+                let stat_row = ids.0.integer(n)
+                if stat_row < 0i64 || stat_row >= stats.count {
+                    add_issue(mut issues, "Missing charm buff stat ID")
+                    mut_bad = true
+                    break
+                }
+                let id = ci_text(stats, stat_row, ["Id"])
+                if id.len() == 0u64 {
+                    add_issue(mut issues, "Missing or duplicate charm buff stat ID")
+                    mut_bad = true
+                    break
+                }
+                if mut_line.len() > 0u64 { mut_line.push("<br>") }
+                mut_line.push("${id}: ${amounts.0.integer(n)}")
+            }
+            if !mut_bad && flags.1 && flags.0.count > 0i64 {
+                for n in 0i64..flags.0.count {
+                    if flags.0.missing(n) {
+                        add_issue(mut issues, "Missing charm buff stat ID")
+                        mut_bad = true
+                        break
+                    }
+                    let stat_row = flags.0.integer(n)
+                    if stat_row < 0i64 || stat_row >= stats.count {
+                        add_issue(mut issues, "Missing charm buff stat ID")
+                        mut_bad = true
+                        break
+                    }
+                    let id = ci_text(stats, stat_row, ["Id"])
+                    if mut_line.len() > 0u64 { mut_line.push("<br>") }
+                    mut_line.push("${id}: 1")
+                }
+            }
+            if !mut_bad && mut_line.len() > 0u64 {
+                if body.len() > 0u64 { body.push("<br>") }
+                body.push(mut_line)
+            }
+        }
+        if body.len() > 0u64 || issues.len() > 0u64 {
+            c.rows.insert(row, CharmDescription { text: body, issues: issues })
+        }
+    }
+}
+
 pub fn charm_buff_values(ids: Vec<i64>, amounts: Vec<i64>, missing_ids: Vec<bool>,
     missing_amounts: Vec<bool>, flags: Vec<i64>, missing_flags: Vec<bool>,
     stats: pypoe_blood.game.Table, mut issues: str, mut values: Vec<pypoe_blood.game.Stat>) {

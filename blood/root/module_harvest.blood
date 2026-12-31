@@ -169,3 +169,58 @@ pub fn harvest_tags(text: str, links: HarvestLinks) -> str {
     }
     values[0].clone()
 }
+
+fn harvest_ref_at(t: pypoe_blood.game.Table, row: i64, key: str) -> i64 {
+    let col = t.column(key)
+    if col.size == 0i64 { return -1i64 }
+    let xs = t.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
+    xs.integer(0i64)
+}
+
+/// Port of goose/module_harvest.goose `harvest_module`: craft options with
+/// rendered effect markup, tier, flags, game mode, ordinal and lifeforce costs.
+pub fn harvest_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> needs { std.sys.Fs } fails { RootError } {
+    if tables.len() < 4u64 { fail RootError.Failure { message: "Harvest module needs HarvestCraftOptions, BaseItemTypes, Words and ItemClassCategories" } }
+    let mut_links = HarvestLinks { base: Vec.new<(str, i64)>(), categories: Vec.new<str>(), words: Vec.new<(str, bool)>() }
+    init_item_text_links(mut mut_links, tables[1u64], tables[2u64], tables[3u64])?
+    let table = tables[0u64]
+    let options = rows(true)
+    for i in 0i64..table.count {
+        begin_row(mut options)
+        string_field(mut options, "id", table_text_at(table, i, "Id")?)
+        let markup = table_text_at(table, i, "Text")?
+        string_field(mut options, "effect_html", harvest_tags(markup, mut_links.clone()))
+        let tier = harvest_ref_at(table, i, "Tier")
+        if tier < 0i64 { fail RootError.Failure { message: "Missing Harvest craft tier at row ${i}" } }
+        raw_field(mut options, "tier", "${tier}")
+        string_field(mut options, "effect", table_text_at(table, i, "Description")?)
+        let is_enchant = table_ref_at_local(table, i, "IsEnchant") != 0i64
+        raw_field(mut options, "is_enchant", if is_enchant { "true" } else { "false" })
+        let proportional = table_ref_at_local(table, i, "IsProportionalToStackSize") != 0i64
+        raw_field(mut options, "is_proportional_to_stack_size", if proportional { "true" } else { "false" })
+        module_integer(mut options, "game_mode", table, i, "GameMode")?
+        raw_field(mut options, "ordinal", "${i}")
+        let kinds = table_list_at(table, i, "LifeforceTypes")?
+        let values = table_list_at(table, i, "LifeforceCosts")?
+        if kinds.count != values.count { fail RootError.Failure { message: "Mismatched Harvest lifeforce values at row ${i}" } }
+        for j in 0i64..kinds.count {
+            let raw_kind = kinds.integer(j)
+            let name = pypoe_blood.game.enum_label("LifeforceTypes", raw_kind)
+            if name.len() == 0u64 { fail RootError.Failure { message: "Unknown lifeforce type: ${raw_kind}" } }
+            raw_field(mut options, "cost_${name}", "${values.integer(j)}")
+        }
+        end_row(mut options)
+    }
+    let pages: Vec<ModulePage> = Vec.new<ModulePage>()
+    pages.push(finish_rows(mut options, "harvest_crafting_options"))
+    pages
+}
+
+fn table_ref_at_local(t: pypoe_blood.game.Table, row: i64, key: str) -> i64 {
+    let col = t.column(key)
+    if col.size == 0i64 { return 0i64 }
+    let xs = t.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { return 0i64 }
+    xs.integer(0i64)
+}

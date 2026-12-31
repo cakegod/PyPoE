@@ -466,15 +466,27 @@ pub fn sk_skill1_pages(
     tables: Vec<pypoe_blood.game.Table>,
     effect_rows: Vec<i64>,
     lua: bool,
-) -> (Vec<CamPage>, str) {
+) -> (Vec<CamPage>, str) needs { std.sys.Fs } {
+    sk_skill1_pages_at(tables, effect_rows, lua, "", "English")
+}
+
+pub fn sk_skill1_pages_at(
+    tables: Vec<pypoe_blood.game.Table>,
+    effect_rows: Vec<i64>,
+    lua: bool,
+    root: str,
+    lang: str,
+) -> (Vec<CamPage>, str) needs { std.sys.Fs } {
     let pages: Vec<CamPage> = Vec.new<CamPage>()
     if tables.len() < 2u64 { return (pages, "Skill export needs at least GrantedEffects and ActiveSkills tables.") }
     let effects = tables[0u64].clone()
     let active = tables[1u64].clone()
-    let stats: pypoe_blood.game.Table = if tables.len() > 2u64 { tables[2u64].clone() } else { sk_empty_table() }
+    let real_order = tables.len() >= 12u64
+    let stats: pypoe_blood.game.Table = if real_order { tables[7u64].clone() } else if tables.len() > 2u64 { tables[2u64].clone() } else { sk_empty_table() }
     let level_effects: pypoe_blood.game.Table = if tables.len() > 3u64 { tables[3u64].clone() } else { sk_empty_table() }
     let level_stats: pypoe_blood.game.Table = if tables.len() > 4u64 { tables[4u64].clone() } else { sk_empty_table() }
-    let costs: pypoe_blood.game.Table = if tables.len() > 5u64 { tables[5u64].clone() } else { sk_empty_table() }
+    let qualities: pypoe_blood.game.Table = if real_order { tables[5u64].clone() } else { sk_empty_table() }
+    let costs: pypoe_blood.game.Table = if real_order { tables[8u64].clone() } else if tables.len() > 5u64 { tables[5u64].clone() } else { sk_empty_table() }
     for row in effect_rows.clone() {
         if row < 0i64 || row >= effects.count { return (pages, "Skill row out of range: ${row}") }
         let effect_id = sk_text_at(effects.clone(), row, "Id").0
@@ -515,7 +527,82 @@ pub fn sk_skill1_pages(
         }
         let mechanical = sk_mechanics(level_effects.clone(), level_stats.clone(), levels.clone(), costs.clone(), support)
         let stat_pairs = sk_stat_pairs(stats.clone(), level_stats.clone(), levels.clone())
-        let page = sk_skill1_page(effect_id.clone(), active_name, description, support, cast_time, attribute, mechanical, stat_pairs, lua)
+        let csd_names = skill1_csd_names()
+        let page_pairs: Vec<(str, str)> = Vec.new<(str, str)>()
+        for pair in stat_pairs.clone() { page_pairs.push(pair.clone()) }
+        // Translate level stat rows through the shipped CSD files.
+        let mut_level_texts = 0i64
+        for step in 0i64..=levels.len().to_i64() {
+            let srow = if step == 0i64 {
+                if levels.len() > 0u64 { levels[0u64].stats } else { -1i64 }
+            } else { levels[(step - 1i64).to_u64()].stats }
+            if srow < 0i64 { continue }
+            let ids_col = level_stats.column("FloatStats")
+            let vals_col = level_stats.column("BaseResolvedValues")
+            if ids_col.size == 0i64 || vals_col.size == 0i64 { continue }
+            let ids = level_stats.list(srow, ids_col)
+            let vals = level_stats.list(srow, vals_col)
+            if !ids.1 || !vals.1 { continue }
+            let count = std.num.min(ids.0.count, vals.0.count)
+            let level_st: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+            for j in 0i64..count {
+                if ids.0.missing(j) || vals.0.missing(j) { continue }
+                let stat_ref = ids.0.integer(j)
+                if stat_ref < 0i64 || stat_ref >= stats.count { continue }
+                let id_pair = sk_text_at(stats.clone(), stat_ref, "Id")
+                if !id_pair.1 || id_pair.0.len() == 0u64 { continue }
+                let mut_dup = false
+                for prior in level_st.clone() { if prior.id == id_pair.0 { mut_dup = true } }
+                if mut_dup { continue }
+                let v = vals.0.integer(j)
+                level_st.push(pypoe_blood.game.Stat { id: id_pair.0.clone(), low: v, high: v })
+            }
+            let rendered = render_csd_stats(true, root.clone(), lang.clone(), csd_names.clone(), level_st, false)
+            if rendered.0.len() > 0u64 {
+                let key = if step == 0i64 { "stat_text" } else { "level${step}_stat_text".clone() }
+                page_pairs.push((key, rendered.0.clone()))
+                mut_level_texts += 1i64
+            }
+        }
+        let _ = mut_level_texts
+        // Quality stat rows for this effect.
+        if qualities.count > 0i64 {
+            let owner_col = qualities.column("GrantedEffectsKey")
+            if owner_col.size > 0i64 {
+                let qstats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+                let qseen: Vec<str> = Vec.new<str>()
+                for qrow in 0i64..qualities.count {
+                    let orow = qualities.cells(qrow, owner_col)
+                    if orow.count == 0i64 || orow.missing(0i64) || orow.integer(0i64) != row { continue }
+                    let kcol = qualities.column("StatsKeys")
+                    let vcol = qualities.column("StatsValuesPermille")
+                    if kcol.size == 0i64 || vcol.size == 0i64 { continue }
+                    let klist = qualities.list(qrow, kcol)
+                    let vlist = qualities.list(qrow, vcol)
+                    if !klist.1 || !vlist.1 || klist.0.count != vlist.0.count {
+                        return (pages, "${effect_id}: quality StatsKeys and StatsValuesPermille length mismatch")
+                    }
+                    for j in 0i64..klist.0.count {
+                        if klist.0.missing(j) || vlist.0.missing(j) { continue }
+                        let k = klist.0.integer(j)
+                        let sid = sk_text_at(stats.clone(), k, "Id")
+                        if !sid.1 || sid.0.len() == 0u64 { return (pages, "${effect_id}: invalid quality stat at slot ${j}") }
+                        let value = vlist.0.integer(j)
+                        let mut_found = false
+                        for prior in qstats.clone() { if prior.id == sid.0 { mut_found = true; if prior.high != value { return (pages, "${effect_id}: conflicting quality Stats for ${sid.0}") } } }
+                        if mut_found { continue }
+                        if !qseen.contains(sid.0.clone()) { qseen.push(sid.0.clone()) }
+                        qstats.push(pypoe_blood.game.Stat { id: sid.0.clone(), low: 0i64, high: value })
+                    }
+                }
+                if qstats.len() > 0u64 {
+                    let qfields = quality_stats_fields(true, root.clone(), lang.clone(), skill1_csd_names(), qstats)
+                    if qfields.1.len() > 0u64 { return (pages, "${effect_id}: ${qfields.1[0u64]}") }
+                    for pair in qfields.0.clone() { page_pairs.push(pair.clone()) }
+                }
+            }
+        }
+        let page = sk_skill1_page(effect_id.clone(), active_name, description, support, cast_time, attribute, mechanical, page_pairs, lua)
         if page.1.len() > 0u64 { return (pages, "${effect_id}: ${page.1}") }
         let ext = if lua { "lua" } else { "txt" }
         pages.push(CamPage { label: "skill_${sk_filename(effect_id)}.${ext}", body: page.0, hold: "", lua: lua })
@@ -642,7 +729,7 @@ fn sk_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std
     )
     if selected.1.len() > 0u64 { return rl_failure(selected.1.clone()) }
     let lua = sk_value(inv.clone(), "--format") == "lua"
-    let pages = sk_skill1_pages(tables, selected.0, lua)
+    let pages = sk_skill1_pages_at(tables, selected.0, lua, root.clone(), language.clone())
     if pages.1.len() > 0u64 { return rl_failure(pages.1.clone()) }
     let output_dir = sk_value(inv.clone(), "--output-dir")
     let output_file = sk_value(inv.clone(), "--output")

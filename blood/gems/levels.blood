@@ -39,29 +39,49 @@ pub struct GemData {
     pub root: str = ""
     pub build: str = ""
     pub lang: str = "English"
+    pub bytes: Vec<Vec<u8>> = Vec.new<Vec<u8>>()
+    pub fields: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    pub tables: Map<str, pypoe_blood.game.Table> = Map.new<str, pypoe_blood.game.Table>()
     pub strings: Map<str, str> = Map.new<str, str>()
 }
 
 pub struct SkillData {
     pub client: GemData = GemData {}
-    pub index: SkillIndex
-    pub summons: pypoe_blood.game.Table
-    pub skills: pypoe_blood.game.Table
-    pub variants: pypoe_blood.game.Table
-    pub effects: pypoe_blood.game.Table
-    pub active: pypoe_blood.game.Table
-    pub sets: pypoe_blood.game.Table
-    pub rows: pypoe_blood.game.Table
-    pub timing: pypoe_blood.game.Table
-    pub xp: pypoe_blood.game.Table
-    pub types: pypoe_blood.game.Table
-    pub quality: pypoe_blood.game.Table
-    pub costs: pypoe_blood.game.Table
-    pub supports: pypoe_blood.game.Table
+    pub index: SkillIndex = SkillIndex {}
+    pub summons: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub skills: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub variants: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub effects: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub active: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub sets: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub rows: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub timing: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub xp: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub types: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub quality: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub costs: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+    pub supports: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
     pub attack: i64 = -1i64
     pub spell: i64 = -1i64
     pub warcry: i64 = -1i64
     pub stats: Vec<str> = []
+}
+
+pub fn gem_skill_data(d: GemData, idx: SkillIndex) -> SkillData {
+    SkillData { client: d.clone(), index: idx.clone(),
+        summons: gem_table(d.clone(), "MinionType"),
+        skills: gem_table(d.clone(), "SkillGems"),
+        variants: gem_table(d.clone(), "GemEffects"),
+        effects: gem_table(d.clone(), "GrantedEffects"),
+        active: gem_table(d.clone(), "ActiveSkills"),
+        sets: gem_table(d.clone(), "GrantedEffectStatSets"),
+        rows: gem_table(d.clone(), "GrantedEffectStatSetsPerLevel"),
+        timing: gem_table(d.clone(), "GrantedEffectsPerLevel"),
+        xp: gem_table(d.clone(), "ItemExperiencePerLevel"),
+        types: gem_table(d.clone(), "ItemExperienceTypes"),
+        quality: gem_table(d.clone(), "GrantedEffectQualityStats"),
+        costs: gem_table(d.clone(), "CostTypes"),
+        supports: gem_table(d, "SupportGems") }
 }
 
 pub struct GemLevels {
@@ -143,15 +163,15 @@ pub fn gem_table_list(t: pypoe_blood.game.Table, row: i64, name: str) -> (pypoe_
     t.list(row, t.column(name))
 }
 
-pub fn gem_axis_collect(mut axis: GemAxis, t: pypoe_blood.game.Table, owner: i64, name: str, err: str) -> bool {
+pub fn gem_axis_collect(mut axis: GemAxis, t: pypoe_blood.game.Table, owner: i64, owner_col: str, value_col: str, err: str) -> bool {
     if owner < 0i64 { return true }
-    let col = t.column(name)
-    if col.size == 0i64 { return true }
+    let ref_col = t.column(owner_col)
+    let val_col = t.column(value_col)
+    if ref_col.size == 0i64 || val_col.size == 0i64 { return true }
     for row in 0i64..t.count {
-        let refs = t.cells(row, col)
+        let refs = t.cells(row, ref_col)
         if refs.count == 0i64 || refs.missing(0i64) || refs.integer(0i64) != owner { continue }
-        let value_col = t.column(name)
-        let value = t.cells(row, value_col)
+        let value = t.cells(row, val_col)
         if value.count == 0i64 || value.missing(0i64)
             || !gem_axis_put(mut axis, value.integer(0i64), row) {
             return false
@@ -198,9 +218,9 @@ pub fn gem_join_levels(mut levels: GemLevels, s: SkillData, pick: GemChoice, err
     levels.stat_set = gem_table_ref(s.effects, effect, "StatSet")
     if levels.stat_set < 0i64 || levels.stat_set >= s.sets.count { return false }
     levels.support = gem_table_int(s.effects, effect, "IsSupport") != 0i64
-    if !gem_axis_collect(mut levels.timing, s.timing, effect, "Level", err)
-        || !gem_axis_collect(mut levels.primary, s.rows, levels.stat_set, "GemLevel", err)
-        || !gem_axis_collect(mut levels.requirements, s.xp, xp, "ItemCurrentLevel", err) { return false }
+    if !gem_axis_collect(mut levels.timing, s.timing, effect, "GrantedEffect", "Level", err)
+        || !gem_axis_collect(mut levels.primary, s.rows, levels.stat_set, "StatSet", "GemLevel", err)
+        || !gem_axis_collect(mut levels.requirements, s.xp, xp, "ItemExperienceType", "ItemCurrentLevel", err) { return false }
     if !levels.support && levels.requirements.count == 1i64 {
         gem_select_fixed(mut levels, s.rows, gem_table_text(s.types, xp, "Id"))
     }

@@ -237,3 +237,24 @@ test "storage unpack decodes Ooz block and rejects bad sizes" {
         assert !unpack(truncated.view_of(), 1i64).1
     }
 }
+
+test "storage unpack decodes real Kraken RLE block and rejects corrupt streams" {
+    provide { StorageCodec } {
+        // Real Kraken run-length stream from tools/runtime_benchmark.py:
+        // header 0x8c 0x06, RLE quantum 0x07 0xff 0xff, byte 0x41.
+        // The same six bytes decode with pyooz ooz.decompress to 262144 'A's.
+        let packed: Vec<u8> = [0x8cu8, 0x06u8, 0x07u8, 0xffu8, 0xffu8, 0x41u8]
+        let decoded = unpack(packed.view_of(), 262144i64)
+        assert decoded.1
+        assert decoded.0.len() == 262144u64
+        assert decoded.0[0u64] == 0x41u8
+        assert decoded.0[131072u64] == 0x41u8
+        assert decoded.0[262143u64] == 0x41u8
+        // The compressed stream must not be accepted as stored plain bytes.
+        let malformed: Vec<u8> = [0x8cu8, 0x06u8, 0x07u8, 0xffu8, 0x00u8, 0x41u8]
+        assert !unpack(malformed.view_of(), 262144i64).1
+        let cut: Vec<u8> = [0x8cu8, 0x06u8, 0x07u8]
+        assert !unpack(cut.view_of(), 262144i64).1
+        assert !unpack(packed.view_of(), 0i64).1
+    }
+}

@@ -15,3 +15,14 @@ test "area and monster batch families and frame hash are stable" {
     assert pypoe_blood.source.sha256_hex(std.bytes.of_str(stream).view_of())
         == "6e6523cdde1cd7fc51ff16acdd8fb81793ee6d1c89f7007f861d011c7e35e956"
 }
+
+test "area batch families keep order and frame lengths little endian" {
+    let f1 = batch_families(1i64)
+    assert f1[0u64] == "items" && f1[1u64] == "skills" && f1[5u64] == "areas" && f1[6u64] == "monsters"
+    let f2 = batch_families(2i64)
+    assert f2[0u64] == "items" && f2[6u64] == "lua ot" && f2[13u64] == "ascendancy"
+    let stream = ""
+    batch_frame(mut stream, "hello")
+    assert stream.len() == 9u64
+    assert stream.byte(0u64) == 5u8 && stream.byte(3u64) == 0u8 && stream.byte(4u64) == 104u8 && stream.byte(8u64) == 111u8
+}

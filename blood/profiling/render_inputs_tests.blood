@@ -16,3 +16,26 @@ test "non-render columns and tag depth helper" {
     assert indirect_tag_only(g, [2i32, 2, 2], 0i64, 1i64)
     assert !indirect_tag_only(g, [1i32, 0, 0], 0i64, 1i64)
 }
+
+test "non-render columns stay limited to known table and column pairs" {
+    assert non_render_column("ActiveSkills.dat", "AiScript")
+    assert non_render_column("ActiveSkills.dat", "AIFile")
+    assert non_render_column("ItemVisualIdentity.dat", "InventorySoundEffect")
+    assert non_render_column("Stats.dat", "Category")
+    assert !non_render_column("ActiveSkills.dat", "AiScriptExtra")
+    assert !non_render_column("ItemVisualIdentity.dat", "DDSFile")
+    assert !non_render_column("BaseItemTypes.dat", "Name")
+    assert !non_render_column("Stats.dat", "CategoryName")
+}
+
+test "indirect tag check rejects out of range nodes and tags" {
+    let g = Graph {}
+    g.table(3i64)
+    g.relation(0i64, 0i64, 0i64)
+    g.add(0, 1, 0)
+    assert indirect_tag_only(g, [2i32, 2, 2], 0i64, 1i64)
+    assert !indirect_tag_only(g, [2i32, 2, 2], -1i64, 1i64)
+    assert !indirect_tag_only(g, [2i32, 2, 2], 99i64, 1i64)
+    assert !indirect_tag_only(g, [2i32, 2, 2], 0i64, -1i64)
+    assert !indirect_tag_only(g, [2i32, 2, 2], 0i64, 3i64)
+}

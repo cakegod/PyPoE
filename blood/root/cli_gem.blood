@@ -56,6 +56,15 @@ fn cg_has_bundle_index(root: str) -> bool needs { std.sys.Fs } {
         || cg_exists("${root}/Data/Bundles2/_.index.bin") || cg_exists("${root}/Data/_.index.bin")
 }
 
+fn cg_digest(root: str) -> str needs { std.sys.Fs } {
+    let p = "${root}/Bundles2/_.index.bin"
+    if cg_exists(p.clone()) {
+        let hit = pypoe_blood.source.file_sha256_hex(p.clone())
+        if hit.is_some() { return hit.unwrap_or("") }
+    }
+    ""
+}
+
 fn cg_selector(route: str, inv: RouteInvocation) -> (GemArguments, str) {
     let g = GemArguments {}
     let mut_g = g
@@ -99,7 +108,7 @@ fn cg_validate_query(route: str, g: GemArguments, target: str, folder: bool) -> 
     (query, "")
 }
 
-fn cg_check(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+fn cg_check(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let target = {
         let o = cg_opt(inv.clone(), "--output")
         if o.len() == 0u64 { "-" } else { o }
@@ -126,7 +135,7 @@ fn cg_check(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
         if l.len() == 0u64 { "English" } else { l }
     }
     let build = if patch.len() > 0u64 { patch.clone() } else { cg_default_patch() }
-    let client = GemBuild { root: root.clone(), build: build.clone(), lang: language.clone(), digest: "" }
+    let client = GemBuild { root: root.clone(), build: build.clone(), lang: language.clone(), digest: cg_digest(root.clone()) }
     let old = GemBaseline {}
     let language_for_load = {
         let c = cg_opt(inv.clone(), "--config")
@@ -163,7 +172,7 @@ fn cg_check(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     code
 }
 
-fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let target_opt = cg_opt(inv.clone(), "--output")
     let device = if target_opt.len() == 0u64 { "-" } else { target_opt.clone() }
     let folder_opt = cg_opt(inv.clone(), "--output-dir")
@@ -215,10 +224,9 @@ fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, st
         let l = cg_opt(inv.clone(), "--language")
         if l.len() == 0u64 { "English" } else { l }
     }
-    let client = GemBuild { root: root.clone(), build: build.clone(), lang: language.clone(), digest: "" }
+    let client = GemBuild { root: root.clone(), build: build.clone(), lang: language.clone(), digest: cg_digest(root.clone()) }
     if route == "gem inspect" {
-        let archive = pypoe_blood.gems.GemArchive {}
-        let (report, err) = gem_inspect(client.clone(), archive, "", "", false)
+        let (report, err) = gem_inspect_client(client.clone(), query.clone(), "", "", false)
         if err.len() > 0u64 { return rl_failure(err) }
         if device == "-" { cg_out(report) } else if !cg_write_file(device.clone(), report) {
             return rl_failure("Cannot write ${device}")
@@ -226,9 +234,20 @@ fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, st
         return 0i64
     }
     if route == "gem package" {
-        // The package exporter is the gem_package module; this boundary checks
-        // the validated selector and destination before writing anything.
-        return rl_failure("Gem package export requires a pinned game build.")
+        let (code, body) = gem_export(client.clone(), query.clone(), g.effect.clone(), quiet)
+        if code != 0i64 { return rl_failure(body) }
+        let made = try { std.sys.Fs.make_dir_all(target.clone())?; true } catch { std.sys.IoError { .. } => false }
+        if !made { return rl_failure("Cannot create output directory: ${target}") }
+        let draft_path = "${target}/gem.wiki"
+        if !cg_write_file(draft_path.clone(), body.clone()) {
+            return rl_failure("Cannot write ${draft_path}")
+        }
+        let manifest = "${manifest_header(client.clone(), query.clone())}${gem_package_manifest_line(client.clone(), "gem.wiki", "", g.effect.clone(), false, "", true)}]}"
+        let manifest_path = "${target}/manifest.json"
+        if !cg_write_file(manifest_path.clone(), manifest) {
+            return rl_failure("Cannot write ${manifest_path}")
+        }
+        return 0i64
     }
     if every {
         let mut_target = target.clone()
@@ -244,7 +263,7 @@ fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, st
     0i64
 }
 
-pub fn run_cli_gem(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+pub fn run_cli_gem(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } fails { std.sys.IoError } {
     let route = inv.route.clone()
     if route == "gem check" { return cg_check(inv) }
     if route == "gem inspect" || route == "gem export" || route == "gem package" {

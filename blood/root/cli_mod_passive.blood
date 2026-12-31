@@ -591,6 +591,19 @@ pub fn mod_export_tables(
     rows: CmpRows,
     mut out: CmpDrafts,
 ) -> str needs { std.sys.Fs } {
+    mod_export_tables_at("", "English", first, build, tables, r, rows, mut out)
+}
+
+pub fn mod_export_tables_at(
+    root: str,
+    lang: str,
+    first: bool,
+    build: str,
+    tables: CmpModTables,
+    r: CmpRequest,
+    rows: CmpRows,
+    mut out: CmpDrafts,
+) -> str needs { std.sys.Fs } {
     let selected = cmp_select_rows(tables.mods.clone(), "mod", r.clone(), rows.clone(), "Name", "Id")
     if selected.1.len() > 0u64 { return selected.1 }
     if selected.0.len() == 0u64 { return "No modifiers found." }
@@ -696,7 +709,14 @@ pub fn mod_export_tables(
             if i > 0u64 { mut_stat_text.push("\n") }
             mut_stat_text.push("${mut_stats[i].id}: ${mut_stats[i].low}..${mut_stats[i].high}")
         }
-        cmp_put(mut mut_b, "stat_text", mut_stat_text)
+        let mut_domains = cmp_mod_domains(first, build.clone())
+        let kind_name = if domain >= 1i64 && domain <= mut_domains.len().to_i64() { mut_domains[(domain - 1i64).to_u64()].clone() } else { "" }
+        let mut_csd_names: Vec<str> = Vec.new<str>()
+        mut_csd_names.push(pypoe_blood.game.mod_csd_public(first, kind_name.clone(), generation))
+        mut_csd_names.push("stat_descriptions.csd")
+        let rendered = render_csd_stats(first, root.clone(), lang.clone(), mut_csd_names, mut_stats.clone(), false)
+        let mut_final_text = if rendered.0.len() > 0u64 { rendered.0 } else { mut_stat_text }
+        cmp_put(mut mut_b, "stat_text", mut_final_text)
         if first {
             for j in 0u64..mut_stats.len() {
                 let index = j.to_i64() + 1i64
@@ -736,6 +756,18 @@ pub fn mod_export_tables(
 /// no external description book is supplied.
 pub fn passive_export_tables(
     root: str,
+    first: bool,
+    r: CmpRequest,
+    rows: CmpRows,
+    tables: CmpPassiveTables,
+    mut out: CmpDrafts,
+) -> str needs { std.sys.Fs } {
+    passive_export_tables_lang(root, "English", first, r, rows, tables, mut out)
+}
+
+pub fn passive_export_tables_lang(
+    root: str,
+    lang: str,
     first: bool,
     r: CmpRequest,
     rows: CmpRows,
@@ -861,7 +893,12 @@ pub fn passive_export_tables(
             mut_stat_text.push("${mut_stats[i].id}: ${mut_stats[i].low}..${mut_stats[i].high}")
         }
         if mut_has_stat {
-            cmp_put(mut mut_b, "stat_text", mut_stat_text)
+            let mut_csd_names: Vec<str> = Vec.new<str>()
+            mut_csd_names.push("passive_skill_stat_descriptions.csd")
+            mut_csd_names.push("stat_descriptions.csd")
+            let rendered = render_csd_stats(first, root.clone(), lang.clone(), mut_csd_names, mut_stats.clone(), false)
+            let mut_final_text = if rendered.0.len() > 0u64 { rendered.0 } else { mut_stat_text }
+            cmp_put(mut mut_b, "stat_text", mut_final_text)
         }
         if !first && !alternate && mut_starts.len() > 0u64 && row + 1i64 < mut_starts.len().to_i64() && row >= 0i64 {
             let start_k = mut_starts[row.to_u64()].to_u64()
@@ -942,13 +979,13 @@ fn cmp_run_export(inv: RouteInvocation, route: str, kind: str) -> i64 needs { st
             CmpError.Failure { message } => return rl_failure(message),
             CmpError.Usage { route: r, message } => return rl_usage(r, message),
         }
-        mut_error = mod_export_tables(request.game_id == 1i64, build.clone(), tables, request.clone(), request.rows.clone(), mut out)
+        mut_error = mod_export_tables_at(root.clone(), lang.clone(), request.game_id == 1i64, build.clone(), tables, request.clone(), request.rows.clone(), mut out)
     } else if kind == "passive" {
         let tables = try { cmp_load_passive_tables(root.clone(), build.clone(), lang.clone(), request.game_id == 1i64)? } catch {
             CmpError.Failure { message } => return rl_failure(message),
             CmpError.Usage { route: r, message } => return rl_usage(r, message),
         }
-        mut_error = passive_export_tables(root.clone(), request.game_id == 1i64, request.clone(), request.rows.clone(), tables, mut out)
+        mut_error = passive_export_tables_lang(root.clone(), lang.clone(), request.game_id == 1i64, request.clone(), request.rows.clone(), tables, mut out)
     } else {
         mut_error = run_mastery_export(root.clone(), build.clone(), lang.clone(), request.clone(), mut out)
     }

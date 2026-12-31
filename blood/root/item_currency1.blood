@@ -23,6 +23,36 @@ pub fn item1_currency_kind(kind: str) -> bool {
     false
 }
 
+fn currency_empty_table() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+}
+
+/// Load the PoE 1 currency, quest, divination card, fragment and oil tables
+/// once and index their BaseItemTypes rows. `base` is accepted for parity with
+/// the Goose signature and future row validation.
+pub fn init_item_currency1(mut e: ItemCurrency1, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs } {
+    if e.tables.len() > 0u64 { return }
+    let names: Vec<str> = ["CurrencyItems", "QuestItems", "DivinationCardArt", "MapFragmentMods", "BlightCraftingItems", "ClientStrings", "Words", "ItemClassCategories", "Mods"]
+    for name in names {
+        let loaded = ci_load(root.clone(), 1i64, build.clone(), lang.clone(), name.clone(), true)
+        if loaded.ok { e.tables.push(loaded.table) } else { e.tables.push(currency_empty_table()) }
+    }
+    let fields: Vec<str> = ["BaseItemTypesKey", "Item", "BaseItemTypesKey", "BaseItemTypesKey", "Oil"]
+    for n in 0u64..5u64 {
+        let table = e.tables[n]
+        for row in 0i64..table.count {
+            let item = ci_linked(table, row, [fields[n].clone()])
+            if item < 0i64 { continue }
+            if n == 0u64 { e.currency.insert(item, row) }
+            else if n == 1u64 { e.quest.insert(item, row) }
+            else if n == 2u64 { e.card.insert(item, row) }
+            else if n == 3u64 { e.fragment.insert(item, row) }
+            else { e.oil.insert(item, row) }
+        }
+    }
+    let _ = base
+}
+
 pub fn item1_lines(raw: str) -> str {
     let result: str = ""
     for i in 0u64..raw.len() {
@@ -50,7 +80,7 @@ fn currency_text(t: pypoe_blood.game.Table, row: i64, col_name: str) -> str {
 
 /// Record the kind-specific currency fields onto a field list.
 pub fn item1_currency_fields(e: ItemCurrency1, links: pypoe_blood.game.Links,
-    kind: str, item: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> str {
+    kind: str, item: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> str needs { std.sys.Fs } {
     if e.tables.len() < 6u64 { return "Currency relation tables are not loaded" }
     if kind == "QuestItem" {
         let row = match e.quest.lookup(item) {
@@ -94,6 +124,32 @@ pub fn item1_currency_fields(e: ItemCurrency1, links: pypoe_blood.game.Links,
     }
     let tab = currency_cell(table, row, "CurrencyTab_StackSize")
     if tab > 0i64 { set_item_field(mut fields, "stack_size_currency_tab", "${tab}") }
+    if kind == "DivinationCard" {
+        match e.card.lookup(item) {
+            .Some(card) => {
+                let effects = e.tables[2].list(card, ci_col(e.tables[2], "Effects"))
+                if effects.1 {
+                    let joined = ""
+                    for n in 0i64..effects.0.count {
+                        if effects.0.missing(n) { continue }
+                        if joined.len() > 0u64 { joined.push("-") }
+                        joined.push(pypoe_blood.game.enum_label("CardAnimatedEffects", effects.0.integer(n)))
+                    }
+                    if joined.len() > 0u64 { set_item_field(mut fields, "card_effects", joined) }
+                }
+            },
+            .None => {}
+        }
+    }
+    if kind == "StackableCurrency" {
+        match e.oil.lookup(item) {
+            .Some(oil) => {
+                let tier = currency_cell(e.tables[4], oil, "Tier")
+                if tier >= 0i64 { set_item_field(mut fields, "blight_item_tier", "${tier}") }
+            },
+            .None => {}
+        }
+    }
     if kind == "MapFragment" {
         match e.fragment.lookup(item) {
             .Some(fragment) => {

@@ -16,3 +16,17 @@ test "item exclusions cover classes, ids, old suffixes and patterns" {
     let verisium: Vec<str> = Vec.new<str>()
     assert excluded_item("Body Armour", "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium1", true, no_classes, verisium, false)
 }
+
+test "item exclusions permit the verisium nine exception and labels fold" {
+    let none: Vec<str> = Vec.new<str>()
+    assert !excluded_item("Body Armour", "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9", true, none.clone(), none.clone(), false)
+    assert excluded_item("Ring_OLD", "Metadata/Items/Rings/One", false, none.clone(), none.clone(), false)
+    assert excluded_item("Ring", "Metadata/Items/Rings/One", false, none.clone(), none.clone(), true)
+    assert local_label_ok("Crude Bow")
+    assert !local_label_ok("")
+    assert !local_label_ok("bad/name")
+    assert !local_label_ok("bad\nname")
+    assert discovery_key("  Crude BOW ") == "crude bow"
+    assert id_label("Metadata/Items/Weapons/Bows/BowTest2") == "Bow Test 2"
+    assert id_label("Metadata/Items/Simple_Name") == "Simple Name"
+}

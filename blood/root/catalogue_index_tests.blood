@@ -18,3 +18,16 @@ test "catalogue groups variants and classifies page status" {
     let missing = pypoe_blood.bench.catalogue_unmatched(book, ids)
     assert missing.len() == 1u64 && missing[0u64] == "A#Two"
 }
+
+test "catalogue row index preserves duplicate keys and rejects bad rows" {
+    let index = pypoe_blood.bench.RowIndex {}
+    assert pypoe_blood.bench.row_index_add(mut index, "A", 1i64)
+    assert pypoe_blood.bench.row_index_add(mut index, "A", 2i64)
+    assert !pypoe_blood.bench.row_index_add(mut index, "B", -1i64)
+    let rows = pypoe_blood.bench.row_index_rows(index, "A")
+    assert rows.len() == 2u64 && rows[0u64] == 1i64 && rows[1u64] == 2i64
+    assert pypoe_blood.bench.row_index_rows(index, "B").len() == 0u64
+    assert pypoe_blood.bench.catalogue_page_status("#redirect [[X]]", 1i64, "", "") == "redirect"
+    assert pypoe_blood.bench.catalogue_page_status("{{Item}}", 0i64, "Active Skill Gem", "Support Skill Gem") == "unparsed"
+    assert pypoe_blood.bench.catalogue_page_status("{{Item}}", 1i64, "Active Skill Gem", "Active Skill Gem") == "review"
+}

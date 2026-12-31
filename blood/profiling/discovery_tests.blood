@@ -16,3 +16,17 @@ test "information association" {
     assert separate.reverse.first == 1i64 && separate.reverse.second == 2i64
     assert separate.gain < 0.0
 }
+
+test "association detects one-way dependencies and empty inputs" {
+    let x = [0i32, 0, 1, 1, 2, 2]
+    let y = [0i32, 0, 1, 1, 0, 0]
+    let costs = information_costs(6i64)
+    let r = association(x, y, costs)
+    assert r.forward.first == -1i64
+    assert r.reverse.second == 4i64
+    assert r.pairs == 3i64
+    let none = [-1i32, -1, -1, -1, -1, -1]
+    let empty = association(x, none, costs)
+    assert empty.rows == 0i64
+    assert empty.bits == 0.0
+}

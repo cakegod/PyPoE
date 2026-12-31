@@ -75,6 +75,10 @@ pub fn project_gem(s: SkillData, pick: GemChoice, resources: GemResources,
     page.field("name", name)
     if !gem_join_levels(mut levels, s, pick, page.error) { return false }
     if !gem_mechanics(s, pick, levels, mut page.progression, page.error) { return false }
+    let fields = page.fields.clone()
+    let packed = pack_gem(mut page.progression, mut fields)
+    if packed.len() > 0u64 { page.error = packed; return false }
+    page.fields = fields.clone()
     audit.check_fixed(levels, s.xp, page.fields.clone())
     audit.check_axes(levels, gem_table_int(s.skills, pick.gem, "CraftingLevel"))
     page.pack()

@@ -1,0 +1,56 @@
+// CSD stat rendering contracts for the mod/passive/mastery/skill drivers.
+namespace pypoe_blood.root
+
+fn csd_test_put(root: str, name: str, text: str) -> bool needs { std.sys.Fs } {
+    let path = "${root}/Data/StatDescriptions/${name}"
+    let parent = "${root}/Data/StatDescriptions"
+    let made = try { std.sys.Fs.make_dir_all(parent)?; true } catch { std.sys.IoError { .. } => false }
+    if !made { return false }
+    let raw = pypoe_blood.formats.encode_utf16le(text, false)
+    try { std.sys.Fs.write(path, raw)?; true } catch { std.sys.IoError { .. } => false }
+}
+
+test "CSD rendering translates mod and passive stat rolls" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("blood-csd-render")?
+        let root = td.path().clone()
+        let source = "description\n1 local_fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"
+        assert csd_test_put(root.clone(), "stat_descriptions.csd", source)
+        let stats: Vec<pypoe_blood.game.Stat> = [
+            pypoe_blood.game.Stat { id: "local_fire_damage_+%", low: 15i64, high: 15i64 },
+        ]
+        let names: Vec<str> = ["stat_descriptions.csd"]
+        let rendered = render_csd_stats(true, root.clone(), "English", names, stats, false)
+        assert rendered.1.len() == 0u64
+        assert rendered.0.contains("15% increased")
+        td.close_quiet()
+    }
+}
+
+test "CSD quality rendering emits text, breakpoints and stat pairs" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("blood-csd-quality")?
+        let root = td.path().clone()
+        let source = "description\n1 fire_damage_+%\n1\n# \"Deals {0} damage\"\n"
+        assert csd_test_put(root.clone(), "gem_stat_descriptions.csd", source)
+        let stats: Vec<pypoe_blood.game.Stat> = [
+            pypoe_blood.game.Stat { id: "fire_damage_+%", low: 0i64, high: 500i64 },
+        ]
+        let names: Vec<str> = ["gem_stat_descriptions.csd"]
+        let fields = quality_stats_fields(true, root.clone(), "English", names, stats)
+        assert fields.1.len() == 0u64
+        let has_break = false
+        let has_id = false
+        let has_value = false
+        for pair in fields.0.clone() {
+            if pair.0 == "quality_type1_breakpoints" { has_break = true }
+            if pair.0 == "quality_type1_stat1_id" && pair.1 == "fire_damage_+%" { has_id = true }
+            if pair.0 == "quality_type1_stat1_value" && pair.1 == "500" { has_value = true }
+        }
+        assert has_break
+        assert has_id
+        assert has_value
+        assert fields.0.len() >= 4u64
+        td.close_quiet()
+    }
+}

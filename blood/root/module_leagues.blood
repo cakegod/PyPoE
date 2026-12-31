@@ -52,3 +52,195 @@ pub fn synthesis_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> 
     }
     pages
 }
+
+// Blight crafting recipes, recipe oils and tower costs (goose/module_leagues.goose).
+pub fn blight_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> needs { std.sys.Fs } fails { RootError } {
+    if tables.len() < 9u64 { fail RootError.Failure { message: "Blight modules need all 9 blight tables" } }
+    let source = tables[0u64]
+    let types = tables[2u64]
+    let recipes = rows(true)
+    let items = rows(true)
+    let towers = rows(true)
+    for i in 0i64..source.count {
+        let id = table_text_at(source, i, "Id")?
+        begin_row(mut recipes)
+        string_field(mut recipes, "id", id.clone())
+        let result = table_ref_at(source, i, "BlightCraftingResultsKey")
+        if result >= 0i64 && result < tables[1u64].count {
+            let mod_row = table_ref_at(tables[1u64], result, "Mod")
+            let passive_row = table_ref_at(tables[1u64], result, "PassiveSkill")
+            if mod_row >= 0i64 { string_field(mut recipes, "modifier_id", table_text_at(tables[5u64], mod_row, "Id")?) }
+            if passive_row >= 0i64 { string_field(mut recipes, "passive_id", table_text_at(tables[6u64], passive_row, "Id")?) }
+        }
+        let type_row = table_ref_at(source, i, "BlightCraftingTypesKey")
+        if type_row >= 0i64 { string_field(mut recipes, "type", table_text_at(types, type_row, "Id")?) }
+        end_row(mut recipes)
+        let oils = table_list_at(source, i, "BlightCraftingItemsKeys")?
+        for j in 0i64..oils.count {
+            begin_row(mut items)
+            raw_field(mut items, "ordinal", "${j + 1i64}")
+            string_field(mut items, "recipe_id", id.clone())
+            let oil_ref = oils.integer(j)
+            let item_row = table_ref_at(tables[3u64], oil_ref, "Oil")
+            string_field(mut items, "item_id", table_text_at(tables[4u64], item_row, "Id")?)
+            end_row(mut items)
+        }
+    }
+    let table = tables[7u64]
+    let mut_costs = pypoe_blood.game.Reader {}
+    mut_costs.load(tables[8u64])
+    let col = mut_costs.physical("BlightTowersKey")
+    if col < 0i64 { fail RootError.Failure { message: "Missing BlightTowersKey." } }
+    mut_costs.build_index(col)
+    for i in 0i64..table.count {
+        begin_row(mut towers)
+        for key in ["Id", "Name", "Description", "Tier"] {
+            let s = table_text_at(table, i, key)?
+            if key == "Tier" && s.len() == 0u64 { continue }
+            string_field(mut towers, folded_field_name(key), s)
+        }
+        module_integer(mut towers, "radius", table, i, "Radius")?
+        let icon = table_text_at(table, i, "Icon")?
+        let prefix = "Art/2DArt/UIImages/InGame/Blight/Tower Icons"
+        if icon.starts_with(prefix) {
+            let stem = "${prefix}/Icon"
+            let tail = if icon.starts_with(stem) { "${icon[stem.len()..]}" } else { "${icon}" }
+            string_field(mut towers, "icon", "File:${tail} tower icon.png")
+        }
+        let matches = mut_costs.lookup_int(i)
+        if matches.count == 0i64 { fail RootError.Failure { message: "No level cost for Blight tower row ${i}" } }
+        let cost_row = matches.at(0i64).index
+        module_integer(mut towers, "cost", tables[8u64], cost_row, "Cost")?
+        end_row(mut towers)
+    }
+    let pages: Vec<ModulePage> = Vec.new<ModulePage>()
+    pages.push(finish_rows(mut recipes, "blight_crafting_recipes"))
+    pages.push(finish_rows(mut items, "blight_crafting_recipes_items"))
+    pages.push(finish_rows(mut towers, "blight_towers"))
+    pages
+}
+
+fn folded_field_name(text: str) -> str {
+    std.text.ascii_lower_str(text.clone())
+}
+
+fn table_ref_at(t: pypoe_blood.game.Table, i: i64, key: str) -> i64 {
+    let col = t.column(key)
+    if col.size == 0i64 { return -1i64 }
+    let xs = t.cells(i, col)
+    if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
+    xs.integer(0i64)
+}
+
+// Delve scaling, resources, upgrades, fossils and fossil weight tables.
+pub fn delve_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> needs { std.sys.Fs } fails { RootError } {
+    if tables.len() < 9u64 { fail RootError.Failure { message: "Delve modules need all 9 delve tables" } }
+    let scaling_rows = rows(true)
+    let resource_rows = rows(true)
+    let upgrade_rows = rows(true)
+    let stat_rows = rows(true)
+    let fossil_rows = rows(true)
+    let weight_rows = rows(true)
+    let basenames = ["depth", "monster_level", "sulphite_cost", "darkness_resistance", "light_radius", "monster_life", "monster_damage"]
+    let scaling_cols = ["Depth", "MonsterLevel", "SulphiteCost", "DarknessResistance", "LightRadius", "MoreMonsterLife", "MoreMonsterDamage"]
+    for i in 0i64..tables[0u64].count {
+        begin_row(mut scaling_rows)
+        for j in 0u64..basenames.len() {
+            module_integer(mut scaling_rows, basenames[j], tables[0u64], i, scaling_cols[j])?
+        }
+        end_row(mut scaling_rows)
+    }
+    for i in 0i64..tables[1u64].count {
+        begin_row(mut resource_rows)
+        module_integer(mut resource_rows, "area_level", tables[1u64], i, "AreaLevel")?
+        module_integer(mut resource_rows, "sulphite", tables[1u64], i, "Sulphite")?
+        end_row(mut resource_rows)
+    }
+    let upgrade_table = tables[2u64]
+    for i in 0i64..upgrade_table.count {
+        let type_key = table_integer_at(upgrade_table, i, "DelveUpgradeTypeKey")?
+        let category = pypoe_blood.game.enum_label("DelveUpgradeType", type_key)
+        if category.len() == 0u64 { fail RootError.Failure { message: "Unknown Delve upgrade type at row ${i}" } }
+        let level = table_integer_at(upgrade_table, i, "UpgradeLevel")?
+        begin_row(mut upgrade_rows)
+        string_field(mut upgrade_rows, "type", category.clone())
+        raw_field(mut upgrade_rows, "level", "${level}")
+        module_integer(mut upgrade_rows, "cost", upgrade_table, i, "Cost")?
+        end_row(mut upgrade_rows)
+        let ids = table_list_at(upgrade_table, i, "StatsKeys")?
+        let amounts = table_list_at(upgrade_table, i, "StatValues")?
+        if ids.count != amounts.count {
+            if ids.count != 1i64 || amounts.count != 2i64 || table_text_at(tables[4u64], ids.integer(0i64), "Id")? != "delve_dynamite_radius_+%" {
+                fail RootError.Failure { message: "Mismatched Delve upgrade stat values at row ${i}" }
+            }
+        }
+        for j in 0i64..ids.count {
+            begin_row(mut stat_rows)
+            string_field(mut stat_rows, "type", category.clone())
+            raw_field(mut stat_rows, "level", "${level}")
+            string_field(mut stat_rows, "id", table_text_at(tables[4u64], ids.integer(j), "Id")?)
+            raw_field(mut stat_rows, "value", "${amounts.integer(j)}")
+            end_row(mut stat_rows)
+        }
+    }
+    let mods = tables[3u64]
+    for i in 0i64..mods.count {
+        let base_row = table_ref_at(mods, i, "BaseItemTypesKey")
+        if base_row < 0i64 { continue }
+        let id = table_text_at(tables[5u64], base_row, "Id")?
+        if id.contains("RandomFossilOutcome") { continue }
+        begin_row(mut fossil_rows)
+        string_field(mut fossil_rows, "base_item_id", id.clone())
+        let labels = ["added_modifier_ids", "forced_modifier_ids", "sell_price_modifier_ids"]
+        let ref_cols = ["AddedModsKeys", "ForcedAddModsKeys", "SellPrice_ModsKeys"]
+        for k in 0u64..labels.len() {
+            let refs = table_list_at(mods, i, ref_cols[k])?
+            raw_field(mut fossil_rows, labels[k], league_ids(tables[6u64], refs, "Id")?)
+        }
+        let tag_cols = ["ForbiddenDelveCraftingTagsKeys", "AllowedDelveCraftingTagsKeys"]
+        let tag_labels = ["forbidden_tags", "allowed_tags"]
+        for k in 0u64..tag_cols.len() {
+            let refs = table_list_at(mods, i, tag_cols[k])?
+            let vals = "{"
+            for n in 0i64..refs.count {
+                if n > 0i64 { vals.push(",\n") }
+                let tag_row = table_ref_at(tables[7u64], refs.integer(n), "TagsKey")
+                vals.push(first_quote(table_text_at(tables[8u64], tag_row, "Id")?, true, false))
+            }
+            vals.push("}")
+            raw_field(mut fossil_rows, tag_labels[k], vals)
+        }
+        module_integer(mut fossil_rows, "corrupted_essence_chance", mods, i, "CorruptedEssenceChance")?
+        let bools = ["can_mirror", "can_quality", "can_roll_white_sockets", "is_lucky"]
+        let bool_cols = ["CanMirrorItem", "CanImproveQuality", "CanRollWhiteSockets", "HasLuckyRolls"]
+        for k in 0u64..bools.len() {
+            let flag = table_ref_at(mods, i, bool_cols[k]) == 1i64
+            raw_field(mut fossil_rows, bools[k], if flag { "true" } else { "false" })
+        }
+        end_row(mut fossil_rows)
+        let weight_kinds = ["NegativeWeight", "Weight"]
+        for k in 0u64..2u64 {
+            let kind = weight_kinds[k]
+            let tags = table_list_at(mods, i, "${kind}_TagsKeys")?
+            let vals = table_list_at(mods, i, "${kind}_Values")?
+            if tags.count != vals.count { fail RootError.Failure { message: "Mismatched fossil weights for ${id}" } }
+            for n in 0i64..tags.count {
+                begin_row(mut weight_rows)
+                string_field(mut weight_rows, "base_item_id", id.clone())
+                string_field(mut weight_rows, "type", if k == 0u64 { "override" } else { "added" })
+                raw_field(mut weight_rows, "ordinal", "${n}")
+                string_field(mut weight_rows, "tag", table_text_at(tables[8u64], tags.integer(n), "Id")?)
+                raw_field(mut weight_rows, "weight", "${vals.integer(n)}")
+                end_row(mut weight_rows)
+            }
+        }
+    }
+    let pages: Vec<ModulePage> = Vec.new<ModulePage>()
+    pages.push(finish_rows(mut scaling_rows, "delve_level_scaling"))
+    pages.push(finish_rows(mut resource_rows, "delve_resources_per_level"))
+    pages.push(finish_rows(mut upgrade_rows, "delve_upgrades"))
+    pages.push(finish_rows(mut stat_rows, "delve_upgrade_stats"))
+    pages.push(finish_rows(mut fossil_rows, "fossils"))
+    pages.push(finish_rows(mut weight_rows, "fossil_weights"))
+    pages
+}

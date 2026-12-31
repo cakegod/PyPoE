@@ -11,3 +11,14 @@ test "harbinger labels keep the localized name and fallback tier" {
     }
     assert map_label("Metadata/Items/Maps/MapWorldsBeach", "Plage") == "Plage"
 }
+
+test "precomposed map icons and non-harbinger labels stay stable" {
+    assert precomposed("Metadata/Items/Maps/MapWorldsSynthesisedWorld")
+    assert precomposed("MapKeyVaalTemple")
+    assert precomposed("MapAtlasHarbingerLow")
+    assert !precomposed("Metadata/Items/Maps/MapWorldsBeach")
+    assert map_icon("Metadata/Items/Maps/MapWorldsHarbingerUber", "Carte Harbinger", "Series") == "Carte Harbinger (Max Tier)"
+    assert map_icon("Metadata/Items/Maps/MapWorldsBeach", "Beach", "Series") == "Beach (Series)"
+    assert map_label("Metadata/Items/Maps/MapWorldsHarbinger", "Plain") == "Plain"
+    assert map_label("HarbingerLow", "French") == "French (Low Tier)"
+}

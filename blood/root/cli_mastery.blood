@@ -150,7 +150,21 @@ pub fn mastery_export_tables(
     stats: pypoe_blood.game.Table,
     r: CmpRequest,
     mut out: CmpDrafts,
-) -> str {
+) -> str needs { std.sys.Fs } {
+    mastery_export_tables_at("", "English", groups, passives, arts, effects, stats, r, mut out)
+}
+
+pub fn mastery_export_tables_at(
+    root: str,
+    lang: str,
+    groups: pypoe_blood.game.Table,
+    passives: pypoe_blood.game.Table,
+    arts: pypoe_blood.game.Table,
+    effects: pypoe_blood.game.Table,
+    stats: pypoe_blood.game.Table,
+    r: CmpRequest,
+    mut out: CmpDrafts,
+) -> str needs { std.sys.Fs } {
     let _names: Vec<str> = Vec.new<str>()
     let candidates: Vec<i64> = Vec.new<i64>()
     if r.names.len() > 0u64 {
@@ -269,7 +283,16 @@ pub fn mastery_export_tables(
                 if u > 0u64 { mut_text.push("\n") }
                 mut_text.push("${mut_ids[u]}: ${mut_vals[u]}")
             }
-            pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_stat_text".clone(), mut_text)
+            let mut_mstats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+            for u in 0u64..mut_ids.len() {
+                mut_mstats.push(pypoe_blood.game.Stat { id: mut_ids[u].clone(), low: mut_vals[u], high: mut_vals[u] })
+            }
+            let mut_csd_names: Vec<str> = Vec.new<str>()
+            mut_csd_names.push("passive_skill_stat_descriptions.csd")
+            mut_csd_names.push("stat_descriptions.csd")
+            let rendered = render_csd_stats(true, root.clone(), lang.clone(), mut_csd_names, mut_mstats, false)
+            let mut_final_text = if rendered.0.len() > 0u64 { rendered.0 } else { mut_text }
+            pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_stat_text".clone(), mut_final_text)
         }
         if !mut_valid { continue }
         if r.lua { mut_body.push("}") } else { mut_body.push("}}") }
@@ -298,7 +321,7 @@ pub fn run_mastery_export(
     let arts = mm_load(root.clone(), build.clone(), lang.clone(), "PassiveSkillMasteryArt").0
     let effects = mm_load(root.clone(), build.clone(), lang.clone(), "PassiveSkillMasteryEffects").0
     let stats = mm_load(root, build, lang, "Stats").0
-    mastery_export_tables(groups_pair.0, passives_pair.0, arts, effects, stats, r, mut out)
+    mastery_export_tables_at(root.clone(), lang.clone(), groups_pair.0, passives_pair.0, arts, effects, stats, r, mut out)
 }
 
 pub fn run_cli_mastery(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } fails { std.sys.IoError } {

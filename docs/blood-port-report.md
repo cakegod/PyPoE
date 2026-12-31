@@ -15,19 +15,22 @@ Python oracle: 3.15.3 in `.venv`.
 
 Data files in `blood/data/` are byte-identical copies of the 24 Goose data files.
 
-Verification block for this report (run on 2026-12-31 from the shared VM):
+Verification block for this report (run on 2026-12-31 from the shared VM after
+the gem/bulk-driver/Kraken/relocation/test-depth wave):
 
 | Command | Result |
 |---|---|
-| `cd blood && ../tools/blood/blood check` | `ok: check`; 0.012 s warm |
-| `cd blood && ../tools/blood/blood test` | **515 picked, 515 passed, 0 failed, 0 skipped, 0 refused**; 8.927 s |
-| `cd blood && ../tools/blood/blood test --release` | **515 picked, 515 passed, 0 failed, 0 refused**; 64.037 s |
-| `cd blood && ../tools/blood/blood build --release` | ok; 0.657 s; `blood/pypoe_blood` is 2,472,488 bytes |
-| `cd blood && ../tools/blood/blood lint` | exits **0**; **0 warnings**; 2,405 advice findings remain (not warnings) |
+| `cd blood && ../tools/blood/blood check` | `ok: check`; 0.015 s |
+| `cd blood && ../tools/blood/blood test` | **574 picked, 574 passed, 0 failed, 0 skipped, 0 refused**; 10.725 s |
+| `cd blood && ../tools/blood/blood build --release` | ok; 1.014 s; `blood/pypoe_blood` is 3,156,520 bytes |
+| `cd blood && ../tools/blood/blood lint` | exits **0**; **0 warnings**; 2,833 advice findings; 1.298 s |
 | `python3 tools/blood/mapping.py --check` | **148 total, 148 mapped, 0 missing** |
 | `python3 tools/blood/compare-goose.py` | **Result: PASS** (9 valid export cases + 2 find cases) |
 | `python3 tools/blood/parity.py` | **RESULT PASS** (missing-data-dir cases compare Blood with Goose directly; the Python wording difference is documented) |
-| Goose matrix (`docs/blood-goose-matrix.md`) | **133 passed, 7 failed, 8 compile/link failed** out of 148 suites, with `--native --permissive --allow-skipped` |
+| Goose self-matrix (`docs/blood-goose-matrix.md`) | **133 Goose suites passed, 7 failed, 8 compile/link failed** out of 148, with `--native --permissive --allow-skipped`. **This tests Goose itself in this VM; it is not a Blood-vs-Goose differential matrix.** |
+
+Note: `blood test --release` was not re-run in this verification pass; the
+debug run above is the current 574-test result.
 
 CLI probes on the release binary:
 
@@ -35,25 +38,27 @@ CLI probes on the release binary:
 |---|---|
 | `blood --help` | exit 0, exact Goose/Python help text (1,945 bytes) |
 | `blood table find ItemClasses.dat --game 1` | exit 0, `ItemClasses.dat` |
+| `blood table catalog --help` | exit 0, exact help text |
 | `blood wiki compare --live` | exit 1, `Error: pypoe wiki compare is unavailable in this native build.` (same as Goose native) |
 | `blood build download --patch 1.0.0` | exit 1, network-download unavailable message matching Goose native behavior |
 
 ## Verdict first
 
-**Every Goose area now has a Blood port, the Blood package is green and the
-CLI routes every command in the checked-in command index. Full behavioral
-parity with `refactor/goose` is still not reached.** The Blood tree has **242
-production `.blood` files (43,042 physical lines)** and **180 test files
-(12,016 physical lines, 515 `test` blocks)** across all areas: `formats`,
-`game`, `storage`, `tables`, the root modules and CLI, `maintainer`,
-`profiling`, `gems`, `release`, `knowledge`, `bench`, `passives`, `modifiers`,
-`areas`, `source`, `patch_report`, `maps`, `monsters`, `incursion`, `browser`,
-`selection` and `support`.
+**Every Goose area now has a Blood port, the Blood package is green, and the
+CLI routes every command in the checked-in command index. The gem pipeline is
+now real instead of empty. Full behavioral parity with `refactor/goose` is
+still not reached.** The Blood tree has **242 production `.blood` files
+(46,565 physical lines)** and **182 test files (13,555 physical lines, 574
+`test` blocks)** across all areas: `formats`, `game`, `storage`, `tables`, the
+root modules and CLI, `maintainer`, `profiling`, `gems`, `release`,
+`knowledge`, `bench`, `passives`, `modifiers`, `areas`, `source`,
+`patch_report`, `maps`, `monsters`, `incursion`, `browser`, `selection` and
+`support`.
 
 Verified strengths:
 
 - All 148 Goose `*.test.goose` suites are mapped to at least one Blood test
-  file, and all 515 Blood tests pass in debug and release runs.
+  file, and all 574 Blood tests pass in the current debug run.
 - Output parity on the fixture table slice is byte-identical across Python,
   Blood and the real Goose CLI for nine `table export` option combinations and
   two `table find` cases (`docs/blood-goose-parity.md`). `tools/blood/parity.py`
@@ -62,42 +67,63 @@ Verified strengths:
   Ooz chunks, Parquet via Arrow/ZSTD, and shadow staging. The Blood Parquet file
   for `ItemClasses` is byte-identical to Goose (`10,443` bytes, SHA-256
   `bdfe0d52dba91e5737f234bbd3d1473eeaa34e67e564f37d17bd3c2b9b84b20f`).
-- C FFI is real: pyooz Kraken + Brotli (`pypoe_decode_block`), MagickWand/bcdec
-  texture decode and PNG encode, PCRE2 regex, POSIX staging and a dlopen Arrow
-  Parquet plugin. No caller-filled codec callback remains in the final paths.
+- The gem pipeline has a real 30-table `GEM_TABLES` plan and real loading
+  through storage/game tables; `gem check`, `gem inspect`, `gem export` and
+  `gem package` now run through the loader and produce real drafts/manifests
+  (with the projection and packaging limits listed below). `gem find` still
+  uses the item discovery driver.
+- C FFI is real: pyooz Kraken + Brotli (`pypoe_decode_block`), MagickWand +
+  Pillow-compatible BC1/2/3 + bcdec BC7 texture decode and PNG encode, PCRE2
+  regex, POSIX staging and a dlopen Arrow Parquet plugin. No caller-filled
+  codec callback remains in the final paths. A real compressed Kraken RLE
+  fixture (`8c 06 07 ff ff 41`) decodes to 262,144 `A`s in the Blood storage
+  test, and corrupt/truncated streams are rejected.
 - The CLI dispatcher wires every command in `blood/data/commands.tsv` into a
   route driver or an exact native-build error; there is no generic
   "not wired" placeholder left in the dispatcher. Route option parsing,
   aliases, completion, help, config, unique export, site export, table
   find/export, schema generation and 73 rejection cases match Goose/Python
   (`docs/blood-cli-parity.md`).
-- Refinement types and model checking are now used in real production and test
+- Refinement types and model checking are used in real production and test
   code (section 6): `PatchVersion`, `Sha256Hex`, `SettingKey`, and a
   `verify.Model` profile-parser state-space check.
-- `blood lint` exits 0 with zero warnings; 2,405 advice-level findings remain.
+- `blood lint` exits 0 with zero warnings; 2,833 advice-level findings remain.
 
 Known gaps:
 
-- **CLI drivers are not all behavior-complete.** The gem pipeline still has
-  stubbed/empty table data, and `gem inspect`, `gem export`, `gem package` only
-  validate and then return typed errors. Bulk exporters (`item`, `mod`,
+- **CLI drivers are not all behavior-complete.** Bulk exporters (`item`, `mod`,
   `passive`, `mastery`, `area`, `monster`, `skill`, `incursion`, `map`,
   `module`, `batch`) execute real draft generation from loose/extracted DAT
-  data through bundle-aware loaders, but several Goose paths are partial: no
-  artwork/image publishing in most drivers, skill CSD text translation and
-  quality are incomplete, map atlas and most module topics are missing, and
-  batch only covers a subset of families.
+  data through bundle-aware loaders, but several Goose paths remain partial:
+  - item export has `.it` inheritance, PoE1 currency/outcome/soulcore/charm/
+    waystone extensions, title rules and DDS/MD5SUM artwork, but outcome/
+    soulcore/charm text is deterministic rather than CSD-rendered, PNG
+    composition is missing, and map/batch row projections are not integrated;
+  - mod/passive/mastery/skill have CSD stat rendering and skill quality
+    projection, but quantifier rendering uses fallback labels, mastery/passive
+    artwork/images-dir is missing, and not every PoE2 skill schema variant is
+    ported;
+  - map atlas works and module topics are expanded, but some topics/artwork
+    and several batch families (`items`, `uniques`, `mods`, `passive`, `area`,
+    etc.) still lack native batch adapters;
+  - gem projection is basic fields/mechanics (no full CSD description/section
+    rendering); `gem package` writes `gem.wiki` plus `manifest.json` for one
+    gem and does not copy artwork.
 - **Goose suite matrix:** 133 of 148 Goose suites pass under the Goose test
   framework; 7 fail (missing `lua5.1`, Goose test-framework invalid test names,
   and environment/expectation differences) and 8 fail to compile/link in the
-  Goose harness itself (`docs/blood-goose-matrix.md`). Blood tests are not a
-  line-for-line copy of every Goose assertion.
-- A Kraken-compressed Ooz fixture test is still absent; storage tests use a
-  stored Ooz chunk around a real bundle index while the FFI path calls pyooz
-  `Kraken_Decompress`.
-- Parquet build portability: the plugin path is absolute into
-  `.cache/blood-ffi/arrow`; re-run `tools/blood/setup-toolchain.sh` if the
-  workspace moves.
+  Goose harness itself (`docs/blood-goose-matrix.md`). It measures Goose
+  behavior in this VM, not Blood output parity. Blood tests are not a
+  line-for-line copy of every Goose assertion; 28 mapped Blood test files still
+  have a single test block.
+- **Design debt:** `blood/root/routes.blood` remains a ~1,500-line mixed-concern
+  dispatcher (parsing, validation, unique/site/tui families), and the seven
+  `root/cli_*.blood` drivers repeat option, table-loading and publishing
+  helpers instead of sharing one layer.
+- Prebuilt FFI libraries and `blood/pypoe_blood` are still tracked in Git.
+  Parquet plugin discovery is now relocatable (`PYPOE_PARQUET_PLUGIN` or
+  relative paths; `$ORIGIN` RUNPATH; setup script rewrites wrappers), but the
+  binaries remain repository artifacts.
 
 ## 1. What `refactor/goose` contains
 
@@ -142,35 +168,35 @@ include test helper files):
 
 All Blood code is under `blood/` beside the untouched Python and Goose sources.
 Counts are physical lines from the working tree; `*_tests.blood` files are
-tests, all other `.blood` files are production code. There are **242 production
-files / 43,042 lines**, **180 test files / 12,016 lines**, and **515 test
-blocks**.
+tests, all other `.blood` files (outside `data/`) are production code. There
+are **242 production files / 46,565 lines**, **182 test files / 13,555 lines**,
+and **574 test blocks**.
 
 | Blood area | Production files | Production lines | Test files | Test lines | Test blocks | State |
 |---|---:|---:|---:|---:|---:|---|
-| `areas` | 1 | 844 | 1 | 87 | 2 | ported; CLI driver delegates to area exporters; art publishing partial |
-| `bench` | 17 | 1,860 | 1 | 286 | 15 | ported; CLI orchestration partial |
-| `browser` | 1 | 87 | 1 | 24 | 2 | ported; live catalogue assembly missing |
-| `formats` | 9 | 1,767 | 9 | 991 | 40 | ported; real texture FFI (MagickWand + bcdec) |
-| `game` | 12 | 3,021 | 6 | 1,300 | 42 | ported |
-| `gems` | 18 | 2,004 | 1 | 191 | 17 | helpers/audit ported; table loader/catalogue pipeline incomplete |
-| `incursion` | 2 | 148 | 2 | 78 | 4 | ported; CLI room projection; artwork extraction missing |
-| `knowledge` | 11 | 2,035 | 4 | 287 | 11 | ported; profile/derive/reason simplified |
-| `maintainer` | 44 | 7,531 | 30 | 1,493 | 56 | ported; all 29 suites mapped; many entry points simplified |
-| `maps` | 3 | 180 | 3 | 94 | 4 | ported; CLI series export; atlas/artwork partial |
-| `modifiers` | 3 | 420 | 3 | 182 | 7 | ported; CLI driver ports fields/slots/weights; CSD stat text simplified |
-| `monsters` | 1 | 318 | 3 | 136 | 5 | ported; CLI page export uses ported body; artwork partial |
-| `package.blood` | 1 | 23 | 0 | 0 | 0 | package and FFI wiring |
-| `passives` | 5 | 644 | 5 | 299 | 7 | ported; CLI drivers port PoE1/PoE2 pages and masteries; art partial |
-| `patch_report` | 1 | 530 | 1 | 66 | 5 | ported |
-| `profiling` | 30 | 2,409 | 20 | 371 | 20 | ported; parts simplified |
-| `release` | 4 | 2,067 | 3 | 317 | 10 | ported; materialized mat table path reports neutral error |
-| `root` + `main` + `cli` | 68 | 14,314 | 81 | 4,703 | 235 | modules and full CLI dispatcher wired; several drivers partial (below) |
-| `selection` | 1 | 58 | 1 | 116 | 4 | ported; real PCRE2 FFI |
-| `source` | 1 | 743 | 1 | 199 | 6 | ported; refined boundary types |
-| `storage` | 5 | 900 | 1 | 239 | 7 | ported; Ooz/Kraken + Brotli FFI and bundle index |
-| `support` | 1 | 32 | 1 | 27 | 1 | ported |
-| `tables` | 3 | 1,107 | 2 | 530 | 15 | ported; JSON/GGPK/bundle + Arrow Parquet + shadow staging + catalog |
+| `areas` | 1 | 845 | 1 | 88 | 2 | ported; CLI driver delegates to area exporters; art publishing partial |
+| `bench` | 17 | 1,877 | 1 | 287 | 15 | ported; CLI orchestration partial |
+| `browser` | 1 | 88 | 1 | 25 | 2 | ported; live catalogue assembly missing |
+| `formats` | 9 | 1,776 | 9 | 1,015 | 41 | ported; real texture FFI (MagickWand + split DDS/BC codec) |
+| `game` | 12 | 3,082 | 6 | 1,306 | 42 | ported; public CSD/stat wrappers added for drivers |
+| `gems` | 18 | 2,247 | 2 | 484 | 21 | ported; real 30-table GEM_TABLES loader and catalogue; projection/package partial |
+| `incursion` | 2 | 150 | 2 | 95 | 5 | ported; CLI room projection; artwork extraction missing |
+| `knowledge` | 11 | 2,046 | 4 | 291 | 11 | ported; profile/derive/reason simplified |
+| `maintainer` | 44 | 7,575 | 30 | 1,523 | 56 | ported; all 29 suites mapped; many entry points simplified |
+| `maps` | 3 | 183 | 3 | 121 | 6 | ported; CLI series/atlas export; some artwork partial |
+| `modifiers` | 3 | 423 | 3 | 185 | 7 | ported; CLI driver ports fields/slots/weights; CSD rendering via shared stat_lines |
+| `monsters` | 1 | 319 | 3 | 139 | 5 | ported; CLI page export uses ported body; artwork partial |
+| `package.blood` | 1 | 24 | 0 | 0 | 0 | package and FFI wiring |
+| `passives` | 5 | 649 | 5 | 332 | 9 | ported; CLI drivers port PoE1/PoE2 pages and masteries; art partial |
+| `patch_report` | 1 | 531 | 1 | 67 | 5 | ported |
+| `profiling` | 30 | 2,439 | 20 | 701 | 40 | ported; parts simplified; all 20 suites now have 2 tests |
+| `release` | 4 | 2,071 | 3 | 320 | 10 | ported; materialized mat table path reports neutral error |
+| `root` + `main` + `cli` | 67 | 17,389 | 82 | 5,438 | 263 | modules and full CLI dispatcher wired; several drivers partial (below) |
+| `selection` | 1 | 59 | 1 | 117 | 4 | ported; real PCRE2 FFI |
+| `source` | 1 | 744 | 1 | 200 | 6 | ported; refined boundary types |
+| `storage` | 5 | 905 | 1 | 261 | 8 | ported; Ooz/Kraken + Brotli FFI, bundle index, real Kraken RLE fixture test |
+| `support` | 1 | 33 | 1 | 28 | 1 | ported |
+| `tables` | 3 | 1,110 | 2 | 532 | 15 | ported; JSON/GGPK/bundle + Arrow Parquet + shadow staging + catalog |
 
 ### Wired and verified
 
@@ -178,23 +204,34 @@ blocks**.
   JSON-like keyvalues, object stats, DDS header validation, texture decode and
   PNG32 encode.
 - `game`: DAT layouts, cells, strings, languages, requirements, reader, index,
-  stats, descriptions, links, mods, equipment numbers, passive rows.
+  stats, descriptions, links, mods, equipment numbers, passive rows, and
+  public CSD/stat rendering helpers used by the CLI drivers.
 - `storage`: safe/key handling, headers, GGPK lookup, loose fallback, Brotli,
   Ooz/Kraken/LZNA/BitKnit decode, bundle open/read, `_.index.bin` index loading,
   directory scan, `index_data`, `load`, `extract`. Unit tests cover GGPK
-  records, a synthetic bundle index with a stored Ooz chunk, and Ooz block size
-  rejection.
+  records, a synthetic bundle index with a stored Ooz chunk, a real compressed
+  Kraken RLE block (262,144 `A`s), and malformed Ooz/Kraken block rejection.
 - `tables`: JSON table writer, JSON options, non-finite float handling, loose
   export, GGPK export, bundle export, `table find`, option/language/shadow
   validation, and Parquet export through the Arrow ZSTD writer with 16,384-row
   groups. Parquet output matches Goose bytes for `ItemClasses`.
+- `gems`: `gems/tables.blood` ports the 30-table plan and candidate paths;
+  `gem_table`/`gem_specs` load through loose or bundle-aware storage; gem
+  archive/catalogue, progression, quality, stats, audit/sections and
+  export/check/inspect/package paths are wired into the CLI. Tests synthesize
+  DAT fixtures and exercise table plans, real export/all-export, and route-level
+  check/export/inspect success.
+- Shared CSD/stat rendering: `root/stat_lines.blood` loads stat-description CSD
+  files, selects rules, renders stat text and builds quality stat pairs; mod,
+  passive, mastery and skill drivers use it with fallback behavior when a
+  description is missing.
 - C FFI: `blood/ffi/pypoe_codec.cpp` plus vendored pyooz sources built into
-  `libpypoe_codec.a`; `blood/ffi/texture_codec.c` loads MagickWand 7 or 6 for
-  PNG/extra formats and uses Pillow-compatible BC1/BC2/BC3 plus bcdec BC7
-  decoding; `blood/selection/regex.c` for PCRE2; `blood/ffi/table_io.cpp`
-  provides POSIX staging and an Arrow dlopen plugin. `StorageCodec`,
-  `TextureCodec`, `SelectionRegex`, `TableIo` and `ParquetCodec` are typed
-  `extern service`s.
+  `libpypoe_codec.a`; `blood/ffi/texture_codec.c` handles MagickWand loading,
+  PNG output and FFI entry points, while `blood/ffi/dds_codec.c` holds DDS/BC
+  decoding (Pillow-compatible BC1/BC2/BC3 plus bcdec BC7); `blood/selection/regex.c`
+  for PCRE2; `blood/ffi/table_io.cpp` provides POSIX staging and Arrow plugin
+  loading. `StorageCodec`, `TextureCodec`, `SelectionRegex`, `TableIo` and
+  `ParquetCodec` are typed `extern service`s.
 
 ### CLI routes
 
@@ -214,24 +251,36 @@ dispatcher.
 | `schema generate` | Local schema source generation ported with validation and output; `--upstream`/URL and `--offline` errors match Goose |
 | `wiki login/compare/review/publish/verify/audit` | Match Goose's native-build error: `pypoe <command> is unavailable in this native build.` |
 | `start` | Banner/menu and unique search path; full interactive guide selection is partial |
-| `item find`, `gem find` | Discovery over loose/extracted DAT files only; no bundle-backed discovery |
-| `item export`, `ascendancy export` | Ascendancy close port; item export implements core fields, requirements, defences/weapon/flask, tags, visuals, flavour, implicits and publishing, but not full `.it` inheritance, PoE1 extensions, exact title rules, map/batch handling or images |
-| `mod export`, `passive export`, `mastery export` | Real draft generation for mods/passives/masteries (wikitext/Lua, selection filters, review files, collision checks); stat text uses deterministic id/min/max lines rather than CSD templates; images/artwork and some list fixtures missing |
+| `item find`, `gem find` | Discovery over loose/extracted DAT files only; `gem find` still uses the discovery driver, not the gem table loader; no bundle-backed discovery |
+| `item export`, `ascendancy export` | Ascendancy close port; item export now includes `.it` inheritance, inherited tags/rarities/help/function fields, PoE1 currency/outcome/soulcore/charm/waystone extensions, title/quest-pair rules, components/inherent grants, and DDS/MD5SUM artwork. Outcome/soulcore/charm/stat text is deterministic, PNG composition is missing, and map/batch row projections are not integrated |
+| `mod export`, `passive export`, `mastery export` | Real draft generation with CSD `stat_text` rendering, selection filters, review files and collision checks; quantifier lookup uses fallback labels; mastery/passive artwork/images-dir and some list fixtures missing |
 | `area export`, `monster export`, `incursion export` | Real area/monster/incursion page export using ported helpers; incursion artwork extraction missing; area relies on helper-level exporters |
-| `skill export` | Selection and header/mechanics/level stat pairs via existing skill helpers; CSD stat-description translation, quality and full PoE2 schema handling incomplete |
-| `map export`, `module export` | Map series/item export pages; module minimap/tags/gemtags/keywords; atlas, most other module topics and artwork missing |
-| `batch export` | Batch frame/manifest and PoE1 map-series/lua-minimap families; other families return typed failures |
-| `gem check`, `gem inspect`, `gem export`, `gem package` | Selector/usage/baseline/output validation and delegation to existing helpers; the gem pipeline tables are empty/stubbed, so real gem output and `gem package` are not complete |
+| `skill export` | Selection, header/mechanics, per-level/static CSD `stat_text` and quality stat fields from quality tables; not every PoE2 schema variant is ported |
+| `map export`, `module export` | Map series/item export plus current-atlas export via `AtlasNode`/`AtlasRegions`; module topics expanded to tags/gemtags, keywords, legacy PoE1 packs, bestiary, monster stats/scaling/types, modern PoE2 packs, translated Heist/Pantheon/Mercenary, blight/delve/harvest and object-stats text fallback. Some artwork and module edge topics are still missing; translated modules use deterministic stat text |
+| `batch export` | Batch frame/manifest plus `lua-*`/`lua *` module families, `lua-minimap`, PoE1 `map-series` and `atlas-nodes`; families such as `items`, `uniques`, `mods`, `passive`, `area` still have no native batch adapter |
+| `gem check`, `gem inspect`, `gem export`, `gem package` | Real 30-table loader and catalogue; check/export/inspect/package run through real data, writing gem drafts/`gems.json`, inspection JSON and a package `gem.wiki` + `manifest.json`. Projection is basic fields/mechanics (no full CSD description/section rendering); package does not copy artwork |
 
 ### Ported but simplified or partial
 
 These parts exist as typed Blood code with tests, but do not cover every Goose
 behavior. Treat this list as the parity backlog.
 
-- **Gems**: `GEM_TABLES` is empty and `gem_table` returns an empty table; full
-  catalogue/projection/package/storage staging and the ICU folding adapter are
-  not wired. Helpers and audit checks exist and are tested. This is the largest
-  behavioral gap.
+- **Gems**: the table plan/loader/catalogue and command wiring are real, but
+  the projection is simplified (basic fields/mechanics, no full CSD
+  description/section rendering), `gem package` covers one gem and does not
+  copy artwork, and `gem find` still goes through discovery. The ICU folding
+  adapter is not connected; ASCII folding is used.
+- **Item export**: outcome/soulcore/charm/stat text is deterministic; liquid
+  emotion/harvest rich markup and PNG artwork composition are missing;
+  map/batch row projections and local-draft title fallback are not integrated.
+- **Mod/passive/mastery/skill**: CSD rendering exists but quantifiers use
+  fallback labels instead of full lookup tables; mastery/passive artwork is
+  missing; skill stat text uses the existing FloatStats/BaseResolvedValues
+  path and not every PoE2 schema variant.
+- **Map/module/batch**: atlas and many module topics are ported, but some
+  topics/artwork and several batch families are absent; object-stats `.ot`
+  parsing is a text fallback; translated modules do not use the full CSD
+  translator.
 - **Release**: `add_mat_table` reports a neutral error because the formats mat
   parser is not exposed to the release namespace; full bundle-index-backed
   client catalogue building is not wired.
@@ -250,14 +299,16 @@ behavior. Treat this list as the parity backlog.
   and incursion batch output are missing.
 - **Bench**: several entry points are helper-level ports that delegate to
   available subcommands or validate inputs; full CLI loops are not wired.
-- **Codec fixture depth**: the Ooz storage test uses a stored (uncompressed)
-  chunk around a real bundle index; the FFI path itself calls real
-  `Kraken_Decompress`, but no Kraken-compressed fixture test exists in the
-  Blood suite. Texture tests decode compressed fixture DDS files and write PNG32.
-- **Parquet build portability**: `libpypoe_tables.a` embeds the absolute plugin
-  path in `.cache/blood-ffi/arrow` via `PYPOE_PARQUET_PLUGIN`, and
-  `pypoe_parquet.so` has an absolute RUNPATH into `.cache/blood-ffi/arrow`.
-  Re-run `tools/blood/setup-toolchain.sh` if the workspace moves.
+- **Codec fixture depth**: the storage suite now has a real compressed Kraken
+  RLE block test and corrupt-stream rejection; texture tests cover MagickWand
+  raw DDS, compressed fixtures, PNG32 output and invalid destinations. Some
+  Goose edge paths (other compressors and larger bundle layouts) are not
+  exhaustively covered.
+- **Build artifacts**: `blood/ffi/lib/*` and `blood/pypoe_blood` are tracked
+  prebuilt artifacts. The Parquet plugin now discovers via
+  `PYPOE_PARQUET_PLUGIN` or relative paths, `pypoe_parquet.so` uses an
+  `$ORIGIN`-relative RUNPATH, `tools/blood/setup-toolchain.sh` rewrites the
+  wrappers, and `libpypoe_tables.a` no longer contains `/workspace` paths.
 
 ### Production C/FFI files
 
@@ -265,7 +316,7 @@ behavior. Treat this list as the parity backlog.
 |---|---|
 | `source/cache.c`, `source/cwd.c`, `source/digest.c` | `source.blood` uses `std.sys.Fs`/`std.crypto`/`std.sys.Env` |
 | `storage/storage.goose` Ooz source list + `codec.cpp` | `blood/ffi/pypoe_codec.cpp` + `libpypoe_codec.a` |
-| `formats/wand.c` | `blood/ffi/texture_codec.c` + `formats/texture.blood` (`TextureCodec`) |
+| `formats/wand.c` | `blood/ffi/texture_codec.c` + `blood/ffi/dds_codec.c` + `formats/texture.blood` (`TextureCodec`) |
 | Goose Parquet export | `blood/ffi/table_io.cpp` + `libpypoe_tables.a` + `pypoe_parquet.so` (`TableIo`, `ParquetCodec`) |
 | `selection/regex.c` | `blood/selection/regex.c` via `SelectionRegex` |
 | `gems/gems.c` | not connected; ASCII fold placeholder |
@@ -283,14 +334,13 @@ Blood file can cover more than one Goose suite when the suites share contracts.
 Run from `blood/`:
 
 - `../tools/blood/blood check` passes (`ok: check`).
-- `../tools/blood/blood test` passes: **515 picked, 515 passed, 0 failed,
-  0 skipped, 0 refused** (8.927 s).
-- `../tools/blood/blood test --release` passes the same 515 tests in 64.037 s.
-- `../tools/blood/blood build --release` succeeds in 0.657 s;
-  `blood/pypoe_blood` is 2,472,488 bytes.
-- `../tools/blood/blood lint` exits **0** with **0 warnings** and 2,405
-  advice-level findings (mostly `needless_clone`, `manual_for_else` and
-  `unmarked_copy`).
+- `../tools/blood/blood test` passes: **574 picked, 574 passed, 0 failed,
+  0 skipped, 0 refused** (10.725 s).
+- `../tools/blood/blood build --release` succeeds in 1.014 s;
+  `blood/pypoe_blood` is 3,156,520 bytes.
+- `../tools/blood/blood lint` exits **0** with **0 warnings** and 2,833
+  advice-level findings (mostly `needless_clone`, `manual_for_else`,
+  `unmarked_copy` and `bool_param_flag`).
 - `python3 tools/blood/mapping.py --check` reports **148 total, 148 mapped,
   0 missing**.
 
@@ -298,22 +348,29 @@ Mapping summary:
 
 - Goose `*.test.goose` suites: **148**.
 - Suites with at least one mapped Blood test file: **148** (0 missing).
-- Blood test files: 180; `test "..."` blocks: 515.
+- Blood test files: 182; `test "..."` blocks: 574.
 - Mapping by area (Blood files / tests): `goose/tests` 65 suites -> root
   tests; `maintainer` 29 suites -> 30 maintainer files / 56 tests; `profiling`
-  20 suites -> 20 files / 20 tests; `passives` 5 files / 7 tests; `formats` 9
-  files / 40 tests; `game` 6 files / 42 tests; `release` 3 files / 10 tests;
-  `knowledge` 4 files / 11 tests; plus all smaller areas (see the generated
-  table for each suite and count).
+  20 suites -> 20 files / 40 tests; `passives` 5 files / 9 tests; `formats` 9
+  files / 41 tests; `game` 6 files / 42 tests; `release` 3 files / 10 tests;
+  `knowledge` 4 files / 11 tests; `gems` 2 files / 21 tests; plus all smaller
+  areas (see the generated table for each suite and count).
 
 Each mapped suite has at least one real contract test; the mapping does not
-claim that every Goose assertion is mirrored.
+claim that every Goose assertion is mirrored. In this wave, 43 shallow mapped
+test files (all 20 profiling suites, incursion/maps/passives suites and 20 root
+suites) were strengthened from 43 to 88 tests. **28 mapped Blood test files
+still have only one test block.**
 
 ### Test shape
 
 - Tests use `test "..." { ... }` and real assertions against fixture data or
-  synthesized DAT tables. New route-level tests in
-  `root/route_driver_tests.blood` drive real handlers through `run_routes`.
+  synthesized DAT tables. Route-level tests in `root/route_driver_tests.blood`
+  drive real handlers through `run_routes`, including success paths for schema,
+  start, completion, table find/export/catalog, map, item, mod, passive,
+  monster, ascendancy, module, area, skill, incursion and mastery on synthetic
+  tables; `root/cli_*_tests.blood` and `root/gems/gem_pipeline_tests.blood`
+  cover driver and gem-pipeline behavior.
 - Fake layers are used where they fit: `std.sys.MemFs` in file-system tests and
   `std.sys.Host` for host authority; several tests provide `StorageCodec`,
   `TextureCodec`, `TableIo` or `ParquetCodec` directly to exercise real FFI.
@@ -323,7 +380,10 @@ claim that every Goose assertion is mirrored.
   profile parsing explores all 341 states reachable from sequences of up to
   four profile lines and checks error/path/language-precedence invariants; a
   second deliberately wrong model test is caught with a two-step witness.
-- Refinement types are covered in `root/refinement_tests.blood`.
+- Refinement types are covered in `root/refinement_tests.blood`; CSD/quality
+  rendering in `root/csd_stats_tests.blood`; gem table/loader/route success in
+  `gems/gem_pipeline_tests.blood`; MagickWand/PNG in
+  `formats/artwork_tests.blood`; Kraken RLE in `storage/storage_tests.blood`.
 
 ### Goose test execution
 
@@ -332,8 +392,8 @@ The Goose comparison binary builds and runs (`tools/goose-toolchain/goose`,
 parity. The full 148-suite Goose matrix was run with `tools/goose-test` and
 reported in `docs/blood-goose-matrix.md`:
 
-- **133 suites passed**, **7 failed**, **8 failed to compile/link** in the Goose
-  test harness, with `--native --permissive --allow-skipped`.
+- **133 Goose suites passed**, **7 failed**, **8 failed to compile/link** in the
+  Goose test harness, with `--native --permissive --allow-skipped`.
 - The 7 failures: `release/catalog` and `release/special_binary` need
   `lua5.1`; `articles` and `gem_format` hit a Goose test-framework
   `invalid it name` restriction; `local_client` and `validation` are runtime
@@ -343,8 +403,8 @@ reported in `docs/blood-goose-matrix.md`:
   Blood results (`arguments`, `textures`, `storage`, `packed`, `removals`,
   `translations`, `workflows`, `profiling/semantic`).
 - Without `--permissive --allow-skipped`, 35 suites fail only on optional
-  skipped rows or no-assertion rows. This matrix measures Goose runtime
-  behavior in this VM, not absence of Blood tests.
+  skipped rows or no-assertion rows. **This matrix measures Goose runtime
+  behavior in this VM, not Blood-vs-Goose output equality.**
 
 ## 4. Output parity evidence
 
@@ -393,9 +453,11 @@ from a temporary working directory.
 
 **Not verified by differential runs:** successful output of the bulk export
 drivers (item/mod/passive/mastery/area/monster/skill/incursion/map/module/batch)
-and gem routes against Goose on real game data; all other tables; texture PNG
-bytes against an external tool; and the 148 Goose tests were not run as a
-Blood-vs-Goose pass/fail matrix (the Goose matrix is Goose's own results).
+and gem routes against Goose on real game data. Those routes have Blood
+success/contract tests on synthetic fixtures, not byte-for-byte Goose
+comparison. Texture PNG bytes against an external tool and all other tables
+are also not differentially verified; the Goose matrix above is Goose's own
+results, not a Blood-vs-Goose pass/fail matrix.
 
 ## 5. Size, cost and timing
 
@@ -407,15 +469,15 @@ and excludes `*.test.goose`; Blood production excludes `*_tests.blood` and
 
 | Code | Files | Physical lines | Code lines | Rough tokens |
 |---|---:|---:|---:|---:|
-| Blood production | 242 | 43,042 | 40,058 | 432,100 |
-| Blood tests | 180 | 12,016 | 11,236 | 141,800 |
-| Blood total | 422 | 55,058 | 51,294 | 573,900 |
+| Blood production | 242 | 46,565 | 43,225 | 473,155 |
+| Blood tests | 182 | 13,555 | 12,518 | 158,194 |
+| Blood total | 424 | 60,120 | 55,743 | 631,349 |
 | Goose production | 303 | 50,907 | 49,074 | 686,165 |
 | Goose tests | 148 | 14,245 | 13,686 | 200,192 |
 | Python oracle production | 276 | 82,732 | 72,776 | 768,805 |
 | Python oracle tests | 175 | 55,726 | 48,132 | 516,783 |
 
-Blood production is about 85% of the Goose production line count by this
+Blood production is about 91% of the Goose production line count by this
 method. That is a line ratio, not a behavior-complete percentage: many ported
 functions are simplified and some Goose paths are absent.
 
@@ -423,11 +485,11 @@ functions are simplified and some Goose paths are absent.
 
 | Operation | Time |
 |---|---:|
-| Blood warm `check` | 0.012 s |
-| Blood `test` (debug, full 515) | 8.927 s |
-| Blood `test --release` (full 515) | 64.037 s |
-| Blood `build --release` | 0.657 s |
-| Blood release binary size | 2,472,488 bytes |
+| Blood warm `check` | 0.015 s |
+| Blood `test` (debug, full 574) | 10.725 s |
+| Blood `build --release` | 1.014 s |
+| Blood `lint` | 1.298 s |
+| Blood release binary size | 3,156,520 bytes |
 | Goose CLI fixture export/find | completed and byte-identical (compare script) |
 
 ## 6. Design departures from Goose and why
@@ -478,11 +540,10 @@ allows, but it is written in idiomatic Blood rather than transliterated.
   names (`lookup_text`/`lookup_int`, etc.).
 - **Typed errors and sum types.** Ported boundaries return typed error enums
   (`TableError`, `RootError`, `SourceError`, `MonsterError`, etc.), `Option`,
-  `Result`, and unions such as status/cursor/schema enums; 61 public enums are
-  defined. Exhaustive `match`, `Option`, `?` and `catch` replace abort codes.
+  `Result`, and unions such as status/cursor/schema enums. Exhaustive `match`,
+  `Option`, `?` and `catch` replace abort codes.
 - **Generics and collections.** `Vec<T>`, `Map<K, V>`, generic helpers and
-  slice/pattern matching are used throughout; 2,128 `Vec<...>` occurrences and
-  157 `Map<...>` occurrences appear in the tree.
+  slice/pattern matching are used throughout.
 - **Property tests with shrinking.** Thirteen `verify.property` tests use the
   `verify` package to draw and shrink inputs for pure algorithms.
 - **Runtime data reads instead of `embed_file`.** Blood has no compile-time
@@ -495,6 +556,10 @@ allows, but it is written in idiomatic Blood rather than transliterated.
   command names, options, aliases, help and completion. All command phrases
   dispatch to real drivers or exact native-build errors; unsupported network
   actions return errors rather than fake output.
+- **Known design debt.** `root/routes.blood` still mixes parsing, validation,
+  unique/site/tui families and dispatch in one module, and `root/cli_*.blood`
+  files duplicate option/table/publish helper code. Extracting a shared CLI
+  layer and splitting route families is the next structural cleanup.
 
 ## 7. Tools, scripts and docs
 
@@ -507,7 +572,7 @@ allows, but it is written in idiomatic Blood rather than transliterated.
 - **Blood tooling**: `tools/blood/setup-toolchain.sh` (Blood, Clang/lld,
   ImageMagick runtime, pyooz, Arrow/Parquet 16.1.0, builds
   `libpypoe_codec.a`, `libpypoe_tables.a` and `pypoe_parquet.so`, writes
-  wrappers), `tools/blood/blood`, `tools/blood/clang`,
+  relocatable wrappers), `tools/blood/blood`, `tools/blood/clang`,
   `tools/blood/parity.py`, `tools/blood/compare-goose.py` (Python/Blood/Goose
   fixture matrix), `tools/blood/mapping.py` (suite mapping table and `--check`),
   `tools/blood/check.sh` (check/test/lint/release build driver),
@@ -515,10 +580,12 @@ allows, but it is written in idiomatic Blood rather than transliterated.
 - **Docs**: `docs/blood-port-report.md` (this report),
   `docs/blood-test-mapping.md` (generated 148-row mapping),
   `docs/blood-goose-parity.md` (generated table parity evidence),
-  `docs/blood-goose-matrix.md` (full Goose suite matrix),
+  `docs/blood-goose-matrix.md` (Goose self-matrix),
   `docs/blood-cli-parity.md` (CLI parity evidence and known differences).
   Goose's 27 docs and 182 tools are inherited from `refactor/goose`; they were
   not rewritten in Blood. Only the Blood-specific tools and docs above are new.
+  Whether the shared Goose tools/scripts/docs must be rewritten in Blood is
+  still an open scope question (section 9).
 
 ## 8. Reproduce
 
@@ -531,7 +598,6 @@ bash tools/blood/setup-toolchain.sh
 cd blood
 ../tools/blood/blood check
 ../tools/blood/blood test
-../tools/blood/blood test --release
 ../tools/blood/blood lint
 ../tools/blood/blood build --release -o ../.cache/pypoe-blood
 cd ..
@@ -547,30 +613,38 @@ python3 tools/blood/mapping.py --check
 
 ## 9. Open items and what is needed from Fábio
 
-1. **Gem pipeline is the top behavior gap.** `GEM_TABLES` is empty and the
-   full catalogue/projection/package/storage staging is not wired, so
-   `gem inspect/export/package` cannot complete real work. Decide whether to
-   prioritize completing the gem pipeline next.
-2. **Bulk exporter completeness.** Finish full Goose parity for item exports
-   (`.it` inheritance, PoE1 extensions, title rules), CSD stat-text rendering
-   (mods/masteries/skills), skill quality/descriptions, map atlas, remaining
-   module topics, all batch families, and artwork/image publishing across
-   drivers. Add differential runs on real game data for those routes.
+1. **Bulk exporter completeness.** Finish full Goose parity for item export
+   (CSD outcome/soulcore/charm text, PNG artwork composition, map/batch
+   projections), mod/passive/mastery/skill CSD quantifier lookup tables,
+   mastery/passive artwork/images-dir, every PoE2 skill schema variant, remaining
+   map/module topics and artwork, and the missing batch families (`items`,
+   `uniques`, `mods`, `passive`, `area`, etc.). Add differential runs on real
+   game data for those routes.
+2. **Gem projection/package depth.** Finish full CSD description/section
+   rendering in gem projection, package artwork copying, and move `gem find`
+   onto the gem table loader. Decide whether the ICU folding adapter is needed.
 3. **Goose suite failures.** `release/catalog` and `release/special_binary`
    need `lua5.1` installed in this VM. The `articles`/`gem_format` invalid test
    name errors, the storage/packed/translations/replay harness issues, and
    `local_client`/`validation` expectations need either a newer/pinned
    `goose-test` framework or permission to patch the Goose test harness (the
    Goose source is currently left untouched).
-4. **Optional capabilities.** Full `build download`, live wiki login/publish/
+4. **Blood-vs-Goose differential matrix.** The current Goose matrix measures
+   Goose itself. Full parity evidence for bulk/gem routes needs a differential
+   runner with real game data; confirm whether to prioritize fixtures that
+   exercise those routes.
+5. **Optional capabilities.** Full `build download`, live wiki login/publish/
    verify/compare/audit, and upstream schema download need network access and
    API credentials/approval; `site export --live` and `wiki` routes currently
    match Goose native behavior by returning unavailable. Say whether network
    parity is in scope for this environment.
-5. **Portability and fixtures.** Add a Kraken-compressed Ooz fixture test and
-   make the Parquet plugin path relocatable (or keep documenting that
-   `tools/blood/setup-toolchain.sh` must run after moving the workspace).
-6. **Tools and docs scope.** Confirm whether Goose's shared tools, the repo
+6. **Design and artifact cleanup.** Split `root/routes.blood` and share the
+   duplicated CLI option/table/publish helpers across `root/cli_*.blood`.
+   Decide whether prebuilt `blood/ffi/lib/*` and `blood/pypoe_blood` should
+   stay tracked or be built only by setup scripts.
+7. **Tools and docs scope.** Confirm whether Goose's shared tools, the repo
    scripts and 27 Goose docs must be rewritten in Blood, or whether shared
    Goose tooling plus Blood-specific wrappers and docs (current state) is
    enough.
+8. **Test depth.** Strengthen the remaining 28 mapped Blood test files that
+   currently have only one test block.

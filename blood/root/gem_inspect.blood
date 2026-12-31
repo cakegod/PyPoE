@@ -55,3 +55,41 @@ pub fn gem_inspect(client: GemBuild, archive: pypoe_blood.gems.GemArchive, artic
     let digest = content_digest(raw.clone())
     (gem_inspect_document(client, raw, digest, manifest_sha, 1i64, article_review, legacy), "")
 }
+
+/// Load the gem catalogue, select a gem and capture its source records.
+pub fn gem_inspect_client(client: GemBuild, query: str, article_review: str,
+    manifest_sha: str, legacy: bool) -> (str, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let load_err = ""
+    let (data, loaded) = pypoe_blood.gems.gem_load_client(client.root.clone(), client.build.clone(), client.lang.clone(), mut load_err, true)
+    if !loaded { return ("", load_err) }
+    let choices: Vec<pypoe_blood.gems.GemChoice> = Vec.new<pypoe_blood.gems.GemChoice>()
+    let (_skipped, sel_err) = select_gems(data.clone(), query.clone(), "", mut choices, true)
+    if sel_err.len() > 0u64 { return ("", sel_err) }
+    if choices.len() == 0u64 { return ("", "No matching PoE 2 gem: ${pypoe_blood.gems.gem_repr(query)}") }
+    let pick = choices[0u64].clone()
+    let archive = pypoe_blood.gems.GemArchive {}
+    let mut_archive = archive
+    let base = pypoe_blood.gems.gem_table(data.clone(), "BaseItemTypes")
+    let classes = pypoe_blood.gems.gem_table(data.clone(), "ItemClasses")
+    let skills = pypoe_blood.gems.gem_table(data.clone(), "SkillGems")
+    let effects = pypoe_blood.gems.gem_table(data.clone(), "GemEffects")
+    let granted = pypoe_blood.gems.gem_table(data.clone(), "GrantedEffects")
+    if pick.base >= 0i64 && pick.base < base.count {
+        let base_id = pypoe_blood.gems.gem_table_text(base.clone(), pick.base, "Id")
+        pypoe_blood.gems.archive_record(mut mut_archive, "BaseItemTypes", pick.base, base_id)
+        let cls = pypoe_blood.gems.gem_table_int(base.clone(), pick.base, "ItemClass")
+        if cls >= 0i64 && cls < classes.count {
+            pypoe_blood.gems.archive_record(mut mut_archive, "ItemClasses", cls, pypoe_blood.gems.gem_table_text(classes, cls, "Id"))
+        }
+    }
+    if pick.gem >= 0i64 && pick.gem < skills.count {
+        pypoe_blood.gems.archive_record(mut mut_archive, "SkillGems", pick.gem, pypoe_blood.gems.gem_table_text(skills, pick.gem, "Id"))
+    }
+    if pick.variant >= 0i64 && pick.variant < effects.count {
+        pypoe_blood.gems.archive_record(mut mut_archive, "GemEffects", pick.variant, pypoe_blood.gems.gem_table_text(effects, pick.variant, "Id"))
+    }
+    if pick.effect >= 0i64 && pick.effect < granted.count {
+        pypoe_blood.gems.archive_record(mut mut_archive, "GrantedEffects", pick.effect, pypoe_blood.gems.gem_table_text(granted, pick.effect, "Id"))
+    }
+    gem_inspect(client, mut_archive, article_review, manifest_sha, legacy)
+}

@@ -382,3 +382,19 @@ priv fn translate(text: str, ids: str, values: [i64], language: str, upper: [i64
     }
     ("", false)
 }
+
+// Public wrapper used by root/stat_lines.blood.
+pub fn render_stat_public(
+    template: str,
+    modifiers: str,
+    values: [i64],
+    upper: [i64],
+    standalone: bool,
+    missing: u64,
+    progression: bool,
+    labels: [StatLabel],
+    quality_mask: u64,
+    standard_quality: bool,
+) -> (str, bool) {
+    render_stat(template, modifiers, values, upper, standalone, missing, progression, labels, quality_mask, standard_quality)
+}

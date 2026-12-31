@@ -75,3 +75,18 @@ test "write_png writes PNG32 and refuses to overwrite" {
         std.sys.Fs.remove(path)?
     }
 }
+
+test "MagickWand fallback decodes raw DDS and rejects invalid PNG destinations" {
+    provide { std.sys.Host, TextureCodec } {
+        // Raw BGRA DDS is not a BC1/2/3/7 block layout, so this exercises the
+        // MagickWand DDS coder path rather than the built-in BC decoder.
+        let bgra = std.sys.Fs.read("../goose/tests/fixtures/artwork/bgra.dds")?
+        artwork_expect(bgra.view_of(), [0x07u8, 0x04u8, 0x03u8, 0x5au8])
+        let t = Texture {}
+        assert decode_dds(mut t, bgra.view_of()) == ""
+        // A DDS cut after the DX10 header but before all required pixel data must be rejected cleanly.
+        assert decode_dds(mut Texture {}, bgra.view_of()[0u64..152u64]) == "Incomplete DDS pixel data"
+        // PNG encoding must fail cleanly when the target directory is missing.
+        assert write_png(t, "/tmp/pypoe-blood-missing-dir-987654/out.png") == "Cannot write PNG texture"
+    }
+}

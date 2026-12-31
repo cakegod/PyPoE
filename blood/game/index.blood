@@ -92,3 +92,13 @@ priv fn links_rows(idx: RowLinks, owner: i64) -> Vec<i64> {
     }
     out
 }
+
+pub fn row_index_build(mut idx: RowIndex, table: Table, col: Column) -> bool {
+    index_build(mut idx, table, col)
+}
+
+pub fn row_index_lookup_name(idx: RowIndex, key: str) -> i64 { index_lookup_name(idx, key) }
+
+pub fn row_index_lookup_number(idx: RowIndex, key: i64) -> i64 { index_lookup_number(idx, key) }
+
+pub fn row_index_count(idx: RowIndex) -> i64 { index_count(idx) }

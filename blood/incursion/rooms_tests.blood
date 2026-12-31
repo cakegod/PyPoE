@@ -7,3 +7,18 @@ test "incursion titles" {
     assert incursion_title("French", "QueensChambersII", "Salle") == "Salle"
     assert incursion_title("English", "UnknownIII", "Other") == "Other"
 }
+
+test "incursion titles cover every tier and empty room tables return cleanly" {
+    assert incursion_title("English", "QueensChambersI", "Room") == "Room (tier 1)"
+    assert incursion_title("English", "QueensChambersIII", "Room") == "Room (tier 3)"
+    assert incursion_title("English", "QueensChambersIV", "Room") == "Room"
+    assert incursion_title("German", "QueensChambersI", "Raum") == "Raum"
+    assert incursion_title("English", "Other", "") == ""
+    let empty = pypoe_blood.gems.gem_table_empty()
+    let extracted = incursion_room_rows(empty, empty, empty, empty)
+    assert extracted.0.len() == 0u64
+    match extracted.1 {
+        Option.Some(_) => assert false
+        Option.None => ()
+    }
+}

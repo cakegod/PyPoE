@@ -486,3 +486,24 @@ pub fn Descriptions.lookup_groups(book: Descriptions, file: i64, id: str, qualit
 pub fn Descriptions.match_groups(book: Descriptions, file: i64, stats: [Stat], quality: bool, mut hits: Vec<i64>) {
     match_groups(book, file, stats, quality, mut hits)
 }
+
+// Public wrappers used by root/stat_lines.blood (Goose game namespace API).
+pub fn stat_alias_public(id: str) -> str { stat_alias(id) }
+
+pub fn same_ids_public(a: StatGroup, b: StatGroup) -> bool { same_ids(a, b) }
+
+pub fn merged_lookup_public(book: Descriptions, file: i64, id: str, quality: bool, mut found: Vec<i64>) -> bool {
+    merged_lookup(book, file, id, quality, mut found)
+}
+
+pub fn select_rule_public(
+    group: StatGroup,
+    stats: [Stat],
+    quality: bool,
+    mut low: Vec<i64>,
+    mut high: Vec<i64>,
+    quality_mask: u64,
+    quality_divisor: f64,
+) -> (StatRule, u64) {
+    select_rule(group, stats, quality, mut low, mut high, quality_mask, quality_divisor)
+}

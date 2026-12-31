@@ -88,44 +88,47 @@ if [[ ! -s "$root/blood/ffi/lib/libpypoe_tables.a" || ! -s "$root/blood/ffi/lib/
     g++ -std=c++20 -O2 -fPIC -I "$arrow_sys/usr/include" -DPYPOE_ARROW_WRITER \
         -shared "$root/blood/ffi/table_io.cpp" \
         "$arrow_lib/libparquet.so.1601" "$arrow_lib/libarrow.so.1601" \
-        -Wl,--disable-new-dtags -Wl,-rpath,"$arrow_lib" -o "$root/blood/ffi/lib/pypoe_parquet.so"
+        -Wl,--disable-new-dtags -Wl,-rpath,'$ORIGIN/../../../.cache/blood-ffi/arrow/sysroot/usr/lib/x86_64-linux-gnu' \
+        -o "$root/blood/ffi/lib/pypoe_parquet.so"
     g++ -std=c++20 -O2 -fPIC \
-        -DPYPOE_PARQUET_PLUGIN="\"$root/blood/ffi/lib/pypoe_parquet.so\"" \
         -c "$root/blood/ffi/table_io.cpp" -o "$ffi/obj/table_io.o"
     ar rcs "$root/blood/ffi/lib/libpypoe_tables.a" "$ffi/obj/table_io.o"
 fi
 
 mkdir -p "$root/tools/blood"
-cat > "$root/tools/blood/clang" <<EOF
+cat > "$root/tools/blood/clang" <<'EOF'
 #!/bin/sh
 # Clang 18.1.3 unpacked under .cache/blood-toolchain, with its shared libraries
 # and the unpacked development headers/libraries for pcre2, brotli and Magick.
-d="$cache/toolchain"
-s="$ffi/sysroot"
+root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
+d="$root/.cache/blood-toolchain/toolchain"
+s="$root/.cache/blood-toolchain/ffi/sysroot"
 g="$root/.cache/goose-toolchain/sysroot"
-a="$arrow_sys"
-export CPATH="\$s/usr/include:\$s/usr/include/x86_64-linux-gnu:\$g/usr/include:\$g/usr/include/x86_64-linux-gnu:\$a/usr/include\${CPATH:+:\$CPATH}"
-export C_INCLUDE_PATH="\$CPATH"
-export LIBRARY_PATH="\$s/usr/lib/x86_64-linux-gnu:\$g/usr/lib/x86_64-linux-gnu:\$a/usr/lib/x86_64-linux-gnu\${LIBRARY_PATH:+:\$LIBRARY_PATH}"
-export LD_LIBRARY_PATH="\$d/usr/lib/x86_64-linux-gnu:\$s/usr/lib/x86_64-linux-gnu:\$a/usr/lib/x86_64-linux-gnu\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
-exec "\$d/usr/lib/llvm-18/bin/clang" "\$@"
+a="$root/.cache/blood-ffi/arrow/sysroot"
+export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$g/usr/include:$g/usr/include/x86_64-linux-gnu:$a/usr/include${CPATH:+:$CPATH}"
+export C_INCLUDE_PATH="$CPATH"
+export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$g/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$d/usr/lib/x86_64-linux-gnu:$s/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$d/usr/lib/llvm-18/bin/clang" "$@"
 EOF
-cat > "$root/tools/blood/blood" <<EOF
+cat > "$root/tools/blood/blood" <<'EOF'
 #!/bin/sh
 # Run pinned Blood 0.0.28 with the workspace Clang wrapper and unpacked FFI libs.
-d="$cache"
+root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
+d="$root/.cache/blood-toolchain"
 export BLOOD_CC="$root/tools/blood/clang"
-s="$ffi/sysroot"
+s="$root/.cache/blood-toolchain/ffi/sysroot"
 g="$root/.cache/goose-toolchain/sysroot"
-a="$arrow_sys"
-export CPATH="\$s/usr/include:\$s/usr/include/x86_64-linux-gnu:\$g/usr/include:\$g/usr/include/x86_64-linux-gnu:\$a/usr/include\${CPATH:+:\$CPATH}"
-export LIBRARY_PATH="\$s/usr/lib/x86_64-linux-gnu:\$g/usr/lib/x86_64-linux-gnu:\$a/usr/lib/x86_64-linux-gnu\${LIBRARY_PATH:+:\$LIBRARY_PATH}"
-export LD_LIBRARY_PATH="\$s/usr/lib/x86_64-linux-gnu:\$a/usr/lib/x86_64-linux-gnu\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
-export MAGICK_HOME="\$s/usr"
-export MAGICK_CONFIGURE_PATH="\$s/etc/ImageMagick-6"
-export MAGICK_CODER_MODULE_PATH="\$s/usr/lib/x86_64-linux-gnu/ImageMagick-6.9.12/modules-Q16/coders"
-export PATH="\$d:\$PATH"
-exec "\$d/blood" "\$@"
+a="$root/.cache/blood-ffi/arrow/sysroot"
+export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$g/usr/include:$g/usr/include/x86_64-linux-gnu:$a/usr/include${CPATH:+:$CPATH}"
+export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$g/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export PYPOE_PARQUET_PLUGIN="$root/blood/ffi/lib/pypoe_parquet.so"
+export MAGICK_HOME="$s/usr"
+export MAGICK_CONFIGURE_PATH="$s/etc/ImageMagick-6"
+export MAGICK_CODER_MODULE_PATH="$s/usr/lib/x86_64-linux-gnu/ImageMagick-6.9.12/modules-Q16/coders"
+export PATH="$d:$PATH"
+exec "$d/blood" "$@"
 EOF
 chmod +x "$root/tools/blood/clang" "$root/tools/blood/blood"
 "$root/tools/blood/blood" --version

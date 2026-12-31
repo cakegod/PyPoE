@@ -132,3 +132,78 @@ test "table catalog refuses an existing destination" {
         td.close() ?? ()
     }
 }
+
+test "tag module writes ids, names and gem tag lookup" {
+    let tags = cmbt_string_table("Id:ref|string DisplayString:ref|string", [
+        ["fire", "Fire"], ["cold", ""],
+    ])?
+    let pages = tag_module(tags.clone(), false)?
+    assert pages.len() == 1u64
+    assert pages[0].label == "tags.lua"
+    assert pages[0].route == "Game/tags"
+    assert pages[0].body.contains("id = \"fire\"")
+    assert pages[0].body.contains("name = \"Fire\"")
+    assert !pages[0].body.contains("name = \"\"")
+    let gem = cmbt_string_table("Id:ref|string Name:ref|string", [
+        ["Metadata/Items/Gems/SkillGemFireball", "[Fire|Fireball]"],
+    ])?
+    let gem_pages = tag_module(gem, true)?
+    assert gem_pages.len() == 2u64
+    assert gem_pages[0].label == "gem_tags.lua"
+    assert gem_pages[0].body.contains("id = \"Metadata/Items/Gems/SkillGemFireball\"")
+    assert gem_pages[0].body.contains("ordinal = 1")
+    assert gem_pages[1].body.contains("Fireball = \"Metadata/Items/Gems/SkillGemFireball\"")
+}
+
+test "keyword module rejects duplicates and emits lookup" {
+    let table = cmbt_string_table("Id:ref|string Term:ref|string Definition:ref|string", [
+        ["Hit", "Hit", "A hit."],
+    ])?
+    let pages = keyword_pages(table)?
+    assert pages.len() == 2u64
+    assert pages[0].label == "keywords.lua"
+    assert pages[0].body.contains("title = \"Hit\"")
+    assert pages[0].body.contains("desc = \"A hit.\"")
+    assert pages[1].label == "lua_module_keywords_lookup.lua"
+    assert pages[1].body.contains("Hit = 1")
+    let dup = cmbt_string_table("Id:ref|string Term:ref|string Definition:ref|string", [
+        ["Hit", "Hit", "A hit."], ["Hit", "Other", "Other."],
+    ])?
+    let err = try { keyword_pages(dup)?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
+    assert err == "Empty or duplicate keyword ID: Hit"
+}
+
+test "module export rejects unsupported game topics and module families return typed errors" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    let names: Vec<str> = ["--data-dir"]
+    let values: Vec<str> = ["/tmp/no-such-game-data"]
+    let flags: Vec<bool> = [false]
+    let inv = RouteInvocation {
+        program: "pypoe module export",
+        route: "module export",
+        operands: ["unsupported-topic"],
+        options: OptionList { names, values, flags },
+        quiet: true,
+    }
+    let rc = run_cli_map_module_batch(inv)
+    assert rc == 1i64
+    let err = try { let _ = blight_module([])?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
+    assert err.contains("Blight modules need all 9 blight tables")
+    let err2 = try { let _ = delve_module([])?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
+    assert err2.contains("Delve modules need all 9 delve tables")
+    let err3 = try { let _ = harvest_module([])?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
+    assert err3.contains("Harvest module needs")
+    let err4 = try { let _ = bestiary_pages([])?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
+    assert err4.contains("Bestiary needs")
+    let err5 = try { let _ = monster_pages([], true)?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
+    assert err5.contains("Monster module needs")
+    let err6 = try { let _ = legacy_packs([])?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
+    assert err6.contains("Legacy packs need")
+    let err7 = try { let _ = translated_module_pages([], "heist")?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
+    assert err7.contains("Heist needs")
+    let err8 = try { let _ = translated_module_pages([], "pantheon")?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
+    assert err8.contains("Pantheon needs")
+    let err9 = try { let _ = translated_module_pages([], "mercenaries")?; "" } catch { RootError.Failure { message } => message, RootError.Usage { message, .. } => message }
+    assert err9.contains("Mercenaries need")
+    }
+}

@@ -63,7 +63,7 @@ fn cmb_spec_for(specs: Vec<pypoe_blood.game.TableSpec>, name: str) -> (bool, pyp
     (false, pypoe_blood.game.TableSpec { name: wanted, header: -1i64, description: "" })
 }
 
-fn cmb_load_table(
+pub fn cmb_load_table(
     root: str,
     build: str,
     lang: str,
@@ -269,6 +269,51 @@ pub fn cmb_map_series_page(
     module_page(false, "maps_${stem}", "Atlas/maps_${series_id}", list.body)
 }
 
+fn cmb_atlas_page(root: str, build: str, lang: str, series_id: str, base: pypoe_blood.game.Table, areas: pypoe_blood.game.Table) -> ModulePage needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    let nodes = cmb_load_table(root.clone(), build.clone(), lang.clone(), 1i64, "AtlasNode")?
+    let regions = cmb_load_table(root.clone(), build.clone(), lang.clone(), 1i64, "AtlasRegions")?
+    let list = rows(true)
+    for i in 0i64..nodes.count {
+        let key = cmb_text_at(nodes, i, "Id")
+        begin_row(mut list)
+        string_field(mut list, "id", key.clone())
+        let area = cmb_ref_at(nodes, i, "Area2")
+        if area >= 0i64 && area < areas.count { string_field(mut list, "area_id", cmb_text_at(areas, area, "Id")) }
+        let tier = cmb_int_at(nodes, i, "Tier")
+        if tier > 0i64 { raw_field(mut list, "tier_0", "${tier}") }
+        let conn = nodes.list(i, nodes.column("Connections"))
+        if conn.1 && conn.0.count > 0i64 {
+            let ids = "{"
+            for j in 0i64..conn.0.count {
+                if j > 0i64 { ids.push(",\n") }
+                let row = conn.0.integer(j)
+                if row >= 0i64 && row < nodes.count { ids.push(cmb_json_quote(cmb_text_at(nodes, row, "Id"))) }
+            }
+            ids.push("}")
+            raw_field(mut list, "connections", ids)
+        }
+        if cmb_int_at(nodes, i, "NotOnAtlas") != 0i64 { raw_field(mut list, "is_off_atlas", "true") }
+        let divs = nodes.list(i, nodes.column("DivCards"))
+        if divs.1 && divs.0.count > 0i64 {
+            let ids = "{"
+            for j in 0i64..divs.0.count {
+                if j > 0i64 { ids.push(",\n") }
+                let row = divs.0.integer(j)
+                if row >= 0i64 && row < base.count { ids.push(cmb_json_quote(cmb_text_at(base, row, "Id"))) }
+            }
+            ids.push("}")
+            raw_field(mut list, "div_cards", ids)
+        }
+        let reg = cmb_ref_at(nodes, i, "Region")
+        if reg >= 0i64 && reg < regions.count { string_field(mut list, "region_id", cmb_text_at(regions, reg, "Id")) }
+        string_field(mut list, "series_id", series_id.clone())
+        end_row(mut list)
+    }
+    close_rows(mut list)
+    let stem = pypoe_blood.areas.area_filename(series_id.clone())
+    module_page(false, "atlas_nodes_${stem}", "Atlas/nodes_${series_id}", list.body)
+}
+
 fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
     let route = "map export"
     let root = cmb_value(inv.clone(), "--data-dir")
@@ -316,7 +361,18 @@ fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio
             return rl_failure("No Atlas node data for legacy map series $name.")
         }
         if map_kind == "atlas" {
-            return rl_failure("Atlas node export requires the AtlasNode/AtlasRegions tables; not available in this adapter yet.")
+            let base_tbl = try { cmb_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "BaseItemTypes")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
+            let areas_tbl = try { cmb_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "WorldAreas")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
+            let page = try { cmb_atlas_page(root.clone(), effective_build.clone(), language.clone(), id.clone(), base_tbl, areas_tbl)? } catch {
+                RootError.Failure { message } => return rl_failure(message),
+                RootError.Usage { message, .. } => return rl_usage(route, message),
+            }
+            pages.push(page)
+            let target_file = cmb_value(inv.clone(), "--output")
+            let target_dir = cmb_value(inv.clone(), "--output-dir")
+            let folder = target_dir.len() > 0u64
+            let target = if folder { target_dir } else if target_file.len() > 0u64 { target_file } else { "-" }
+            return cmb_publish_pages(pages, target, folder, inv.quiet, route)
         }
         let base = try { cmb_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "BaseItemTypes")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
         let maps = try { cmb_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "Maps")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
@@ -406,36 +462,16 @@ fn cmb_module_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.St
     let language = if lang.len() == 0u64 { "English" } else { lang }
     let build = cmb_value(inv.clone(), "--patch")
     let effective_build = if build.len() > 0u64 { build } else { cmb_default_build(game_id) }
-    let pages: Vec<ModulePage> = Vec.new<ModulePage>()
-    if topic == "minimap" {
-        let table = try { cmb_load_table(root.clone(), effective_build.clone(), language.clone(), game_id, "MinimapIcons")? } catch {
-            RootError.Failure { message } => return rl_failure(message),
-            RootError.Usage { message, .. } => return rl_failure(message),
-        }
-        let pair = try { minimap_pages(table, game_id == 1i64)? } catch {
-            RootError.Failure { message } => return rl_failure(message),
-            RootError.Usage { message, .. } => return rl_failure(message),
-        }
-        pages.push(pair.0)
-        pages.push(pair.1)
-    } else if topic == "tags" || topic == "gemtags" || topic == "keywords" {
-        let table_name = if topic == "tags" { "Tags" } else if topic == "gemtags" { "GemTags" } else { "KeywordPopups" }
-        let table = try { cmb_load_table(root.clone(), effective_build.clone(), language.clone(), game_id, table_name)? } catch {
-            RootError.Failure { message } => return rl_failure(message),
-            RootError.Usage { message, .. } => return rl_failure(message),
-        }
-        if topic == "keywords" {
-            pages.push(cmb_keyword_module(table))
-        } else {
-            pages.push(cmb_tag_module(table, topic == "gemtags"))
-        }
-    } else {
-        return rl_failure("Unsupported PoE $game_id Lua module: $topic")
+    let exported = try { module_export_pages(root.clone(), effective_build.clone(), language.clone(), game_id, topic)? } catch {
+        RootError.Failure { message } => return rl_failure(message),
+        RootError.Usage { message, .. } => return rl_failure(message),
     }
+    let pages = exported.0
     let target_file = cmb_value(inv.clone(), "--output")
     let target_dir = cmb_value(inv.clone(), "--output-dir")
     let folder = target_dir.len() > 0u64
     let target = if folder { target_dir } else if target_file.len() > 0u64 { target_file } else { "-" }
+    if pages.len() > 1u64 && !folder { return rl_failure("This export produces multiple Lua modules. Use --output-dir DIR.") }
     cmb_publish_pages(pages, target, folder, inv.quiet, route)
 }
 
@@ -503,16 +539,14 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
     for name in families.clone() {
         let fam_pages: Vec<ModulePage> = Vec.new<ModulePage>()
         let err = ""
-        if name == "lua-minimap" || name == "lua minimap" {
-            let loaded = pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
-            try { loaded = cmb_load_table(root.clone(), effective_build.clone(), language.clone(), game_id, "MinimapIcons")? } catch {
-                RootError.Failure { message } => { err = message }
-                RootError.Usage { message, .. } => { err = message }
+        if name.starts_with("lua-") || name.starts_with("lua ") {
+            let topic = "${name[4u64..]}"
+            let exported = try { module_export_pages(root.clone(), effective_build.clone(), language.clone(), game_id, topic)? } catch {
+                RootError.Failure { message } => { err = message; (Vec.new<ModulePage>(), 0i64) }
+                RootError.Usage { message, .. } => { err = message; (Vec.new<ModulePage>(), 0i64) }
             }
             if err.len() == 0u64 {
-                let pair = minimap_pages(loaded, game_id == 1i64) ?? (ModulePage { label: "", route: "", body: "" }, ModulePage { label: "", route: "", body: "" })
-                fam_pages.push(pair.0)
-                fam_pages.push(pair.1)
+                for page in exported.0 { fam_pages.push(page.clone()) }
                 supported += 1i64
             }
         } else if name == "map-series" || name == "atlas-nodes" {
@@ -521,8 +555,19 @@ fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Std
                 if series.count > 0i64 {
                     if name == "map-series" {
                         fam_pages.push(cmb_map_catalogue_page(series))
+                        supported += 1i64
+                    } else {
+                        let selected = series.count - 1i64
+                        let series_id = cmb_text_at(series, selected, "Id")
+                        let base_tbl = cmb_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "BaseItemTypes") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+                        let areas_tbl = cmb_load_table(root.clone(), effective_build.clone(), language.clone(), 1i64, "WorldAreas") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+                        if base_tbl.count > 0i64 && areas_tbl.count > 0i64 {
+                            try { fam_pages.push(cmb_atlas_page(root.clone(), effective_build.clone(), language.clone(), series_id, base_tbl, areas_tbl)?); supported += 1i64 } catch {
+                                RootError.Failure { message } => { err = message }
+                                RootError.Usage { message, .. } => { err = message }
+                            }
+                        }
                     }
-                    supported += 1i64
                 }
             }
         }

@@ -116,7 +116,7 @@ pub fn ci_load(root: str, game: i64, patch: str, lang: str, table: str, optional
     CiTable { ok: false }
 }
 
-fn ci_col(t: pypoe_blood.game.Table, name: str) -> pypoe_blood.game.Column {
+pub fn ci_col(t: pypoe_blood.game.Table, name: str) -> pypoe_blood.game.Column {
     for c in t.columns {
         if c.name == name { return c.clone() }
     }
@@ -126,7 +126,7 @@ fn ci_col(t: pypoe_blood.game.Table, name: str) -> pypoe_blood.game.Column {
     }
 }
 
-fn ci_linked(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> i64 {
+pub fn ci_linked(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> i64 {
     for name in names {
         let col = ci_col(t, name.clone())
         if col.kind == pypoe_blood.game.Kind.Invalid { continue }
@@ -137,7 +137,7 @@ fn ci_linked(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> i64 {
     -1i64
 }
 
-fn ci_text(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> str {
+pub fn ci_text(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> str {
     for name in names {
         let col = ci_col(t, name.clone())
         if col.kind == pypoe_blood.game.Kind.Invalid { continue }
@@ -147,7 +147,7 @@ fn ci_text(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> str {
     ""
 }
 
-fn ci_list(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> (pypoe_blood.game.Cells, bool) {
+pub fn ci_list(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> (pypoe_blood.game.Cells, bool) {
     for name in names {
         let col = ci_col(t, name.clone())
         if col.kind == pypoe_blood.game.Kind.Invalid { continue }
@@ -160,7 +160,7 @@ fn ci_list(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> (pypoe_blood
     }, false)
 }
 
-fn ci_has_col(t: pypoe_blood.game.Table, name: str) -> bool {
+pub fn ci_has_col(t: pypoe_blood.game.Table, name: str) -> bool {
     for c in t.columns {
         if c.name == name { return true }
     }
@@ -535,6 +535,63 @@ pub fn ci_publish(drafts: Vec<CiDraft>, target: str, folder: bool, lua: bool, qu
     0i64
 }
 
+fn ci_item_markup(raw: str, first: bool) -> str {
+    let out = ""
+    let at: u64 = 0u64
+    while at < raw.len() {
+        let c = raw.byte(at)
+        if !first && c == 91u8 {
+            let close = at + 1u64
+            while close < raw.len() && raw.byte(close) != 93u8 { close += 1u64 }
+            if close > at + 1u64 && close < raw.len() {
+                let inner = raw[at + 1u64..close]
+                let bar: i64 = -1i64
+                for k in 0u64..inner.len() {
+                    if inner.byte(k) == 124u8 { bar = k.to_i64(); break }
+                }
+                let target = if bar >= 0i64 { inner[0u64..bar.to_u64()] } else { inner }
+                let display = if bar >= 0i64 { inner[bar.to_u64() + 1u64..] } else { inner }
+                out.push("[[")
+                out.push(target)
+                if bar >= 0i64 && target != display {
+                    out.push("|")
+                    out.push(display)
+                }
+                out.push("]]")
+                at = close + 1u64
+                continue
+            }
+        }
+        if c == 10u8 { out.push("<br>") }
+        else if c != 13u8 { out.push_scalar(c.to_u32()) }
+        at += 1u64
+    }
+    out
+}
+
+fn ci_client_value(clients: pypoe_blood.game.Table, key: str, first: bool) -> str {
+    for row in 0i64..clients.count {
+        if ci_text(clients, row, ["Id"]) == key {
+            return ci_item_markup(ci_text(clients, row, ["Text"]), first)
+        }
+    }
+    ""
+}
+
+fn ci_components_reference(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
+    ci_linked(t, row, [name.clone()])
+}
+
+fn ci_item_issue(mut hold: str, reason: str) {
+    if reason.len() == 0u64 { return }
+    if hold.len() > 0u64 { hold.push(". ") }
+    hold.push(reason)
+}
+
+fn ci_item_currency_needs_components(kind: str) -> bool {
+    item_currency_kind(kind) || kind == "SoulCore"
+}
+
 fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     let root_opt = ci_opt(inv.clone(), "--data-dir")
     if root_opt.len() == 0u64 {
@@ -563,6 +620,42 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
     if !classes_loaded.ok { return ci_failure("Cannot read ItemClasses from $root") }
     let base = base_loaded.table
     let classes = classes_loaded.table
+    let english = lang.len() == 0u64 || lang == "English"
+    let titles = ItemTitles {}
+    let rules_loaded = try { article_rules(mut titles, first)?; true } catch {
+        std.sys.IoError { .. } => false,
+        std.Malformed { .. } => false,
+        RootError.Failure { .. } => false,
+        RootError.Usage { .. } => false,
+    }
+    let _ = rules_loaded
+    for row in 0i64..base.count {
+        let name = ci_text(base, row, ["Name"])
+        if name.len() > 0u64 { sibling(mut titles, name, row) }
+    }
+    let defs = Definitions { entries: [] }
+    let item_links = pypoe_blood.game.Links {}
+    item_links.init_links(false)
+    let identities1 = ItemIdentity1 {}
+    if first { load_item_identity1(mut identities1, root.clone(), patch.clone(), lang.clone(), base) }
+    let extra = ItemComponents {}
+    let waystones = ItemWaystones {}
+    let old_currency = ItemCurrency1 {}
+    let outcomes = ItemOutcomes {}
+    let souls = ItemSoulcores {}
+    let charms = ItemCharms {}
+    let grants = ItemGrants {}
+    let inherent_classes: Vec<str> = ["Sceptre", "Staff", "Wand", "Bow", "Crossbow", "Warstaff", "Talisman", "FishingRod", "Claw", "Dagger", "Flail", "One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "One Hand Mace", "Two Hand Mace", "Shield"]
+    let components_ready = false
+    let old_components_ready = false
+    let images_opt = ci_opt(inv.clone(), "--images-dir")
+    let images_enabled = images_opt.len() > 0u64
+    let images_dir = if images_enabled { ci_local_path(inv.clone(), images_opt) } else { "" }
+    let image_format_opt = ci_opt(inv.clone(), "--image-format")
+    let image_format = if image_format_opt.len() > 0u64 { image_format_opt } else { "dds" }
+    let image_paths: Vec<str> = Vec.new<str>()
+    let image_labels: Vec<str> = Vec.new<str>()
+    let image_modes: Vec<str> = Vec.new<str>()
 
     let req_name = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" }
     let req_loaded = ci_load(root.clone(), game, patch.clone(), lang.clone(), req_name.clone(), true)
@@ -716,36 +809,62 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         ci_add_field(mut fields, "name", name.clone())
         let class_out = if !first && kind == "AtlasCurrency" { "MapFragment" } else { kind.clone() }
         ci_add_field(mut fields, "class_id", class_out)
-        if !first && !lua { ci_add_field(mut fields, "rarity_id", "normal") }
-        if !first && !lua { ci_add_field(mut fields, "metadata_id", id.clone()) }
-        ci_add_number(mut fields, "size_x", ci_linked(base, i, ["Width"]), 1i64)
-        ci_add_number(mut fields, "size_y", ci_linked(base, i, ["Height"]), 1i64)
-        // Tags
+        // Tags: merge base tags with `.it` inherited tags before emitting.
+        let labels = ""
         if tags_loaded.ok {
             let tags = tags_loaded.table
             let refs = ci_list(base, i, if first { ["TagsKeys"] } else { ["Tags"] })
-            let labels = ""
             if refs.1 {
                 for k in 0i64..refs.0.count {
+                    if refs.0.missing(k) { continue }
                     let ref = refs.0.integer(k)
                     if ref >= 0i64 && ref < tags.count {
                         comma(mut labels, ci_text(tags, ref, ["Id"]))
                     }
                 }
             }
-            if labels.len() > 0u64 { ci_add_field(mut fields, "tags", labels) }
         }
-        // Description / help text from ClientStrings for PoE 1 style definitions
-        if client_loaded.ok {
-            let clients = client_loaded.table
-            let help_id = ci_linked(base, i, ["HelpTextKey"])
-            let _ = help_id
-            let raw_help = ci_text(base, i, ["Description"])
-            let _ = raw_help
-            let _ = clients
+        let inherited = ""
+        let rarities = ""
+        let help_key = ""
+        let function_key = ""
+        let is_quest = false
+        if true {
+            let own = try { inherit_item(root.clone(), id.clone(), mut defs, inherited, rarities, help_key, function_key)? } catch {
+                RootError.Failure { message } => return ci_failure(message),
+                RootError.Usage { route: r, message } => return ci_usage(r, message),
+            }
+            inherited = own.0
+            rarities = own.1
+            help_key = own.2
+            function_key = own.3
+            is_quest = own.4
+            let parent = ci_text(base, i, ["InheritsFrom"])
+            if parent.len() > 0u64 {
+                let exists = try { std.sys.Fs.exists("$root/$parent.it")? } catch { std.sys.IoError { .. } => false }
+                if exists || parent.starts_with("Metadata/") {
+                    let more = try { inherit_item(root.clone(), parent.clone(), mut defs, inherited, rarities, help_key, function_key)? } catch {
+                        RootError.Failure { message } => return ci_failure(message),
+                        RootError.Usage { route: r, message } => return ci_usage(r, message),
+                    }
+                    inherited = more.0
+                    rarities = more.1
+                    help_key = more.2
+                    function_key = more.3
+                    is_quest = is_quest || more.4
+                }
+            }
         }
+        merge_definition_labels(mut labels, inherited)
+        if !first && !lua { ci_add_field(mut fields, "rarity_id", "normal") }
+        if !first && !lua { ci_add_field(mut fields, "metadata_id", id.clone()) }
+        if labels.len() > 0u64 { ci_add_field(mut fields, "tags", labels.clone()) }
+        if !first && is_quest && kind == "StackableCurrency" { ci_add_field(mut fields, "class_id", "QuestItem") }
+        ci_add_number(mut fields, "size_x", ci_linked(base, i, ["Width"]), 1i64)
+        ci_add_number(mut fields, "size_y", ci_linked(base, i, ["Height"]), 1i64)
         let level = ci_linked(base, i, ["DropLevel"])
         if kind != "InstanceLocalItem" { ci_add_number(mut fields, "drop_level", level, 1i64) }
+        if rarities.len() > 0u64 { ci_add_field(mut fields, "drop_rarities_ids", rarities) }
         let req_row = match req_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
         if req_row >= 0i64 && req_loaded.ok {
             let t = req_loaded.table
@@ -865,21 +984,245 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
                 }
             }
         }
+        let default_belt = !first && kind == "Belt"
+        let implicit_offset: i64 = 0i64
         if mods_loaded.ok {
             let mods = mods_loaded.table
             let refs = ci_list(base, i, if first { ["Implicit_ModsKeys"] } else { ["Implicit_Mods"] })
+            if refs.1 && default_belt {
+                for j in 0i64..refs.0.count {
+                    if refs.0.missing(j) { continue }
+                    let mr = refs.0.integer(j)
+                    if mr >= 0i64 && mr < mods.count {
+                        if ci_text(mods, mr, ["Id"]).starts_with("BeltImplicitCharmSlots") { default_belt = false }
+                    }
+                }
+            }
+            if default_belt {
+                ci_add_field(mut fields, "implicit1", "BeltImplicitCharmSlots2")
+                implicit_offset = 1i64
+            }
             if refs.1 {
                 for j in 0i64..refs.0.count {
+                    if refs.0.missing(j) { continue }
                     let mr = refs.0.integer(j)
                     if mr >= 0i64 && mr < mods.count {
                         let text = ci_text(mods, mr, ["Id"])
-                        if text.len() > 0u64 { ci_add_field(mut fields, "implicit${j + 1i64}".clone(), text) }
+                        if text.len() > 0u64 { ci_add_field(mut fields, "implicit${j + 1i64 + implicit_offset}".clone(), text) }
                     }
                 }
             }
         }
 
         let hold = ""
+        let first_components = first && (item1_currency_kind(kind.clone()) || kind == "QuestItem")
+        let currency_kind = !first && item_currency_kind(kind.clone())
+        let quest_kind = !first && kind == "QuestItem"
+        let spirit_kind = !first && kind == "Sceptre"
+        let soul_kind = !first && kind == "SoulCore"
+        let flask_buffs = if !first && flask_row >= 0i64 && flasks_loaded.ok {
+            let buffs = ci_list(flasks_loaded.table, flask_row, ["UtilityBuff"])
+            buffs.1 && buffs.0.count > 0i64
+        } else { false }
+        if currency_kind || quest_kind || spirit_kind || soul_kind || flask_buffs {
+            if !components_ready {
+                load_item_components(mut extra, mut item_links, root.clone(), patch.clone(), lang.clone())
+                components_ready = true
+            }
+        }
+        if !first {
+            let got_description = false
+            let got_help = false
+            match extra.currency.lookup(i) {
+                .Some(row) => {
+                    if currency_kind {
+                        let raw = ci_text(extra.tables[0], row, ["Description"])
+                        if raw.len() > 0u64 {
+                            ci_add_field(mut fields, "description", item_component_text(item_links, raw, true))
+                            got_description = true
+                        }
+                        let raw_help = ci_text(extra.tables[0], row, ["Directions"])
+                        if raw_help.len() > 0u64 {
+                            ci_add_field(mut fields, "help_text", item_component_text(item_links, raw_help, true))
+                            got_help = true
+                        }
+                    }
+                },
+                .None => {}
+            }
+            match extra.quest.lookup(i) {
+                .Some(row) => {
+                    if quest_kind {
+                        let strings = extra.tables[3]
+                        let dref = ci_linked(extra.tables[1], row, ["Description"])
+                        if dref >= 0i64 && dref < strings.count {
+                            let raw = ci_text(strings, dref, ["Text"])
+                            if raw.len() > 0u64 {
+                                ci_add_field(mut fields, "description", item_component_text(item_links, raw, false))
+                                got_description = true
+                            }
+                        }
+                        let href = ci_linked(extra.tables[1], row, ["HelpText"])
+                        if href >= 0i64 && href < strings.count {
+                            let raw = ci_text(strings, href, ["Text"])
+                            if raw.len() > 0u64 {
+                                ci_add_field(mut fields, "help_text", item_component_text(item_links, raw, false))
+                                got_help = true
+                            }
+                        }
+                    }
+                },
+                .None => {}
+            }
+            match extra.spirit.lookup(i) {
+                .Some(row) => {
+                    if spirit_kind {
+                        let spirit = ci_linked(extra.tables[2], row, ["SpiritGranted"])
+                        if spirit >= 0i64 { ci_add_field(mut fields, "spirit", "${spirit}") }
+                    }
+                },
+                .None => {}
+            }
+            if !got_description && function_key.len() > 0u64 && client_loaded.ok {
+                let value = ci_client_value(client_loaded.table, function_key.clone(), first)
+                if value.len() > 0u64 {
+                    ci_add_field(mut fields, "description", value)
+                    got_description = true
+                }
+            }
+            if !got_help && help_key.len() > 0u64 && client_loaded.ok {
+                let value = ci_client_value(client_loaded.table, help_key.clone(), first)
+                if value.len() > 0u64 {
+                    ci_add_field(mut fields, "help_text", value)
+                    got_help = true
+                }
+            }
+            let _ = got_description
+            let _ = got_help
+            if currency_kind {
+                match extra.currency.lookup(i) {
+                    .Some(row) => {
+                        let stack = ci_linked(extra.tables[0], row, ["StackSize"])
+                        if stack >= 0i64 { ci_add_field(mut fields, "stack_size", "${stack}") }
+                        let tab = ci_linked(extra.tables[0], row, ["CurrencyTab_StackSize"])
+                        if tab > 0i64 { ci_add_field(mut fields, "stack_size_currency_tab", "${tab}") }
+                    },
+                    .None => { ci_item_issue(mut hold, "No matching CurrencyItems.dat64 record") },
+                }
+            }
+            if kind == "Map" {
+                load_item_waystones(mut waystones, root.clone(), patch.clone(), lang.clone())
+                let why = item_waystone_fields(waystones.clone(), i, mut fields)
+                ci_item_issue(mut hold, why)
+            }
+            if soul_kind {
+                load_item_soulcores(mut souls, root.clone(), patch.clone(), lang.clone(), base)
+                let why = item_soulcore_fields(souls.clone(), base, i, mut fields)
+                if why.len() > 0u64 { ci_item_issue(mut hold, why) }
+            }
+            if currency_kind {
+                if outcomes.tables.len() == 0u64 {
+                    load_item_outcomes(mut outcomes, root.clone(), patch.clone(), lang.clone(), base.count)
+                }
+                match extra.currency.lookup(i) {
+                    .Some(row) => {
+                        let outcome = item_outcome_fields(outcomes.clone(), base, i, extra.tables[0], row, mut fields)
+                        outcomes = outcome.0
+                        ci_item_issue(mut hold, outcome.1)
+                    },
+                    .None => {}
+                }
+            }
+            if flask_buffs {
+                load_item_charms(mut charms, root.clone(), patch.clone(), lang.clone(), flasks_loaded.table)
+                match charms.rows.lookup(flask_row) {
+                    .Some(buff) => {
+                        if buff.text.len() > 0u64 { ci_add_field(mut fields, "buff_stat_text", buff.text.clone()) }
+                        if buff.issues.len() > 0u64 { ci_item_issue(mut hold, buff.issues.clone()) }
+                    },
+                    .None => {}
+                }
+            }
+        }
+        if first_components {
+            if !old_components_ready {
+                init_item_currency1(mut old_currency, root.clone(), patch.clone(), lang.clone(), base)
+                old_components_ready = true
+            }
+            let why = item1_currency_fields(old_currency.clone(), item_links, kind.clone(), i, mut fields)
+            ci_item_issue(mut hold, why)
+        }
+        if !first {
+            let is_inherent = inherent_classes.clone().contains(kind.clone())
+            if is_inherent {
+                if grants.tables.len() == 0u64 {
+                    load_item_grants(mut grants, root.clone(), patch.clone(), lang.clone())
+                }
+                item_grant_fields(grants.clone(), base, i, kind.clone(), mut fields)
+            }
+        }
+        if !first {
+            let display = ""
+            let page = ""
+            let icon = ""
+            let fixed = article_identity(titles.clone(), id.clone(), name.clone(), english, mut display, mut page, mut icon, false)
+            if !fixed {
+                match titles.duplicates.lookup_str("${page}") {
+                    .Some(group) => {
+                        if group.count > 1i64 {
+                            if kind == "UniqueFragment" && english {
+                                let n = item1_series_number(id.clone(), "_", group.count)
+                                if n > 0i64 {
+                                    page.push(" (${n} of ${group.count})")
+                                    icon.clear()
+                                    icon.push("${page}")
+                                }
+                            } else if kind == "QuestItem" && group.count == 2i64 {
+                                if !components_ready {
+                                    load_item_components(mut extra, mut item_links, root.clone(), patch.clone(), lang.clone())
+                                    components_ready = true
+                                }
+                                if item_quest_pair(extra.clone(), base, classes, group.a, group.b) {
+                                    page.push(" (quest item)")
+                                }
+                            }
+                        }
+                    },
+                    .None => {}
+                }
+            }
+            if display != name { ci_add_field(mut fields, "name", display.clone()) }
+            if icon.len() > 0u64 {
+                let clean = icon.replace(":", "")
+                ci_add_field(mut fields, "inventory_icon", clean)
+            }
+        } else {
+            let display = ""
+            let page = ""
+            let icon = ""
+            let keep = item1_article(titles.clone(), identities1.clone(), base, i, id.clone(), name.clone(), kind.clone(), lang.clone(), mut display, mut page, mut icon)
+            if !keep { continue }
+            if display != name { ci_add_field(mut fields, "name", display.clone()) }
+            if icon.len() > 0u64 {
+                let clean = icon.replace(":", "")
+                ci_add_field(mut fields, "inventory_icon", clean)
+            }
+        }
+        if images_enabled && visual_loaded.ok {
+            let visual = ci_linked(base, i, ["ItemVisualIdentity"])
+            if visual >= 0i64 && visual < visual_loaded.table.count {
+                let path = ci_text(visual_loaded.table, visual, ["DDSFile"])
+                if path.len() > 0u64 {
+                    let comp = ci_linked(visual_loaded.table, visual, ["Composition"])
+                    let mode = if comp < 0i64 { "composed" }
+                        else if comp == 1i64 { if first { "flask1" } else { "flask2" } }
+                        else if first { "item1" } else { "item2" }
+                    image_paths.push(path)
+                    image_labels.push("${filename(name.clone())} inventory icon.dds")
+                    image_modes.push(mode)
+                }
+            }
+        }
         let body = ci_render_item(fields.clone(), first, lua)
         let stem = "item_${filename(name.clone())}"
         let ext = if lua { "lua" } else { "txt" }
@@ -892,6 +1235,53 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         }
     }
     if drafts.len() == 0u64 { return ci_failure("No matching drafts.") }
+    if images_enabled && image_paths.len() > 0u64 {
+        if image_format != "dds" && image_format != "md5sum" {
+            return ci_failure("Unsupported artwork format.")
+        }
+        let img_exists = try { std.sys.Fs.exists(images_dir.clone())? } catch { std.sys.IoError { .. } => false }
+        if img_exists { return ci_failure("${images_dir} already exists. Choose a new destination.") }
+        try { std.sys.Fs.make_dir_all(images_dir.clone())? } catch {
+            std.sys.IoError { .. } => return ci_failure("Cannot create artwork directory: ${images_dir}")
+        }
+        for n in 0u64..image_paths.len() {
+            let label = image_labels[n].clone()
+            let base = "${label[0u64..label.len() - 4u64]}"
+            let dest = "${images_dir}/${base}.${image_format}"
+            let mut_path = image_paths[n].clone()
+            let mut_raw: Vec<u8> = Vec.new<u8>()
+            let mut_ok = false
+            for _depth in 0i64..64i64 {
+                let source = "${root}/${mut_path}"
+                let exists = try { std.sys.Fs.exists(source.clone())? } catch { std.sys.IoError { .. } => false }
+                if !exists { break }
+                mut_raw = try { std.sys.Fs.read(source.clone())? } catch { std.sys.IoError { .. } => break }
+                if mut_raw.len() >= 2u64 && mut_raw[0u64] == 42u8 {
+                    let next = ""
+                    for k in 1u64..mut_raw.len() { next.push_scalar(mut_raw[k].to_u32()) }
+                    mut_path = next
+                    continue
+                }
+                mut_ok = mut_raw.len() >= 4u64 && mut_raw[0u64] == 68u8 && mut_raw[1u64] == 68u8 && mut_raw[2u64] == 83u8 && mut_raw[3u64] == 32u8
+                break
+            }
+            if !mut_ok { return ci_failure("Cannot read ${image_paths[n].clone()}") }
+            if image_format == "md5sum" {
+                let digest = artwork_md5_bytes(mut_raw.view_of())
+                try { std.sys.Fs.write(dest.clone(), std.bytes.of_str(digest))? } catch {
+                    std.sys.IoError { .. } => return ci_failure("Cannot write artwork checksum: ${base}")
+                }
+            } else {
+                try { std.sys.Fs.write(dest.clone(), mut_raw)? } catch {
+                    std.sys.IoError { .. } => return ci_failure("Cannot write DDS: ${base}")
+                }
+            }
+        }
+        if !inv.quiet {
+            let word = if image_paths.len() == 1u64 { "file" } else { "files" }
+            std.sys.Stdio.eprintln("Saved ${image_paths.len()} ${word} in ${images_dir}")
+        }
+    }
     ci_publish(drafts, target, folder, lua, inv.quiet)
 }
 

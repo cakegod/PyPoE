@@ -22,3 +22,24 @@ test "display rule oracle, ranges and availability" {
     assert availability(false, 5i64, 2i64, true) == "crafting+passive"
     assert availability(true, 5i64, 2i64, true) == "internal"
 }
+
+test "semantic oracle handles per-minute quality and invalid inputs" {
+    let out: Vec<u8> = Vec.new<u8>()
+    assert oracle(mut out, "{0}%", "per_minute_to_per_second 1", 60i64, 60i64, false)
+    assert (std.text.from_utf8_slice(out.view_of()) ?? "") == "1.0%"
+    out.clear()
+    assert oracle(mut out, "{0}%", "none", 1i64, 2i64, true)
+    assert (std.text.from_utf8_slice(out.view_of()) ?? "") == "(0-1500)%"
+    assert !oracle(mut out, "{1}", "negate 1", 1i64, 2i64, false)
+    assert !damage_range(mut out, "Other {0} {1}", [1i64, 2i64], [3i64, 4i64])
+    assert !damage_range(mut out, "Deals {0} to {1} Fire Damage", [1i64], [3i64, 4i64])
+    assert quality_title("{{sl|A|B}}") == "A"
+    assert quality_title("{{x|A}}") == ""
+    assert visible_quality("Fire — Cold") == "fire - cold"
+    assert availability(false, 0i64, 0i64, false) == "unresolved"
+    assert availability(false, 5i64, 0i64, true) == "crafting"
+    assert availability(false, 0i64, 2i64, true) == "passive"
+    assert renamed_ammo("Galvanic Shards", "ShockburstShardsAmmoPlayer")
+    assert !renamed_ammo("Galvanic Shards", "Other")
+    assert !renamed_ammo("Other", "ShockburstShardsAmmoPlayer")
+}

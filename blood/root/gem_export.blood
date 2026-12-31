@@ -19,18 +19,14 @@ fn gr_empty_gem_data(client: GemBuild) -> pypoe_blood.gems.GemData {
 }
 
 fn gr_empty_skill_data(client: GemBuild) -> pypoe_blood.gems.SkillData {
-    let data = gr_empty_gem_data(client)
-    let empty = gr_empty_table()
-    pypoe_blood.gems.SkillData {
-        client: data,
-        index: pypoe_blood.gems.SkillIndex {},
-        summons: empty.clone(), skills: empty.clone(), variants: empty.clone(),
-        effects: empty.clone(), active: empty.clone(), sets: empty.clone(),
-        rows: empty.clone(), timing: empty.clone(), xp: empty.clone(),
-        types: empty.clone(), quality: empty.clone(), costs: empty.clone(),
-        supports: empty.clone(), attack: -1i64, spell: -1i64, warcry: -1i64,
-        stats: Vec.new<str>(),
-    }
+    pypoe_blood.gems.gem_skill_data(gr_empty_gem_data(client), pypoe_blood.gems.SkillIndex {})
+}
+
+/// Load the real gem catalogue and skill tables for a client build.
+fn gr_load_gem_data(client: GemBuild, inspect: bool) -> (pypoe_blood.gems.GemData, bool, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let err = ""
+    let (data, ok) = pypoe_blood.gems.gem_load_client(client.root.clone(), client.build.clone(), client.lang.clone(), mut err, inspect)
+    (data, ok, err)
 }
 
 /// Select gem base rows and skill variants from the loaded game tables.
@@ -137,14 +133,15 @@ fn gr_project_variant(mut batch: GemBatch, data: pypoe_blood.gems.SkillData, pic
 }
 
 /// Project the full gem catalogue into compact records and findings.
-pub fn project_catalogue(mut batch: GemBatch, client: GemBuild, keep_drafts: bool, debug: bool) -> str {
+pub fn project_catalogue(mut batch: GemBatch, client: GemBuild, keep_drafts: bool, debug: bool) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let _ = keep_drafts
     let _ = debug
-    let data = gr_empty_gem_data(client.clone())
+    let (data, loaded, load_err) = gr_load_gem_data(client.clone(), false)
+    if !loaded { return load_err }
     let choices: Vec<pypoe_blood.gems.GemChoice> = Vec.new<pypoe_blood.gems.GemChoice>()
     let (_skipped, err) = select_gems(data.clone(), "", "", mut choices, false)
     if err.len() > 0u64 { return err }
-    let skills = gr_empty_skill_data(client.clone())
+    let skills = pypoe_blood.gems.gem_skill_data(data.clone(), pypoe_blood.gems.SkillIndex {})
     let mut_index: i64 = 0i64
     while mut_index < choices.len().to_i64() {
         let choice = choices[mut_index.to_u64()].clone()
@@ -227,8 +224,7 @@ pub fn gem_jobs(batch: GemBatch, mut jobs: Vec<GemFile>) -> i64 {
     held
 }
 
-pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, quiet: bool, debug: bool) -> (i64, str) {
-    let _ = target
+pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, quiet: bool, debug: bool) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let batch = GemBatch {}
     let err = project_catalogue(mut batch, client.clone(), true, debug)
     if err.len() > 0u64 { return (1i64, err) }
@@ -237,21 +233,42 @@ pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, q
     let _ = files
     let mut_report = ""
     gem_report(mut mut_report, batch.clone(), client.clone(), "")
+    let target_ok = try { std.sys.Fs.make_dir_all(target.clone())?; true } catch { std.sys.IoError { .. } => false }
+    if !target_ok { return (1i64, "Cannot create output directory: ${target}") }
+    let i: u64 = 0u64
+    while i < jobs.len() {
+        let job = jobs[i].clone()
+        let row = batch.records[job.row.to_u64()].clone()
+        if row.body.len() > 0u64 {
+            let name = gem_filename(row.name.clone(), job.ordinal, row.status == "review")
+            let path = "${target}/${name}"
+            let exists = try { std.sys.Fs.exists(path.clone())? } catch { std.sys.IoError { .. } => false }
+            if exists { return (1i64, "${path} already exists. Choose a new destination.") }
+            let wrote = try { std.sys.Fs.write(path.clone(), std.bytes.of_str(row.body.clone()))?; true } catch { std.sys.IoError { .. } => false }
+            if !wrote { return (1i64, "Cannot write ${path}") }
+        }
+        i += 1u64
+    }
+    let manifest = "${target}/gems.json"
+    let wrote_manifest = try { std.sys.Fs.write(manifest.clone(), std.bytes.of_str(mut_report.clone()))?; true } catch { std.sys.IoError { .. } => false }
+    let _ = wrote_manifest
     let _ = quiet
     let code: i64 = if batch_total(batch, "error") > 0i64 || jobs.len() == 0u64 { 1i64 } else { 0i64 }
     (code, mut_report)
 }
 
-pub fn gem_export(client: GemBuild, query: str, effect: str, quiet: bool) -> (i64, str) {
+pub fn gem_export(client: GemBuild, query: str, effect: str, quiet: bool) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let _ = quiet
-    let data = gr_empty_gem_data(client.clone())
+    let (data, loaded, load_err) = gr_load_gem_data(client.clone(), false)
+    if !loaded { return (1i64, load_err) }
     let choices: Vec<pypoe_blood.gems.GemChoice> = Vec.new<pypoe_blood.gems.GemChoice>()
     let (_skipped, err) = select_gems(data.clone(), query.clone(), effect.clone(), mut choices, false)
     if err.len() > 0u64 { return (1i64, err) }
     if choices.len() == 0u64 { return (1i64, "No matching PoE 2 gem: ${pypoe_blood.gems.gem_repr(query)}") }
     let page = pypoe_blood.gems.SkillPage {}
-    let empty_batch = GemBatch {}
-    let record = gr_project_variant(mut empty_batch, gr_empty_skill_data(client), choices[0].clone(), mut page)
+    let mut_batch = GemBatch {}
+    let skills = pypoe_blood.gems.gem_skill_data(data.clone(), pypoe_blood.gems.SkillIndex {})
+    let record = gr_project_variant(mut mut_batch, skills, choices[0].clone(), mut page)
     if record.status == "error" { return (1i64, record.reasons.clone()) }
     (0i64, record.body.clone())
 }

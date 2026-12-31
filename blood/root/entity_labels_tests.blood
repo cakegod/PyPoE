@@ -17,3 +17,10 @@ test "dense entity labels follow table row order and missing cells are empty" {
     assert pypoe_blood.bench.entity_integer(table, 2i64, cast) == 1i64
     assert pypoe_blood.bench.entity_integer(table, -1i64, cast) == 0i64
 }
+
+test "entity labels handle empty tables and unknown columns" {
+    let empty = pypoe_blood.gems.gem_table_empty()
+    assert pypoe_blood.bench.entity_labels(empty, "Id").len() == 0u64
+    let missing = empty.column("Missing")
+    assert pypoe_blood.bench.entity_integer(empty, 0i64, missing) == 0i64
+}

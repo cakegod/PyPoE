@@ -9,3 +9,16 @@ test "uncatalogued DAT shape" {
     let bad_data: Vec<u8> = [4u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0xbbu8, 0u8]
     assert shape(bad_data.view_of()).0 == -1i64
 }
+
+test "shape rejects short zero stride and uneven payloads" {
+    let short: Vec<u8> = [1u8, 0, 0, 0, 0]
+    assert shape(short.view_of()) == (-1i64, 0i64)
+    let zero: Vec<u8> = [0u8, 0, 0, 0, 0, 0]
+    assert shape(zero.view_of()) == (0i64, 0i64)
+    let marker0: Vec<u8> = [1u8, 0, 0, 0, 0xbb, 0, 0, 0, 0, 0, 0, 0]
+    assert shape(marker0.view_of()).0 == -1i64
+    let uneven: Vec<u8> = [2u8, 0, 0, 0, 1, 2, 3, 4, 5, 0xbb, 0, 0]
+    assert shape(uneven.view_of()).0 == -1i64
+    let good: Vec<u8> = [1u8, 0, 0, 0, 1, 2, 3, 4, 0xbb, 0, 0, 0]
+    assert shape(good.view_of()) == (1i64, 4i64)
+}

@@ -18,3 +18,17 @@ test "english links and keyword markup preserve the fixture contract" {
         assert lang.keywords(fields, false, true) == "Attack  first|second [[Page|Text]] []"
     }
 }
+
+test "keyword overrides and strip modes follow Goose fixture" {
+    provide { std.sys.Host } {
+        let lang = pypoe_blood.game.Links {}
+        assert lang.init_links(false)
+        lang.overrides.insert("Armour", "Armour\tArm|Limb\tArmour|Gear")
+        assert lang.keywords("[Armour|Armour] [Armour|Armours] [Armour|Arm's] [Armour|Arm guard]", false, false)
+            == "[[Armour]] [[Gear|Armours]] [[Armour|Arm's]] [[Armour|Arm guard]]"
+        assert lang.keywords("[Fire|Burn] [[Page|Label]] [Cold]", false, true)
+            == "Burn [[Page|Label]] Cold"
+        assert lang.keywords("[Fire|Burn] [[Page|Label]] [Cold]", true, true)
+            == "Burn [[Page|Label]] Cold"
+    }
+}

@@ -24,3 +24,18 @@ test "validated record streams" {
     assert p_find(rows_text, "Modifier:Fast\tstat1\tStat:speed\n") >= 0i64
     assert p_find(rows_text, "Modifier:Fast\tstat1_max\t=7\n") >= 0i64
 }
+
+test "record streams reject malformed braces duplicate ids and fields" {
+    let ids: Vec<str> = Vec.new<str>()
+    assert !each_record("prefix {{Mod\n|id=A\n}}\n", "mod") { (id: str, _page: str, _keys: Vec<str>) -> bool => { ids.push(id.clone()); true } }
+    assert !each_record("{{Mod\n|id=A\n", "mod") { (id: str, _page: str, _keys: Vec<str>) -> bool => { ids.push(id.clone()); true } }
+    assert !each_record("{{Mod\n|id=A\n}}\n{{Mod\n|id=A\n}}\n", "mod") { (id: str, _page: str, _keys: Vec<str>) -> bool => { ids.push(id.clone()); true } }
+    let f = DraftFields {}
+    assert !f.parse_fields("not a block")
+    assert !f.parse_fields("{{Mod\n|id=One\n|id=Two\n}}")
+    assert !f.parse_fields("{{Mod\n|id=One\n")
+    assert f.parse_fields("{{Mod\n|id=One\n|name=One\n}}")
+    assert f.get("id").unwrap_or("") == "One"
+    assert f.contains("name")
+    assert !f.contains("missing")
+}

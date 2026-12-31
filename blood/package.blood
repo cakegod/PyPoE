@@ -14,7 +14,7 @@ Package {
             "pypoe_parquet_*",
         ]
         linux: Link {
-            c_sources: ["selection/regex.c", "ffi/texture_codec.c"]
+            c_sources: ["selection/regex.c", "ffi/texture_codec.c", "ffi/dds_codec.c"]
             c_flags: ["-std=c11", "-Wall", "-Wextra"]
             libs: ["pcre2-8", "pypoe_codec", "pypoe_tables", "brotlidec", "stdc++", "dl"]
             lib_dirs: ["ffi/lib"]

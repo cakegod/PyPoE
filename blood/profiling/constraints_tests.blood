@@ -16,3 +16,19 @@ test "minimal conflict and backtracking" {
     let bad = Conditions {}
     assert !bad.read_conditions("!!broken")
 }
+
+test "constraint parser rejects malformed lines and deduplicates literals" {
+    let p = Conditions {}
+    assert !p.read_conditions("")
+    assert !p.read_conditions("!!broken")
+    assert !p.read_conditions("   \n\n")
+    assert p.read_conditions("a a !a\n")
+    assert p.clauses.len() == 1u64 && p.clauses[0u64].len() == 1u64 && p.clauses[0u64][0u64] == 1i32
+    assert p.lookup_symbol("a") == 1i32
+    assert p.lookup_symbol("absent") == -1i32
+    let q = Conditions {}
+    assert q.read_conditions("Widget\n!Widget\n")
+    assert !q.solve()
+    q.minimize()
+    assert q.active[0u64] && q.active[1u64]
+}

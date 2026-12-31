@@ -14,3 +14,22 @@ test "item stat conditions do not override explicit flags and are idempotent" {
     assert values[3u64].id == "quality_display_base_number_of_crossbow_bolts_is_gem"
     assert values[3u64].low == 0i64
 }
+
+test "soulcore stat helpers report mismatched and duplicate inputs" {
+    let issues = ""
+    let ids: Vec<i64> = [1i64]
+    let amounts: Vec<i64> = []
+    assert soulcore_values(ids, amounts, mut issues).len() == 0u64
+    assert issues.contains("different lengths")
+    let issues2 = ""
+    assert soulcore_lines_from(["a", "a"], [1i64, 2], [false, false], "stat", mut issues2).len() == 0u64
+    assert issues2.contains("duplicate")
+    let issues3 = ""
+    assert soulcore_lines_from(["a", "b"], [3i64, 4], [false, true], "stat", mut issues3).len() == 0u64
+    assert issues3.contains("missing")
+    let issues4 = ""
+    let good = soulcore_lines_from(["x", "y"], [5i64, 6], [false, false], "stat", mut issues4)
+    assert good.len() == 2u64
+    assert good[0u64].id == "x" && good[1u64].low == 6i64
+    assert issues4 == ""
+}

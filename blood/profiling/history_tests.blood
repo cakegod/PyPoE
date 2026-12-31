@@ -12,3 +12,15 @@ test "movement evidence cutoffs" {
     assert winner.accept
     assert !movement(rows, ends, mapping, [Move { before: 0, after: 3 }, Move { before: 1, after: 2 }], 0i64, 3i64).accept
 }
+
+test "agreement handles missing entries and usable thresholds" {
+    let full = agreement([0i32, 1, 2], [0, 1, 2])
+    assert full.retained == 3i64 && full.predicted == 3i64 && full.correct == 3i64
+    assert full.moved == 0i64 && full.recovered == 0i64
+    let missing = agreement([-1i32, -1], [0, 1])
+    assert missing.retained == 0i64 && missing.predicted == 2i64 && missing.correct == 0i64
+    let short = agreement([0i32, 1, 2], [0])
+    assert short.retained == 1i64 && short.predicted == 1i64 && short.correct == 1i64
+    assert usable(3i64, 3i64) && usable(4i64, 5i64) && usable(100i64, 125i64)
+    assert !usable(2i64, 2i64) && !usable(3i64, 4i64) && !usable(100i64, 126i64)
+}

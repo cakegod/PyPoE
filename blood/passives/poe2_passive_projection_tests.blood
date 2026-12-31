@@ -25,3 +25,22 @@ test "genesis graph is reported and only league graphs may be missing" {
         assert strict == "LeagueSkillGraphs/League.psg"
     }
 }
+
+test "passive graph index succeeds when only skeleton graphs exist" {
+    provide { std.sys.MemFs } {
+        let ok = try {
+            std.sys.Fs.create_dir("/g2")?;
+            std.sys.Fs.write("/g2/BrequelTree.psg", pl_tiny_graph([]))?;
+            true
+        } catch { std.sys.IoError { .. } => false }
+        assert ok
+        let passives = pl_passives_table([("Root", "Root", 1i64)])?
+        let graphs = pl_strings_table(
+            "Id:ref|string PassiveSkillGraph:ref|string",
+            [["BrequelTree", "BrequelTree"]],
+        )?
+        let strict = passive_graph_index("/g2", passives, graphs, false)?
+        assert strict.0[0u64]
+        assert strict.4
+    }
+}

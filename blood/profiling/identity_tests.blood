@@ -14,3 +14,17 @@ test "blind identity scoring and anchor reliability" {
     assert usable(4i64, 5i64)
     assert !usable(1i64, 1i64)
 }
+
+test "agreement boundaries handle negative known entries and shorter guesses" {
+    let none = agreement([-1i32, -1, -1], [-1, 0, -1])
+    assert none.retained == 0i64
+    assert none.predicted == 1i64
+    assert none.correct == 0i64
+    let truncated = agreement([0i32, 1, 2, 3], [0, 1])
+    assert truncated.retained == 2i64
+    assert truncated.predicted == 2i64
+    assert truncated.correct == 2i64
+    assert !usable(3i64, 4i64)
+    assert !usable(100i64, 126i64)
+    assert usable(100i64, 125i64)
+}

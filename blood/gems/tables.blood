@@ -1,4 +1,5 @@
 // Gem catalogue paths, table plan and shared parent definitions.
+// Port of goose/gems/tables.goose.
 namespace pypoe_blood.gems
 
 @derive(Eq)
@@ -9,17 +10,56 @@ pub struct GemTable {
 }
 
 pub struct GemTableRequest {
-    pub paths: Vec<str> = []
+    pub paths: Vec<str> = Vec.new<str>()
     pub layout: str = ""
 }
 
 pub struct GemTablePlan {
     pub root: str = ""
-    pub paths: Vec<str> = []
-    pub requests: Vec<GemTableRequest> = []
+    pub index: pypoe_blood.storage.Index = pypoe_blood.storage.Index {}
+    pub bytes: Vec<Vec<u8>> = Vec.new<Vec<u8>>()
+    pub requests: Vec<GemTableRequest> = Vec.new<GemTableRequest>()
 }
 
-pub const GEM_TABLES: Vec<GemTable> = []
+pub fn gem_specs() -> Vec<GemTable> {
+    let out: Vec<GemTable> = Vec.new<GemTable>()
+    let catalogue = GemUse.Catalogue
+    let skill = GemUse.Skill
+    let support = GemUse.Support
+    let command = GemUse.Command
+    let keywords = GemUse.Keywords
+    out.push(GemTable { use: catalogue, name: "BaseItemTypes", required: true })
+    out.push(GemTable { use: catalogue, name: "ItemClasses", required: true })
+    out.push(GemTable { use: catalogue, name: "ClientStrings", required: true })
+    out.push(GemTable { use: catalogue, name: "SkillGems", required: true })
+    out.push(GemTable { use: catalogue, name: "GemEffects" })
+    out.push(GemTable { use: catalogue, name: "GrantedEffects" })
+    out.push(GemTable { use: catalogue, name: "Tags" })
+    out.push(GemTable { use: catalogue, name: "FlavourText" })
+    out.push(GemTable { use: skill, name: "ActiveSkills", required: true })
+    out.push(GemTable { use: skill, name: "GrantedEffectStatSets", required: true })
+    out.push(GemTable { use: skill, name: "GrantedEffectStatSetsPerLevel", required: true })
+    out.push(GemTable { use: skill, name: "GrantedEffectsPerLevel", required: true })
+    out.push(GemTable { use: skill, name: "Stats", required: true })
+    out.push(GemTable { use: skill, name: "GemTags", required: true })
+    out.push(GemTable { use: skill, name: "ItemExperienceTypes" })
+    out.push(GemTable { use: skill, name: "ItemExperiencePerLevel" })
+    out.push(GemTable { use: skill, name: "CostTypes" })
+    out.push(GemTable { use: skill, name: "GrantedEffectQualityStats" })
+    out.push(GemTable { use: skill, name: "GrantedEffectLabels" })
+    out.push(GemTable { use: skill, name: "ActiveSkillWeaponRequirement" })
+    out.push(GemTable { use: skill, name: "WieldableClasses" })
+    out.push(GemTable { use: skill, name: "ItemClassCategories" })
+    out.push(GemTable { use: skill, name: "Projectiles" })
+    out.push(GemTable { use: skill, name: "ActiveSkillType" })
+    out.push(GemTable { use: support, name: "SupportGems" })
+    out.push(GemTable { use: support, name: "SupportGemFamily" })
+    out.push(GemTable { use: support, name: "UncutGemTiers" })
+    out.push(GemTable { use: command, name: "MinionType" })
+    out.push(GemTable { use: command, name: "MonsterVarieties" })
+    out.push(GemTable { use: keywords, name: "KeywordPopups" })
+    out
+}
 
 pub fn gem_candidate(lang: str, name: str, root_index: i64, suffix: str) -> str {
     if lang == "English" {
@@ -40,7 +80,10 @@ pub fn gem_table_empty() -> pypoe_blood.game.Table {
 }
 
 pub fn gem_table(d: GemData, name: str) -> pypoe_blood.game.Table {
-    gem_table_empty()
+    match d.tables.lookup(name) {
+        Option.Some(t) => t.clone(),
+        Option.None => gem_table_empty(),
+    }
 }
 
 pub fn gem_paths(mut paths: Vec<str>, base: pypoe_blood.game.Table, row: i64) {
@@ -80,4 +123,158 @@ pub fn gem_client_string(d: GemData, key: str) -> str {
     let cached = d.strings.lookup(key)
     if cached.is_some() { return cached.unwrap_or("") }
     ""
+}
+
+/// Build the per-table candidate path requests for the gem catalogue.
+fn gem_plan_requests(plan: GemTablePlan, d: GemData) -> GemTablePlan {
+    let mut_plan = plan.clone()
+    let mut_d = d.clone()
+    for table in gem_specs() {
+        let lang = if table.use == GemUse.Keywords { "English" } else { mut_d.lang.clone() }
+        let entry = GemTableRequest {}
+        let mut_entry = entry
+        for r in 0i64..gem_root_count(lang.clone()) {
+            for suffix in [".datc64", ".dat64", ".dat"] {
+                mut_entry.paths.push(gem_candidate(lang.clone(), table.name.clone(), r, suffix.clone()))
+            }
+        }
+        mut_plan.requests.push(mut_entry)
+    }
+    mut_plan
+}
+
+fn gem_plan_paths(plan: GemTablePlan) -> (Vec<str>, i64) {
+    let all_paths: Vec<str> = Vec.new<str>()
+    let count = plan.requests.len().to_i64()
+    for req in plan.requests.clone() {
+        if req.paths.len() > 0u64 { all_paths.push(req.paths[0u64].clone()) }
+    }
+    for req in plan.requests.clone() {
+        for k in 1u64..req.paths.len() { all_paths.push(req.paths[k].clone()) }
+    }
+    (all_paths, count)
+}
+
+fn gem_table_file(plan: GemTablePlan, table: GemTable, paths: Vec<str>, mut err: str) -> (Vec<u8>, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let raw: Vec<u8> = Vec.new<u8>()
+    let mut_raw = raw
+    let mut_found = false
+    for path in paths {
+        let loaded = pypoe_blood.storage.load(plan.root.clone(), path.clone(), plan.index.clone())
+        if loaded.1 {
+            mut_raw = loaded.0.clone()
+            mut_found = true
+            break
+        }
+        if loaded.2 {
+            err.push("Cannot read ${table.name}")
+            break
+        }
+    }
+    if !mut_found && table.required && err.len() == 0u64 {
+        err.push("Cannot read ${table.name}")
+    }
+    (mut_raw, mut_found)
+}
+
+fn gem_load_table(plan: GemTablePlan, mut d: GemData, i: i64, required: bool, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let table = gem_specs()[i.to_u64()].clone()
+    let table_req = GemTable { use: table.use, name: table.name.clone(), required: required }
+    match d.tables.lookup(table.name.clone()) {
+        Option.Some(loaded) => {
+            if required && loaded.width == 0i64 {
+                err.push("Cannot read ${table.name}")
+                return false
+            }
+            return true
+        }
+        Option.None => (),
+    }
+    if i < 0i64 || i >= plan.requests.len().to_i64() {
+        err.push("No source for ${table.name}")
+        return false
+    }
+    let entry = plan.requests[i.to_u64()].clone()
+    let (raw, found) = gem_table_file(plan.clone(), table_req, entry.paths.clone(), mut err)
+    if err.len() > 0u64 { return false }
+    if !found {
+        d.tables.insert(table.name.clone(), gem_table_empty())
+        return true
+    }
+    let cols = try { pypoe_blood.game.schema(2i64, d.build.clone(), table.name.clone(), 8i64)? } catch {
+        std.sys.IoError { .. } => {
+            err.push("Unexpected DAT layout for ${table.name}. Check --patch and the local game files.")
+            return false
+        }
+        std.Malformed { .. } => {
+            err.push("Unexpected DAT layout for ${table.name}. Check --patch and the local game files.")
+            return false
+        }
+        pypoe_blood.game.GameError.Failure { .. } => {
+            err.push("Unexpected DAT layout for ${table.name}. Check --patch and the local game files.")
+            return false
+        }
+    }
+    let t = pypoe_blood.game.open_dat(raw.view_of(), cols, 8i64)
+    if t.width == 0i64 {
+        err.push("Unexpected DAT layout for ${table.name}. Check --patch and the local game files.")
+        return false
+    }
+    d.tables.insert(table.name.clone(), t)
+    true
+}
+
+pub fn gem_require_table(plan: GemTablePlan, mut d: GemData, name: str, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let specs = gem_specs()
+    for i in 0u64..specs.len() {
+        if specs[i].name == name { return gem_load_table(plan, mut d, i.to_i64(), true, mut err) }
+    }
+    err.push("Unknown gem table ${name}")
+    false
+}
+
+pub fn gem_load_tables(plan: GemTablePlan, mut d: GemData, use: GemUse, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let specs = gem_specs()
+    for i in 0u64..specs.len() {
+        let table = specs[i].clone()
+        if table.use == use {
+            if !gem_load_table(plan.clone(), mut d, i.to_i64(), table.required, mut err) { return false }
+        }
+    }
+    true
+}
+
+/// Resolve the patch layout and load the gem catalogue tables.
+pub fn gem_catalogue(mut plan: GemTablePlan, mut d: GemData, mut err: str, inspect: bool) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let built = gem_plan_requests(plan.clone(), d.clone())
+    plan.requests = built.requests.clone()
+    plan.root = d.root.clone()
+    let (all_paths, preferred) = gem_plan_paths(plan.clone())
+    if !pypoe_blood.storage.index_data(d.root.clone(), all_paths.view_of(), mut plan.index, preferred) {
+        err.push("Cannot read gem index.")
+        return false
+    }
+    if !inspect {
+        if !gem_load_tables(plan.clone(), mut d, GemUse.Catalogue, mut err) { return false }
+        return true
+    }
+    for name in ["BaseItemTypes", "ItemClasses", "SkillGems"] {
+        if !gem_require_table(plan.clone(), mut d, name.clone(), mut err) { return false }
+    }
+    if gem_table(d.clone(), "SkillGems").count == 0i64 { return true }
+    return gem_require_table(plan.clone(), mut d, "GemEffects", mut err)
+        && gem_require_table(plan, mut d, "GrantedEffects", mut err)
+}
+
+/// Load the catalogue, skill and support tables for an export run.
+pub fn gem_load_client(root: str, build: str, lang: str, mut err: str, inspect: bool) -> (GemData, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let plan = GemTablePlan {}
+    let d = GemData { root: root.clone(), build: build.clone(), lang: lang.clone(),
+        strings: Map.new<str, str>() }
+    if !gem_catalogue(mut plan, mut d, mut err, inspect) { return (d, false) }
+    if !inspect {
+        if !gem_load_tables(plan.clone(), mut d, GemUse.Skill, mut err) { return (d, false) }
+        if !gem_load_tables(plan, mut d, GemUse.Support, mut err) { return (d, false) }
+    }
+    (d, err.len() == 0u64)
 }

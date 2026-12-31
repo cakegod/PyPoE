@@ -19,3 +19,16 @@ test "map series selection titles and atlas node order" {
     atlas_node_rows(mut empty, "Faridun", mut catalogue)
     assert catalogue == ""
 }
+
+test "map generation levels and empty catalogue stay stable" {
+    assert map_generation("Map") == 1i64
+    assert map_generation("Map2") == 2i64
+    assert map_generation("MapAtlas") == 3i64
+    assert map_generation("Deepwater") == 4i64
+    assert map_item_level(0i64) == 67i64
+    assert map_item_level(16i64) == 83i64
+    let empty = pypoe_blood.gems.gem_table_empty()
+    let out = ""
+    map_series_catalogue(empty, mut out)
+    assert out.len() == 0u64
+}

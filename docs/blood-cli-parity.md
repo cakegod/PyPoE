@@ -6,7 +6,7 @@ temporary working directories, away from the repository root.
 
 ## Verified matches
 
-- `blood check --all-errors`: `ok: check`; `blood test`: **631 passed**, 0 failed, 0
+- `blood check --all-errors`: `ok: check`; `blood test`: **638 passed**, 0 failed, 0
   refused; `blood lint --format=compact`: exit 0 with **0 findings**; release
   build succeeds.
 - `tools/blood/parity.py`: `RESULT PASS` (9 table export option sets, 4 table

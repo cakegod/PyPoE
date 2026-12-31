@@ -64,7 +64,7 @@ Argv: `pypoe wiki compare --live`
 
 - **Blood**: rc=1, stdout=0 bytes ``, stderr=63 bytes `Error: pypoe wiki compare is unavailable in this native build.\n`, files=0
 - **Goose**: rc=1, stdout=0 bytes ``, stderr=63 bytes `Error: pypoe wiki compare is unavailable in this native build.\n`, files=0
-- **Python**: rc=1, stdout=110 bytes `run · 1 error\nPoE 2 1.0.0.5.2 · 0 saved · .cache/pypoe2/releases/1.0.0.5.2/20261231T224712317300Z-89c3c80d\n`, stderr=305 bytes `PoE 2 1.0.0.5.2 · preview · .cache/pypoe2/releases/1.0.0.5.2/20261231T224712317300Z-89c3c80d\nError: Game data could not be verified for build 1.0.0.5.2. cache …`, files=0
+- **Python**: rc=1, stdout=110 bytes `run · 1 error\nPoE 2 1.0.0.5.2 · 0 saved · .cache/pypoe2/releases/1.0.0.5.2/20261231T233409627801Z-b973a88d\n`, stderr=305 bytes `PoE 2 1.0.0.5.2 · preview · .cache/pypoe2/releases/1.0.0.5.2/20261231T233409627801Z-b973a88d\nError: Game data could not be verified for build 1.0.0.5.2. cache …`, files=0
   - Blood matches Goose; Python differs on this case.
 
 ### wiki audit native error

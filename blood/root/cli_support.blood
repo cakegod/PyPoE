@@ -557,7 +557,7 @@ pub fn cs_export_artworks(root: str, images: Vec<CsArtwork>, options: CsArtworkO
         let resolved = pypoe_blood.formats.resolve_dds_root(root, image.path)
         if resolved.1.len() > 0u64 {
             if resolved.1.starts_with("Cannot read ") {
-                let missing = resolved.1[13u64..]
+                let missing = resolved.1[12u64..]
                 return "Cannot read ${options.read_prefix}${missing}"
             }
             return resolved.1

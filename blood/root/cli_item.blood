@@ -378,7 +378,7 @@ pub fn ci_num(value: i64, scale: i64) -> str {
 }
 
 fn ci_add_field(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: str) {
-    if value.len() == 0u64 && key != "movement_speed" && key != "block" { return }
+    if value.len() == 0u64 && key != "movement_speed" && key != "block" && key != "tags" { return }
     for i in 0u64..fields.len() {
         if fields[i].key == key {
             fields[i].value = value.clone()
@@ -422,14 +422,10 @@ priv fn ci_render_item(fields: Vec<pypoe_blood.gems.GemField>, first: bool, lua:
             }
         }
     } else {
-        // PoE 2 wikitext keeps field order but pads keys to the same column.
+        // PoE 2 wikitext keeps the projection order without key padding.
         for field in fields {
             body.push("\n|")
             body.push(field.key)
-            let pad = field.key.len()
-            if pad < 39u64 {
-                for _ in pad..39u64 { body.push(" ") }
-            }
             body.push(" = ")
             body.push(field.value)
         }
@@ -771,13 +767,20 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         merge_definition_labels(mut labels, inherited)
         if !first && !lua { ci_add_field(mut fields, "rarity_id", "normal") }
         if !first && !lua { ci_add_field(mut fields, "metadata_id", id) }
-        if labels.len() > 0u64 { ci_add_field(mut fields, "tags", labels) }
-        if !first && is_quest && kind == "StackableCurrency" { ci_add_field(mut fields, "class_id", "QuestItem") }
         ci_add_number(mut fields, "size_x", ci_linked(base, i, ["Width"]), 1i64)
         ci_add_number(mut fields, "size_y", ci_linked(base, i, ["Height"]), 1i64)
+        if !first && is_quest && kind == "StackableCurrency" { ci_add_field(mut fields, "class_id", "QuestItem") }
+        if first || lua {
+            if rarities.len() > 0u64 { ci_add_field(mut fields, "drop_rarities_ids", rarities) }
+        } else {
+            ci_add_field(mut fields, "tags", labels)
+        }
         let level = ci_linked(base, i, ["DropLevel"])
         if kind != "InstanceLocalItem" { ci_add_number(mut fields, "drop_level", level, 1i64) }
-        if rarities.len() > 0u64 { ci_add_field(mut fields, "drop_rarities_ids", rarities) }
+        if first || lua {
+            ci_add_field(mut fields, "tags", labels)
+            ci_add_field(mut fields, "metadata_id", id)
+        }
         let req_row = match req_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
         if req_row >= 0i64 && req_loaded.ok {
             let t = req_loaded.table
@@ -860,20 +863,6 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
             let mana = ci_linked(t, flask_row, ["ManaPerUse"])
             ci_add_number(mut fields, "flask_life", life, 1i64)
             ci_add_number(mut fields, "flask_mana", mana, 1i64)
-        }
-        if visual_loaded.ok {
-            let t = visual_loaded.table
-            let visual = ci_linked(base, i, if first { ["ItemVisualIdentity"] } else { ["ItemVisualIdentity"] })
-            if visual >= 0i64 && visual < t.count {
-                let path = ci_text(t, visual, ["DDSFile"])
-                if path.len() > 0u64 {
-                    let icon_name = path
-                    let last = path.rfind("/") catch { std.NotFound { .. } => u64.MAX }
-                    let _ = last
-                    let basename = ci_basename(icon_name)
-                    if basename.len() > 0u64 { ci_add_field(mut fields, "inventory_icon", basename) }
-                }
-            }
         }
         if english_base.ok {
             let eb = english_base.table
@@ -1148,6 +1137,8 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         }
     }
     if drafts.len() == 0u64 { return ci_failure("No matching drafts.") }
+    let published = ci_publish(drafts, target, folder, lua, inv.quiet)
+    if published != 0i64 { return published }
     if images_enabled && artworks.len() > 0u64 {
         if image_format != "dds" && image_format != "md5sum" && image_format != "png" {
             return ci_failure("Unsupported artwork format.")
@@ -1155,7 +1146,7 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         let artwork_error = cs_export_artworks(root, artworks, CsArtworkOptions { images_dir: images_dir.clone(), format: image_format.clone(), allow_alias: true, read_prefix: "", quiet: inv.quiet })
         if artwork_error.len() > 0u64 { return ci_failure(artwork_error) }
     }
-    ci_publish(drafts, target, folder, lua, inv.quiet)
+    0i64
 }
 
 fn ci_basename(path: str) -> str {

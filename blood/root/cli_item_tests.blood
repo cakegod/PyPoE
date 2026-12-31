@@ -215,7 +215,14 @@ test "item export merges definition inheritance, belt implicit default and clien
         assert text.contains("|name") && text.contains(" = Test Belt")
         assert text.contains("|implicit1") && text.contains(" = BeltImplicitCharmSlots2")
         assert text.contains("inherited_tag")
-        assert text.contains("drop_rarities_ids") && text.contains("unique")
+        let out_lua = td.join("belt.lua") ?? ""
+        let lua_rc = run_routes([
+            "pypoe", "item", "export", "--data-dir", root.clone(),
+            "--all", "--format", "lua", "-o", out_lua.clone(),
+        ])
+        assert lua_rc == 0i64
+        let lua_text = std.sys.Fs.read_text(out_lua) ?? ""
+        assert lua_text.contains("drop_rarities_ids") && lua_text.contains("unique")
         assert text.contains("help_text") && text.contains("Right click [[Test|this]] item.")
         td.close_quiet()
     }

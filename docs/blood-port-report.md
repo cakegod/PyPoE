@@ -7,7 +7,9 @@ Python oracle: 3.15.3 in `.venv`.
 
 ## Verdict first
 
-**This branch is not full parity with `refactor/goose`.** It ports the core
+**This branch is not full parity with `refactor/goose`.** It covers about 14%
+of Goose production lines (6,521 / 45,399, a line ratio, not a behavior-complete
+percentage). It ports the core
 data-reading slice: `formats`, the DAT reader and row reader in `game`, the
 storage primitives, the JSON table writer, and `pypoe table find` / `pypoe table
 export` over loose data files. That slice is fully typed, tested, and
@@ -24,7 +26,7 @@ commands and features) is **not ported yet**. Section 2 lists every gap.
 | `goose/` source | 451 `.goose` | 65,152 lines: 45,399 production, 19,753 tests/helpers |
 | `goose/data/` | 19 | schema, tables, headers, commands, enums, rules, etc. (2.8 MB) |
 | `goose/game/data/` + `goose/gems/*.tsv` | 5 | keywords, links, stat lookups, projectiles, summons |
-| `goose/**/*.c`, `*.h` | 8 | C adapters: fetch, files, fold, unicode, wand, browser, gems, mat bench |
+| `goose/**/*.c`, `*.h` | 14 | C adapters: `fetch.c`, `files.c`, `fold.h`, `unicode.c`, `formats/wand.c`, `browser/browser.c`, `gems/gems.c`, `bench/measure.c`, `batchcheck/measure.c`, `selection/regex.c`, `source/{cache,cwd,digest}.c`, `tests/support/offline_cdn.c` |
 | Goose tests | 224 files | 149 `*test.goose` files (224 with `tests/*.goose` helpers); framework `goose-test` |
 | Python original + tests | 289 + 193 files | kept as oracle; 193 Python test files |
 | `tools/` | 182 | Goose wrapper, `goose-test`, `goose-lint` vendor tree, CI scripts, Python tools; not ported |
@@ -176,6 +178,9 @@ against `.venv/bin/python -m pypoe table export`.
 **Not verified:** full Goose CLI output (Goose build fails here: missing
 `unicode/ustring.h` from libicu-dev, and other C development headers). The
 Goose test suite and Goose CLI were not run; the Python original is the oracle.
+`tools/blood/parity.py` covers `table export`/`table find` only; the other
+ported format modules are checked by Blood unit tests that reproduce Goose and
+Python fixture vectors, not by a separate differential script.
 
 ## 4. Size and cost
 

@@ -82,7 +82,8 @@ These are recorded in full in `docs/blood-differential.md`:
 
 | Cases | Cause |
 |---|---|
-| `table catalog`, `gem check`, `gem export`, `gem inspect`, `gem package` | Blood accepts loose extracted `Data/` fixtures. Goose/Python require a `Bundles2/_.index.bin` in these synthetic fixtures and fail with `Cannot read .../Bundles2/_.index.bin`; Blood succeeds. This is a Blood extension for loose data, not yet compared on a shared bundle fixture. |
+| `gem check`, `gem export`, `gem inspect`, `gem package` | Both now read the shared synthetic `Bundles2` index and agree on rc for check/export, but Blood still omits empty `tags`/`gem_tags`, equipment restrictions, static/level progression rows and the missing-description review finding; package reports a different missing `ItemVisualIdentity` error. |
+| `table catalog` | The synthetic bundle index works for gem commands, but Goose/Python still reject it for catalog's directory-scan path; fixture/index limitation. |
 | `mod export` | Goose detects the conflicting-range fixture and emits `mod_ModFire - review.txt` with a Review line; Blood emits plain `mod_ModFire.txt` and no hold note. Real gap. |
 | `passive export` | Goose requires `PassiveSkillTrees.dat64`, which the synthetic fixture does not provide; Blood tolerates the missing optional table. Fixture/optional-table difference. |
 | `area export`, `monster export` | Synthetic DAT text/reference layout is rejected by Goose (`Invalid FlavourText text`, `Invalid MonsterVarieties.MonsterCategory`); Blood accepts its own loose fixture. |

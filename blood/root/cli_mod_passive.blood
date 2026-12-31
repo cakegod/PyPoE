@@ -609,6 +609,32 @@ pub fn mod_export_tables_at(
         let rendered = render_csd_stats(first, root.clone(), lang.clone(), mut_csd_names, mut_stats.clone(), false)
         let mut_final_text = if rendered.0.len() > 0u64 { rendered.0 } else { mut_stat_text }
         cmp_put(mut mut_b, "stat_text", mut_final_text)
+        if !first {
+            let conflicts: Vec<str> = Vec.new<str>()
+            for j in 0u64..mut_stats.len() {
+                for k in 0u64..j {
+                    if mut_stats[j].id == mut_stats[k].id && (mut_stats[j].low != mut_stats[k].low || mut_stats[j].high != mut_stats[k].high) {
+                        if !conflicts.contains(mut_stats[j].id.clone()) { conflicts.push(mut_stats[j].id.clone()) }
+                    }
+                }
+            }
+            let sorted: Vec<str> = Vec.new<str>()
+            let used: Vec<str> = Vec.new<str>()
+            while sorted.len() < conflicts.len() {
+                let best = ""
+                let has = false
+                for c in conflicts.clone() {
+                    if used.contains(c.clone()) { continue }
+                    if !has || c < best { best = c.clone(); has = true }
+                }
+                sorted.push(best.clone())
+                used.push(best)
+            }
+            for c in sorted.clone() { mut_hold = cmp_issue(mut_hold, "Conflicting ranges for ${c}; translation omitted") }
+            if rendered.0.len() == 0u64 && (mut_stats.len() > 0u64 || conflicts.len() > 0u64) {
+                mut_hold = cmp_issue(mut_hold, "No modifier description for the client effect")
+            }
+        }
         if first {
             for j in 0u64..mut_stats.len() {
                 let index = j.to_i64() + 1i64

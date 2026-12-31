@@ -259,7 +259,7 @@ test "export route drivers emit drafts from synthetic tables" {
         let mod_out = td.join("mods") ?? ""
         let rc_mod = run_routes(["pypoe", "mod", "export", "--data-dir", root.clone(), "--id", "ModFire", "--output-dir", mod_out.clone()]) ?? -1i64
         assert rc_mod == 0i64
-        assert (std.sys.Fs.exists("${mod_out}/mod_ModFire.txt") ?? false)
+        assert (std.sys.Fs.exists("${mod_out}/mod_ModFire - review.txt") ?? false)
 
         // passive export
         let passives: Vec<Vec<(str, RdValue)>> = [[

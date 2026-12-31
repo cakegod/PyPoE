@@ -191,21 +191,22 @@ synthetic DAT fixtures from `blood/data/schema.tsv` and runs the Blood release
 binary, built Goose binary and Python oracle on the same argv.
 
 Result: **41 cases; Blood = Goose on 29; Blood != Goose on 12; Blood = Goose =
-Python on 24; Blood = Goose with only Python differing on 5.**
+Python on 23; Blood = Goose with only Python differing on 6.**
 
 The 12 Blood-vs-Goose differences and causes:
 
 | Cases | Cause |
 |---|---|
-| `table catalog`, `gem check`, `gem export`, `gem inspect`, `gem package` (5) | Blood accepts loose extracted `Data/` fixtures; Goose/Python require `Bundles2/_.index.bin` in these synthetic fixtures. Blood is a loose-data extension; not yet compared on a shared bundle fixture. |
-| `mod export` | Goose flags conflicting ranges with a review hold and `- review` filename; Blood skips the hold suffix. Real gap. |
+| `gem check`, `gem export`, `gem inspect`, `gem package` (4) | Both now read the shared synthetic `Bundles2` index and agree on rc for check/export, but Blood's gem projection still omits empty `tags`/`gem_tags`, equipment restrictions, static/level progression rows, and the missing-description review finding; package also reports a different missing `ItemVisualIdentity` error. Real gaps. |
+| `table catalog` | The synthetic bundle index works for gem commands, but Goose/Python still reject it for catalog's directory-scan path; fixture/index limitation. |
+| `mod export` | Blood now emits the `- review` hold filename and conflicting-range finding, but its draft body lacks the second `No modifier description` finding and differs in bytes. Real gap. |
 | `passive export` | Goose requires `PassiveSkillTrees.dat64`, absent from the synthetic fixture; Blood tolerates it. Fixture/optional-table difference. |
 | `area export`, `monster export` | Synthetic DAT string/reference layout is rejected by Goose (`Invalid FlavourText text`, `Invalid MonsterVarieties.MonsterCategory`); Blood accepts its loose fixture. |
 | `skill export`, `incursion export` | Goose native parser rejects `--data-dir` in these synthetic cases; Blood accepts it. CLI/fixture difference. |
 | `batch export` | Synthetic fixture makes Goose families fail differently and emits different page/stream/report files; Blood's in-process batch writes its own pages. |
 
-The five Blood = Goose / Python-differs cases are `wiki compare`, `wiki audit`,
-`item export`, `ascendancy export` and `module export`; see
+The six Blood = Goose / Python-differs cases are `wiki compare`, `wiki audit`,
+`item export`, `ascendancy export`, `module export` and `gem find`; see
 `docs/blood-differential.md` for exact stdout/stderr/file hashes. The
 differential suite is synthetic-fixture evidence, not a substitute for real
 game-data differential runs.

@@ -353,7 +353,17 @@ GEM_ROWS: dict[str, list[dict[str, object]]] = {
         {
             "Id": "FireballPlayer",
             "StatDescription": "gem_stat_descriptions.csd",
+            "WeaponRequirements": 0,
         },
+    ],
+    "ActiveSkillWeaponRequirement": [
+        {"Id": "Any", "WieldableClasses": [0], "String": -1},
+    ],
+    "WieldableClasses": [
+        {"ItemClass": 0},
+    ],
+    "ItemClassCategories": [
+        {"Id": "Bow", "Text": "Bow"},
     ],
     "GrantedEffectStatSets": [
         {"Id": "Fireball", "Label": 0},
@@ -394,9 +404,76 @@ CATALOG_ROWS: dict[str, list[dict[str, object]]] = {
 }
 
 
+def storage_key(path: str) -> int:
+    data = path.lower().encode("utf-8")
+    mask = (1 << 64) - 1
+    mix = 0xC6A4A7935BD1E995
+    h = 0
+    pos = 0
+    while pos + 8 <= len(data):
+        word = (int.from_bytes(data[pos:pos + 8], "little") * mix) & mask
+        h = ((h ^ (((word ^ (word >> 47)) * mix) & mask)) * mix) & mask
+        pos += 8
+    if pos < len(data):
+        for i, b in enumerate(data[pos:]):
+            h ^= b << (8 * i)
+        h = (h * mix) & mask
+    h = ((h ^ (h >> 47)) * mix) & mask
+    return (h ^ (h >> 47)) & mask
+
+
+def bundle_frame(data: bytes, stored: bool = True) -> bytes:
+    count = (len(data) + 255) // 256
+    prefix = 2 if stored else 0
+    packed = len(data) + prefix * count
+    out = bytearray()
+    for value in (len(data), packed, 48 + 4 * count, 8, 0, len(data), 0,
+                  packed, 0, count, 256):
+        out += struct.pack("<I", value & 0xffffffff)
+    out += b"\x00" * 16
+    for i in range(count):
+        out += struct.pack("<I", min(256, len(data) - i * 256) + prefix)
+    for i in range(count):
+        if stored:
+            out += bytes([0x4c, 6])
+        out += data[i * 256:(i + 1) * 256]
+    return bytes(out)
+
+
+def write_bundle(schema: Schema, root: Path, game: int) -> None:
+    files: list[tuple[str, bytes]] = []
+    for path in sorted(root.rglob("*.datc64")):
+        rel = path.relative_to(root).as_posix()
+        files.append((rel, path.read_bytes()))
+    if not files:
+        return
+    blob = bytearray()
+    entries = []
+    for rel, raw in files:
+        entries.append((storage_key(rel), len(blob), len(raw)))
+        blob += raw
+    index = bytearray()
+    index += struct.pack("<I", 1)
+    index += struct.pack("<I", 4) + b"test"
+    index += struct.pack("<I", 0)
+    index += struct.pack("<I", len(entries))
+    for key, offset, size in entries:
+        index += struct.pack("<Q", key)
+        index += struct.pack("<I", 0)
+        index += struct.pack("<I", offset)
+        index += struct.pack("<I", size)
+    index += struct.pack("<I", 1)
+    index += struct.pack("<Q", 0)
+    index += b"\x00" * 64
+    bundles = root / "Bundles2"
+    bundles.mkdir(parents=True, exist_ok=True)
+    (bundles / "_.index.bin").write_bytes(bundle_frame(bytes(index)))
+    (bundles / "test.bundle.bin").write_bytes(bundle_frame(bytes(blob)))
+
+
 def build_fixture(schema: Schema, root: Path, game: int, patch: str,
                   tables: dict[str, list[dict[str, object]]],
-                  csd: dict[str, str] | None = None) -> None:
+                  csd: dict[str, str] | None = None, bundle: bool = False) -> None:
     if root.exists():
         shutil.rmtree(root)
     root.mkdir(parents=True)
@@ -410,6 +487,8 @@ def build_fixture(schema: Schema, root: Path, game: int, patch: str,
         csd_dir.mkdir(parents=True, exist_ok=True)
         for name, text in csd.items():
             (csd_dir / name).write_bytes(text.encode("utf-16le"))
+    if bundle:
+        write_bundle(schema, root, game)
 
 
 # ---------------------------------------------------------------------------
@@ -549,8 +628,8 @@ def main() -> int:
                    'description\n1 fire_damage\n1\n# "Deals {0} Fire Damage"\n'})
     build_fixture(schema, dg, 2, G2_PATCH, GEM_ROWS,
                   {"gem_stat_descriptions.csd":
-                   'description\n1 base_fire_damage\n1\n# "Deals {0} Fire Damage"\n'})
-    build_fixture(schema, dc, 2, G2_CATALOG_PATCH, CATALOG_ROWS)
+                   'description\n1 base_fire_damage\n1\n# "Deals {0} Fire Damage"\n'}, bundle=True)
+    build_fixture(schema, dc, 2, G2_CATALOG_PATCH, CATALOG_ROWS, bundle=True)
     schema_input = FIXTURE_ROOT / "schema-input.json"
     schema_input.write_text(json.dumps({
         "tables": [{

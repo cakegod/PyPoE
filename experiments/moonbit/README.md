@@ -172,8 +172,8 @@ Goose's 116 lines rely on `json.goose` and `to_chars` in `table_io.cpp`.
   offending table/row/column/field, and tests assert exact messages. Private
   arrays plus copied inputs keep the invariants true after construction.
 - The toolchain is one `moon` command with `fmt`, `check`, `test`, and
-  multi-target builds. Clean `moon check` is ~0.17 s and the warm test loop is
-  ~59 ms, which makes red/green cycles fast.
+  multi-target builds. Clean `moon check` is ~0.2 s and the warm test loop is
+  ~85 ms, which makes red/green cycles fast.
 - Native output is small and self-contained, uses less memory than CPython on
   the same fixture, and doc tests keep API examples executable.
 - Typed `suberror` values and `raise`/`catch ... noraise` make write failures
@@ -183,8 +183,8 @@ Goose's 116 lines rely on `json.goose` and `to_chars` in `table_io.cpp`.
 
 - **Python-compatible JSON is not in the standard library.** Python's
   `json.dumps` options (`indent=4`, separators, `ensure_ascii`, escaping of
-  0x7f and non-BMP surrogate pairs) had to be reimplemented (~278 lines
-  including the `Json` tree).
+  0x7f and non-BMP surrogate pairs) had to be reimplemented (~265 physical /
+  225 code lines including the internal `Json` tree).
 - **Float formatting differs.** MoonBit's `Double::to_string()` uses different
   fixed/scientific thresholds, exponent spelling, and drops `-0.0`; the port
   needs `format_double` to rewrite its shortest digits into CPython `repr`
@@ -194,7 +194,8 @@ Goose's 116 lines rely on `json.goose` and `to_chars` in `table_io.cpp`.
 - **Validation and ownership cost lines and memory.** The spec model grew to
   ~448 code lines, including cross-namespace name checks, cycle detection and
   defensive copies; the deep copy also adds fixture-construction time and
-  memory (66 MB vs 41 MB before the copy was added).
+  memory (66 MB on the 100k benchmark; an earlier build without the defensive
+  copy measured ~41 MB).
 - **Small 1.0-RC API frictions:** `alias`, `virtual`, and `with` are keywords
   in struct/function positions (hence `Field::make`), cross-package
   constructors need `pub(all)`, string slicing returns `StringView` and needs
@@ -256,4 +257,14 @@ $GOOSE build main.goose --offline -o goose_bench
 ../../../.venv/bin/python ../bench_goose.py generate 100000 6 /tmp/goose_big
 ./goose_bench /tmp/goose_big/data.dat /tmp/goose_big/header.json \
   /tmp/goose_big/virtual_header.json 6 Rows100000.dat >/dev/null
+
+# Goose test-loop substitute: generate 8 x 513-row variants once, then time
+# only the eight harness processes (output discarded).
+for v in 0 1 2 3 4 5 6 7; do
+  ../../../.venv/bin/python ../bench_goose.py generate 513 "$v" "/tmp/goose_v$v" >/dev/null
+done
+time (for v in 0 1 2 3 4 5 6 7; do
+  ./goose_bench "/tmp/goose_v$v/data.dat" "/tmp/goose_v$v/header.json" \
+    "/tmp/goose_v$v/virtual_header.json" "$v" Rows513.dat >/dev/null
+done)
 ```

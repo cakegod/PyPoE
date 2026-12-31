@@ -1,0 +1,5 @@
+Package {
+    name: "pypoe_blood"
+    version: "0.1.0"
+    entry: "pypoe_blood.main"
+}

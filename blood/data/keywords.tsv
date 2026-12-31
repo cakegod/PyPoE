@@ -1,0 +1,208 @@
+Abyssalify	Desecrated modifier	Desecrate
+Accuracy		Accurate
+Aftershock	Aftershock
+Ailments	Ailment
+AilmentSpread	Spread
+AilmentThreshold	Ailment	Ailment Threshold
+Allies	Ally	Allied	Allies
+Ammunition	Ammunition	Crossbow Ammunition Skill	Ammunition Skill
+AncestralBoost		Ancestrally Boosted
+ArcaneSurge
+Archon	Archon
+ArmourBreak		Armour Break	Armour Broken	Break Armour	Breaks Armour	Breaking Armour	Broken Armour	Fully Armour Broken	Fully Break	Fully Broken Armour	Fully Breaking Armour	Fully Broken	Break
+ArmourOverbreak	Armour Break
+ArmouredShield	Shield	Armoured Shield
+ArtificersOrb
+Attributes	Attribute	attribute
+Attack	Attack
+Aura	Aura
+Axe	Axe
+AzmeriSpirit	Azmerian wisp	Azmerian Wisp	Azmeri Spirit
+Banner	Banner	Banner Skill
+Bleeding	Bleed	Bleeding
+BloodLoss
+BlueFlamesOfChayula	Blue Flame of Chayula	Blue Flames of Chayula
+BooleanDamageRoll	Damage
+Bow	Bow
+BrokenStance
+Buckler	Buckler
+BuffEffect	Buff
+BuffMagnitude	Magnitude
+Burning	Ignite	Burn
+Catalyst	Catalyst
+Channelling		Channelled
+ChaosOrb
+Charges	Charge	Endurance Charge	Frenzy Charge	Power Charge
+Charm	Charm
+ChilledGround
+Conditional	Conditional	Condition
+ConsecratedGround
+ContainsAbyss
+ContainsBreach
+ContainsDelirium
+ContainsExpedition
+ContainsIrradiated
+ContainsRitual
+CooldownRecovery	Cooldown	Cooldown Recovery Rate	Cooldowns Recover
+Corpse	Corpse
+Corrupted	Corrupted
+CorruptedBlood
+Command	Command
+Companion	Companion
+Conversion	Damage conversion	Damage Conversion
+Critical	Critical hit	Critical	Critical Hit	Critical Hit Chance	Critically Hit	Critically hit
+CriticalDamageBonus
+CriticalWeakness
+Crossbow	Crossbow
+CrushingBlow		Crushing Blow
+CullingStrike	Culling strike	Cull	Culling Strike
+Curse	Curse
+Dagger	Dagger
+DamageTypes	Damage type	Damage Type
+DamagingAilments		Damaging Ailment
+Debuff	Debuff
+DetonationTime		Detonate	Detonation
+Detonator	Detonator	Detonator Skill
+DistilledEmotion	Liquid emotion	Liquid Emotion
+DualWield	Dual wielding	Dual Wielding
+EasyTargetDebuff
+Electrocute	Electrocute	Electrocution
+ElementalAilments	Elemental ailment	Ailment	Elemental Ailment
+ElementalDamage	Elemental damage	Elemental	Elemental Damage	Elemental Hit Damage
+ElementalGround	Ground surface	Elemental Ground Surfaces
+ElementalInfusion	Infusion	Elemental Infusion	Infused
+Empowered	Empowered skill	Empower	Empowered Skill
+EnergyShield
+EnergyShieldLeech	Energy shield leech	Energy Shield Leech	Energy Shield leech	Leech Energy Shield	Leech
+EquipArmour	Armour (equipment)	Equippable Armour
+ESRecharge	Energy Shield	Energy Shield Recharge
+ESRechargeRate	Energy Shield	Energy Shield Recharge Rate
+Essence	Essence (encounter)
+Evasion		Evasion Rating
+ExpectedKnockback		Expected knockback
+Exposure
+FasterESRechargeStart	Energy Shield	Faster Start of Energy Shield Recharge
+FinalStrike
+Flail	Flail
+Flask	Flask	flask
+FlameArchon	Archon	Flame Archon
+FlamesOfChayula		Flame Of Chayula	Flames Of Chayula	Flames of Chayula
+Focus	Focus	Foci
+ForksCrit
+Freeze		Freezing
+Grenade	Grenade	Grenade Skill
+Hazard	Hazard
+HeavyStun		Heavily Stun
+HeavyStunPlayer	Heavy Stun	Heavily Stun
+HitDamage	Hit	Damaging Hit	Damaging hit	Hit Damage
+IceArchon	Archon	Ice Archon
+IceCrystals	Ice Crystal
+IceFragment	Ice Fragment
+Ignite		Igniting
+IgnitedGround
+IgnoreResistances
+Invoke	Invocation	Invoke	Invoking
+ItemRarity	Rarity	Normal	Rare	Magic	Unique
+JaggedGround
+KillingBlow	Kill	Killing Blow
+Knockback		Knock Back	Knock back	Knocking Back
+LifeLeech		Leech Life	Leech
+LifeLoss
+LightningAilment	Lightning Ailment	Lightning ailment
+LightningArchon	Archon	Lightning Archon
+LightStun
+Logbook	Logbook
+LowLife
+Mace	Mace
+ManaLeech		Leech Mana	Leech
+MarkofAbyssalLord
+MartialWeapon		Martial Weapon	Martial weapon	martial weapon
+MaximumResistances	Maximum Resistance	Maximum Resistance	Maximum Fire Resistance	Maximum Cold Resistance	Maximum Lightning Resistance	Maximum Chaos Resistance
+Meta	Meta Gem
+MinionDeath	Minion death
+Minion	Minion
+MoltenFissure	Molten fissure	Molten Fissure
+MonsterCategory	Monster category	Monster Category
+MonsterModifiers	Monster modifier	Monster Modifier
+NonDamagingAilments		Non-Damaging Ailment
+Offering	Offering	Offering Skill
+OilGround	Oiled ground	Oil Ground	Oil ground
+Omen	Omen
+OrbOfAlchemy
+OrbOfAlteration
+OrbOfChance
+OrbOfTransmutation
+OvercappedBlock		Overcapped Block
+ParriedDebuff	Parry	Parried	Parried Debuff
+Payoff	Payoff	Payoff Skill
+Penetration		Resistance Penetration
+PerfectionBuff
+PerfectTiming		Perfectly Timing
+Physical	Physical	Physical Damage	Physical damage
+PlayerPossessed	Azmerian wisp
+Tablet	Precursor tablet	Precursor Tablet
+PrimedElectrocution
+PrimedFreeze
+PrimedPin
+PrimedStun
+PurpleFlamesOfChayula		Purple Flames of Chayul
+Quality		quality
+Quarterstaff	Quarterstaff	Quarterstaves
+Quiver	Quiver
+RageLeech		Leech Rage	Leech
+Rarity		Normal	Rare	Magic	Unique
+RegalOrb
+RedFlamesOfChayula	Red Flame of Chayula	Red Flames of Chayula
+Relic	Relic
+Remnant	Remnant
+Resistances	Resistance	Resistances	Elemental Resistance	Fire Resistance	Cold Resistance	Lightning Resistance	Chaos Resistance
+ResistedBy	Resistance
+Reviving
+RivenArmour
+RogueExile		Rogue Exiles
+Rune	Rune
+RunicInscription
+Sacrifice	Sacrifice (keyword)
+Sanctified	Sanctified
+Sceptre	Sceptre
+Shield	Shield
+ShockedGround
+SkillSpeed
+Slam	Slam
+SoulEater
+SoulEaterMonster	Soul Eater
+Spear	Spear
+Spell	Spell
+SpiritOfTheBearPossessedPlayer	Azmerian wisp
+SpiritOfTheBoarPossessedPlayer	Azmerian wisp
+SpiritOfTheCatPossessedPlayer	Azmerian wisp
+SpiritOfTheOwlPossessedPlayer	Azmerian wisp
+SpiritOfTheOxPossessedPlayer	Azmerian wisp
+SpiritOfTheSerpentPossessedPlayer	Azmerian wisp
+SpiritOfTheStagPossessedPlayer	Azmerian wisp
+SpiritOfTheWolfPossessedPlayer	Azmerian wisp
+Staff	Staff	Staves
+StatConversion	Stat conversion	Stat Conversion
+StatGain	Gain
+StunThreshold	Stun Threshold
+SunderedArmour	Sundered Armour
+SupportGem	Support Gem
+SurpassChance	Surpassing chance	Surpass Chance	Surpass chance	Surpassing Chance
+Sword	Sword
+Talisman	Talisman
+ThornsRetaliation	Thorns	Retaliate with Thorns
+Total	-
+TotalPlus	-
+Totem	Totem
+Trap	Trap
+Trigger	Trigger
+UnboundFury
+UnholyMight
+Wand	Wand
+Warcry	Warcry	Warcries	Warcry Skill
+Waystone	Waystone
+WeaponSetPassiveSkillPoints
+WeaponSets	Weapon set	Weapon Set
+Wells	Well
+Withered		Wither
+WitheringGround

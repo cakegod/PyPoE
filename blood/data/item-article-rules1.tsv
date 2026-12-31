@@ -1,0 +1,80 @@
+# Metadata ID	English article suffix (-: resolve; =: unqualified)	name override	page override	icon override
+Metadata/Items/Amulets/Talismans/Talisman1_1	 (legacy)	-	-	-
+Metadata/Items/Amulets/Talismans/Talisman2_6_1	 (Fire Damage taken as Cold Damage)	-	-	-
+Metadata/Items/Amulets/Talismans/Talisman2_6_2	 (Fire Damage taken as Lightning Damage)	-	-	-
+Metadata/Items/Amulets/Talismans/Talisman2_6_3	 (Cold Damage taken as Fire Damage)	-	-	-
+Metadata/Items/Amulets/Talismans/Talisman2_6_4	 (Cold Damage taken as Lightning Damage)	-	-	-
+Metadata/Items/Amulets/Talismans/Talisman2_6_5	 (Lightning Damage taken as Cold Damage)	-	-	-
+Metadata/Items/Amulets/Talismans/Talisman2_6_6	 (Lightning Damage taken as Fire Damage)	-	-	-
+Metadata/Items/Amulets/Talismans/Talisman3_6_1	 (Power Charge on Kill)	-	-	-
+Metadata/Items/Amulets/Talismans/Talisman3_6_2	 (Frenzy Charge on Kill)	-	-	-
+Metadata/Items/Amulets/Talismans/Talisman3_6_3	 (Endurance Charge on Kill)	-	-	-
+Metadata/Items/Amulets/Talismans/Talisman4	 (legacy)	-	-	-
+Metadata/Items/Amulets/Talismans/TalismanBlackMaw	=	-	-	-
+Metadata/Items/Amulets/Talismans/TalismanGreatwolf	=	-	-	-
+Metadata/Items/Armours/Boots/BootsAtlas1	 (Cold and Lightning Resistance)	-	-	-
+Metadata/Items/Armours/Boots/BootsAtlas2	 (Fire and Cold Resistance)	-	-	-
+Metadata/Items/Armours/Boots/BootsAtlas3	 (Fire and Lightning Resistance)	-	-	-
+Metadata/Items/Armours/Boots/BootsInt11	=	-	-	-
+Metadata/Items/Armours/Boots/BootsInt4	=	-	-	-
+Metadata/Items/Armours/Boots/BootsStrInt7	=	-	-	-
+Metadata/Items/Armours/Boots/BootsStrInt8	=	-	-	-
+Metadata/Items/Armours/Gloves/GlovesInt11	=	-	-	-
+Metadata/Items/Armours/Gloves/GlovesStrInt7	=	-	-	-
+Metadata/Items/Armours/Gloves/GlovesStrInt8	=	-	-	-
+Metadata/Items/Armours/Helmets/HelmetStrDex12	=	-	-	-
+Metadata/Items/Armours/Helmets/HelmetStrInt4	=	-	-	-
+Metadata/Items/Currency/CurrencyAfflictionOrbHardMode	 (generic)	-	-	-
+Metadata/Items/Currency/CurrencyAncestralSilverCoin	=	-	-	-
+Metadata/Items/Currency/CurrencySilverCoin	 (Prophecy)	-	-	-
+Metadata/Items/Gems/SkillGemArcaneCloak	=	-	-	-
+Metadata/Items/Gems/SkillGemChannelledSnipe	=	-	-	-
+Metadata/Items/Gems/SkillGemConvocation	 (legacy)	-	-	-
+Metadata/Items/Gems/SkillGemConvocationNew	=	-	-	-
+Metadata/Items/Gems/SkillGemEnergyBlade	=	-	-	-
+Metadata/Items/Gems/SkillGemPortal	 (skill gem)	-	-	-
+Metadata/Items/Heist/HeistEquipmentCloak3	=	-	-	-
+Metadata/Items/ItemisedCorpses/HydraMid	 (corpse item)	-	-	-
+Metadata/Items/ItemisedCorpses/OakMid	 (corpse item)	-	-	-
+Metadata/Items/MapFragments/Maven/MavenMapAtlas1	 (quest item)	-	-	-
+Metadata/Items/MapFragments/Primordial/QuestCleansingFireBossKey	 (quest item)	-	-	-
+Metadata/Items/MapFragments/Primordial/QuestCleansingFireKey	 (quest item)	-	-	-
+Metadata/Items/MapFragments/Primordial/QuestTangleBossKey	 (quest item)	-	-	-
+Metadata/Items/MapFragments/Primordial/QuestTangleKey	 (quest item)	-	-	-
+Metadata/Items/QuestItems/Act11/DominusKey	 (quest item)	-	-	-
+Metadata/Items/QuestItems/Act7/KisharaStar	 (quest item)	-	-	-
+Metadata/Items/QuestItems/AllFlameLantern1	 (quest item)	-	-	-
+Metadata/Items/QuestItems/GoldenPages/Page1	 (1 of 4)	-	-	-
+Metadata/Items/QuestItems/GoldenPages/Page2	 (2 of 4)	-	-	-
+Metadata/Items/QuestItems/GoldenPages/Page3	 (3 of 4)	-	-	-
+Metadata/Items/QuestItems/GoldenPages/Page4	 (4 of 4)	-	-	-
+Metadata/Items/Quivers/Quiver10	 (legacy)	-	-	-
+Metadata/Items/Quivers/Quiver11	 (legacy)	-	-	-
+Metadata/Items/Quivers/Quiver12	 (legacy)	-	-	-
+Metadata/Items/Quivers/Quiver13	 (legacy)	-	-	-
+Metadata/Items/Quivers/Quiver6	 (legacy)	-	-	-
+Metadata/Items/Quivers/Quiver7	 (legacy)	-	-	-
+Metadata/Items/Quivers/Quiver8	 (legacy)	-	-	-
+Metadata/Items/Quivers/Quiver9	 (legacy)	-	-	-
+Metadata/Items/Quivers/QuiverDescent	 (Descent)	-	-	-
+Metadata/Items/Quivers/QuiverNew1	=	-	-	-
+Metadata/Items/Quivers/QuiverNew10	=	-	-	-
+Metadata/Items/Quivers/QuiverNew2	=	-	-	-
+Metadata/Items/Quivers/QuiverNew3	=	-	-	-
+Metadata/Items/Quivers/QuiverNew5	=	-	-	-
+Metadata/Items/Quivers/QuiverNew6	=	-	-	-
+Metadata/Items/Quivers/QuiverNew7	=	-	-	-
+Metadata/Items/Quivers/QuiverNew8	=	-	-	-
+Metadata/Items/Relics/SanctumSpecialRelic1	 (strength)	-	-	-
+Metadata/Items/Relics/SanctumSpecialRelic2	 (dexterity)	-	-	-
+Metadata/Items/Relics/SanctumSpecialRelic3	 (intelligence)	-	-	-
+Metadata/Items/Rings/MirrorRing	 (base type)	-	-	-
+Metadata/Items/Rings/Ring12	 (ruby and topaz)	-	-	-
+Metadata/Items/Rings/Ring13	 (sapphire and topaz)	-	-	-
+Metadata/Items/Rings/Ring14	 (ruby and sapphire)	-	-	-
+Metadata/Items/Rings/RingK5a	 (fire and cold)	-	-	-
+Metadata/Items/Rings/RingK5b	 (fire and lightning)	-	-	-
+Metadata/Items/Rings/RingK5c	 (cold and lightning)	-	-	-
+Metadata/Items/Weapons/OneHandWeapons/OneHandAxes/OneHandAxe22	=	-	-	-
+Metadata/Items/Weapons/OneHandWeapons/OneHandSwords/StormBladeOneHand	 (One Handed Sword)	-	-	-
+Metadata/Items/Weapons/TwoHandWeapons/TwoHandSwords/StormBladeTwoHand	 (Two Handed Sword)	-	-	-

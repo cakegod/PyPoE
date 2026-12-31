@@ -1,0 +1,1085 @@
+0	Adrenaline (passive skill)	passive	Adrenaline
+0	Blacksmith (passive skill)	passive	Blacksmith
+0	Eye of the Storm (passive skill)	passive	Eye of the Storm
+0	Feast of Flesh (passive skill)	passive	Feast of Flesh
+0	Intensity (passive skill)	passive	Intensity
+0	{text}	passive_name	*
+0	{text}	allocates	*
+0	Commandment of Blades		Commandment of Blades
+0	Commandment of Flames		Commandment of Flames
+0	Commandment of Force		Commandment of Force
+0	Commandment of Frost		Commandment of Frost
+0	Commandment of Fury		Commandment of Fury
+0	Commandment of Inferno		Commandment of Inferno
+0	Commandment of Ire		Commandment of Ire
+0	Commandment of Light		Commandment of Light
+0	Commandment of Reflection		Commandment of Reflection
+0	Commandment of Spite		Commandment of Spite
+0	Commandment of Thunder		Commandment of Thunder
+0	Commandment of War		Commandment of War
+0	Commandment of Winter		Commandment of Winter
+0	Commandment of the Grave		Commandment of the Grave
+0	Commandment of the Tempest		Commandment of the Tempest
+0	Decree of Blades		Decree of Blades
+0	Decree of Flames		Decree of Flames
+0	Decree of Force		Decree of Force
+0	Decree of Frost		Decree of Frost
+0	Decree of Fury		Decree of Fury
+0	Decree of Inferno		Decree of Inferno
+0	Decree of Ire		Decree of Ire
+0	Decree of Light		Decree of Light
+0	Decree of Reflection		Decree of Reflection
+0	Decree of Spite		Decree of Spite
+0	Decree of Thunder		Decree of Thunder
+0	Decree of War		Decree of War
+0	Decree of Winter		Decree of Winter
+0	Decree of the Grave		Decree of the Grave
+0	Decree of the Tempest		Decree of the Tempest
+0	Edict of Blades		Edict of Blades
+0	Edict of Flames		Edict of Flames
+0	Edict of Force		Edict of Force
+0	Edict of Frost		Edict of Frost
+0	Edict of Fury		Edict of Fury
+0	Edict of Inferno		Edict of Inferno
+0	Edict of Ire		Edict of Ire
+0	Edict of Light		Edict of Light
+0	Edict of Reflection		Edict of Reflection
+0	Edict of Spite		Edict of Spite
+0	Edict of Thunder		Edict of Thunder
+0	Edict of War		Edict of War
+0	Edict of Winter		Edict of Winter
+0	Edict of the Grave		Edict of the Grave
+0	Edict of the Tempest		Edict of the Tempest
+0	Word of Blades		Word of Blades
+0	Word of Flames		Word of Flames
+0	Word of Force		Word of Force
+0	Word of Frost		Word of Frost
+0	Word of Fury		Word of Fury
+0	Word of Inferno		Word of Inferno
+0	Word of Ire		Word of Ire
+0	Word of Light		Word of Light
+0	Word of Reflection		Word of Reflection
+0	Word of Spite		Word of Spite
+0	Word of Thunder		Word of Thunder
+0	Word of War		Word of War
+0	Word of Winter		Word of Winter
+0	Word of the Grave		Word of the Grave
+0	Word of the Tempest		Word of the Tempest
+0	Vaal Absolution		Vaal Absolution
+0	Vaal Animate Weapon		Vaal Animate Weapon
+0	Vaal Arctic Armour		Vaal Arctic Armour
+0	Vaal Arc		Vaal Arc
+0	Vaal Blade Flurry		Vaal Blade Flurry
+0	Vaal Blade Vortex		Vaal Blade Vortex
+0	Vaal Blight		Vaal Blight
+0	Vaal Breach		Vaal Breach
+0	Vaal Burning Arrow		Vaal Burning Arrow
+0	Vaal Caustic Arrow		Vaal Caustic Arrow
+0	Vaal Clarity		Vaal Clarity
+0	Vaal Cleave		Vaal Cleave
+0	Vaal Cold Snap		Vaal Cold Snap
+0	Vaal Cyclone		Vaal Cyclone
+0	Vaal Detonate Dead		Vaal Detonate Dead
+0	Vaal Discipline		Vaal Discipline
+0	Vaal Domination		Vaal Domination
+0	Vaal Double Strike		Vaal Double Strike
+0	Vaal Earthquake		Vaal Earthquake
+0	Vaal Fireball		Vaal Fireball
+0	Vaal Firestorm		Vaal Firestorm
+0	Vaal Flameblast		Vaal Flameblast
+0	Vaal Flicker Strike		Vaal Flicker Strike
+0	Vaal Glacial Hammer		Vaal Glacial Hammer
+0	Vaal Grace		Vaal Grace
+0	Vaal Ground Slam		Vaal Ground Slam
+0	Vaal Haste		Vaal Haste
+0	Vaal Ice Nova		Vaal Ice Nova
+0	Vaal Ice Shot		Vaal Ice Shot
+0	Vaal Immortal Call		Vaal Immortal Call
+1	Vaal Impurity of Fire		Vaal Impurity of Fire
+1	Vaal Impurity of Ice		Vaal Impurity of Ice
+1	Vaal Impurity of Lightning		Vaal Impurity of Lightning
+1	Vaal Lightning Arrow		Vaal Lightning Arrow
+1	Vaal Lightning Strike		Vaal Lightning Strike
+1	Vaal Lightning Trap		Vaal Lightning Trap
+1	Vaal Lightning Warp		Vaal Lightning Warp
+1	Vaal Molten Shell		Vaal Molten Shell
+1	Vaal Molten Strike		Vaal Molten Strike
+1	Vaal Power Siphon		Vaal Power Siphon
+1	Vaal Rain of Arrows		Vaal Rain of Arrows
+1	Vaal Reap		Vaal Reap
+1	Vaal Reave		Vaal Reave
+1	Vaal Rejuvenation Totem		Vaal Rejuvenation Totem
+1	Vaal Righteous Fire		Vaal Righteous Fire
+1	Vaal Spark		Vaal Spark
+1	Vaal Spectral Throw		Vaal Spectral Throw
+1	Vaal Storm Call		Vaal Storm Call
+1	Vaal Summon Skeletons		Vaal Summon Skeletons
+1	Vaal Venom Gyre		Vaal Venom Gyre
+1	Vaal Volcanic Fissure		Vaal Volcanic Fissure
+1	Alchemist's Mark		Alchemist's Mark
+1	Ancestral Cry		Ancestral Cry
+1	Ancestral Protector		Ancestral Protector
+1	Ancestral Warchief		Ancestral Warchief
+1	Anger		Anger
+1	Animate Guardian	guardian	Animate Guardian	Animated Guardian
+1	Animate Weapon		Animate Weapon	Animate Weapons	Animated Weapon	Animated Weapons
+1	Arcane Cloak		Arcane Cloak
+1	Arcanist Brand		Arcanist Brand
+1	Arctic Armour		Arctic Armour
+1	Armageddon Brand		Armageddon Brand
+1	Artillery Ballista		Artillery Ballista
+1	Assassin's Mark		Assassin's Mark
+1	Autoexertion		Autoexertion
+1	Automation		Automation
+1	Ball Lightning		Ball Lightning
+1	Bane		Bane
+1	Barrage		Barrage
+1	Battlemage's Cry		Battlemage's Cry
+1	Bear Trap		Bear Trap
+1	Berserk		Berserk
+1	Blade Blast		Blade Blast
+1	Blade Flurry		Blade Flurry
+1	Blade Trap		Blade Trap
+1	Blade Vortex		Blade Vortex
+1	Bladefall		Bladefall
+1	Bladestorm		Bladestorm
+1	Blast Rain		Blast Rain
+1	Blazing Salvo		Blazing Salvo
+1	Blink Arrow		Blink Arrow
+1	Blood and Sand		Blood and Sand
+1	Blood Rage		Blood Rage
+1	Bodyswap		Bodyswap
+1	Bone Offering		Bone Offering
+1	Boneshatter		Boneshatter
+1	Brand Recall		Brand Recall
+1	Burning Arrow		Burning Arrow
+1	Caustic Arrow		Caustic Arrow
+1	Chain Hook		Chain Hook
+1	Charged Dash		Charged Dash
+1	Clarity		Clarity
+1	Cleave		Cleave
+1	Cobra Lash		Cobra Lash
+1	Cold Snap		Cold Snap
+1	Conductivity		Conductivity
+1	Conflagration		Conflagration
+1	Consecrated Path		Consecrated Path
+1	Contagion		Contagion
+1	Conversion Trap		Conversion Trap
+1	Convocation		Convocation
+1	Corrupting Fever		Corrupting Fever
+1	Crackling Lance		Crackling Lance
+1	Creeping Frost		Creeping Frost
+1	Cremation		Cremation
+1	Crushing Fist		Crushing Fist
+1	Cyclone		Cyclone
+1	Dark Bargain		Dark Bargain
+1	Decoy Totem		Decoy Totem
+1	Defiance Banner		Defiance Banner
+1	Desecrate		Desecrate
+1	Despair		Despair
+1	Destructive Link		Destructive Link
+1	Determination		Determination
+1	Detonate Dead		Detonate Dead
+1	Detonate Mines		Detonate Mines
+1	Devouring Totem		Devouring Totem
+1	Discharge		Discharge
+1	Discipline		Discipline
+1	Divine Blast		Divine Blast
+1	Divine Ire		Divine Ire
+1	Divine Retribution		Divine Retribution
+1	Dominating Blow		Dominating Blow
+1	Double Strike		Double Strike
+1	Dread Banner		Dread Banner
+1	Dual Strike		Dual Strike
+1	Earthquake		Earthquake
+2	Earthshatter		Earthshatter
+2	Elemental Hit		Elemental Hit
+2	Elemental Weakness		Elemental Weakness
+2	Enduring Cry		Enduring Cry
+2	Energy Blade		Energy Blade
+2	Enfeeble		Enfeeble
+2	Ensnaring Arrow		Ensnaring Arrow
+2	Essence Drain		Essence Drain
+2	Ethereal Knives		Ethereal Knives
+2	Eviscerate		Eviscerate
+2	Explosive Arrow		Explosive Arrow
+2	Explosive Concoction		Explosive Concoction
+2	Explosive Trap		Explosive Trap
+2	Exsanguinate		Exsanguinate
+2	Eye of Winter		Eye of Winter
+2	Fire Trap		Fire Trap
+2	Fireball		Fireball
+2	Firestorm		Firestorm
+2	Flame Dash		Flame Dash
+2	Flame Link		Flame Link
+2	Flame Surge		Flame Surge
+2	Flame Wall		Flame Wall
+2	Flameblast		Flameblast
+2	Flamethrower Trap		Flamethrower Trap
+2	Flammability		Flammability
+2	Flesh and Stone		Flesh and Stone
+2	Flesh Offering		Flesh Offering
+2	Flicker Strike		Flicker Strike
+2	Forbidden Rite		Forbidden Rite
+2	Freezing Pulse		Freezing Pulse
+2	Frost Blades		Frost Blades
+2	Frost Bomb		Frost Bomb
+2	Frost Shield		Frost Shield
+2	Frost Wall		Frost Wall
+2	Frostbite		Frostbite
+2	Frostblink		Frostblink
+2	Frostbolt		Frostbolt
+2	Frozen Legion		Frozen Legion
+2	Galvanic Arrow		Galvanic Arrow
+2	Galvanic Field		Galvanic Field
+2	General's Cry		General's Cry
+2	Glacial Cascade		Glacial Cascade
+2	Glacial Hammer		Glacial Hammer
+2	Glacial Shield Swipe		Glacial Shield Swipe
+2	Grace		Grace
+2	Ground Slam		Ground Slam
+2	Haste		Haste
+2	Hatred		Hatred
+2	Heavy Strike		Heavy Strike
+2	Herald of Agony		Herald of Agony
+2	Herald of Ash		Herald of Ash
+2	Herald of Ice		Herald of Ice
+2	Herald of Purity		Herald of Purity
+2	Herald of Thunder		Herald of Thunder
+2	Hexblast		Hexblast
+2	Holy Flame Totem		Holy Flame Totem
+2	Holy Hammers		Holy Hammers
+2	Holy Strike		Holy Strike
+2	Holy Sweep		Holy Sweep
+2	Hydrosphere		Hydrosphere
+2	Ice Crash		Ice Crash
+2	Ice Nova		Ice Nova
+2	Ice Shot		Ice Shot
+2	Ice Spear		Ice Spear
+2	Ice Trap		Ice Trap
+2	Icicle Mine		Icicle Mine
+2	Immortal Call		Immortal Call
+2	Incinerate		Incinerate
+2	Infernal Blow		Infernal Blow
+2	Infernal Cry		Infernal Cry
+2	Intimidating Cry		Intimidating Cry
+2	Intuitive Link		Intuitive Link
+2	Kinetic Blast		Kinetic Blast
+2	Kinetic Bolt		Kinetic Bolt
+2	Kinetic Fusillade		Kinetic Fusillade
+2	Kinetic Rain		Kinetic Rain
+2	Lacerate		Lacerate
+2	Lancing Steel		Lancing Steel
+2	Leap Slam		Leap Slam
+2	Lightning Arrow		Lightning Arrow
+2	Lightning Conduit		Lightning Conduit
+2	Lightning Spire Trap		Lightning Spire Trap
+2	Lightning Strike		Lightning Strike
+2	Lightning Tendrils		Lightning Tendrils
+2	Lightning Trap		Lightning Trap
+2	Lightning Warp		Lightning Warp
+2	Malevolence		Malevolence
+2	Manabond		Manabond
+2	Mana-Infused Staff		Mana-Infused Staff
+2	Mirror Arrow		Mirror Arrow
+2	Molten Shell		Molten Shell
+2	Molten Strike		Molten Strike
+2	Orb of Storms		Orb of Storms
+2	Pact of Beidat		Pact of Beidat
+2	Pact of Ghorr		Pact of Ghorr
+2	Pact of K'Tash		Pact of K'Tash
+2	Pact of Lycia		Pact of Lycia
+3	Penance Brand		Penance Brand
+3	Perforate		Perforate
+3	Pestilent Strike		Pestilent Strike
+3	Petrified Blood		Petrified Blood
+3	Phase Run		Phase Run
+3	Plague Bearer		Plague Bearer
+3	Poacher's Mark		Poacher's Mark
+3	Poisonous Concoction		Poisonous Concoction
+3	Portal		Portal
+3	Power Siphon		Power Siphon
+3	Precision		Precision
+3	Pride		Pride
+3	Protective Link		Protective Link
+3	Puncture		Puncture
+3	Punishment		Punishment
+3	Purifying Flame		Purifying Flame
+3	Purity of Elements		Purity of Elements
+3	Purity of Fire		Purity of Fire
+3	Purity of Ice		Purity of Ice
+3	Purity of Lightning		Purity of Lightning
+3	Pyroclast Mine		Pyroclast Mine
+3	Quickstep		Quickstep
+3	Rage Vortex		Rage Vortex
+3	Rain of Arrows		Rain of Arrows
+3	Raise Spectre		Raise Spectre	Raise Spectres	Raised Spectre	Raised Spectres
+3	Raise Zombie		Raise Zombie	Raise Zombies	Raised Zombie	Raised Zombies
+3	Rallying Cry		Rallying Cry
+3	Reave		Reave
+3	Rejuvenation Totem		Rejuvenation Totem
+3	Righteous Fire		Righteous Fire
+3	Rolling Magma		Rolling Magma
+3	Scorching Ray		Scorching Ray
+3	Scourge Arrow		Scourge Arrow
+3	Searing Bond		Searing Bond
+3	Seismic Cry		Seismic Cry
+3	Seismic Trap		Seismic Trap
+3	Shattering Steel		Shattering Steel
+3	Shield Charge		Shield Charge
+3	Shield Crush		Shield Crush
+3	Shield of Light		Shield of Light
+3	Shock Nova		Shock Nova
+3	Shockwave Totem		Shockwave Totem
+3	Shrapnel Ballista		Shrapnel Ballista
+3	Siege Ballista		Siege Ballista
+3	Sigil of Power		Sigil of Power
+3	Siphoning Trap		Siphoning Trap
+3	Smite		Smite
+3	Smoke Mine		Smoke Mine
+3	Snipe		Snipe
+3	Sniper's Mark		Sniper's Mark
+3	Somatic Shell		Somatic Shell
+3	Soul Link		Soul Link
+3	Soulrend		Soulrend
+3	Spark		Spark
+3	Spectral Helix		Spectral Helix
+3	Spectral Shield Throw		Spectral Shield Throw
+3	Spectral Throw		Spectral Throw
+3	Spellslinger		Spellslinger
+3	Spirit Offering		Spirit Offering
+3	Split Arrow		Split Arrow
+3	Splitting Steel		Splitting Steel
+3	Static Strike		Static Strike
+3	Steelskin		Steelskin
+3	Storm Brand		Storm Brand
+3	Storm Burst		Storm Burst
+3	Storm Call		Storm Call
+3	Storm Rain		Storm Rain
+3	Stormbind		Stormbind
+3	Stormblast Mine		Stormblast Mine
+3	Summon Carrion Golem		Summon Carrion Golem	Summon Carrion Golems	Summoned Carrion Golem	Summoned Carrion Golems
+3	Summon Chaos Golem		Summon Chaos Golem	Summon Chaos Golems	Summoned Chaos Golem	Summoned Chaos Golems
+3	Summon Flame Golem		Summon Flame Golem	Summon Flame Golems	Summoned Flame Golem	Summoned Flame Golems
+3	Summon Holy Relic		Summon Holy Relic	Summon Holy Relics	Summoned Holy Relic	Summoned Holy Relics
+3	Summon Ice Golem		Summon Ice Golem	Summon Ice Golems	Summoned Ice Golem	Summoned Ice Golems
+3	Summon Lightning Golem		Summon Lightning Golem	Summon Lightning Golems	Summoned Lightning Golem	Summoned Lightning Golems
+3	Summon Raging Spirit		Summon Raging Spirit	Summon Raging Spirits	Summoned Raging Spirit	Summoned Raging Spirits
+3	Summon Reaper		Summon Reaper	Summon Reapers	Summoned Reaper	Summoned Reapers
+3	Summon Skeletons		Summon Skeleton	Summon Skeletons	Summoned Skeleton	Summoned Skeletons
+3	Summon Skitterbots		Summon Skitterbot	Summon Skitterbots	Summoned Skitterbot	Summoned Skitterbots
+3	Summon Stone Golem		Summon Stone Golem	Summon Stone Golems	Summoned Stone Golem	Summoned Stone Golems
+3	Sunder		Sunder
+3	Swordstorm		Swordstorm
+3	Tectonic Slam		Tectonic Slam
+3	Tempest Shield		Tempest Shield
+3	Temporal Chains		Temporal Chains
+3	Temporal Rift		Temporal Rift
+3	Thunderstorm		Thunderstorm
+3	Tornado Shot		Tornado Shot
+3	Tornado		Tornado
+3	Toxic Rain		Toxic Rain
+3	Unearth		Unearth
+3	Vampiric Link		Vampiric Link
+3	Vengeful Cry		Vengeful Cry
+3	Venom Gyre		Venom Gyre
+3	Vigilant Strike		Vigilant Strike
+3	Viper Strike		Viper Strike
+3	Vitality		Vitality
+4	Void Sphere		Void Sphere
+4	Volatile Dead		Volatile Dead
+4	Volcanic Fissure		Volcanic Fissure
+4	Voltaxic Burst		Voltaxic Burst
+4	Vortex		Vortex
+4	Vulnerability		Vulnerability
+4	War Banner		War Banner
+4	Warlord's Mark		Warlord's Mark
+4	Wave of Conviction		Wave of Conviction
+4	Whirling Blades		Whirling Blades
+4	Wild Strike		Wild Strike
+4	Winter Orb		Winter Orb
+4	Wintertide Brand		Wintertide Brand
+4	Wither		Wither
+4	Withering Step		Withering Step
+4	Wrath		Wrath
+4	Zealotry		Zealotry
+4	Wall of Force		Wall of Force
+4	Abberath's Fury		Abberath's Fury
+4	Animate Guardian's Weapon		Animate Guardian's Weapon
+4	Approaching Flames		Approaching Flames
+4	Arcane Wake		Arcane Wake
+4	Aspect of the Avian		Aspect of the Avian
+4	Aspect of the Cat		Aspect of the Cat
+4	Aspect of the Crab		Aspect of the Crab
+4	Aspect of the Spider		Aspect of the Spider
+4	Avenging Flame		Avenging Flame
+4	Barkskin		Barkskin
+4	Blazing Glare		Blazing Glare
+4	Blood Offering		Blood Offering
+4	Blood Sacrament		Blood Sacrament
+4	Bone Corpses		Bone Corpses
+4	Bone Nova		Bone Nova
+4	Brandsurge		Brandsurge
+4	Call of Steel		Call of Steel
+4	Caustic Retribution		Caustic Retribution
+4	Ceaseless Flesh		Ceaseless Flesh
+4	Cinders		Cinders
+4	Cold Aegis		Cold Aegis
+4	Consecrate		Consecrate
+4	Contaminate		Contaminate
+4	Corpse Walk		Corpse Walk
+4	Crab Totem		Crab Totem
+4	Create Lesser Shrine		Create Lesser Shrine
+4	Death Aura		Death Aura
+4	Death Walk		Death Walk
+4	Death Wish		Death Wish
+4	Doom Blast		Doom Blast
+4	Doryani's Touch		Doryani's Touch
+4	Elemental Aegis		Elemental Aegis
+4	Elemental Warding		Elemental Warding
+4	Embrace Madness		Embrace Madness
+4	Envy		Envy
+4	Feast of Flesh		Feast of Flesh
+4	Fire Aegis		Fire Aegis
+4	Fire Burst		Fire Burst
+4	Fiery Impact		Fiery Impact
+4	Flames of Judgement		Flames of Judgement
+4	Fog of War		Fog of War
+4	Frozen Sweep		Frozen Sweep
+4	Glimpse of Eternity		Glimpse of Eternity
+4	Gluttony of Elements		Gluttony of Elements
+4	Gore Shockwave		Gore Shockwave
+4	Gravity Sphere		Gravity Sphere
+4	Icestorm		Icestorm
+4	Icicle Burst		Icicle Burst
+4	Illusory Warp		Illusory Warp
+4	Lightning Aegis		Lightning Aegis
+4	Lightning Bolt		Lightning Bolt
+4	Manifest Dancing Dervishes		Manifest Dancing Dervishes
+4	Misty Reflection		Misty Reflection
+4	Molten Burst		Molten Burst
+4	Pacify		Pacify
+4	Penance Mark		Penance Mark
+4	Petrification Statue		Petrification Statue
+4	Physical Aegis		Physical Aegis
+4	Primal Aegis		Primal Aegis
+4	Queen's Demand		Queen's Demand
+4	Raise Spiders		Raise Spider	Raise Spiders	Raised Spider	Raised Spiders
+4	Ravenous		Ravenous
+4	Savage Barnacle		Savage Barnacle
+4	Shade Form		Shade Form
+4	Shield Shatter		Shield Shatter
+4	Shock Ground		Shock Ground
+4	Shockwave (skill)		Shockwave
+4	Signal Prey		Signal Prey
+4	Spectral Spirits		Spectral Spirits
+4	Spirit Burst		Spirit Burst
+4	Stalking Pustule		Stalking Pustule
+4	Stance Swap		Stance Swap
+4	Starfall		Starfall
+4	Storm of Judgement		Storm of Judgement
+4	Summon Arbalists		Summon Arbalist	Summon Arbalists	Summoned Arbalist	Summoned Arbalists
+4	Summon Bestial Rhoa		Summon Bestial Rhoa
+4	Summon Bestial Snake		Summon Bestial Snake
+4	Summon Bestial Ursa		Summon Bestial Ursa
+4	Summon Doedre's Effigy		Summon Doedre's Effigy
+5	Summon Elemental Relic		Summon Elemental Relic
+5	Summon Greater Harbinger of Brutality		Summon Greater Harbinger of Brutality
+5	Summon Greater Harbinger of Directions		Summon Greater Harbinger of Directions
+5	Summon Greater Harbinger of Focus		Summon Greater Harbinger of Focus
+5	Summon Greater Harbinger of Storms		Summon Greater Harbinger of Storms
+5	Summon Greater Harbinger of the Arcane		Summon Greater Harbinger of the Arcane
+5	Summon Greater Harbinger of Time		Summon Greater Harbinger of Time
+5	Summon Harbinger of Brutality		Summon Harbinger of Brutality
+5	Summon Harbinger of Directions		Summon Harbinger of Directions
+5	Summon Harbinger of Focus		Summon Harbinger of Focus
+5	Summon Harbinger of Storms		Summon Harbinger of Storms
+5	Summon Harbinger of the Arcane		Summon Harbinger of the Arcane
+5	Summon Harbinger of Time		Summon Harbinger of Time
+5	Summon Phantasm		Summon Phantasm
+5	Summon Sentinel of Radiance		Summon Sentinel of Radiance
+5	Summon Shaper Memory		Summon Shaper Memory
+5	Summon Spectral Wolf		Summon Spectral Wolf	Summon Spectral Wolves	Summoned Spectral Wolf	Summoned Spectral Wolves
+5	Summon Spirit of Ahuana		Summon Spirit of Ahuana
+5	Summon Spirit of Akoya		Summon Spirit of Akoya
+5	Summon Spirit of Ikiaho		Summon Spirit of Ikiaho
+5	Summon Spirit of Kahuturoa		Summon Spirit of Kahuturoa
+5	Summon Spirit of Kaom		Summon Spirit of Kaom
+5	Summon Spirit of Kiloava		Summon Spirit of Kiloava
+5	Summon Spirit of Maata		Summon Spirit of Maata
+5	Summon Spirit of Rakiata		Summon Spirit of Rakiata
+5	Summon Spirit of Tawhanuku		Summon Spirit of Tawhanuku
+5	Summon Spirit of Utula		Summon Spirit of Utula
+5	Summon Taunting Contraption		Summon Taunting Contraption
+5	Summon Triggerbots		Summon Triggerbots
+5	Summon Void Spawn		Summon Void Spawn
+5	Volatile Anomaly		Summon Volatile Anomaly	Volatile Anomaly
+5	Suspend in Time		Suspend in Time
+5	Tawhoa's Chosen		Tawhoa's Chosen
+5	Tears of Rot		Tears of Rot
+5	Tentacle Whip		Tentacle Whip
+5	Thirst for Blood		Thirst for Blood
+5	Twister		Twister
+5	Unbound Avatar		Unbound Avatar
+5	Unhinge		Unhinge
+5	Unseen Strike		Unseen Strike
+5	Void Gaze		Void Gaze
+5	Void Shot		Void Shot
+5	Ward Shatter		Ward Shatter
+5	Agony Crawler		Agony Crawler
+5	Sentinel of Absolution		Sentinel of Absolution	Sentinels of Absolution
+5	Sentinel of Dominance		Sentinel of Dominance	Sentinels of Dominance
+5	Sentinel of Purity		Sentinel of Purity	Sentinels of Purity
+5	Sentinel of Radiance		Sentinel of Radiance	Sentinels of Radiance
+5	Golem		Summoned Golem	Summoned Golems
+5	Summon Phantasm Support		Summoned Phantasm	Summoned Phantasms
+5	Crucible Passive Skill Tree		Crucible Passive Skill Tree
+5	Crucible Passive Skill		Crucible Passive Skill	Crucible Passive Skills
+5	Passive Skill Tree		Passive Skill Tree	Passive Tree
+5	Passive Skill		Passive Skill	Passives	Passive Skills
+5	Jewel Socket		Jewel Socket	Jewel Sockets
+5	Acrobatics		Acrobatics
+5	Ancestral Bond		Ancestral Bond
+5	Arrow Dancing		Arrow Dancing
+5	Arsenal of Vengeance		Arsenal of Vengeance
+5	Avatar of Fire		Avatar of Fire
+5	Bitter Frost		Bitter Frost
+5	Blood Magic		Blood Magic
+5	Bloodsoaked Blade		Bloodsoaked Blade
+5	Call to Arms		Call to Arms
+5	Chaos Inoculation		Chaos Inoculation
+5	Conduit		Conduit
+5	Crimson Dance		Crimson Dance
+5	Divine Shield		Divine Shield
+5	Eldritch Battery		Eldritch Battery
+5	Elemental Equilibrium		Elemental Equilibrium
+5	Elemental Overload		Elemental Overload
+5	Eternal Youth		Eternal Youth
+5	Ghost Dance		Ghost Dance
+5	Ghost Reaver		Ghost Reaver
+5	Glancing Blows		Glancing Blows
+5	Hex Master		Hex Master
+5	Imbalanced Guard		Imbalanced Guard
+5	Iron Grip		Iron Grip
+5	Iron Reflexes		Iron Reflexes
+5	Iron Will		Iron Will
+5	Lethe Shade		Lethe Shade
+5	Magebane		Magebane
+5	Mind Over Matter		Mind Over Matter
+5	Minion Instability		Minion Instability
+5	Necromantic Aegis		Necromantic Aegis
+5	Pain Attunement		Pain Attunement
+5	Perfect Agony		Perfect Agony
+5	Point Blank		Point Blank
+5	Precise Technique		Precise Technique
+5	Resolute Technique		Resolute Technique
+5	Roiling Tempest		Roiling Tempest
+5	Runebinder		Runebinder
+5	Solipsism		Solipsism
+5	Supreme Ego		Supreme Ego
+5	The Agnostic		The Agnostic
+5	The Impaler		The Impaler
+5	Unwavering Stance		Unwavering Stance
+6	Vaal Pact		Vaal Pact
+6	Versatile Combatant		Versatile Combatant
+6	Voracious Flame		Voracious Flame
+6	Wicked Ward		Wicked Ward
+6	Wind Dancer		Wind Dancer
+6	Zealot's Oath		Zealot's Oath
+6	Chainbreaker		Chainbreaker
+6	Corrupted Soul		Corrupted Soul
+6	Dance with Death		Dance with Death
+6	Divine Flesh		Divine Flesh
+6	Immortal Ambition		Immortal Ambition
+6	Inner Conviction		Inner Conviction
+6	Power of Purpose		Power of Purpose
+6	Second Sight		Second Sight
+6	Strength of Blood		Strength of Blood
+6	Supreme Decadence		Supreme Decadence
+6	Supreme Grandstanding		Supreme Grandstanding
+6	Supreme Ostentation		Supreme Ostentation
+6	Tempered by War		Tempered by War
+6	The Traitor		The Traitor
+6	Transcendence		Transcendence
+6	Disciple of Kitava		Disciple of Kitava
+6	Hollow Palm Technique		Hollow Palm Technique
+6	Kineticism		Kineticism
+6	Lone Messenger		Lone Messenger
+6	Nature's Patience		Nature's Patience
+6	Secrets of Suffering		Secrets of Suffering
+6	Veteran's Awareness		Veteran's Awareness
+6	Everlasting Sacrifice		Everlasting Sacrifice
+6	Shepherd of Souls		Shepherd of Souls
+6	Charge		Endurance, Endurance and Endurance Charge	Endurance, Endurance and Endurance Charges	Endurance, Endurance and Frenzy Charge	Endurance, Endurance and Frenzy Charges	Endurance, Endurance and Power Charge	Endurance, Endurance and Power Charges	Endurance, Endurance or Endurance Charge	Endurance, Endurance or Endurance Charges	Endurance, Endurance or Frenzy Charge	Endurance, Endurance or Frenzy Charges	Endurance, Endurance or Power Charge	Endurance, Endurance or Power Charges	Endurance, Endurance, and Endurance Charge	Endurance, Endurance, and Endurance Charges	Endurance, Endurance, and Frenzy Charge	Endurance, Endurance, and Frenzy Charges	Endurance, Endurance, and Power Charge	Endurance, Endurance, and Power Charges	Endurance, Endurance, or Endurance Charge	Endurance, Endurance, or Endurance Charges	Endurance, Endurance, or Frenzy Charge	Endurance, Endurance, or Frenzy Charges	Endurance, Endurance, or Power Charge	Endurance, Endurance, or Power Charges	Endurance, Frenzy and Endurance Charge	Endurance, Frenzy and Endurance Charges	Endurance, Frenzy and Frenzy Charge	Endurance, Frenzy and Frenzy Charges	Endurance, Frenzy and Power Charge	Endurance, Frenzy and Power Charges	Endurance, Frenzy or Endurance Charge	Endurance, Frenzy or Endurance Charges	Endurance, Frenzy or Frenzy Charge	Endurance, Frenzy or Frenzy Charges	Endurance, Frenzy or Power Charge	Endurance, Frenzy or Power Charges	Endurance, Frenzy, and Endurance Charge	Endurance, Frenzy, and Endurance Charges	Endurance, Frenzy, and Frenzy Charge	Endurance, Frenzy, and Frenzy Charges	Endurance, Frenzy, and Power Charge	Endurance, Frenzy, and Power Charges	Endurance, Frenzy, or Endurance Charge	Endurance, Frenzy, or Endurance Charges	Endurance, Frenzy, or Frenzy Charge	Endurance, Frenzy, or Frenzy Charges	Endurance, Frenzy, or Power Charge	Endurance, Frenzy, or Power Charges	Endurance, Power and Endurance Charge	Endurance, Power and Endurance Charges	Endurance, Power and Frenzy Charge	Endurance, Power and Frenzy Charges	Endurance, Power and Power Charge	Endurance, Power and Power Charges	Endurance, Power or Endurance Charge	Endurance, Power or Endurance Charges	Endurance, Power or Frenzy Charge	Endurance, Power or Frenzy Charges	Endurance, Power or Power Charge	Endurance, Power or Power Charges	Endurance, Power, and Endurance Charge	Endurance, Power, and Endurance Charges	Endurance, Power, and Frenzy Charge	Endurance, Power, and Frenzy Charges	Endurance, Power, and Power Charge	Endurance, Power, and Power Charges	Endurance, Power, or Endurance Charge	Endurance, Power, or Endurance Charges	Endurance, Power, or Frenzy Charge	Endurance, Power, or Frenzy Charges	Endurance, Power, or Power Charge	Endurance, Power, or Power Charges	Frenzy, Endurance and Endurance Charge	Frenzy, Endurance and Endurance Charges	Frenzy, Endurance and Frenzy Charge	Frenzy, Endurance and Frenzy Charges	Frenzy, Endurance and Power Charge	Frenzy, Endurance and Power Charges	Frenzy, Endurance or Endurance Charge	Frenzy, Endurance or Endurance Charges	Frenzy, Endurance or Frenzy Charge	Frenzy, Endurance or Frenzy Charges	Frenzy, Endurance or Power Charge	Frenzy, Endurance or Power Charges	Frenzy, Endurance, and Endurance Charge	Frenzy, Endurance, and Endurance Charges	Frenzy, Endurance, and Frenzy Charge	Frenzy, Endurance, and Frenzy Charges	Frenzy, Endurance, and Power Charge	Frenzy, Endurance, and Power Charges	Frenzy, Endurance, or Endurance Charge	Frenzy, Endurance, or Endurance Charges	Frenzy, Endurance, or Frenzy Charge	Frenzy, Endurance, or Frenzy Charges	Frenzy, Endurance, or Power Charge	Frenzy, Endurance, or Power Charges	Frenzy, Frenzy and Endurance Charge	Frenzy, Frenzy and Endurance Charges	Frenzy, Frenzy and Frenzy Charge	Frenzy, Frenzy and Frenzy Charges	Frenzy, Frenzy and Power Charge	Frenzy, Frenzy and Power Charges	Frenzy, Frenzy or Endurance Charge	Frenzy, Frenzy or Endurance Charges	Frenzy, Frenzy or Frenzy Charge	Frenzy, Frenzy or Frenzy Charges	Frenzy, Frenzy or Power Charge	Frenzy, Frenzy or Power Charges	Frenzy, Frenzy, and Endurance Charge	Frenzy, Frenzy, and Endurance Charges	Frenzy, Frenzy, and Frenzy Charge	Frenzy, Frenzy, and Frenzy Charges	Frenzy, Frenzy, and Power Charge	Frenzy, Frenzy, and Power Charges	Frenzy, Frenzy, or Endurance Charge	Frenzy, Frenzy, or Endurance Charges	Frenzy, Frenzy, or Frenzy Charge	Frenzy, Frenzy, or Frenzy Charges	Frenzy, Frenzy, or Power Charge	Frenzy, Frenzy, or Power Charges	Frenzy, Power and Endurance Charge	Frenzy, Power and Endurance Charges	Frenzy, Power and Frenzy Charge	Frenzy, Power and Frenzy Charges	Frenzy, Power and Power Charge	Frenzy, Power and Power Charges	Frenzy, Power or Endurance Charge	Frenzy, Power or Endurance Charges	Frenzy, Power or Frenzy Charge	Frenzy, Power or Frenzy Charges	Frenzy, Power or Power Charge	Frenzy, Power or Power Charges	Frenzy, Power, and Endurance Charge	Frenzy, Power, and Endurance Charges	Frenzy, Power, and Frenzy Charge	Frenzy, Power, and Frenzy Charges	Frenzy, Power, and Power Charge	Frenzy, Power, and Power Charges	Frenzy, Power, or Endurance Charge	Frenzy, Power, or Endurance Charges	Frenzy, Power, or Frenzy Charge	Frenzy, Power, or Frenzy Charges	Frenzy, Power, or Power Charge	Frenzy, Power, or Power Charges	Power, Endurance and Endurance Charge	Power, Endurance and Endurance Charges	Power, Endurance and Frenzy Charge	Power, Endurance and Frenzy Charges	Power, Endurance and Power Charge	Power, Endurance and Power Charges	Power, Endurance or Endurance Charge	Power, Endurance or Endurance Charges	Power, Endurance or Frenzy Charge	Power, Endurance or Frenzy Charges	Power, Endurance or Power Charge	Power, Endurance or Power Charges	Power, Endurance, and Endurance Charge	Power, Endurance, and Endurance Charges	Power, Endurance, and Frenzy Charge	Power, Endurance, and Frenzy Charges	Power, Endurance, and Power Charge	Power, Endurance, and Power Charges	Power, Endurance, or Endurance Charge	Power, Endurance, or Endurance Charges	Power, Endurance, or Frenzy Charge	Power, Endurance, or Frenzy Charges	Power, Endurance, or Power Charge	Power, Endurance, or Power Charges	Power, Frenzy and Endurance Charge	Power, Frenzy and Endurance Charges	Power, Frenzy and Frenzy Charge	Power, Frenzy and Frenzy Charges	Power, Frenzy and Power Charge	Power, Frenzy and Power Charges	Power, Frenzy or Endurance Charge	Power, Frenzy or Endurance Charges	Power, Frenzy or Frenzy Charge	Power, Frenzy or Frenzy Charges	Power, Frenzy or Power Charge	Power, Frenzy or Power Charges	Power, Frenzy, and Endurance Charge	Power, Frenzy, and Endurance Charges	Power, Frenzy, and Frenzy Charge	Power, Frenzy, and Frenzy Charges	Power, Frenzy, and Power Charge	Power, Frenzy, and Power Charges	Power, Frenzy, or Endurance Charge	Power, Frenzy, or Endurance Charges	Power, Frenzy, or Frenzy Charge	Power, Frenzy, or Frenzy Charges	Power, Frenzy, or Power Charge	Power, Frenzy, or Power Charges	Power, Power and Endurance Charge	Power, Power and Endurance Charges	Power, Power and Frenzy Charge	Power, Power and Frenzy Charges	Power, Power and Power Charge	Power, Power and Power Charges	Power, Power or Endurance Charge	Power, Power or Endurance Charges	Power, Power or Frenzy Charge	Power, Power or Frenzy Charges	Power, Power or Power Charge	Power, Power or Power Charges	Power, Power, and Endurance Charge	Power, Power, and Endurance Charges	Power, Power, and Frenzy Charge	Power, Power, and Frenzy Charges	Power, Power, and Power Charge	Power, Power, and Power Charges	Power, Power, or Endurance Charge	Power, Power, or Endurance Charges	Power, Power, or Frenzy Charge	Power, Power, or Frenzy Charges	Power, Power, or Power Charge	Power, Power, or Power Charges
+6	Endurance Charge		Endurance Charge	Endurance Charges
+6	Frenzy Charge		Frenzy Charge	Frenzy Charges
+6	Power Charge		Power Charge	Power Charges
+6	Brutal Charge		Brutal Charge	Brutal Charges
+6	Affliction Charge		Affliction Charge	Affliction Charges
+6	Absorption Charge		Absorption Charge	Absorption Charges
+6	Spirit Charge		Spirit Charge	Spirit Charges
+6	Divine Charge		Divine Charge	Divine Charges
+6	Void Charge		Void Charge	Void Charges
+6	Siphoning Charge		Siphoning Charge	Siphoning Charges
+6	Fanatic Charge		Fanatic Charge	Fanatic Charges
+6	Inspiration Charge		Inspiration Charge	Inspiration Charges
+6	Blood Charge		Blood Charge	Blood Charges
+6	Adrenaline		Adrenaline
+6	Arcane Surge		Arcane Surge
+6	Fortify		Fortify	Fortified
+6	Fortification		Fortification
+6	Onslaught		Onslaught
+6	Tailwind		Tailwind
+6	Phasing		Phasing
+6	Elusive		Elusive
+6	Unholy Might		Unholy Might
+6	Soul Eater		Soul Eater
+6	Shaper's Presence		Shaper's Presence
+6	Maddening Presence		Maddening Presence
+6	Alchemist's Genius		Alchemist's Genius
+6	Igniting Conflux		Igniting Conflux
+6	Chilling Conflux		Chilling Conflux
+6	Shocking Conflux		Shocking Conflux
+6	Elemental Conflux		Elemental Conflux
+6	Scorching Conflux		Scorching Conflux
+6	Brittle Conflux		Brittle Conflux
+6	Sapping Conflux		Sapping Conflux
+6	Sacrificial Zeal		Sacrificial Zeal
+6	Rampage		Rampage
+6	Gale Force		Gale Force
+6	Avian's Flight		Avian's Flight
+6	Avian's Might		Avian's Might
+6	Cat's Agility		Cat's Agility
+6	Cat's Stealth		Cat's Stealth
+6	Glorious Madness		Glorious Madness
+6	Phantasmal Might		Phantasmal Might
+6	Blood Stance		Blood Stance
+6	Sand Stance		Sand Stance
+6	Blind		Blind	Blinded
+6	Maim		Maim	Maimed
+6	Hinder		Hinder	Hindered
+6	Intimidate		Intimidate	Intimidated
+6	Unnerve		Unnerve	Unnerved
+6	Covered in Ash		Covered in Ash
+6	Covered in Ash		Cover Enemies in Ash
+6	Covered in Frost		Covered in Frost
+6	Covered in Frost		Cover Enemies in Frost
+6	Fire Exposure		Fire Exposure
+6	Cold Exposure		Cold Exposure
+6	Lightning Exposure		Lightning Exposure
+6	Exposure		Exposure
+6	Taunt		Taunt	Taunts	Taunted
+6	Withered		Withered
+6	Grasping Vines		Grasping Vines
+6	Malediction		Malediction
+6	Debilitate		Debilitate
+6	Impale		Impale	Impales	Impaled
+6	Corrosion		Corrosion
+6	Corrupted Blood		Corrupted Blood
+7	Mana Burn		Mana Burn
+7	Marked for Death		Marked for Death
+7	Malignant Madness		Malignant Madness
+7	Cinderflame		Cinderflame
+7	Hallowing Flame		Hallowing Flame
+7	Burning Ground		Burning Ground
+7	Desecrated Ground		Desecrated Ground
+7	Caustic Ground		Caustic Ground
+7	Tarred Ground		Spreads Tar
+7	Chilled Ground		Chilled Ground
+7	Shocked Ground		Shocked Ground
+7	Scorched Ground		Scorched Ground
+7	Brittle Ground		Brittle Ground
+7	Sapped Ground		Sapped Ground
+7	Consecrated Ground		Consecrated Ground
+7	Profane Ground		Profane Ground
+7	Fungal Ground		Fungal Ground
+7	Smoke Cloud		Smoke Cloud
+7	Accuracy Rating		Accuracy Rating
+7	Accuracy		Accuracy
+7	Attack Speed		Attack Speed
+7	Cast Speed		Cast Speed
+7	Critical Strike Chance		Critical Strike Chance
+7	Critical Strike Multiplier		Critical Strike Multiplier
+7	Critical Strike		Critical Strike	Critical Strikes
+7	Movement Speed		Movement Speed
+7	Leech		Leech	Leeched	Leeching
+7	Recoup		Recoup	Recouped
+7	Low Life		Low Life
+7	Full Life		Full Life
+7	Low Mana		Low Mana
+7	Full Mana		Full Mana
+7	Reservation		Reservation	Reserve	Reserved
+7	Regeneration		Regeneration	Regenerate	Regenerated
+7	Chaos Resistance		Chaos Resistance	Chaos Resistances
+7	Cold Resistance		Cold Resistance	Cold Resistances
+7	Fire Resistance		Fire Resistance	Fire Resistances
+7	Lightning Resistance		Lightning Resistance	Lightning Resistances
+7	Elemental Resistance		Elemental Resistance	Elemental Resistances
+7	Resistance		Resistance	Resistances
+7	Flask Charge		Flask Charge	Flask Charges
+7	Flask Charge	flask	Charge	Charges
+7	Character Size		Character Size
+7	Hits can't be Evaded		Hits can't be Evaded
+7	Far Shot		Far Shot
+7	Area of Effect		Area of Effect
+7	Projectile Speed		Projectile Speed
+7	Action Speed		Action Speed
+7	Culling Strike		Culling Strike
+7	Stun Duration		Stun Duration
+7	Stun Threshold		Stun Threshold
+7	Stun Support		Stun Support
+7	Faster Casting Support		Faster Casting Support
+7	Stun Support	support	Stun
+7	Faster Casting Support	support	Faster Casting
+7	Stun		Stun	Stuns	Stunned	Stunning
+7	Soul Gain Prevention		Soul Gain Prevention
+7	Hex Reflection		Hex Reflection
+7	Physical Damage Reduction		Physical Damage Reduction
+7	Elemental Damage Reduction		Elemental Damage Reduction
+7	Damage Reduction		Damage Reduction
+7	IIQ		Item Quantity	Quantity of Items
+7	IIR		Item Rarity	Rarity of Items
+7	Cooldown		Cooldown
+7	Rage		Rage
+7	Armour Rating		Armour Rating
+7	Energy Shield		Energy Shield
+7	Evasion Rating		Evasion Rating
+7	Evasion		Evasion
+7	Ward		Ward
+7	Block		Block	Blocked
+7	Dodge		Dodge
+7	Suppress		Suppress	Suppressed
+7	Avoid		Avoid
+7	Defences		Defence	Defences
+7	Double Damage		Double Damage	Double Damages
+7	Triple Damage		Triple Damage	Triple Damages
+7	Omniscience		Omniscience
+7	Light Radius		Light Radius
+7	Hexproof		Hexproof
+7	Transfiguration of Body		Transfiguration of Body
+7	Transfiguration of Mind		Transfiguration of Mind
+7	Transfiguration of Soul		Transfiguration of Soul
+7	Strength Gems		Strength Skill	Strength Skills	Strength Gem	Strength Gems
+7	Dexterity Gems		Dexterity Skill	Dexterity Skills	Dexterity Gem	Dexterity Gems
+7	Intelligence Gems		Intelligence Skill	Intelligence Skills	Intelligence Gem	Intelligence Gems
+7	AoE (gem tag)		AoE Skill	AoE Skills	AoE Gem	AoE Gems
+7	Arcane (gem tag)		Arcane Skill	Arcane Skills	Arcane Gem	Arcane Gems
+7	Attack (gem tag)		Attack Skill	Attack Skills	Attack Gem	Attack Gems
+7	Aura (gem tag)		Aura Skill	Aura Skills	Aura Gem	Aura Gems
+7	Blessing (gem tag)		Blessing Skill	Blessing Skills	Blessing Gem	Blessing Gems
+7	Blink (gem tag)		Blink Skill	Blink Skills	Blink Gem	Blink Gems
+7	Bow (gem tag)		Bow Skill	Bow Skills	Bow Gem	Bow Gems
+7	Brand (gem tag)		Brand Skill	Brand Skills	Brand Gem	Brand Gems
+7	Chaining (gem tag)		Chaining Skill	Chaining Skills	Chaining Gem	Chaining Gems
+7	Channelling (gem tag)		Channelling Skill	Channelling Skills	Channelling Gem	Channelling Gems
+7	Chaos (gem tag)		Chaos Skill	Chaos Skills	Chaos Gem	Chaos Gems
+8	Cold (gem tag)		Cold Skill	Cold Skills	Cold Gem	Cold Gems
+8	Critical (gem tag)		Critical Skill	Critical Skills	Critical Gem	Critical Gems
+8	Curse (gem tag)		Curse Skill	Curse Skills	Curse Gem	Curse Gems
+8	Duration (gem tag)		Duration Skill	Duration Skills	Duration Gem	Duration Gems
+8	Fire (gem tag)		Fire Skill	Fire Skills	Fire Gem	Fire Gems
+8	Golem (gem tag)		Golem Skill	Golem Skills	Golem Gem	Golem Gems
+8	Guard (gem tag)		Guard Skill	Guard Skills	Guard Gem	Guard Gems
+8	Herald (gem tag)		Herald Skill	Herald Skills	Herald Gem	Herald Gems
+8	Hex (gem tag)		Hex Skill	Hex Skills	Hex Gem	Hex Gems
+8	Lightning (gem tag)		Lightning Skill	Lightning Skills	Lightning Gem	Lightning Gems
+8	Link (gem tag)		Link Skill	Link Skills	Link Gem	Link Gems
+8	Mark (gem tag)		Mark Skill	Mark Skills	Mark Gem	Mark Gems
+8	Melee (gem tag)		Melee Skill	Melee Skills	Melee Gem	Melee Gems
+8	Mine (gem tag)		Mine Skill	Mine Skills	Mine Gem	Mine Gems
+8	Minion (gem tag)		Minion Skill	Minion Skills	Minion Gem	Minion Gems
+8	Movement (gem tag)		Movement Skill	Movement Skills	Movement Gem	Movement Gems
+8	Nova (gem tag)		Nova Skill	Nova Skills	Nova Gem	Nova Gems
+8	Orb (gem tag)		Orb Skill	Orb Skills	Orb Gem	Orb Gems
+8	Pact (gem tag)		Pact Skill	Pact Skills	Pact Gem	Pact Gems
+8	Physical (gem tag)		Physical Skill	Physical Skills	Physical Gem	Physical Gems
+8	Prismatic (gem tag)		Prismatic Skill	Prismatic Skills	Prismatic Gem	Prismatic Gems
+8	Projectile (gem tag)		Projectile Skill	Projectile Skills	Projectile Gem	Projectile Gems
+8	Retaliation (gem tag)		Retaliation Skill	Retaliation Skills	Retaliation Gem	Retaliation Gems
+8	Slam (gem tag)		Slam Skill	Slam Skills	Slam Gem	Slam Gems
+8	Spell (gem tag)		Spell Skill	Spell Skills	Spell Gem	Spell Gems
+8	Stance (gem tag)		Stance Skill	Stance Skills	Stance Gem	Stance Gems
+8	Strike (gem tag)		Strike Skill	Strike Skills	Strike Gem	Strike Gems
+8	Totem (gem tag)		Totem Skill	Totem Skills	Totem Gem	Totem Gems
+8	Trap (gem tag)		Trap Skill	Trap Skills	Trap Gem	Trap Gems
+8	Travel (gem tag)		Travel Skill	Travel Skills	Travel Gem	Travel Gems
+8	Trigger (gem tag)		Trigger Skill	Trigger Skills	Trigger Gem	Trigger Gems	Triggered Skill	Triggered Skills	Triggered Gem	Triggered Gems
+8	Vaal (gem tag)		Vaal Skill	Vaal Skills	Vaal Gem	Vaal Gems
+8	Warcry (gem tag)		Warcry Skill	Warcry Skills	Warcry Gem	Warcry Gems
+8	Chaos Damage		Chaos Damage
+8	Cold Damage		Cold Damage
+8	Fire Damage		Fire Damage
+8	Lightning Damage		Lightning Damage
+8	Physical Damage		Physical Damage
+8	Attack Damage		Attack Damage
+8	Spell Damage		Spell Damage
+8	Damage over Time		Damage over Time
+8	Melee Damage		Melee Damage
+8	Elemental Damage		Elemental Damage
+8	Minion Damage		Minion Damage
+8	Area Damage		Area Damage
+8	Projectile Damage		Projectile Damage
+8	Mine Damage		Mine Damage
+8	Trap Damage		Trap Damage
+8	Totem Damage		Totem Damage
+8	Damage		Damage
+8	Attribute		Attribute	Attributes
+8	Dexterity		Dexterity
+8	Intelligence		Intelligence
+8	Strength		Strength
+8	Body Armour		Body Armour	Body Armours
+8	Boots		Boots
+8	Gloves		Gloves
+8	Helmet		Helmet	Helmets
+8	Shield		Shield	Shields
+8	Axe		Axe	Axes
+8	Bow		Bow	Bows
+8	Claw		Claw	Claws
+8	Dagger		Dagger	Daggers
+8	Fishing Rod		Fishing Rod	Fishing Rods
+8	Mace		Mace	Maces
+8	Sceptre		Sceptre	Sceptres
+8	Staff		Staff	Staves
+8	Sword		Sword	Swords
+8	Wand		Wand	Wands
+8	One Handed Melee Weapon		One Handed Melee Weapon	One Handed Melee Weapons
+8	Two Handed Melee Weapon		Two Handed Melee Weapon	Two Handed Melee Weapons
+8	Melee Weapon		Melee Weapon	Melee Weapons
+8	Ranged Weapon		Ranged Weapon	Ranged Weapons
+8	Weapon		Weapon	Weapons
+8	Amulet		Amulet	Amulets
+8	Belt		Belt	Belts
+8	Ring	ring	Ring	Rings
+8	Jewellery		Jewellery
+8	Life Flask		Life Flask	Life Flasks
+8	Mana Flask		Mana Flask	Mana Flasks
+8	Utility Flask		Utility Flask	Utility Flasks
+8	Flask		Flask	Flasks
+8	Murderous Eye Jewel		Murderous Eye Jewel	Murderous Eye Jewels
+8	Ghastly Eye Jewel		Ghastly Eye Jewel	Ghastly Eye Jewels
+8	Searching Eye Jewel		Searching Eye Jewel	Searching Eye Jewels
+8	Hypnotic Eye Jewel		Hypnotic Eye Jewel	Hypnotic Eye Jewels
+8	Abyss Jewel		Abyss Jewel	Abyss Jewels
+8	Jewel		Jewel	Jewels
+8	Abyss Scarab (disambiguation)		Abyss Scarab	Abyss Scarabs
+8	Ambush Scarab (disambiguation)		Ambush Scarab	Ambush Scarabs
+8	Anarchy Scarab (disambiguation)		Anarchy Scarab	Anarchy Scarabs
+8	Bestiary Scarab (disambiguation)		Bestiary Scarab	Bestiary Scarabs
+8	Betrayal Scarab (disambiguation)		Betrayal Scarab	Betrayal Scarabs
+8	Beyond Scarab (disambiguation)		Beyond Scarab	Beyond Scarabs
+8	Blight Scarab (disambiguation)		Blight Scarab	Blight Scarabs
+8	Breach Scarab (disambiguation)		Breach Scarab	Breach Scarabs
+8	Cartography Scarab (disambiguation)		Cartography Scarab	Cartography Scarabs
+9	Delirium Scarab (disambiguation)		Delirium Scarab	Delirium Scarabs
+9	Sulphite Scarab (disambiguation)		Sulphite Scarab	Sulphite Scarabs
+9	Divination Scarab (disambiguation)		Divination Scarab	Divination Scarabs
+9	Domination Scarab (disambiguation)		Domination Scarab	Domination Scarabs
+9	Essence Scarab (disambiguation)		Essence Scarab	Essence Scarabs
+9	Expedition Scarab (disambiguation)		Expedition Scarab	Expedition Scarabs
+9	Harbinger Scarab (disambiguation)		Harbinger Scarab	Harbinger Scarabs
+9	Harvest Scarab (disambiguation)		Harvest Scarab	Harvest Scarabs
+9	Incursion Scarab (disambiguation)		Incursion Scarab	Incursion Scarabs
+9	Influencing Scarab (disambiguation)		Influencing Scarab	Influencing Scarabs
+9	Kalguuran Scarab (disambiguation)		Kalguuran Scarab	Kalguuran Scarabs
+9	Legion Scarab (disambiguation)		Legion Scarab	Legion Scarabs
+9	Ritual Scarab (disambiguation)		Ritual Scarab	Ritual Scarabs
+9	Titanic Scarab (disambiguation)		Titanic Scarab	Titanic Scarabs
+9	Torment Scarab (disambiguation)		Torment Scarab	Torment Scarabs
+9	Trarthan Scarab (disambiguation)		Trarthan Scarab	Trarthan Scarabs
+9	Ultimatum Scarab (disambiguation)		Ultimatum Scarab	Ultimatum Scarabs
+9	Horned Scarab		Horned Scarab	Horned Scarabs
+9	Scarab		Scarab	Scarabs
+9	Lifeforce		Lifeforce
+9	Remnant of Corruption		Remnant of Corruption	Remnants of Corruption
+9	Dead Man's Sulphur		Dead Man's Sulphur
+9	Cartographer's Chisel		Cartographer's Chisel	Cartographer's Chisels
+9	Glassblower's Bauble		Glassblower's Bauble	Glassblower's Baubles
+9	Gemcutter's Prism		Gemcutter's Prism	Gemcutter's Prisms
+9	Eldritch Chaos Orb		Eldritch Chaos Orb	Eldritch Chaos Orbs
+9	Eldritch Orb of Annulment		Eldritch Orb of Annulment	Eldritch Orbs of Annulment
+9	Eldritch Exalted Orb		Eldritch Exalted Orb	Eldritch Exalted Orbs
+9	Divine Orb		Divine Orb	Divine Orbs
+9	Exalted Orb		Exalted Orb	Exalted Orbs
+9	Regal Orb		Regal Orb	Regal Orbs
+9	Chaos Orb		Chaos Orb	Chaos Orbs
+9	Orb of Alteration		Orb of Alteration	Orbs of Alteration
+9	Orb of Scouring		Orb of Scouring	Orbs of Scouring
+9	Blessed Orb		Blessed Orb	Blessed Orbs
+9	Chromatic Orb		Chromatic Orb	Chromatic Orbs
+9	Orb of Fusing		Orb of Fusing	Orbs of Fusing
+9	Jeweller's Orb		Jeweller's Orb	Jeweller's Orbs
+9	Orb of Horizons		Orb of Horizons	Orbs of Horizons
+9	Orb of Binding		Orb of Binding	Orbs of Binding
+9	Orb of Unmaking		Orb of Unmaking	Orbs of Unmaking
+9	Orb of Annulment		Orb of Annulment	Orbs of Annulment
+9	Vaal Orb		Vaal Orb	Vaal Orbs
+9	Instilling Orb		Instilling Orb	Instilling Orbs
+9	Enkindling Orb		Enkindling Orb	Enkindling Orbs
+9	Orb of Regret		Orb of Regret	Orbs of Regret
+9	Stacked Deck		Stacked Deck	Stacked Decks
+9	Lesser Eldritch Ember		Lesser Eldritch Ember	Lesser Eldritch Embers
+9	Greater Eldritch Ember		Greater Eldritch Ember	Greater Eldritch Embers
+9	Grand Eldritch Ember		Grand Eldritch Ember	Grand Eldritch Embers
+9	Exceptional Eldritch Ember		Exceptional Eldritch Ember	Exceptional Eldritch Embers
+9	Lesser Eldritch Ichor		Lesser Eldritch Ichor	Lesser Eldritch Ichors
+9	Greater Eldritch Ichor		Greater Eldritch Ichor	Greater Eldritch Ichors
+9	Grand Eldritch Ichor		Grand Eldritch Ichor	Grand Eldritch Ichors
+9	Exceptional Eldritch Ichor		Exceptional Eldritch Ichor	Exceptional Eldritch Ichors
+9	Basic Currency		Basic Currency Items	Basic Currency Item	Basic Currency
+9	Currency		Currency Items	Currency Item	Currency
+9	Quiver		Quiver	Quivers
+9	Tincture		Tincture	Tinctures
+9	Blighted Map		Blight Map	Blight Maps	Blighted Map	Blighted Maps
+9	Blight-Ravaged Map		Blight-Ravaged Map	Blight-Ravaged Maps
+9	Map		Map	Maps
+9	Breach Splinter		Breach Splinter	Breach Splinters
+9	Breachstone		Breachstone	Breachstones
+9	Rogue's Marker		Rogue Marker	Rogue Markers	Rogue's Marker	Rogue's Markers
+9	Contract		Contract	Contracts
+9	Blueprint		Blueprint	Blueprints
+9	Inscribed Ultimatum		Inscribed Ultimatum	Inscribed Ultimatums
+9	Maven's Chisel		Maven Chisel	Maven Chisels	Maven's Chisel	Maven's Chisels
+9	Simulacrum Splinter		Simulacrum Splinter	Simulacrum Splinters
+9	Delirium Orb		Delirium Orb	Delirium Orbs
+9	Divine Vessel		Divine Vessel	Divine Vessels
+9	Divination Card		Divination Card	Divination Cards
+9	Support Gem		Support Gem	Support Gems
+9	Skill Gem		Skill Gem	Skill Gems
+9	Improved Offering to the Goddess		Improved Offering to the Goddess
+9	Offering to the Goddess		Offering to the Goddess
+9	Forbidden Tome		Forbidden Tome	Forbidden Tomes
+9	Elemental Ailment		Elemental Ailment	Elemental Ailments
+9	Cold Ailment		Cold Ailment	Cold Ailments
+9	Fire Ailment		Fire Ailment	Fire Ailments
+9	Lightning Ailment		Lightning Ailment	Lightning Ailments
+9	Ailment		Ailment	Ailments
+9	Bleeding		Bleed	Bleeding
+9	Brittle		Brittle
+9	Chill		Chill	Chills	Chilled
+9	Freeze		Frozen	Freeze	Freezes
+9	Ignite		Ignite	Ignites	Ignited
+9	Poison		Poison	Poisons	Poisoned
+9	Sapped		Sap	Sapped
+9	Scorch		Scorch	Scorched
+9	Shock		Shock	Shocks	Shocked
+9	Imprisoned Monster		Imprisoned Monster	Imprisoned Monsters
+9	Monster		Monster	Monsters
+9	Boss		Boss	Bosses
+9	Abyss		Abyss	Abysses
+9	Incursion		Incursion	Incursions
+10	Alva		Alva
+10	Beyond Demon		Beyond Demon
+10	Beyond		Beyond
+10	Breach		Breach	Breaches
+10	Blight Encounter		Blight Encounters	Blight Encounter
+10	Blight Encounter	blight	Blighted	Blight
+10	Beast		Beast	Beasts
+10	Einhar		Einhar
+10	Harbinger		Harbinger	Harbingers
+10	Niko		Niko
+10	Voltaxic Sulphite		Voltaxic Sulphite Veins	Voltaxic Sulphite Vein	Voltaxic Sulphite	Sulphite Veins	Sulphite Vein	Sulphite
+10	Expedition		Expedition Encounters	Expedition Encounter	Expedition
+10	Jun		Jun
+10	Immortal Syndicate		Immortal Syndicate	Syndicate
+10	Legion		Legion Encounters	Legion Encounter	Legion
+10	Delirium		Delirium Encounters	Delirium Encounter	Delirium
+10	Essence		Essence	Essences
+10	Ore Deposit		Ore Deposit	Ore Deposits
+10	Ritual		Ritual	Rituals
+10	Ritual Altar		Ritual Altar	Ritual Altars
+10	Rogue Exile		Rogue Exile	Rogue Exiles
+10	The Sacred Grove		The Sacred Grove
+10	Harvest		Harvest	Harvested
+10	Shrine		Shrine	Shrines
+10	Smuggler's Cache		Smuggler's Cache	Smuggler's Caches
+10	Ultimatum		Ultimatum Encounters	Ultimatum Encounter	Ultimatum
+10	Strongbox		Strongbox	Strongboxes
+10	Tormented Spirit		Tormented Spirit	Tormented Spirits
+10	Wildwood		Wildwood
+10	Map Crafting Option		Map Crafting Option	Map Crafting Options
+10	The Maven		The Maven	Maven
+10	Eldritch Altar		Eldritch Altar	Eldritch Altars	Searing Exarch Altar	Searing Exarch Altars	Eater of Worlds Altar	Eater of Worlds Altars
+10	The Searing Exarch		The Searing Exarch	Searing Exarch
+10	The Eater of Worlds		The Eater of Worlds	Eater of Worlds
+10	Vaal Side Area		Vaal Side Area	Vaal Side Areas
+10	Vaal Vessel		Vaal Vessel	Vaal Vessels
+10	Tempest		Tempest	Tempests
+10	Labyrinth Trial		Labyrinth Trial	Labyrinth Trials
+10	Area		Area	Areas
+10	Experience		Experience
+10	Aura		Aura	Auras
+10	Herald		Herald
+10	Curse		Curse	Curses	Cursed
+10	Hex		Hex	Hexes	Hexed
+10	Mark		Mark	Marks	Marked
+10	Spell		Spell	Spells
+10	Attack		Attack	Attacks
+10	Minion		Minion	Minions
+10	Corpse		Corpse	Corpses
+10	Mine		Mine	Mines
+10	Totem		Totem	Totems
+10	Trap		Trap	Traps
+10	Warcry		Warcry	Warcries
+10	Brand		Brand	Brands
+10	Strike		Melee Strike	Melee Strikes	Strike	Strikes
+10	Slam		Slam
+10	Trigger		Trigger	Triggers	Triggered
+10	Link skill	linked	Linked
+10	Stance		Stance
+10	Banner		Banners Skills	Banner Skills	Banners Skill	Banner Skill	Banners	Banner
+10	Offering		Offerings Skills	Offering Skills	Offerings Skill	Offering Skill	Offerings	Offering
+10	Projectile		Projectile	Projectiles
+10	Pierce		Pierce	Piercing	Pierced
+10	Chain		Chain	Chained	Chaining
+10	Fork		Fork	Forked	Forking
+10	Return	return	Return
+10	Return	returning	Returning
+10	Shrine		Shrine Buff	Shrine Buffs
+10	Guard skill		Guard Buffs	Guard Buff	Guard
+10	Dual Wielding		Dual Wield	Dual Wielding
+10	Unarmed		Unarmed
+10	Unencumbered		Unencumbered
+10	Hit		Hit	Hits
+10	Kill		Kill	Kills	Killed	Killing
+10	Lucky		Lucky
+10	Unlucky		Unlucky
+10	Stationary		Stationary
+10	Recently		Recently
+10	Range		Range
+10	Nearby		Nearby
+10	In your Presence		in your Presence
+10	Shatter		Shatter	Shattered
+10	Item socket		Socket	Sockets	Socketed
+10	Skill		Skill	Skills
+10	Buff		Buff	Buffs
+10	Duration		Duration
+10	Implicit Modifier		Implicit Modifier	Implicit Modifiers
+10	Modifier		Modifier	Modifiers
+10	Corrupted		Corrupted
+10	Reflect		Reflect	Reflects	Reflected
+10	Penetrate		Penetrate	Penetrates
+10	PvP		PvP
+10	Quality		Quality
+10	Fractured		Fractured
+10	Foulborn		Foulborn
+10	Vestigial		Vestigial
+10	Mercenary		Mercenary
+10	Battlemage		Battlemage
+11	Arcane Might		Arcane Might
+11	Absolution		Absolution
+11	Affliction (skill)		Affliction
+11	Ambush	ambush	Ambush
+11	Arc		Arc
+11	Blight		Blight
+11	Dash		Dash
+11	Reap		Reap
+11	Focus		Focus
+11	Focused		Focused
+11	Frenzy		Frenzy
+11	Reflection		Reflection
+11	Armour		Armour
+11	Charge	charge	Charge	Charges
+11	Crushed		Crush	Crushed
+11	Life		Life
+11	Mana		Mana
+11	Gold		Gold

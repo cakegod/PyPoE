@@ -1,0 +1,384 @@
+id	Metadata/Items/Amulets/FourAmuletDelirium1
+id	Metadata/Items/Armours/BodyArmours/FourBodyDemigod
+id	Metadata/Items/Armours/BodyArmours/FourBodyDex12
+id	Metadata/Items/Armours/BodyArmours/FourBodyDex13
+id	Metadata/Items/Armours/BodyArmours/FourBodyDex14
+id	Metadata/Items/Armours/BodyArmours/FourBodyDexInt10
+id	Metadata/Items/Armours/BodyArmours/FourBodyDexInt11
+id	Metadata/Items/Armours/BodyArmours/FourBodyDexInt12
+id	Metadata/Items/Armours/BodyArmours/FourBodyDexInt13
+id	Metadata/Items/Armours/BodyArmours/FourBodyDexInt8
+id	Metadata/Items/Armours/BodyArmours/FourBodyDexInt9
+id	Metadata/Items/Armours/BodyArmours/FourBodyInt11
+id	Metadata/Items/Armours/BodyArmours/FourBodyStr11
+id	Metadata/Items/Armours/BodyArmours/FourBodyStr13
+id	Metadata/Items/Armours/BodyArmours/FourBodyStr15
+id	Metadata/Items/Armours/BodyArmours/FourBodyStrDex10
+id	Metadata/Items/Armours/BodyArmours/FourBodyStrDex12a
+id	Metadata/Items/Armours/BodyArmours/FourBodyStrDex12b
+id	Metadata/Items/Armours/BodyArmours/FourBodyStrDex12c
+id	Metadata/Items/Armours/BodyArmours/FourBodyStrDex13
+id	Metadata/Items/Armours/BodyArmours/FourBodyStrInt10
+id	Metadata/Items/Armours/BodyArmours/FourBodyStrInt11
+id	Metadata/Items/Armours/BodyArmours/FourBodyStrInt13
+id	Metadata/Items/Armours/Boots/FourBootsDemigod
+id	Metadata/Items/Armours/Boots/FourBootsDex7
+id	Metadata/Items/Armours/Boots/FourBootsDex8
+id	Metadata/Items/Armours/Boots/FourBootsDexInt6
+id	Metadata/Items/Armours/Boots/FourBootsInt7
+id	Metadata/Items/Armours/Boots/FourBootsInt8
+id	Metadata/Items/Armours/Boots/FourBootsStr7
+id	Metadata/Items/Armours/Boots/FourBootsStr8
+id	Metadata/Items/Armours/Boots/FourBootsStrDex5
+id	Metadata/Items/Armours/Boots/FourBootsStrDex6
+id	Metadata/Items/Armours/Boots/FourBootsStrInt5
+id	Metadata/Items/Armours/Boots/FourBootsStrInt6
+id	Metadata/Items/Armours/Focii/FourFocus11
+id	Metadata/Items/Armours/Focii/FourFocus12
+id	Metadata/Items/Armours/Focii/FourFocus13
+id	Metadata/Items/Armours/Gloves/FourGlovesDemigod
+id	Metadata/Items/Armours/Gloves/FourGlovesDex7
+id	Metadata/Items/Armours/Gloves/FourGlovesDex8
+id	Metadata/Items/Armours/Gloves/FourGlovesInt8
+id	Metadata/Items/Armours/Gloves/FourGlovesStr8
+id	Metadata/Items/Armours/Gloves/FourGlovesStrInt5
+id	Metadata/Items/Armours/Gloves/FourGlovesStrInt6
+id	Metadata/Items/Armours/Helmets/FourHelmetDexInt7
+id	Metadata/Items/Armours/Helmets/FourHelmetInt10
+id	Metadata/Items/Armours/Helmets/FourHelmetInt9
+id	Metadata/Items/Armours/Helmets/FourHelmetStr10
+id	Metadata/Items/Armours/Helmets/FourHelmetStr11
+id	Metadata/Items/Armours/Helmets/FourHelmetStr9
+id	Metadata/Items/Armours/Helmets/FourHelmetStrDex8
+id	Metadata/Items/Armours/Helmets/FourHelmetStrInt7
+id	Metadata/Items/Armours/Helmets/FourHelmetStrInt8
+id	Metadata/Items/Armours/Shields/FourShieldDemigod
+id	Metadata/Items/Armours/Shields/FourShieldDex13
+id	Metadata/Items/Armours/Shields/FourShieldStr11
+id	Metadata/Items/Armours/Shields/FourShieldStr12
+id	Metadata/Items/Armours/Shields/FourShieldStrDex10
+id	Metadata/Items/Armours/Shields/FourShieldStrDex11
+id	Metadata/Items/Armours/Shields/FourShieldStrDex9
+id	Metadata/Items/Armours/Shields/FourShieldStrInt10
+id	Metadata/Items/Armours/Shields/FourShieldStrInt11
+id	Metadata/Items/Armours/Shields/FourShieldStrInt9
+id	Metadata/Items/AtlasExiles/AddModToRareCrusader
+id	Metadata/Items/AtlasExiles/AddModToRareHunter
+id	Metadata/Items/AtlasExiles/AddModToRareRedeemer
+id	Metadata/Items/AtlasExiles/AddModToRareWarlord
+id	Metadata/Items/AtlasExiles/ApplyInfluence
+id	Metadata/Items/Classic/MysteryLeaguestone
+id	Metadata/Items/Currency/CurrencyAddGemExperience
+id	Metadata/Items/Currency/CurrencyAddModToRareShard
+id	Metadata/Items/Currency/CurrencyAtlasPassiveRefund
+id	Metadata/Items/Currency/CurrencyConflictOrb
+id	Metadata/Items/Currency/CurrencyConvertToNormal
+id	Metadata/Items/Currency/CurrencyDuplicateShard
+id	Metadata/Items/Currency/CurrencyEnkindlingOrb
+id	Metadata/Items/Currency/CurrencyExtractOil
+id	Metadata/Items/Currency/CurrencyFractureRareShard
+id	Metadata/Items/Currency/CurrencyHeistArmourEnchant
+id	Metadata/Items/Currency/CurrencyHeistWeaponEnchant
+id	Metadata/Items/Currency/CurrencyIdentificationShard
+id	Metadata/Items/Currency/CurrencyImprint
+id	Metadata/Items/Currency/CurrencyImprintOrb
+id	Metadata/Items/Currency/CurrencyIncursionCorrupt1
+id	Metadata/Items/Currency/CurrencyIncursionExtractAllSocketablesBench
+id	Metadata/Items/Currency/CurrencyInstillingOrb
+id	Metadata/Items/Currency/CurrencyItemiseCapturedMonster
+id	Metadata/Items/Currency/CurrencyItemiseSextantModifier
+id	Metadata/Items/Currency/CurrencyItemisedCapturedMonster
+id	Metadata/Items/Currency/CurrencyItemisedProphecy
+id	Metadata/Items/Currency/CurrencyKiwiFeather
+id	Metadata/Items/Currency/CurrencyMapQuality
+id	Metadata/Items/Currency/CurrencyPassiveRefund
+id	Metadata/Items/Currency/CurrencyPeacockFeather
+id	Metadata/Items/Currency/CurrencyPerandusCoin
+id	Metadata/Items/Currency/CurrencyPortal
+id	Metadata/Items/Currency/CurrencyRemoveModShard
+id	Metadata/Items/Currency/CurrencyRerollDefences
+id	Metadata/Items/Currency/CurrencyRerollImplicit
+id	Metadata/Items/Currency/CurrencyRerollMagic
+id	Metadata/Items/Currency/CurrencyRerollMagicShard
+id	Metadata/Items/Currency/CurrencyRerollMapType
+id	Metadata/Items/Currency/CurrencyRerollMapTypeShard
+id	Metadata/Items/Currency/CurrencyRerollRareShard
+id	Metadata/Items/Currency/CurrencyRerollSkillQualityType
+id	Metadata/Items/Currency/CurrencyRerollSocketColours
+id	Metadata/Items/Currency/CurrencyRerollSocketLinks
+id	Metadata/Items/Currency/CurrencyRerollSupportQualityType
+id	Metadata/Items/Currency/CurrencyRerollUnique
+id	Metadata/Items/Currency/CurrencyRerollUniqueShard
+id	Metadata/Items/Currency/CurrencyRespecShapersOrb
+id	Metadata/Items/Currency/CurrencyRitualSplinter
+id	Metadata/Items/Currency/CurrencyRitualStone
+id	Metadata/Items/Currency/CurrencySilverCoin
+id	Metadata/Items/Currency/CurrencySkillGemToken
+id	Metadata/Items/Currency/CurrencyStrongboxQuality
+id	Metadata/Items/Currency/CurrencyStrongboxQualityInfused
+id	Metadata/Items/Currency/CurrencyStrongboxQualityShard
+id	Metadata/Items/Currency/CurrencyToucanFeather
+id	Metadata/Items/Currency/CurrencyUpgradeInfluenceMod
+id	Metadata/Items/Currency/CurrencyUpgradeMapTier
+id	Metadata/Items/Currency/CurrencyUpgradeMapTierShard
+id	Metadata/Items/Currency/CurrencyUpgradeToRareAndSetSockets
+id	Metadata/Items/Currency/CurrencyUpgradeToRareAndSetSocketsShard
+id	Metadata/Items/Currency/CurrencyUpgradeToRareShard
+id	Metadata/Items/Currency/CurrencyVultureFeather
+id	Metadata/Items/Expedition/ExpeditionLogbook
+id	Metadata/Items/Flasks/FourCharm13
+id	Metadata/Items/Heist/HeistCoin
+id	Metadata/Items/Heist/HeistEquipmentRewardTest
+id	Metadata/Items/Heist/HeistEquipmentToolTest
+id	Metadata/Items/Heist/HeistEquipmentUtilityTest
+id	Metadata/Items/Heist/HeistEquipmentWeaponTest
+id	Metadata/Items/Labyrinth/OfferingToTheGoddess
+id	Metadata/Items/MapFragments/340VaultKey
+id	Metadata/Items/MapFragments/BreachFragmentChaos
+id	Metadata/Items/MapFragments/BreachFragmentCold
+id	Metadata/Items/MapFragments/BreachFragmentFire
+id	Metadata/Items/MapFragments/BreachFragmentLightning
+id	Metadata/Items/MapFragments/BreachFragmentPhysical
+id	Metadata/Items/MapFragments/ClassicVaultKey
+id	Metadata/Items/MapFragments/CurrencyFragmentPantheonFlask
+id	Metadata/Items/MapFragments/CurrencyHarvestBossKey
+id	Metadata/Items/MapFragments/CurrencyMavenKey
+id	Metadata/Items/MapFragments/CurrencyMavenKeyFragment
+id	Metadata/Items/MapFragments/FragmentPantheonFlask
+id	Metadata/Items/MapFragments/ProphecyFragment1
+id	Metadata/Items/MapFragments/ProphecyFragment2
+id	Metadata/Items/MapFragments/ProphecyFragment3
+id	Metadata/Items/MapFragments/ProphecyFragment4
+id	Metadata/Items/MapFragments/RitualFragment
+id	Metadata/Items/MapFragments/ShaperFragment1
+id	Metadata/Items/MapFragments/ShaperFragment2
+id	Metadata/Items/MapFragments/ShaperFragment3
+id	Metadata/Items/MapFragments/ShaperFragment4
+id	Metadata/Items/MapFragments/TencentVoidbornVaultKey
+id	Metadata/Items/MapFragments/UberEaterOfWorldsVaultKey
+id	Metadata/Items/MapFragments/UberMavenVaultKey
+id	Metadata/Items/MapFragments/UberSearingExarchVaultKey
+id	Metadata/Items/MapFragments/UberShaperVaultKey
+id	Metadata/Items/MapFragments/UberSirusVaultKey
+id	Metadata/Items/MapFragments/UberUberElderVaultKey
+id	Metadata/Items/MapFragments/UberVenariusVaultKey
+id	Metadata/Items/MapFragments/VaalFragment1_1
+id	Metadata/Items/MapFragments/VaalFragment1_2
+id	Metadata/Items/MapFragments/VaalFragment1_3
+id	Metadata/Items/MapFragments/VaalFragment1_4
+id	Metadata/Items/MapFragments/VaalFragment2_1
+id	Metadata/Items/MapFragments/VaalFragment2_2
+id	Metadata/Items/MapFragments/VaalFragment2_3
+id	Metadata/Items/MapFragments/VaalFragment2_4
+id	Metadata/Items/MapFragments/VaalVaultKey
+id	Metadata/Items/MapFragments/VaultKeySanctumBase
+id	Metadata/Items/MapFragments/VoidbornVaultKey
+id	Metadata/Items/QuestItems/Act11/CleansingFireMapDeviceAlteration
+id	Metadata/Items/QuestItems/Act11/MavenMapDeviceAlteration
+id	Metadata/Items/QuestItems/Act11/TangleMapDeviceAlteration
+id	Metadata/Items/QuestItems/Gallows/Act1/FinnsPotion
+id	Metadata/Items/QuestItems/Gallows/Act1/UnaSkillBook
+id	Metadata/Items/QuestItems/Gallows/Act2/BurningHeart
+id	Metadata/Items/QuestItems/Gallows/Act2/DjinnFlaskEmpty
+id	Metadata/Items/QuestItems/Gallows/Act2/DjinnFlaskFull
+id	Metadata/Items/QuestItems/Gallows/Act2/FinalLetterSkillBook
+id	Metadata/Items/QuestItems/Gallows/Act2/MaggotHusk
+id	Metadata/Items/QuestItems/Gallows/Act2/SerpentClanCasterBossDrop
+id	Metadata/Items/QuestItems/Gallows/Act3/BogWitchSkillBook
+id	Metadata/Items/QuestItems/Gallows/Act3/FrostCore2
+id	Metadata/Items/QuestItems/Gallows/Act3/QuadrillaSkillBook
+id	Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGem2
+id	Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGem3
+id	Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGem4
+id	Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGem5
+id	Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGemMedium2
+id	Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGemMedium3
+id	Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGemMedium4
+id	Metadata/Items/QuestItems/Gallows/Act4/HalfDigestedSulphite
+id	Metadata/Items/QuestItems/Gallows/Act4/PrisonKey
+id	Metadata/Items/QuestItems/Gallows/Act4/PrisonerRegeneratingLiver
+id	Metadata/Items/QuestItems/Gallows/Act4/ScourgeOfTheSkiesTalons
+id	Metadata/Items/QuestItems/Gallows/Act4/Shovel
+id	Metadata/Items/QuestItems/Gallows/Interlude/QimarWaterVial_02
+id	Metadata/Items/QuestItems/Gallows/Interlude/QimarWaterVial_03
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookAbyss2
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookAbyss3
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookAbyss4
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBlackStar
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBoss2
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBoss3
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBoss4
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBoss5
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBreach2
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBreach3
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookBreach4
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookCleansingFire
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookDelirium2
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookDelirium3
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookDelirium4
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookElder
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookExpedition2
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookExpedition3
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookExpedition4
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric10
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric11
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric12
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric13
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric14
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric15
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric2
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric3
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric4
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric5
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric6
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric7
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric8
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric9
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookInfiniteHunger
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookMaven
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookPinnacle2
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookPinnacle3
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookPinnacle4
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookRitual2
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookRitual3
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookRitual4
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookTangle
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps2
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps3
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps4
+id	Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps5
+id	Metadata/Items/QuestItems/SkillBooks/DelevelBook
+id	Metadata/Items/QuestItems/SkillBooks/Descent2_1
+id	Metadata/Items/QuestItems/SkillBooks/Descent2_2
+id	Metadata/Items/QuestItems/SkillBooks/Descent2_3
+id	Metadata/Items/QuestItems/SkillBooks/Descent2_4
+id	Metadata/Items/Sanctum/SanctumBronzeKeyDrop
+id	Metadata/Items/Sanctum/SanctumGoldKeyDrop
+id	Metadata/Items/Sanctum/SanctumSilverKeyDrop
+id	Metadata/Items/SoulCores/RunePhysical
+id	Metadata/Items/SoulCores/RunePhysicalGreater
+id	Metadata/Items/SoulCores/RunePhysicalLesser
+id	Metadata/Items/Ultimatum/UltimatumKeyInProgress
+id	Metadata/Items/Ultimatum/UltimatumKeyNew
+id	Metadata/Items/Ultimatum/UltimatumKeySpecial
+id	Metadata/Items/Ultimatum/UltimatumKeySpecialNew
+id	Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace11
+id	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre11
+id	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre12
+id	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre13
+id	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre3
+id	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre5
+id	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre7
+id	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre8
+id	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre9
+id	Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand10
+id	Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand11
+id	Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand12
+id	Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand9
+id	Metadata/Items/Weapons/TwoHandWeapon/FishingRods/FishingRod1
+id	Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow11
+id	Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow12
+id	Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow9Endgame
+id	Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow11
+id	Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow12
+id	Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow13
+id	Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff11
+id	Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff12
+id	Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff13
+id	Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff14
+id	Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff4
+id	Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff7
+id	Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff9
+id	Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace11
+id	Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace12
+class	Active Skill Gem
+class	ArchnemesisMod
+class	AssassinCoin
+class	AtlasUpgradeItem
+class	Claw
+class	ConventionTreasure
+class	Dagger
+class	DelveSocketableCurrency
+class	DelveStackableSocketableCurrency
+class	DivinationCard
+class	Flail
+class	GiftBox
+class	HeistBlueprint
+class	HeistContract
+class	HeistEquipmentReward
+class	HeistEquipmentTool
+class	HeistEquipmentUtility
+class	HeistEquipmentWeapon
+class	HeistObjective
+class	HiddenItem
+class	HideoutDoodad
+class	Incubator
+class	IncursionArm
+class	IncursionItem
+class	IncursionLeg
+class	MemoryLine
+class	Meta Skill Gem
+class	Microtransaction
+class	MiscMapItem
+class	One Hand Axe
+class	One Hand Sword
+class	PantheonSoul
+class	SanctumSpecialRelic
+class	SentinelDrone
+class	SkillGemToken
+class	Support Skill Gem
+class	TrapTool
+class	Trinket
+class	Two Hand Axe
+class	Two Hand Sword
+class	UncutReservationGemStackable
+class	UncutSkillGemStackable
+class	UncutSupportGemStackable
+class	UniqueFragment
+gem	Active Skill Gem
+gem	Meta Skill Gem
+gem	Support Skill Gem
+gem	UncutReservationGemStackable
+gem	UncutSkillGemStackable
+gem	UncutSupportGemStackable
+uncut	UncutReservationGemStackable
+uncut	UncutSkillGemStackable
+uncut	UncutSupportGemStackable
+local	Metadata/Items/Rings/FourRing13a	 (Fire and Cold)
+local	Metadata/Items/Rings/FourRing13b	 (Fire and Lightning)
+local	Metadata/Items/Rings/FourRing13c	 (Cold and Lightning)
+english	Metadata/Items/Armours/BodyArmours/FourBodyStrDex12a	 (Fire)
+english	Metadata/Items/Armours/BodyArmours/FourBodyStrDex12b	 (Cold)
+english	Metadata/Items/Armours/BodyArmours/FourBodyStrDex12c	 (Lightning)
+english	Metadata/Items/Armours/BodyArmours/FourBodyStrDex4aEndgame	 (Fire)
+english	Metadata/Items/Armours/BodyArmours/FourBodyStrDex4bEndgame	 (Cold)
+english	Metadata/Items/Armours/BodyArmours/FourBodyStrDex4cEndgame	 (Lightning)
+english	Metadata/Items/Armours/Shields/FourShieldDex11	 (unique only)
+english	Metadata/Items/Armours/Shields/FourShieldDex3Endgame	 (Normal)
+english	Metadata/Items/Gems/SkillGemUncutQuest1	 (quest item)
+english	Metadata/Items/MapFragments/CurrencyAfflictionFragment	 (map fragment)
+english	Metadata/Items/QuestItems/Gallows/Act1/CrowbellSkillBook	 (The Crowbell)
+english	Metadata/Items/QuestItems/Gallows/Act1/ManorGargoyleDrop	 (Normal)
+english	Metadata/Items/QuestItems/Gallows/Act1/ManorGargoyleDropCruel	 (Cruel)
+english	Metadata/Items/QuestItems/Gallows/Act1/UnaSkillBook	 (The Lost Lute)
+english	Metadata/Items/QuestItems/Gallows/Act2/FinalLetterSkillBook	 (Tradition's Toll)
+english	Metadata/Items/QuestItems/Gallows/Act2/SerpentClanCasterBossDrop	 (Kabala, Constrictor Queen)
+english	Metadata/Items/QuestItems/Gallows/Act3/QuadrillaSkillBook	 (Mighty Silverfist)
+english	Metadata/Items/QuestItems/Gallows/Act4/YamaBossSkillBook	 (Yama The White)
+english	Metadata/Items/QuestItems/Gallows/Interlude/IceTusksSkillBook	 (Howling Winds)
+english	Metadata/Items/QuestItems/Gallows/Interlude/InterludeFinalSkillBook	 (Interlude)
+english	Metadata/Items/QuestItems/Gallows/Interlude/InterludePart2SkillBook	 (Clearing the Way)
+english	Metadata/Items/QuestItems/SoulCores/RuneBlankQuestConquerors	 (Conquerors)
+english	Metadata/Items/Rings/FourRing13a	 (Fire and Cold)
+english	Metadata/Items/Rings/FourRing13b	 (Fire and Lightning)
+english	Metadata/Items/Rings/FourRing13c	 (Cold and Lightning)
+english	Metadata/Items/Rings/FourRingBase	 (base type)
+english	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6a	 (Fire)
+english	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6b	 (Cold)
+english	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre6c	 (Lightning)
+english	Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptreUnique1	 (base type)
+pattern	StackableCurrency	bestiarynet|currencyaddatlasmod|currencybreach[^s]|currencydelvecrafting|currencyeldritch|currencyharbinger|currencyhellscape|currencyincursionvial|currencyitemisedsextant|currencylegion|currencysealmap|harvestseed|randomfossiloutcome|scoutingreports|sentinelcurrency
+pattern	IncubatorStackable	currencyincubation
+pattern	MapFragment	currencyelderfragment|currencylegion|currencyofferingtothegoddess|currencyprophecyfragment|currencyshaperfragment|currencysirusfragment|currencyuberelderfragment|currencyvaalfragment|maven/mavenmap|scarabs
+pattern	Breachstone	currencybreachfragment.+
+pattern	QuestItem	heist/questcontracts|heist/questitems|mapfragments/primordial/quest|mapupgrades|maven/mavenmap|shapermemoryfragments|skillbooks/book-a

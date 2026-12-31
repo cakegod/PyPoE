@@ -6,7 +6,7 @@
 
 ///|
 /// One JSON value.
-pub(all) enum Json {
+priv enum Json {
   JNull
   JBool(Bool)
   JInt(Int64)
@@ -19,7 +19,7 @@ pub(all) enum Json {
 
 ///|
 /// One object member, in insertion order.
-pub struct JsonMember {
+priv struct JsonMember {
   key : String
   value : Json
 }
@@ -47,6 +47,23 @@ fn write_indent(buf : StringBuilder, depth : Int32) -> Unit {
 }
 
 ///|
+/// Write the comma and pretty newline/indent before item `index` at `depth`.
+fn write_separator(
+  buf : StringBuilder,
+  index : Int32,
+  pretty : Bool,
+  depth : Int32,
+) -> Unit {
+  if index > 0 {
+    buf.write_char(',')
+  }
+  if pretty {
+    buf.write_char('\n')
+    write_indent(buf, depth)
+  }
+}
+
+///|
 /// Encode one value at a nesting level.
 fn write_json(
   buf : StringBuilder,
@@ -63,62 +80,32 @@ fn write_json(
     JUInt(number) => buf.write_string(number.to_string())
     JFloat(number) => buf.write_string(format_double(number))
     JText(text) => write_escaped(buf, text, ascii_only)
-    JArray(items) =>
-      if items.length() == 0 {
-        buf.write_string("[]")
-      } else if pretty {
-        buf.write_char('[')
-        for i, item in items {
-          if i > 0 {
-            buf.write_char(',')
-          }
-          buf.write_char('\n')
-          write_indent(buf, depth + 1)
-          write_json(buf, item, ascii_only, pretty, depth + 1)
-        }
+    JArray(items) => {
+      buf.write_char('[')
+      for i, item in items {
+        write_separator(buf, i, pretty, depth + 1)
+        write_json(buf, item, ascii_only, pretty, depth + 1)
+      }
+      if pretty && items.length() > 0 {
         buf.write_char('\n')
         write_indent(buf, depth)
-        buf.write_char(']')
-      } else {
-        buf.write_char('[')
-        for i, item in items {
-          if i > 0 {
-            buf.write_char(',')
-          }
-          write_json(buf, item, ascii_only, pretty, depth)
-        }
-        buf.write_char(']')
       }
-    JObject(members) =>
-      if members.length() == 0 {
-        buf.write_string("{}")
-      } else if pretty {
-        buf.write_char('{')
-        for i, entry in members {
-          if i > 0 {
-            buf.write_char(',')
-          }
-          buf.write_char('\n')
-          write_indent(buf, depth + 1)
-          write_escaped(buf, entry.key, ascii_only)
-          buf.write_string(": ")
-          write_json(buf, entry.value, ascii_only, pretty, depth + 1)
-        }
+      buf.write_char(']')
+    }
+    JObject(members) => {
+      buf.write_char('{')
+      for i, entry in members {
+        write_separator(buf, i, pretty, depth + 1)
+        write_escaped(buf, entry.key, ascii_only)
+        buf.write_string(if pretty { ": " } else { ":" })
+        write_json(buf, entry.value, ascii_only, pretty, depth + 1)
+      }
+      if pretty && members.length() > 0 {
         buf.write_char('\n')
         write_indent(buf, depth)
-        buf.write_char('}')
-      } else {
-        buf.write_char('{')
-        for i, entry in members {
-          if i > 0 {
-            buf.write_char(',')
-          }
-          write_escaped(buf, entry.key, ascii_only)
-          buf.write_char(':')
-          write_json(buf, entry.value, ascii_only, pretty, depth)
-        }
-        buf.write_char('}')
       }
+      buf.write_char('}')
+    }
   }
 }
 

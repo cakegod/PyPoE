@@ -66,22 +66,6 @@ pub(all) enum FieldType {
 pub fn FieldType::parse(String) -> Self?
 pub fn FieldType::to_type_string(Self) -> String
 
-pub(all) enum Json {
-  JNull
-  JBool(Bool)
-  JInt(Int64)
-  JUInt(UInt64)
-  JFloat(Double)
-  JText(String)
-  JArray(Array[Json])
-  JObject(Array[JsonMember])
-}
-
-pub struct JsonMember {
-  key : String
-  value : Json
-}
-
 pub struct JsonOptions {
   compact : Bool
   ascii : Bool

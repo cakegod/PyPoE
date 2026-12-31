@@ -43,9 +43,9 @@ It was chosen because it is:
   `VirtualField`, `VirtualMode`, `Cell` (`Scalar` values, `CText`, `CList`,
   `CNull`), `Row`, `Table`, `SpecError`. No `Any`, no untyped maps, and every
   `match` is exhaustive.
-- `json.mbt` — minimal `Json` tree, Python-compatible string escaping, and
-  `format_double` (CPython `repr(float)` rules on top of MoonBit's shortest
-  round-trip digits).
+- `json.mbt` — minimal internal `Json` tree, Python-compatible string
+  escaping, and `format_double` (CPython `repr(float)` rules on top of
+  MoonBit's shortest round-trip digits).
 - `writer.mbt` — `BATCH_ROWS = 512`, `JsonOptions`, `WriteError`, header
   builders, row writer, and `write_tables`.
 - `writer_test.mbt`, `internal_wbtest.mbt` — synthetic fixture tests and
@@ -80,9 +80,10 @@ It was chosen because it is:
 - scalar value out of range (`byte`, `ubyte`, `short`, `ushort`, `int`,
   `uint`, and non-negative reference values).
 
-These mirror the Python-side rejections in `Specification.validate()` and
-`TableSpec.aliases()` (empty/duplicate names, physical/virtual clashes,
-unknown references, virtual cycles). `CNull` is allowed for every field type
+These cover the cheap structural rejections from `Specification.validate()`
+and `TableSpec.aliases()` (empty/duplicate names, physical/virtual clashes,
+unknown references, virtual cycles). Python's deeper semantic checks (zip
+target kinds and key/enum relations) are outside this writer slice. `CNull` is allowed for every field type
 because the JSON writer has no nullability metadata; DAT missing values
 serialize as JSON `null`, matching Python's tolerance of `None`. Non-finite
 floats are rejected in the writer with the exact Python error message (table,
@@ -109,9 +110,10 @@ input containers cannot drift the validated invariants afterwards.
 
 - `moon test` — 18 tests pass on native, wasm-gc, and wasm.
 - Python original `tests/unit/table_export/test_json.py` — 8 tests pass.
-- MoonBit tests include 64 randomized/boundary double cases against CPython
-  `repr(float)` (subnormals, `-0.0`, `1e-4`/`1e16` thresholds, seeded random
-  bit patterns), escaping parity, and validation cases mirroring Python.
+- MoonBit tests include 77 double cases against CPython `repr(float)`
+  (14 hand-picked in the first test plus 63 subnormal, `-0.0`, `1e-4`/`1e16`
+  threshold and seeded random bit-pattern cases), escaping parity, and
+  validation cases mirroring Python.
 - MoonBit vs Python on `count 10` and `hash 10`:
   both print `rows=10 bytes=6659 fnv1a64=55f10b80462c2d18`.
 - 513 rows (crosses the 512-row batch boundary), all 8 option variants
@@ -121,7 +123,8 @@ input containers cannot drift the validated invariants afterwards.
 - 100,000-row fixture (variant 6: pretty, objects, non-ASCII, virtual fields,
   record length): all three produce 33,036,813 bytes.
 - A second-batch non-finite failure leaves the Python-compatible partial
-  suffix (`...[[511.0]],`) and the exact Python error message.
+  suffix (`...[[511.0]],`); a failure in a later table keeps the earlier table
+  and next header (`..."data":[`); both use the exact Python error message.
 
 ## Numbers
 
@@ -135,21 +138,30 @@ the 13 MB DAT file from disk.
 
 | Measurement | Python original | MoonBit port | Goose port (standalone harness) |
 |---|---|---|---|
-| Compile / check | interpreted (no build) | clean `moon check --deny-warn`: 169 ms; clean `moon build --release --target native`: 3.72 s | clean harness build: 1.82 s; warm build: 0.63 s (full CLI build blocked by missing dev headers) |
-| Test loop | 8 pytest tests: 0.25 s pytest, 1.01 s process wall | 18 tests: clean 1.65 s, warm incremental 59 ms | not measured (full test suite needs full CLI build) |
-| Writer runtime (100k rows) | 305.9 ms (255.3–408.7) | 247.0 ms (207.0–445.0) | 86.0 ms (68.0–117.0) with `fwrite` to `/dev/null` |
-| Process wall (100k rows) | 541.2 ms (468.3–671.4) | 311.0 ms (282.2–545.6) | 101.9 ms (76.1–134.0) |
-| Peak RSS (100k rows) | 75.1 MB | 66.1 MB | 14.3 MB (includes 13 MB DAT) |
-| Hand-written LOC (total / non-blank non-comment) | 153 / 125 | 1234 / 998 (`types` 548/448, `json` 278/241, `writer` 408/309) | 126 / 116 |
+| Compile / check | interpreted (no build) | clean `moon check --deny-warn`: 197 ms; clean `moon build --release --target native`: 4.24 s | clean harness build: 1.82 s; warm build: 0.63 s (full CLI build blocked by missing dev headers) |
+| Test loop | 8 pytest tests: 0.28 s pytest, 1.12 s process wall | 18 tests: clean 2.80 s, warm incremental 85 ms | full suite not timed (needs full CLI build); substitute standalone 8-variant parity loop: 19.2 ms (16.4–50.1), excluding fixture generation |
+| Writer runtime (100k rows) | 415.0 ms (293.0–477.4) | 356.0 ms (259.0–435.0) | 123.0 ms (80.0–218.0) with `fwrite` to `/dev/null` |
+| Process wall (100k rows) | 739.0 ms (582.3–825.4) | 483.3 ms (337.2–533.2) | 134.9 ms (92.1–228.1) |
+| Peak RSS (100k rows) | 75.2 MB | 66.0 MB | 14.3 MB (includes 13 MB DAT) |
+| Hand-written LOC (total / non-blank non-comment) | 153 / 125 | 1218 / 982 (`types` 548/448, `json` 265/225, `writer` 405/309) | 126 / 116 |
 
-Additional LOC not in the table: MoonBit tests 856/795 (`writer_test.mbt`
-724/676 + `internal_wbtest.mbt` 132/119); MoonBit bench driver 200/183; Python
+Additional LOC not in the table: MoonBit tests 886/823 (`writer_test.mbt`
+754/704 + `internal_wbtest.mbt` 132/119); MoonBit bench driver 200/183; Python
 bench driver 136 lines; Goose fixture script 126 lines.
 
 The writer-time comparison uses each implementation's normal sink: Python and
 MoonBit count UTF-8 bytes of emitted strings (a callback/string sink), Goose
-writes bytes to `/dev/null`. A separate earlier no-op-sink Goose run measured
-62 ms median (61–111 ms).
+writes bytes to `/dev/null`. The Goose test-loop cell is an explicitly labelled
+substitute: 8 pre-generated 513-row fixtures (variants 0–7) are rendered by 8
+harness processes, and fixture generation is excluded; Goose's own test suite
+was not timed.
+
+Why 982 MoonBit code lines vs 125 Python lines: the writer orchestration is
+~309 lines; the rest is parity/validation that Python gets from its standard
+library and Goose from C++/stdlib helpers (`types` validation and ownership
+448 lines, Python-compatible JSON/float encoding 225 lines). Python's `json`
+module, `repr(float)` and `dataclass` are not counted in its 125 lines, and
+Goose's 116 lines rely on `json.goose` and `to_chars` in `table_io.cpp`.
 
 ## What MoonBit made easy
 

@@ -172,19 +172,29 @@ fn virt_header_entry(field : VirtualField, rowid : Int32) -> Json {
 }
 
 ///|
-/// Convert one cell to its JSON tree.
-fn cell_json(cell : Cell) -> Json {
+/// Convert one cell to its JSON tree, rejecting non-finite floats.
+fn cell_json(
+  cell : Cell,
+  table : String,
+  row : Int32,
+  column : String,
+) -> Json raise WriteError {
   match cell {
     CNull => JNull
     CBool(value) => JBool(value)
     CInt(value) => JInt(value)
     CUInt(value) => JUInt(value)
-    CFloat(value) => JFloat(value)
+    CFloat(value) =>
+      if value.is_finite() {
+        JFloat(value)
+      } else {
+        raise NonFinite(table, row, column)
+      }
     CText(value) => JText(value)
     CList(values) => {
       let items : Array[Json] = []
       for value in values {
-        items.push(cell_json(value))
+        items.push(cell_json(value, table, row, column))
       }
       JArray(items)
     }
@@ -193,36 +203,29 @@ fn cell_json(cell : Cell) -> Json {
 
 ///|
 /// Convert one row to its array or object JSON shape.
-fn row_json(table : Table, row : Row, by_name : Bool) -> Json {
+fn row_json(
+  table : Table,
+  row : Row,
+  row_index : Int32,
+  by_name : Bool,
+) -> Json raise WriteError {
   if by_name {
     let members : Array[JsonMember] = []
     for index, cell in row.cells {
-      members.push(JsonMember::new(table.fields[index].name, cell_json(cell)))
+      let name = table.fields[index].name
+      members.push(
+        JsonMember::new(name, cell_json(cell, table.name, row_index, name)),
+      )
     }
     JObject(members)
   } else {
     let items : Array[Json] = []
-    for cell in row.cells {
-      items.push(cell_json(cell))
+    for index, cell in row.cells {
+      items.push(
+        cell_json(cell, table.name, row_index, table.fields[index].name),
+      )
     }
     JArray(items)
-  }
-}
-
-///|
-/// True when a cell contains NaN or infinity, including inside lists.
-fn has_non_finite(cell : Cell) -> Bool {
-  match cell {
-    CFloat(value) => !value.is_finite()
-    CList(values) => {
-      for value in values {
-        if has_non_finite(value) {
-          return true
-        }
-      }
-      false
-    }
-    _ => false
   }
 }
 
@@ -272,17 +275,11 @@ fn write_rows(
       write(",")
     }
     wrote = true
-    for row_index = start; row_index < end; row_index = row_index + 1 {
-      let row = table.rows[row_index]
-      for column, cell in row.cells {
-        if has_non_finite(cell) {
-          raise NonFinite(table.name, row_index, table.fields[column].name)
-        }
-      }
-    }
     let batch : Array[Json] = []
     for row_index = start; row_index < end; row_index = row_index + 1 {
-      batch.push(row_json(table, table.rows[row_index], options.objects))
+      batch.push(
+        row_json(table, table.rows[row_index], row_index, options.objects),
+      )
     }
     let encoded = encode_json(JArray(batch), options.ascii, !options.compact)
     let mut body = encoded[1:encoded.length() - 1].to_owned()

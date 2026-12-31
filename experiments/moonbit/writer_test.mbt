@@ -399,6 +399,36 @@ test "non-finite numbers" {
   // Python writes the batch comma before encoding fails, so the partial
   // output from a second-batch failure ends with the comma.
   assert_true(list_out.to_string().has_suffix("[[511.0]],"))
+
+  // A failure in a later table keeps the earlier table and the next header.
+  let first_table = @pypoe_moonbit.Table::new(
+    "One.dat",
+    [field],
+    [],
+    [@pypoe_moonbit.Row::new([@pypoe_moonbit.Cell::CFloat(1.0)])],
+    0,
+  )
+  let second_table = @pypoe_moonbit.Table::new(
+    "Two.dat",
+    [field],
+    [],
+    [@pypoe_moonbit.Row::new([@pypoe_moonbit.Cell::CFloat(0.0 / 0.0)])],
+    0,
+  )
+  let multi_out = StringBuilder()
+  let multi_message = write_error(() => {
+    ignore(
+      @pypoe_moonbit.write_tables(
+        s => multi_out.write_string(s),
+        [first_table, second_table],
+        @pypoe_moonbit.JsonOptions::new(compact=true),
+      ),
+    )
+  })
+  assert_eq(
+    multi_message, "Two.dat: row 0, column Weight contains a non-finite number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR to preserve these values.",
+  )
+  assert_true(multi_out.to_string().has_suffix("\"data\":["))
 }
 
 ///|

@@ -1,0 +1,394 @@
+namespace pypoe_blood.game
+
+pub struct LinkRule {
+    pub spelling: str
+    pub title: str
+    pub context: str
+    pub next: i64
+}
+
+pub struct Links {
+    pub terms: Map<str, str> = Map.new<str, str>()
+    pub overrides: Map<str, str> = Map.new<str, str>()
+    pub heads: Map<i64, i64> = Map.new<i64, i64>()
+    pub rules: Vec<LinkRule> = Vec.new<LinkRule>()
+    pub passes: i64 = 0i64
+}
+
+fn links_data(name: str) -> Option<str> needs { std.sys.Fs } {
+    try { Option.Some(read_data(name)?) } catch {
+        std.sys.IoError { .. } => Option.None
+        std.Malformed { .. } => Option.None
+    }
+}
+
+pub fn keyword_terms(mut l: Links, table: Table) {
+    let key = column(table, "Id")
+    let term = column(table, "Term")
+    for i in 0i64..table.count {
+        let id = text(table, i, key)
+        let word = text(table, i, term)
+        if id.1 && word.1 && !l.terms.contains(id.0) {
+            l.terms.insert(id.0.clone(), word.0.clone())
+        }
+    }
+}
+
+fn links_prefix_key(pass: i64, word: str) -> i64 {
+    let second: i64 = if word.len() > 1u64 { word.byte(1u64).to_i64() } else { 0i64 }
+    pass * 65536i64 + word.byte(0u64).to_i64() * 256i64 + second
+}
+
+pub fn init_links(mut l: Links, first: bool) -> bool needs { std.sys.Fs } {
+    if !first {
+        let data = links_data("keywords.tsv")
+        if data.is_none() { return false }
+        for row in data.unwrap_or("").split("\n") {
+            let split = split_tab_once(row)
+            if split.2 { l.overrides.insert(split.0.clone(), split.1.clone()) }
+        }
+        return true
+    }
+    // Reverse insertion gives each spelling the same priority as its declaration.
+    let data = links_data("links.tsv")
+    if data.is_none() { return false }
+    let rows = data.unwrap_or("").split("\n")
+    for j in 0u64..rows.len() {
+        let row = rows[rows.len() - 1u64 - j]
+        if row.len() == 0u64 { continue }
+        let fields = row.split("\t")
+        let pass = parse_i(fields[0])
+        if !pass.1 || fields.len() < 4u64 { return false }
+        if pass.0 + 1i64 > l.passes { l.passes = pass.0 + 1i64 }
+        let kind = fields[2].clone()
+        for i in 0u64..fields.len() - 3u64 {
+            let raw_word = fields[fields.len() - 1u64 - i].clone()
+            let word = std.text.ascii_lower_str(raw_word)
+            let key: i64 = if word == "*" {
+                pass.0 * 65536i64
+            } else if kind == "support" {
+                links_prefix_key(pass.0, "le")
+            } else {
+                links_prefix_key(pass.0, word)
+            }
+            let old = l.heads.lookup(key)
+            let next: i64 = if old.is_some() { old.unwrap_or(-1i64) } else { -1i64 }
+            l.heads.insert(key, l.rules.len().to_i64())
+            l.rules.push(LinkRule {
+                spelling: word,
+                title: fields[1].clone(),
+                context: kind.clone(),
+                next: next,
+            })
+        }
+    }
+    true
+}
+
+fn links_suffix(display: str, prefix: str) -> bool {
+    if !display.starts_with(prefix) { return false }
+    let rest = display[prefix.len()..]
+    !rest.contains("'") && !rest.contains(" ")
+}
+
+fn links_target(l: Links, id: str, display: str) -> str {
+    let values = l.overrides.lookup(id)
+    if values.is_some() {
+        let v = values.unwrap_or("")
+        let split = split_tab_once(v)
+        let initial = split.0
+        if initial == "-" { return "" }
+        if initial.len() > 0u64 && initial == display { return "${initial}" }
+        let mut_best: str = "${initial}"
+        let mut_length: i64 = -1i64
+        if split.2 {
+            for pair in split.1.split("\t") {
+                let bar = desc_split_pipe_link(pair)
+                let name = bar.0
+                if name.len().to_i64() > mut_length && links_suffix(display, name) {
+                    mut_best = if bar.2 { "${bar.1}" } else { "${name}" }
+                    mut_length = name.len().to_i64()
+                }
+            }
+        }
+        if mut_best.len() > 0u64 { return mut_best }
+    }
+    let term = l.terms.lookup(id)
+    if term.is_some() { return term.unwrap_or("") }
+    "${id}"
+}
+
+fn desc_split_pipe_link(s: str) -> (str, str, bool) {
+    let at = s.find("|") catch { std.NotFound { .. } => return ("${s}", "", false) }
+    ("${s[0u64..at]}", "${s[at + 1u64..]}", true)
+}
+
+fn links_push_bytes(mut out: Vec<u8>, s: str) {
+    out.push_bytes(std.bytes.of_str(s).view_of())
+}
+
+fn links_bytes_text(b: [u8]) -> str {
+    std.text.from_utf8_lossy(b)
+}
+
+pub fn keywords(l: Links, text: str, first: bool, strip: bool) -> str {
+    if !strip && (text.contains("[DNT") || text.contains("[UNUSED")) { return "${text}" }
+    let bytes = std.bytes.of_str(text)
+    let out: Vec<u8> = Vec.new<u8>()
+    let i: u64 = 0u64
+    while i < bytes.len() {
+        let c = bytes[i]
+        i += 1u64
+        if !first && !strip && c == 13u8 { continue }
+        if !first && !strip && c == 10u8 {
+            links_push_bytes(mut out, "<br>")
+            continue
+        }
+        if c != 91u8 || (i > 1u64 && bytes[i - 2u64] == 91u8) {
+            out.push(c)
+            continue
+        }
+        let mut_end = i
+        while mut_end < bytes.len() && bytes[mut_end] != 93u8 { mut_end += 1u64 }
+        if mut_end == bytes.len() {
+            out.push(c)
+            continue
+        }
+        let token = links_bytes_text(bytes.view_of()[i..mut_end])
+        let next_close = mut_end + 1u64 < bytes.len() && bytes[mut_end + 1u64] == 93u8
+        if token.len() == 0u64 || token.contains("[") || next_close {
+            out.push(c)
+            continue
+        }
+        i = mut_end + 1u64
+        let bar = desc_split_pipe_link(token)
+        let id = bar.0
+        let display: str = if bar.2 { "${bar.1}" } else { "${id}" }
+        if strip {
+            links_push_bytes(mut out, display)
+        } else if first {
+            let inner: str = if id == display { "${id}" } else { "${token}" }
+            links_push_bytes(mut out, "{{keyword|${inner}}}")
+        } else {
+            let name = links_target(l, id, display)
+            if name.len() == 0u64 {
+                links_push_bytes(mut out, display)
+            } else if (!bar.2 && !name.contains("(")) || (bar.2 && id == display) {
+                links_push_bytes(mut out, "[[${display}]]")
+            } else if bar.2 && links_suffix(display, name) {
+                links_push_bytes(mut out, "[[${name}]]${display[name.len()..]}")
+            } else {
+                links_push_bytes(mut out, "[[${name}|${display}]]")
+            }
+        }
+    }
+    std.text.from_utf8_lossy(out)
+}
+
+fn links_letter(c: u8) -> bool {
+    c >= 97u8 && c <= 122u8
+}
+
+fn links_word_byte(c: u8) -> bool {
+    links_letter(c) || c == 95u8 || (c >= 48u8 && c <= 57u8) || c >= 128u8
+}
+
+fn links_extent(rule: LinkRule, before: str, tail: str) -> i64 {
+    let mode = rule.context
+    let mut_start: i64 = 0i64
+    if mode == "support" {
+        if !tail.starts_with("level ") { return 0i64 }
+        mut_start = 6i64
+        while mut_start < tail.len().to_i64() && tail.byte(mut_start.to_u64()) >= 48u8 && tail.byte(mut_start.to_u64()) <= 57u8 {
+            mut_start += 1i64
+        }
+        if mut_start == 6i64 || mut_start == tail.len().to_i64() || tail.byte(mut_start.to_u64()) != 32u8 { return 0i64 }
+        mut_start += 1i64
+    }
+    if !tail[mut_start.to_u64()..].starts_with(rule.spelling) { return 0i64 }
+    let n = mut_start + rule.spelling.len().to_i64()
+    let after = tail[n.to_u64()..]
+    if after.len() > 0u64 && links_word_byte(after.byte(0u64)) { return 0i64 }
+    if mode.len() == 0u64 { return n }
+    if mode == "support" && after.starts_with(" ") { return 0i64 }
+    if mode == "guardian" && after.starts_with("'s weapon") { return 0i64 }
+    if mode == "flask" && (before.ends_with("are ") || before.ends_with("ain ") || before.ends_with(" to ") || after.starts_with(" duration")) { return 0i64 }
+    if mode == "charge" && before.ends_with(" to ") { return 0i64 }
+    if mode == "ring" && (before.ends_with("small ") || before.ends_with("edium ") || before.ends_with("large ") || before.ends_with("ssive ")) { return 0i64 }
+    if mode == "ambush" && before.ends_with("ng in ") { return 0i64 }
+    if mode == "passive" && !before.ends_with("ll is ") { return 0i64 }
+    if mode == "linked" && !after.starts_with(" targ") && !after.starts_with(" play") { return 0i64 }
+    if mode == "return" && !after.starts_with(" to you") { return 0i64 }
+    if mode == "returning" && !after.starts_with(" projec") { return 0i64 }
+    if mode == "blight" && !(after.starts_with(" ches") || after.starts_with(" mons") || after.starts_with(" towe") || after.starts_with(" boss") || after.starts_with(" enem")) { return 0i64 }
+    n
+}
+
+@derive(Copy)
+priv struct SpanLink {
+    start: i64
+    end: i64
+    rule: i64
+}
+
+pub fn english(l: Links, text: str) -> str {
+    if l.passes == 0i64 || text.len() < 2u64 { return "${text}" }
+    let lower = std.text.ascii_lower_str(text)
+    let words_at: Vec<SpanLink> = Vec.new<SpanLink>()
+    let mut_i: i64 = 0i64
+    while mut_i + 1i64 < lower.len().to_i64() {
+        let b0 = lower.byte(mut_i.to_u64())
+        let b1 = lower.byte((mut_i + 1i64).to_u64())
+        if b0 == 91u8 && b1 == 91u8 {
+            let rest = lower[mut_i.to_u64()..]
+            let found = rest.find("]]") catch { std.NotFound { .. } => u64.MAX }
+            if found != u64.MAX {
+                mut_i += found.to_i64() + 2i64
+                continue
+            }
+        }
+        if (mut_i == 0i64 || !links_word_byte(lower.byte((mut_i - 1i64).to_u64()))) && links_letter(b0) {
+            words_at.push(SpanLink { start: mut_i, end: 0i64, rule: -1i64 })
+        }
+        mut_i += 1i64
+    }
+    for pass in 0i64..l.passes {
+        let mut_end: i64 = 0i64
+        for j in 0u64..words_at.len() {
+            let w = words_at[j]
+            if w.start < mut_end { continue }
+            if w.end > 0i64 { mut_end = w.end; continue }
+            let tail = "${lower[w.start.to_u64()..]}"
+            let before = "${lower[0u64..w.start.to_u64()]}"
+            let hit = l.heads.lookup(links_prefix_key(pass, tail))
+            let mut_pos: i64 = if hit.is_some() { hit.unwrap_or(-1i64) } else { -1i64 }
+            let mut_n: i64 = 0i64
+            while mut_pos >= 0i64 {
+                let r = l.rules[mut_pos.to_u64()].clone()
+                mut_n = links_extent(r, before, tail)
+                if mut_n > 0i64 && r.context == "blight" && j + 1u64 < words_at.len() && words_at[j + 1u64].start == w.start + mut_n + 1i64 && words_at[j + 1u64].end > 0i64 {
+                    mut_n = 0i64
+                }
+                if mut_n > 0i64 { break }
+                mut_pos = r.next
+            }
+            if mut_n == 0i64 && pass == 0i64 && (before.ends_with("allocates ") || (before.ends_with("ll is ") && !tail.starts_with("a jewel"))) {
+                let line = "${tail.split("\n")[0]}"
+                mut_n = line.len().to_i64()
+                while mut_n > 0i64 && !links_word_byte(line.byte((mut_n - 1i64).to_u64())) { mut_n -= 1i64 }
+            }
+            if mut_n == 0i64 { continue }
+            for k in j + 1u64..words_at.len() {
+                if words_at[k].start >= w.start + mut_n { break }
+                if words_at[k].end > 0i64 { mut_n = 0i64; break }
+            }
+            if mut_n == 0i64 { continue }
+            mut_end = w.start + mut_n
+            words_at[j] = SpanLink { start: w.start, end: mut_end, rule: mut_pos }
+        }
+    }
+    let out: str = ""
+    let mut_at: i64 = 0i64
+    for w in words_at {
+        if w.end == 0i64 { continue }
+        out.push("${text[mut_at.to_u64()..w.start.to_u64()]}")
+        let display = "${text[w.start.to_u64()..w.end.to_u64()]}"
+        let title: str = if w.rule < 0i64 { "${display}" } else { l.rules[w.rule.to_u64()].title.clone() }
+        out.push("[[${title}")
+        if display != title { out.push("|${display}") }
+        out.push("]]")
+        mut_at = w.end
+    }
+    out.push("${text[mut_at.to_u64()..]}")
+    out
+}
+
+// Only pipes outside a balanced link or template separate Item arguments.
+pub fn wiki_argument(mut out: str, value: str) {
+    if !value.contains("|") { out.push("${value}"); return }
+    let closers: Vec<u8> = Vec.new<u8>()
+    let mut_i: u64 = 0u64
+    let mut_start: u64 = 0u64
+    while mut_i < value.len() {
+        let c = value.byte(mut_i)
+        if mut_i + 1u64 < value.len() && c == value.byte(mut_i + 1u64) {
+            if c == 91u8 || c == 123u8 {
+                if closers.len() == 0u64 {
+                    out.push("${value[mut_start..mut_i]}".replace("|", "{{!}}"))
+                    mut_start = mut_i
+                }
+                closers.push(if c == 91u8 { 93u8 } else { 125u8 })
+                mut_i += 2u64
+                continue
+            }
+            if closers.len() > 0u64 && c == closers[closers.len() - 1u64] {
+                closers.truncate(closers.len() - 1u64)
+                mut_i += 2u64
+                if closers.len() == 0u64 {
+                    out.push("${value[mut_start..mut_i]}")
+                    mut_start = mut_i
+                }
+                continue
+            }
+        }
+        mut_i += 1u64
+    }
+    out.push("${value[mut_start..]}".replace("|", "{{!}}"))
+}
+
+pub fn flavour_text(raw: str) -> str {
+    let bytes = std.bytes.of_str(raw)
+    let out: Vec<u8> = Vec.new<u8>()
+    let mut_depth: i64 = 0i64
+    let mut_at: u64 = 0u64
+    while mut_at < bytes.len() {
+        if bytes[mut_at] == 60u8 {
+            let mut_end = mut_at + 1u64
+            let mut_found = false
+            while mut_end + 1u64 < bytes.len() {
+                if bytes[mut_end] == 62u8 && bytes[mut_end + 1u64] == 123u8 {
+                    mut_found = true
+                    break
+                }
+                mut_end += 1u64
+            }
+            if mut_found {
+                let mut_has_lt = false
+                for k in mut_at + 1u64..mut_end {
+                    if bytes[k] == 60u8 { mut_has_lt = true; break }
+                }
+                if !mut_has_lt {
+                    mut_depth += 1i64
+                    mut_at = mut_end + 2u64
+                    continue
+                }
+            }
+        }
+        if bytes[mut_at] == 125u8 && mut_depth > 0i64 {
+            mut_depth -= 1i64
+        } else if bytes[mut_at] == 10u8 {
+            links_push_bytes(mut out, "<br>")
+        } else if bytes[mut_at] != 13u8 {
+            out.push(bytes[mut_at])
+        }
+        mut_at += 1u64
+    }
+    std.text.from_utf8_lossy(out)
+}
+
+// Method forms matching the Goose call sites.
+pub fn Links.init_links(mut l: Links, first: bool) -> bool needs { std.sys.Fs } {
+    init_links(mut l, first)
+}
+
+pub fn Links.keywords(l: Links, text: str, first: bool, strip: bool) -> str {
+    keywords(l, text, first, strip)
+}
+
+pub fn Links.english(l: Links, text: str) -> str {
+    english(l, text)
+}
+
+pub fn Links.keyword_terms(mut l: Links, table: Table) {
+    keyword_terms(mut l, table)
+}

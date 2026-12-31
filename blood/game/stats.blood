@@ -1,0 +1,384 @@
+namespace pypoe_blood.game
+
+pub fn stat_text(data: [u8], descriptions: bool) -> (str, bool) {
+    let bom = data.len() >= 2u64 && data[0] == 0xffu8 && data[1] == 0xfeu8
+    if !bom && !descriptions { return (std.text.from_utf8_lossy(data), true) }
+    let pos: i64 = if bom { 2i64 } else { 0i64 }
+    let decoded = utf16(data, pos, false, false)
+    (decoded.0, decoded.2)
+}
+
+// A bound's magnitude is its specificity; a negative sign excludes the interval.
+// Zero denotes a malformed bound and never matches.
+@derive(Copy, Eq)
+pub struct StatBound {
+    pub low: i64
+    pub high: i64
+    pub rank: i64
+}
+
+fn stats_split_pipe(s: str) -> (str, str, bool) {
+    let at = s.find("|") catch { std.NotFound { .. } => return ("${s}", "", false) }
+    ("${s[0u64..at]}", "${s[at + 1u64..]}", true)
+}
+
+pub fn compile_bound(rule: str) -> StatBound {
+    let negate = rule.starts_with("!")
+    let body: str = if negate { "${rule[1u64..]}" } else { "${rule}" }
+    let split = stats_split_pipe(body)
+    let low = split.0
+    let high = split.1
+    let range = split.2
+    let a = parse_i(low)
+    let b = parse_i(if range { high } else { low })
+    // Arohongui's Embrace uses 1|99# for an open upper bound.
+    if (!a.1 && low != "#") || (range && !b.1 && high != "#" && high != "99#") {
+        return StatBound { low: 0i64, high: 0i64, rank: 0i64 }
+    }
+    let score: i64 = if a.1 && b.1 { 3i64 } else if a.1 || b.1 { 2i64 } else { 1i64 }
+    StatBound {
+        low: if a.1 { a.0 } else { -9223372036854775807i64 - 1i64 },
+        high: if b.1 { b.0 } else { 9223372036854775807i64 },
+        rank: if negate { -score } else { score },
+    }
+}
+
+pub fn rating_int(bound: StatBound, value: i64) -> i64 {
+    if bound.low <= value && value <= bound.high { return bound.rank }
+    -bound.rank
+}
+
+pub fn rating_f64(bound: StatBound, value: f64) -> i64 {
+    if bound.low.to_f64() <= value && value <= bound.high.to_f64() { return bound.rank }
+    -bound.rank
+}
+
+pub fn accepts(rule: str, value: i64) -> bool {
+    rating_int(compile_bound(rule), value) > 0i64
+}
+
+@derive(Copy)
+pub struct StatNumber {
+    pub value: f64 = 0.0
+    pub places: i64 = -1i64
+    pub fixed: bool = false
+}
+
+pub fn finite_stat_amount(value: f64) -> bool {
+    value - value == 0.0 && value >= -9e18 && value <= 9e18
+}
+
+pub fn scale_stat(mut n: StatNumber, name: str, per_point: bool) -> bool {
+    let mut_base: str = "${name}"
+    if name.ends_with("_2dp_if_required") || name.ends_with("_1dp_if_required") {
+        n.places = name.byte(name.len() - 15u64).to_i64() - 48i64
+        mut_base = "${name[0u64..name.len() - 16u64]}"
+    } else if name.ends_with("_0dp") || name.ends_with("_1dp") || name.ends_with("_2dp") {
+        n.places = name.byte(name.len() - 3u64).to_i64() - 48i64
+        n.fixed = true
+        mut_base = "${name[0u64..name.len() - 4u64]}"
+    }
+    let base = mut_base
+    if base == "divide_by_two" { n.value /= 2.0 }
+    else if base == "divide_by_three" { n.value /= 3.0 }
+    else if base == "divide_by_four" { n.value /= 4.0 }
+    else if base == "divide_by_five" || base == "old_leech_percent" { n.value /= 5.0 }
+    else if base == "divide_by_six" { n.value /= 6.0 }
+    else if base == "divide_by_ten" || base == "divide_by_twenty_then_double" || base == "deciseconds_to_seconds" || base == "locations_to_metres" { n.value /= 10.0 }
+    else if base == "divide_by_twelve" { n.value /= 12.0 }
+    else if base == "divide_by_fifteen" { n.value /= 15.0 }
+    else if base == "divide_by_twenty" { n.value /= 20.0 }
+    else if base == "divide_by_fifty" { n.value /= 50.0 }
+    else if base == "divide_by_one_hundred" { n.value /= 100.0 }
+    else if base == "divide_by_one_hundred_and_negate" { n.value /= -100.0 }
+    else if base == "milliseconds_to_seconds_halved" || base == "old_leech_permyriad" { n.value /= 500.0 }
+    else if base == "divide_by_ten_thousand" { n.value /= 10000.0; n.fixed = false }
+    else if base == "permyriad_per_minute_to_%_per_second" { n.value /= 6000.0; n.places = 1i64 }
+    else if base == "multiplicative_damage_modifier" { n.value += 100.0 }
+    else if base == "multiplicative_permyriad_damage_modifier" { n.value = n.value / 100.0 + 100.0 }
+    else if base == "30%_of_value" { n.value = n.value * 30.0 / 100.0 }
+    else if base == "60%_of_value" { n.value = n.value * 60.0 / 100.0 }
+    else if base == "multiply_by_four" || base == "multiply_by_four_and_" { n.value *= 4.0 }
+    else if base == "double" { n.value *= 2.0 }
+    else if base == "negate_and_double" { n.value *= -2.0 }
+    else if base == "times_twenty" { n.value *= 20.0 }
+    else if base == "times_one_point_five" { n.value *= 1.5 }
+    else if base == "multiply_by_ten" { n.value *= 10.0 }
+    else if base == "multiply_by_one_hundred" { n.value *= 100.0 }
+    else if base == "plus_two_hundred" { n.value += 200.0 }
+    else if base == "invert_chance" { n.value = 100.0 - n.value }
+    else if base == "add_one" { n.value += 1.0 }
+    else if base == "subtract_one" { n.value -= 1.0 }
+    else if base == "degrees_per_second_to_degrees" || base == "one_hundred_divide_by_value" {
+        if n.value == 0.0 { return false }
+        n.value = (if base == "degrees_per_second_to_degrees" { 360.0 } else { 100.0 }) / n.value
+        n.places = 2i64
+    } else if base == "milliseconds_to_seconds" || base == "per_minute_to_per_second" {
+        let seconds = base == "milliseconds_to_seconds"
+        if !seconds && n.places < 0i64 { n.places = 1i64 }
+        let divisor: f64 = if seconds { 1000.0 } else { 60.0 }
+        // Scale before division to keep decimal ties exact for integral client values.
+        if n.places > 0i64 && (!per_point || n.fixed) {
+            let scale: f64 = if n.places == 1i64 { 10.0 } else { 100.0 }
+            n.value = std.f64.round(n.value * scale / divisor) / scale
+        } else {
+            n.value /= divisor
+        }
+    } else {
+        return false
+    }
+    if n.places == 0i64 { n.value = std.f64.trunc(n.value) }
+    true
+}
+
+// A gem stores the increment per 1% in permille. Only the marked
+// operands scale to 20% quality. Duration and cap companions stay intact.
+pub fn quality_slot(mask: u64, index: i64) -> bool {
+    index >= 0i64 && index < 64i64 && (mask & (1u64 << index.to_u64())) != 0u64
+}
+
+pub fn quantify(modifiers: str, values: [f64], mut numbers: Vec<StatNumber>, quality_mask: u64, per_point: [i64]) -> bool {
+    for i in 0u64..values.len() {
+        let mut_n = StatNumber { value: values[i], places: -1i64, fixed: false }
+        if quality_slot(quality_mask, i.to_i64()) {
+            if per_point.len() > 0u64 {
+                mut_n.value = per_point[i].to_f64() / 1000.0
+            } else {
+                mut_n.value = mut_n.value / 50.0
+            }
+        }
+        numbers.push(mut_n)
+    }
+    let rules = words(modifiers)
+    let j: u64 = 0u64
+    while j < rules.len() {
+        let name = rules[j]
+        j += 1u64
+        if name == "custom_hidden" || name == "canonical_line" || name == "markup" { continue }
+        if j == rules.len() { return false }
+        let arg = rules[j]
+        j += 1u64
+        if name == "reminderstring" || name == "custom_veiled" || name == "custom_client_string" { continue }
+        let pos = parse_i(arg)
+        if !pos.1 || pos.0 < 1i64 || pos.0 > numbers.len().to_i64() { return false }
+        let index = (pos.0 - 1i64).to_u64()
+        if name == "canonical_stat" || name == "weapon_tree_unique_base_type_name" || name == "pelagic_pearl_slot" { continue }
+        if name == "negate" {
+            let mut_n = numbers[index]
+            mut_n.value = -mut_n.value
+            numbers[index] = mut_n
+        } else if name == "divide_by_one_thousand" {
+            let mut_n = numbers[index]
+            mut_n.value /= 1000.0
+            numbers[index] = mut_n
+        } else {
+            let mut_n = numbers[index]
+            if !scale_stat(mut mut_n, name, per_point.len() > 0u64 && quality_slot(quality_mask, index.to_i64())) {
+                return false
+            }
+            numbers[index] = mut_n
+        }
+    }
+    true
+}
+
+pub fn stat_number(mut out: str, n: StatNumber, input: f64) {
+    let value: f64 = if input == 0.0 { 0.0 } else { input }
+    if n.places > 0i64 || std.f64.floor(value) != value {
+        let precision: i64 = n.places
+        let mut_precision: i64 = precision
+        if mut_precision < 0i64 {
+            mut_precision = 5i64
+            let mut_scaled: f64 = std.f64.abs(value)
+            while mut_scaled >= 10.0 && mut_precision > 0i64 {
+                mut_scaled /= 10.0
+                mut_precision -= 1i64
+            }
+            while mut_scaled < 1.0 && mut_precision < 16i64 {
+                mut_scaled *= 10.0
+                mut_precision += 1i64
+            }
+        }
+        let digits: u64 = mut_precision.to_u64()
+        if !n.fixed && mut_precision > 0i64 {
+            std.text.push_f64_trimmed(mut out, value, digits.to_u8())
+        } else {
+            std.text.push_f64(mut out, value, digits.to_u8())
+        }
+    } else {
+        out.push("${value.to_i64()}")
+    }
+}
+
+pub struct StatLabel {
+    pub slot: i64
+    pub text: str
+}
+
+pub fn render_stat(
+    template: str,
+    modifiers: str,
+    values: [i64],
+    upper: [i64],
+    standalone: bool,
+    missing: u64,
+    progression: bool,
+    labels: [StatLabel],
+    quality_mask: u64,
+    standard_quality: bool,
+) -> (str, bool) {
+    let floats: Vec<f64> = Vec.new<f64>()
+    for v in values { floats.push(v.to_f64()) }
+    render_numeric_stat(template, modifiers, floats, upper, standalone, missing, progression, labels, quality_mask, standard_quality, false)
+}
+
+pub fn render_numeric_stat(
+    template: str,
+    modifiers: str,
+    values: [f64],
+    upper: [i64],
+    standalone: bool,
+    missing: u64,
+    progression: bool,
+    labels: [StatLabel],
+    quality_mask: u64,
+    standard_quality: bool,
+    bounded: bool,
+) -> (str, bool) {
+    let numbers: Vec<StatNumber> = Vec.new<StatNumber>()
+    let ends: Vec<StatNumber> = Vec.new<StatNumber>()
+    if upper.len() != 0u64 && upper.len() != values.len() { return ("", false) }
+    let first_mask: u64 = if standard_quality { quality_mask } else { 0u64 }
+    if !quantify(modifiers, values, mut numbers, first_mask, upper) { return ("", false) }
+    if upper.len() != 0u64 {
+        let upper_floats: Vec<f64> = Vec.new<f64>()
+        for v in upper { upper_floats.push(v.to_f64()) }
+        let no_points: Vec<i64> = Vec.new<i64>()
+        if !quantify(modifiers, upper_floats, mut ends, quality_mask, no_points) { return ("", false) }
+    }
+    if bounded {
+        for number in numbers { if !finite_stat_amount(number.value) { return ("", false) } }
+        for number in ends { if !finite_stat_amount(number.value) { return ("", false) } }
+    }
+    let rolls: i64 = 0i64
+    for i in 0u64..upper.len() {
+        if upper[i].to_f64() != values[i] { rolls += 1i64 }
+    }
+    let out: str = ""
+    let next: i64 = 0i64
+    let at: u64 = 0u64
+    while at < template.len() {
+        let c = template.byte(at)
+        at += 1u64
+        if c == 37u8 && at < template.len() && template.byte(at) == 37u8 {
+            at += 1u64
+            out.push("%")
+            continue
+        }
+        if c == 92u8 && at < template.len() && template.byte(at) == 110u8 {
+            at += 1u64
+            out.push("\n")
+            continue
+        }
+        if c != 123u8 {
+            std.text.push_scalar(mut out, c.to_u32())
+            continue
+        }
+        let mut_end: u64 = at
+        while mut_end < template.len() && template.byte(mut_end) != 123u8 && template.byte(mut_end) != 125u8 {
+            mut_end += 1u64
+        }
+        if mut_end == template.len() || template.byte(mut_end) != 125u8 {
+            out.push("{")
+            continue
+        }
+        let mut_pos: u64 = at
+        while mut_pos < mut_end && template.byte(mut_pos) >= 48u8 && template.byte(mut_pos) <= 57u8 {
+            mut_pos += 1u64
+        }
+        let spec = "${template[mut_pos..mut_end]}"
+        let invalid_spec = spec.len() > 0u64 && spec.byte(0u64) != 58u8
+            && !(spec == "d" || spec == "%" || spec == "+" || spec == "-" || spec == "+d" || spec == "-d" || spec == "+%" || spec == "-%")
+        if invalid_spec {
+            out.push("{")
+            continue
+        }
+        let mut_slot: i64 = next
+        if mut_pos > at {
+            let index = parse_i("${template[at..mut_pos]}")
+            if !index.1 { return ("", false) }
+            mut_slot = index.0
+        }
+        if mut_slot < 0i64 || mut_slot >= numbers.len().to_i64() { return ("", false) }
+        if standalone && quality_slot(missing, mut_slot) { return ("", true) }
+        next = mut_slot + 1i64
+        at = mut_end + 1u64
+        let replaced = false
+        for li in 0u64..labels.len() {
+            if labels[li].slot == mut_slot {
+                out.push("${labels[li].text}")
+                replaced = true
+                break
+            }
+        }
+        if replaced { continue }
+        let slot_index = mut_slot.to_u64()
+        let mut_n = numbers[slot_index]
+        let mut_last: f64 = if ends.len() > 0u64 { ends[slot_index].value } else { mut_n.value }
+        if !progression && rolls == 1i64 && (standalone || (values[slot_index] < 0.0 && upper[slot_index] <= 0i64)) && mut_n.value > mut_last && mut_last >= 0.0 {
+            let tmp = mut_n.value
+            mut_n.value = mut_last
+            mut_last = tmp
+        }
+        if spec.contains("+") && mut_last > 0.0 { out.push("+") }
+        if ends.len() == 0u64 || upper[slot_index].to_f64() == values[slot_index] {
+            stat_number(mut out, mut_n, mut_last)
+        } else {
+            if mut_last < 0.0 { out.push("-") }
+            out.push("(")
+            // Wiki per-point quality can be smaller than the client display step (0.02 m).
+            let mut_start = mut_n
+            if standard_quality && quality_slot(quality_mask, mut_slot) && !mut_start.fixed && mut_start.places >= 0i64 {
+                mut_start.places = 5i64
+            }
+            stat_number(mut out, mut_start, if mut_last < 0.0 { -mut_n.value } else { mut_n.value })
+            out.push("-")
+            stat_number(mut out, mut_n, if mut_last < 0.0 { -mut_last } else { mut_last })
+            out.push(")")
+        }
+    }
+    (out, true)
+}
+
+pub fn translate(text: str, ids: str, values: [i64], language: str, upper: [i64]) -> (str, bool) {
+    let book = Descriptions {}
+    let names = words(ids)
+    if names.len() != values.len() || (upper.len() != 0u64 && upper.len() != values.len()) || !index_text(mut book, "", text, language) {
+        return ("", false)
+    }
+    let stats: Vec<Stat> = Vec.new<Stat>()
+    for i in 0u64..names.len() {
+        stats.push(Stat {
+            id: names[i].clone(),
+            low: values[i],
+            high: if upper.len() == 0u64 { values[i] } else { upper[i] },
+        })
+    }
+    for group in book.groups {
+        if group.ids.len() != names.len() { continue }
+        let mut_same = true
+        for i in 0u64..names.len() {
+            if group.ids[i] != names[i] { mut_same = false; break }
+        }
+        if !mut_same { continue }
+        let low: Vec<i64> = Vec.new<i64>()
+        let high: Vec<i64> = Vec.new<i64>()
+        let no_labels: Vec<StatLabel> = Vec.new<StatLabel>()
+        let selected = select_rule(group, stats.view_of(), false, mut low, mut high, 0u64, 50.0)
+        let rule = selected.0
+        if rule.bounds.len() > 0u64 {
+            return render_stat(rule.template, rule.modifiers, low.view_of(), high.view_of(), false, selected.1, false, no_labels.view_of(), 0u64, false)
+        }
+    }
+    ("", false)
+}

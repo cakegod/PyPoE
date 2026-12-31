@@ -1,0 +1,169 @@
+namespace pypoe_blood.tables
+
+fn tbl_fnv(data: [u8]) -> u64 {
+    let h: u64 = 0xcbf29ce484222325u64
+    for b in data {
+        h = (h ^ b.to_u64()).wrapping_mul(0x100000001b3u64)
+    }
+    h
+}
+
+fn tbl_export_error(
+    opts: TableOptions,
+    args: Vec<str>,
+    every: bool,
+    root: str,
+    language: str,
+    build: str,
+    folder: bool,
+) -> str needs { std.sys.Fs } {
+    try {
+        let _ = export_data(opts, args, every, root, language, build, folder)?
+        ""
+    } catch {
+        TableError.Usage { route, message } => "usage|$route|$message",
+        TableError.Failure { message } => "failure|$message"
+    }
+}
+
+fn tbl_find_error(opts: TableOptions, patch: str, args: Vec<str>) -> str needs { std.sys.Fs } {
+    try {
+        let names = find_names(opts, patch, args)?
+        "ok|${names.len()}"
+    } catch {
+        TableError.Usage { route, message } => "usage|$route|$message",
+        TableError.Failure { message } => "failure|$message"
+    }
+}
+
+test "fixture exports match Python oracle bytes" {
+    provide { std.sys.Host } {
+        let root = "../tests/fixtures/minimal_data"
+        let cases: Vec<(TableOptions, u64, u64)> = [
+            (TableOptions { game_id: 1i64 }, 95008u64, 0xe2be950400050471u64),
+            (TableOptions { game_id: 1i64, compact: true }, 25795u64, 0x46a491866c1cf1cbu64),
+            (TableOptions { game_id: 1i64, ascii_only: true }, 95008u64, 0xe2be950400050471u64),
+            (TableOptions { game_id: 1i64, virtual: true }, 95038u64, 0xff7e80d0028aa97cu64),
+            (TableOptions { game_id: 1i64, objects: true, lengths: true }, 148886u64, 0x3918315f4bc24b62u64),
+            (TableOptions { game_id: 1i64, objects: true, compact: true }, 76357u64, 0xde2525c8457eb85du64),
+            (TableOptions { game_id: 1i64, objects: true, ascii_only: true }, 148856u64, 0xb578c3c9c623dce9u64),
+            (
+                TableOptions { game_id: 1i64, objects: true, compact: true, ascii_only: true, virtual: true, lengths: true },
+                76397u64,
+                0xc00e8ddc5a8701b1u64,
+            ),
+        ]
+        for entry in cases {
+            let data = export_data(entry.0, ["ItemClasses"], false, root, "English", "", false)?
+            assert data.count == 1i64
+            assert data.bytes.len() == entry.1
+            assert tbl_fnv(data.bytes.view_of()) == entry.2
+        }
+        let explicit = export_data(
+            TableOptions { game_id: 1i64 },
+            ["Data\\ItemClasses.datc64"],
+            false,
+            root,
+            "English",
+            "",
+            false,
+        )?
+        assert explicit.bytes.len() == 95008u64
+        assert tbl_fnv(explicit.bytes.view_of()) == 0xe2be950400050471u64
+        let french = export_data(
+            TableOptions { game_id: 1i64 },
+            ["ItemClasses"],
+            false,
+            root,
+            "French",
+            "",
+            false,
+        )?
+        assert tbl_fnv(french.bytes.view_of()) == 0xe2be950400050471u64
+    }
+}
+
+test "table find matches Goose contracts" {
+    provide { std.sys.Host } {
+        let poe1 = TableOptions { game_id: 1i64 }
+        let one = find_names(poe1, "", ["itemclasses.dat"])?
+        assert one.len() == 1u64
+        assert one[0u64] == "ItemClasses.dat"
+        let short = find_names(poe1, "", ["ItemClasses"])?
+        assert short.len() == 1u64
+        assert short[0u64] == "ItemClasses.dat"
+        let current = find_names(TableOptions {}, "", ["IndexableMonsterMods"])?
+        assert current.len() == 1u64
+        assert current[0u64] == "IndexableMonsterMods.dat"
+        let old = find_names(TableOptions {}, "0.5.5.10", ["IndexableMonsterMods"])?
+        assert old.len() == 0u64
+        let every = find_names(TableOptions {}, "", [])?
+        assert every.len() == 1398u64
+        assert every.contains("ItemClasses.dat")
+        assert every.contains("IndexableMonsterMods.dat")
+        assert tbl_find_error(poe1, "0.5.5.10", []) == "usage|table find|Table names vary by patch only for PoE 2."
+        assert tbl_find_error(poe1, "", ["a", "b"]) == "usage|table find|Quote a name or search phrase as one argument."
+        assert tbl_find_error(poe1, "abc", []) == "failure|Invalid patch version."
+    }
+}
+
+test "selection errors match Goose" {
+    provide { std.sys.Host } {
+        let poe1 = TableOptions { game_id: 1i64 }
+        let root = "../tests/fixtures/minimal_data"
+        let missing = tbl_export_error(poe1, ["ItemClasses.dat"], false, "/tmp/definitely_missing_blood_root", "English", "", false)
+        assert missing == "failure|Table \"ItemClasses.dat\" not found. Looked for: Data/ItemClasses.datc64, Data/ItemClasses.dat64, Data/ItemClasses.dat. (root: /tmp/definitely_missing_blood_root)"
+        let partial = tbl_export_error(poe1, ["Data/ItemClasses.dat"], false, root, "English", "", false)
+        assert partial == "failure|Table \"Data/ItemClasses.dat\" not found. Looked for: Data/ItemClasses.dat. (root: ../tests/fixtures/minimal_data)"
+        let unknown = tbl_export_error(poe1, ["NoSuchThing"], false, root, "English", "", false)
+        assert unknown.starts_with("failure|Table(s) not in the specification: NoSuchThing.")
+        assert unknown.ends_with("Run 'pypoe table find' to see available names.")
+        let invalid = tbl_export_error(poe1, ["..\\foo"], false, root, "English", "", false)
+        assert invalid == "failure|Invalid table path: ../foo"
+        let conflict = tbl_export_error(
+            poe1,
+            ["Data/A/ItemClasses", "Data/B/ItemClasses"],
+            false,
+            root,
+            "English",
+            "",
+            false,
+        )
+        assert conflict == "failure|Conflicting paths for ItemClasses.dat: 'Data/A/ItemClasses' and 'Data/B/ItemClasses'. Export them separately to different files or directories."
+        let dedup = export_data(poe1, ["ItemClasses", "ItemClasses"], false, root, "English", "", false)?
+        assert dedup.count == 1i64
+        assert tbl_fnv(dedup.bytes.view_of()) == 0xe2be950400050471u64
+    }
+}
+
+test "language resolution matches Goose" {
+    provide { std.sys.Host } {
+        let root = "../tests/fixtures/minimal_data"
+        assert table_language("", root, 1i64)? == "English"
+        assert table_language("French", root, 1i64)? == "French"
+        assert table_language("french", root, 1i64)? == "French"
+        let bad = try {
+            let _ = table_language("Klingon", root, 1i64)?
+            ""
+        } catch {
+            TableError.Usage { .. } => "usage",
+            TableError.Failure { message } => message
+        }
+        assert bad == "Invalid language 'Klingon'. Choose from English, French, German, Portuguese, Russian, Spanish, Thai, Simplified Chinese, Traditional Chinese, Korean, Japanese."
+    }
+}
+
+test "export option validation matches Goose" {
+    provide { std.sys.Host } {
+        let root = "../tests/fixtures/minimal_data"
+        let poe1 = TableOptions { game_id: 1i64 }
+        assert tbl_export_error(poe1, [], false, root, "English", "", false) == "usage|table export|Give one or more table names, or use --all"
+        assert tbl_export_error(poe1, ["ItemClasses"], true, root, "English", "", false) == "usage|table export|Give one or more table names, or use --all"
+        let parquet_json = TableOptions { game_id: 1i64, parquet: true, objects: true }
+        assert tbl_export_error(parquet_json, ["ItemClasses"], false, root, "English", "", true) == "usage|table export|JSON output options cannot be used with Parquet"
+        let parquet_stdout = TableOptions { game_id: 1i64, parquet: true }
+        assert tbl_export_error(parquet_stdout, ["ItemClasses"], false, root, "English", "", false) == "usage|table export|Use --output-dir for Parquet and --output for JSON"
+        assert tbl_export_error(parquet_stdout, ["ItemClasses"], false, root, "English", "", true) == "usage|table export|Parquet export is not ported to Blood"
+        assert tbl_export_error(poe1, ["ItemClasses"], false, root, "English", "not-a-build", false) == "failure|Invalid patch version."
+    }
+}

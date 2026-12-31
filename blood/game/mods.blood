@@ -1,0 +1,156 @@
+namespace pypoe_blood.game
+
+// The client indexes these lists from one and leaves holes between codes.
+fn mods_words(line: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for part in line.split(" ") {
+        if part.len() > 0u64 { out.push("${part}") }
+    }
+    out
+}
+
+fn mods_push_words(mut out: Vec<str>, line: str) {
+    for part in mods_words(line) { out.push(part.clone()) }
+}
+
+pub fn mod_domains(first: bool, patch: str) -> Vec<str> {
+    if first {
+        return mods_words("item flask monster chest area - templar_relic - crafted jewel atlas leaguestone abyss_jewel map_device dummy delve delve_area synthesis_a synthesis_globals synthesis_bonus affliction_jewel heist_area heist_npc heist_trinket watchstone veiled expedition_relic unveiled primordial_altar sentinel memory_lines sanctum_relic crucible_remnant tincture affliction_charm necropolis_monster map_relic brequel_graft deepwater_chart deepwater_border mercenary ducat_crafted harvest_tree legion_monolith")
+    }
+    let names = mods_words("item flask monster chest strongbox area - sanctum_relic - crafted misc atlas leaguestone - map_device dummy - delve_area synthesis_a synthesis_globals synthesis_bonus affliction_jewel heist_area heist_npc heist_trinket watchstone veiled desecrated")
+    let modern = patch.len() == 0u64 || at_least(patch, "1.0.0.1")
+    if modern { names.push("reforged"); names.push("conquerors") }
+    mods_push_words(mut names, "expedition_relic - sentinel memory_line sanctified_relic tablet ultimatum_key vault_key incursion_limb")
+    if modern { names.push("assassin_coin") }
+    names
+}
+
+pub fn mod_generations(first: bool) -> Vec<str> {
+    if first {
+        return mods_words("prefix suffix unique nemesis corrupted bloodlines torment tempest talisman enchantment essence - bestiary delve_area synthesis_a synthesis_globals synthesis_bonus blight blight_tower monster_affliction flask_enchantment_enkindling flask_enchantment_instilling expedition_logbook scourge_benefit scourge_detriment scourge_gimmick - searing_exarch_implicit eater_of_worlds_implicit - crucible_tree crucible_tree_mutation azmeri_empowered_monster necropolis_monster necropolis_devoted_monster memory_altar deepwater_voyage_planner")
+    }
+    mods_words("prefix suffix unique nemesis corrupted bloodlines torment tempest talisman - essence - bestiary delve_area synthesis_a synthesis_globals synthesis_bonus blight - monster_affliction - - expedition_logbook - - scourge_gimmick - - - - - - instilled azmeri_empowered_monster")
+}
+
+fn lower_ascii_key(s: str) -> str {
+    let clean: str = ""
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c >= 65u8 && c <= 90u8 {
+            std.text.push_scalar(mut clean, (c + 32u8).to_u32())
+        } else if c == 32u8 || c == 45u8 {
+            clean.push("_")
+        } else {
+            std.text.push_scalar(mut clean, c.to_u32())
+        }
+    }
+    clean
+}
+
+pub fn mod_code(names: [str], raw: str) -> i64 {
+    if raw.len() == 0u64 { return 0i64 }
+    let key = lower_ascii_key(raw.trim())
+    for i in 0u64..names.len() {
+        if key == names[i] && names[i] != "-" { return i.to_i64() + 1i64 }
+    }
+    -1i64
+}
+
+pub fn mod_matches(domain: i64, generation: i64, mode: i64, want_domain: i64, want_generation: i64, want_mode: i64) -> bool {
+    (want_domain == 0i64 || domain == want_domain)
+        && (want_generation == 0i64 || generation == want_generation)
+        && (want_mode == 0i64 || mode == 0i64 || mode == want_mode)
+}
+
+pub fn mod_csd(first: bool, name: str, generation: i64) -> str {
+    if name == "monster" { return "monster_stat_descriptions.csd" }
+    if name == "chest" || name == "strongbox" { return "chest_stat_descriptions.csd" }
+    if name == "deepwater_border" || (name == "deepwater_chart" && generation == 37i64) { return "deepwater_implicit_stat_descriptions.csd" }
+    if name == "area" || name == "deepwater_chart" || name == "delve_area" || name == "map_device" || name == "crafted" || (!first && (name == "synthesis_a" || name == "synthesis_bonus" || name == "heist_area")) { return "map_stat_descriptions.csd" }
+    if name == "atlas" || (first && name == "watchstone") { return "atlas_stat_descriptions.csd" }
+    if name == "leaguestone" { return "leaguestone_stat_descriptions.csd" }
+    if name == "heist_npc" { return "heist_equipment_stat_descriptions.csd" }
+    if name == "sentinel" { return "sentinel_stat_descriptions.csd" }
+    if name == "templar_relic" || (!first && name == "sanctum_relic") { return "sanctum_relic_stat_descriptions.csd" }
+    if name == "expedition_relic" { return if first { "expedition_relic_stat_descriptions.csd" } else { "expedition_relic_special_stat_descriptions.csd" } }
+    if name == "tablet" { return "tablet_stat_descriptions.csd" }
+    if name == "primordial_altar" { return "primordial_altar_stat_descriptions.csd" }
+    if name == "tincture" { return "tincture_stat_descriptions.csd" }
+    if name == "map_relic" { return "atlas_relic_stat_descriptions.csd" }
+    if name == "brequel_graft" { return "graft_stat_descriptions.csd" }
+    if name == "harvest_tree" { return "harvest_stat_descriptions.csd" }
+    if name == "legion_monolith" { return "legion_stat_descriptions.csd" }
+    "stat_descriptions.csd"
+}
+
+pub struct StatSlot {
+    pub index: i64
+    pub link: Column
+    pub low: Column
+    pub high: Column
+}
+
+pub fn stat_slots(t: Table, first: bool) -> Vec<StatSlot> {
+    let slots: Vec<StatSlot> = Vec.new<StatSlot>()
+    for i in 1i64..9i64 {
+        let prefix = if first { "StatsKey" } else { "Stat" }
+        let link = column(t, "${prefix}${i}")
+        if link.size > 0i64 {
+            slots.push(StatSlot {
+                index: i,
+                link: link,
+                low: column(t, "Stat${i}Min"),
+                high: column(t, "Stat${i}Max"),
+            })
+        }
+    }
+    slots
+}
+
+pub struct Substitution {
+    pub field: str
+    pub current: i64
+    pub old: i64
+}
+
+pub fn roll_slot(name: str, passive: bool) -> i64 {
+    if passive {
+        if name.len() == 10u64 && name.starts_with("Stat") && name.byte(4u64) >= 49u8 && name.byte(4u64) <= 55u8 && name[5u64..] == "Value" {
+            return name.byte(4u64).to_i64() - 48i64
+        }
+        return -1i64
+    }
+    if name == "Level" || name == "MaxLevel" { return 0i64 }
+    if name.len() == 8u64 && name.starts_with("Stat") && name.byte(4u64) >= 49u8 && name.byte(4u64) <= 56u8
+        && (name[5u64..] == "Min" || name[5u64..] == "Max") {
+        return name.byte(4u64).to_i64() - 48i64
+    }
+    -1i64
+}
+
+pub fn intervene(t: Table, row: i64, changes: [Substitution], mut copy: Vec<u8>, passive: bool) -> bool {
+    if row < 0i64 || row >= t.count || copy.len() != 0u64 { return false }
+    for i in 0u64..changes.len() {
+        let edit = changes[i]
+        let c = column(t, edit.field)
+        if roll_slot(edit.field, passive) < 0i64 || c.encoding != "int" || edit.old < -2147483648i64 || edit.old > 2147483647i64 || missing_integer(Kind.Signed, edit.old) {
+            return false
+        }
+        let x = cells(t, row, c)
+        if missing(x, 0i64) || integer(x, 0i64) != edit.current { return false }
+        for j in 0u64..i {
+            if changes[j].field == edit.field { return false }
+        }
+    }
+    copy.push_bytes(t.data.view_of())
+    for edit in changes {
+        let at = 4i64 + row * t.width + column(t, edit.field).offset
+        let bits = edit.old
+        for k in 0i64..4i64 {
+            if at + k >= 0i64 && at + k < copy.len().to_i64() {
+                copy[(at + k).to_u64()] = ((bits >> (8i64 * k)) & 255i64).to_u8()
+            }
+        }
+    }
+    true
+}

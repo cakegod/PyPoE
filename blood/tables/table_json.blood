@@ -1,0 +1,362 @@
+namespace pypoe_blood.tables
+
+pub enum TableJsonError { Failure { message: str } }
+
+@derive(Copy)
+pub struct JsonOptions {
+    pub compact: bool = false
+    pub ascii: bool = false
+    pub objects: bool = false
+    pub virtual_fields: bool = false
+    pub record_length: bool = false
+}
+
+fn put_str(mut b: std.bytes.Bytes, s: str) {
+    for i in 0..s.len() {
+        b.push_byte(s.byte(i))
+    }
+}
+
+fn hex_digit(v: i64) -> u8 {
+    let x = v & 15i64
+    if x < 10i64 { (48i64 + x).to_u8() } else { (87i64 + x).to_u8() }
+}
+
+fn put_unicode_escape(mut b: std.bytes.Bytes, code: i64) {
+    b.push_byte(92u8)
+    b.push_byte(117u8)
+    b.push_byte(hex_digit(code >> 12))
+    b.push_byte(hex_digit(code >> 8))
+    b.push_byte(hex_digit(code >> 4))
+    b.push_byte(hex_digit(code))
+}
+
+/// JSON string escaping matching Python's JSONEncoder with ensure_ascii=False:
+/// quotes, backslashes and C0 controls are escaped; other bytes stay raw.
+fn put_json_string(mut b: std.bytes.Bytes, s: str) {
+    b.push_byte(34u8)
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if c == 34u8 {
+            b.push_byte(92u8)
+            b.push_byte(34u8)
+        } else if c == 92u8 {
+            b.push_byte(92u8)
+            b.push_byte(92u8)
+        } else if c == 8u8 {
+            b.push_byte(92u8)
+            b.push_byte(98u8)
+        } else if c == 12u8 {
+            b.push_byte(92u8)
+            b.push_byte(102u8)
+        } else if c == 10u8 {
+            b.push_byte(92u8)
+            b.push_byte(110u8)
+        } else if c == 13u8 {
+            b.push_byte(92u8)
+            b.push_byte(114u8)
+        } else if c == 9u8 {
+            b.push_byte(92u8)
+            b.push_byte(116u8)
+        } else if c < 32u8 {
+            b.push_byte(92u8)
+            b.push_byte(117u8)
+            b.push_byte(48u8)
+            b.push_byte(48u8)
+            b.push_byte(hex_digit(c.to_i64() >> 4))
+            b.push_byte(hex_digit(c.to_i64()))
+        } else {
+            b.push_byte(c)
+        }
+    }
+    b.push_byte(34u8)
+}
+
+/// Python ensures_ascii conversion: every code point >= 0x7f becomes a
+/// lowercase `\uXXXX` escape (a surrogate pair above U+FFFF).
+fn put_ascii_json(mut b: std.bytes.Bytes, input: [u8]) {
+    let n = input.len().to_i64()
+    let i: i64 = 0i64
+    while i < n {
+        let c = input[i.to_u64()].to_i64()
+        if c < 127i64 {
+            b.push_byte(c.to_u8())
+            i = i + 1i64
+            continue
+        }
+        if c == 127i64 {
+            put_unicode_escape(mut b, 127i64)
+            i = i + 1i64
+            continue
+        }
+        let mut_len: i64 = 1i64
+        let mut_cp: i64 = 0xfffdi64
+        if c >= 0xc0i64 && c < 0xe0i64 && i + 1i64 < n {
+            let c1 = input[(i + 1i64).to_u64()].to_i64()
+            if (c1 & 0xc0i64) == 0x80i64 {
+                mut_len = 2i64
+                mut_cp = ((c & 0x1fi64) << 6) | (c1 & 0x3fi64)
+            }
+        } else if c >= 0xe0i64 && c < 0xf0i64 && i + 2i64 < n {
+            let c1 = input[(i + 1i64).to_u64()].to_i64()
+            let c2 = input[(i + 2i64).to_u64()].to_i64()
+            if (c1 & 0xc0i64) == 0x80i64 && (c2 & 0xc0i64) == 0x80i64 {
+                mut_len = 3i64
+                mut_cp = ((c & 0x0fi64) << 12) | ((c1 & 0x3fi64) << 6) | (c2 & 0x3fi64)
+            }
+        } else if c >= 0xf0i64 && c < 0xf8i64 && i + 3i64 < n {
+            let c1 = input[(i + 1i64).to_u64()].to_i64()
+            let c2 = input[(i + 2i64).to_u64()].to_i64()
+            let c3 = input[(i + 3i64).to_u64()].to_i64()
+            if (c1 & 0xc0i64) == 0x80i64 && (c2 & 0xc0i64) == 0x80i64 && (c3 & 0xc0i64) == 0x80i64 {
+                mut_len = 4i64
+                mut_cp = ((c & 0x07i64) << 18) | ((c1 & 0x3fi64) << 12) | ((c2 & 0x3fi64) << 6) | (c3 & 0x3fi64)
+            }
+        }
+        if mut_cp < 0x10000i64 {
+            put_unicode_escape(mut b, mut_cp)
+        } else {
+            let units = mut_cp - 0x10000i64
+            put_unicode_escape(mut b, 0xd800i64 + (units >> 10))
+            put_unicode_escape(mut b, 0xdc00i64 + (units & 1023i64))
+        }
+        i = i + mut_len
+    }
+}
+
+fn write_escaped(mut b: std.bytes.Bytes, text: str, ascii_only: bool) {
+    if ascii_only {
+        put_ascii_json(mut b, std.bytes.of_str(text).view_of())
+    } else {
+        put_str(mut b, text)
+    }
+}
+
+/// Blood's shortest float text already matches Python's `repr` digits and
+/// fixed/scientific thresholds. Python writes `e+NN`/`e-NN` (two digits).
+fn put_py_float(mut b: std.bytes.Bytes, x: f64) {
+    let tmp: str = ""
+    std.text.push_f64_shortest(mut tmp, x)
+    let epos: i64 = -1i64
+    for i in 0..tmp.len() {
+        if tmp.byte(i) == 101u8 {
+            epos = i.to_i64()
+            break
+        }
+    }
+    if epos < 0i64 {
+        put_str(mut b, tmp)
+        return
+    }
+    put_str(mut b, "${tmp[0u64..epos.to_u64()]}")
+    b.push_byte(101u8)
+    let rest = "${tmp[(epos + 1i64).to_u64()..]}"
+    let negative = rest.len() > 0u64 && rest.byte(0u64) == 45u8
+    let positive = rest.len() > 0u64 && rest.byte(0u64) == 43u8
+    let digits = if negative || positive { "${rest[1u64..]}" } else { rest }
+    b.push_byte(if negative { 45u8 } else { 43u8 })
+    if digits.len() == 1u64 {
+        b.push_byte(48u8)
+    }
+    put_str(mut b, digits)
+}
+
+fn json_value(mut out: std.bytes.Bytes, t: pypoe_blood.game.Table, xs: pypoe_blood.game.Cells, pos: i64, label: str, row: i64, name: str) -> () fails { TableJsonError } {
+    if xs.kind == pypoe_blood.game.Kind.Text {
+        let result = pypoe_blood.game.string_at(t, pypoe_blood.game.integer(xs, pos))
+        if !result.1 {
+            fail TableJsonError.Failure { message: "Cannot decode $label: invalid string at row $row, column $name" }
+        }
+        put_json_string(mut out, result.0)
+    } else if pos >= xs.count {
+        put_str(mut out, "null")
+    } else if xs.kind == pypoe_blood.game.Kind.Float {
+        let result = pypoe_blood.game.number(xs, pos)
+        if !result.1 || !std.f64.is_finite(result.0) {
+            fail TableJsonError.Failure {
+                message: "$label: row $row, column $name contains a non-finite number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR to preserve these values."
+            }
+        }
+        put_py_float(mut out, result.0)
+    } else {
+        let value = pypoe_blood.game.integer(xs, pos)
+        if xs.size >= 4i64 && pypoe_blood.game.missing_integer(xs.kind, value) {
+            put_str(mut out, "null")
+        } else if xs.kind == pypoe_blood.game.Kind.Flag {
+            if value != 0i64 { put_str(mut out, "true") } else { put_str(mut out, "false") }
+        } else if value >= 0i64 && value <= 9i64 {
+            out.push_byte((48i64 + value).to_u8())
+        } else if xs.kind == pypoe_blood.game.Kind.Ref || xs.kind == pypoe_blood.game.Kind.Unsigned {
+            put_str(mut out, "${value.to_u64()}")
+        } else {
+            put_str(mut out, "$value")
+        }
+    }
+}
+
+fn has_non_ascii(s: str) -> bool {
+    for i in 0..s.len() {
+        if s.byte(i) >= 127u8 { return true }
+    }
+    false
+}
+
+fn escape_rows_needed(t: pypoe_blood.game.Table, opts: JsonOptions) -> bool {
+    if !opts.ascii { return false }
+    for i in 0..t.columns.len() {
+        let c = t.columns[i].clone()
+        if c.kind == pypoe_blood.game.Kind.Text { return true }
+        if opts.objects && has_non_ascii(c.name) { return true }
+    }
+    false
+}
+
+/// Write one table object into `out`, byte-identical to Goose/Python's
+/// `write_tables` for the same inputs and options.
+pub fn write_json_table(
+    mut out: Vec<u8>,
+    t: pypoe_blood.game.Table,
+    name: str,
+    header: str,
+    virtual_header: str,
+    record_length: i64,
+    opts: JsonOptions,
+    first: bool,
+) -> () fails { TableJsonError } {
+    let line = if opts.compact { "" } else { "\n    " }
+    let indent = if opts.compact { "" } else { "\n        " }
+    let colon = if opts.compact { ":" } else { ": " }
+    let row_indent = if opts.compact { "" } else { "\n            " }
+    let field_indent = if opts.compact { "" } else { "\n                " }
+    let element = if opts.compact { "," } else { ",\n                    " }
+    let b = std.bytes.Bytes.new()
+    put_str(mut b, if first { "[" } else { "," })
+    put_str(mut b, line)
+    put_str(mut b, "{")
+    put_str(mut b, indent)
+    put_str(mut b, "\"filename\"")
+    put_str(mut b, colon)
+    put_str(mut b, "\"")
+    put_str(mut b, name)
+    put_str(mut b, "\",")
+    put_str(mut b, indent)
+    put_str(mut b, "\"header\"")
+    put_str(mut b, colon)
+    write_escaped(mut b, header, opts.ascii)
+    put_str(mut b, ",")
+    put_str(mut b, indent)
+    put_str(mut b, "\"data\"")
+    put_str(mut b, colon)
+    put_str(mut b, "[")
+    let escape_rows = escape_rows_needed(t, opts)
+    for row in 0..t.count {
+        let rb = std.bytes.Bytes.new()
+        if row > 0i64 { rb.push_byte(44u8) }
+        put_str(mut rb, row_indent)
+        rb.push_byte(if opts.objects { 123u8 } else { 91u8 })
+        for i in 0..t.columns.len() {
+            let c = t.columns[i].clone()
+            if i > 0u64 { rb.push_byte(44u8) }
+            put_str(mut rb, field_indent)
+            if opts.objects {
+                put_json_string(mut rb, c.name)
+                put_str(mut rb, colon)
+            }
+            if c.many {
+                let values = pypoe_blood.game.list(t, row, c)
+                if !values.1 {
+                    fail TableJsonError.Failure { message: "Cannot decode $name: invalid list at row $row, column ${c.name}" }
+                }
+                let xs = values.0
+                rb.push_byte(91u8)
+                for j in 0..xs.count {
+                    if j == 0i64 {
+                        put_str(mut rb, if opts.compact { "" } else { "\n                    " })
+                    } else {
+                        put_str(mut rb, element)
+                    }
+                    json_value(mut rb, t, xs, j, name, row, c.name)?
+                }
+                if xs.count > 0i64 { put_str(mut rb, field_indent) }
+                rb.push_byte(93u8)
+            } else {
+                json_value(mut rb, t, pypoe_blood.game.cells(t, row, c), 0i64, name, row, c.name)?
+            }
+        }
+        put_str(mut rb, row_indent)
+        rb.push_byte(if opts.objects { 125u8 } else { 93u8 })
+        if escape_rows {
+            put_ascii_json(mut b, rb.view_of())
+        } else {
+            b.push_bytes(rb.view_of())
+        }
+    }
+    if t.count > 0i64 { put_str(mut b, indent) }
+    put_str(mut b, "]")
+    if opts.virtual_fields {
+        put_str(mut b, ",")
+        put_str(mut b, indent)
+        put_str(mut b, "\"virtual_header\"")
+        put_str(mut b, colon)
+        write_escaped(mut b, virtual_header, opts.ascii)
+    }
+    if opts.record_length {
+        put_str(mut b, ",")
+        put_str(mut b, indent)
+        put_str(mut b, "\"record_length\"")
+        put_str(mut b, colon)
+        put_str(mut b, "$record_length")
+    }
+    put_str(mut b, line)
+    put_str(mut b, "}")
+    out.push_bytes(b.view_of())
+}
+
+fn split_nul(raw: Vec<u8>) -> Vec<Vec<u8>> {
+    let parts: Vec<Vec<u8>> = []
+    let current: Vec<u8> = []
+    for byte in raw {
+        if byte == 0u8 {
+            parts.push(current.clone())
+            current.clear()
+        } else {
+            current.push(byte)
+        }
+    }
+    parts.push(current)
+    parts
+}
+
+/// Decode the real or virtual header JSON string for a table's header offset.
+pub fn header_pair(header: i64, compact: bool, objects: bool) -> (str, str) needs { std.sys.Fs } fails { TableJsonError } {
+    let raw = try {
+        pypoe_blood.storage.headers(header)?
+    } catch {
+        _ => fail TableJsonError.Failure { message: "Cannot read column metadata." }
+    }
+    let parts = split_nul(raw)
+    let offset: u64 = (if compact { 0u64 } else { 4u64 }) + (if objects { 2u64 } else { 0u64 })
+    if parts.len() < offset + 2u64 {
+        fail TableJsonError.Failure { message: "Cannot read column metadata." }
+    }
+    let header_text = std.text.from_utf8_slice(parts[offset].view_of()) catch {
+        _ => fail TableJsonError.Failure { message: "Cannot read column metadata." }
+    }
+    let virtual_text = std.text.from_utf8_slice(parts[offset + 1u64].view_of()) catch {
+        _ => fail TableJsonError.Failure { message: "Cannot read column metadata." }
+    }
+    (header_text, virtual_text)
+}
+
+/// Write a table using its bundled header metadata.
+pub fn write_json_to(
+    mut out: Vec<u8>,
+    table: pypoe_blood.game.Table,
+    spec: pypoe_blood.game.TableSpec,
+    opts: JsonOptions,
+    first: bool,
+) -> () needs { std.sys.Fs } fails { TableJsonError } {
+    let pair = header_pair(spec.header, opts.compact, opts.objects)?
+    let length = if table.count == 0i64 { 0i64 } else { table.width }
+    write_json_table(mut out, table, spec.name, pair.0, pair.1, length, opts, first)?
+}

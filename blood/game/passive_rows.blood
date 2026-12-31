@@ -1,0 +1,149 @@
+namespace pypoe_blood.game
+
+// Only requested graph IDs have entries. Positive row+1 is a row with an Id;
+// negative -(row+1) is the fallback empty Id. Zero is a missing row.
+pub struct PassiveRows {
+    pub ready: bool = false
+    pub rows: Map<i64, i64> = Map.new<i64, i64>()
+}
+
+pub fn select_passive_rows(table: Table, requested: [u32], mut result: PassiveRows) -> str {
+    result.ready = false
+    result.rows.clear()
+    for key in requested {
+        if key > 65535u32 { return "PassiveSkillGraphId ${key} out of range" }
+        result.rows.insert(key.to_i64(), 0i64)
+    }
+    let graph = column(table, "PassiveSkillGraphId")
+    let identity = column(table, "Id")
+    if graph.encoding != "ushort" || graph.offset < 0i64 || graph.offset > table.width - 2i64 || identity.encoding != "ref|string" {
+        return "Invalid PassiveSkills layout"
+    }
+    // The native DAT reader has already validated the row count and stride.
+    // Unrelated rows only touch the fixed-width graph-ID column.
+    let at: i64 = 4i64 + graph.offset
+    let pos: i64 = at
+    if result.rows.len() > 0u64 {
+        for row in 0i64..table.count {
+            let raw = read_u16le(table.data, pos + row * table.width)
+            if !raw.1 { return "Invalid PassiveSkills layout" }
+            let key = raw.0
+            let previous = result.rows.lookup(key)
+            if previous.is_none() { continue }
+            let prev = previous.unwrap_or(0i64)
+            let id = text(table, row, identity)
+            if !id.1 { return "Invalid PassiveSkills Id at row ${row}" }
+            if prev == 0i64 || (prev < 0i64 && id.0.len() > 0u64) {
+                if id.0.len() > 0u64 { result.rows.insert(key, row + 1i64) }
+                else { result.rows.insert(key, -row - 1i64) }
+            }
+        }
+    }
+    result.ready = true
+    ""
+}
+
+pub fn passive_row(result: PassiveRows, key: u32) -> i64 {
+    if !result.ready || key > 65535u32 { return -1i64 }
+    let row = result.rows.lookup(key.to_i64())
+    if row.is_none() { return -1i64 }
+    let value = row.unwrap_or(0i64)
+    if value > 0i64 { value - 1i64 } else { -value - 1i64 }
+}
+
+pub fn passive_icon(path: str) -> str {
+    let mut_folder: str = ""
+    let mut_name: str = ""
+    for part in path.split("/") {
+        mut_folder = mut_name.clone()
+        mut_name = part.clone()
+    }
+    let result = if mut_name.ends_with(".dds") && mut_name.len() >= 4u64 {
+        "${mut_name[0u64..mut_name.len() - 4u64]}"
+    } else {
+        mut_name.clone()
+    }
+    if path.starts_with("Art/2DArt/SkillIcons/passives/") && mut_folder != "passives" {
+        return "${result} (${mut_folder})"
+    }
+    result
+}
+
+@derive(Copy)
+pub struct PassiveBranch {
+    pub id: u32
+    pub first: i64 = -1i64
+    pub last: i64 = -1i64
+}
+
+@derive(Copy)
+pub struct PassiveArc {
+    pub target: u32
+    pub next: i64 = -1i64
+}
+
+pub struct PassiveTree {
+    pub rows: Vec<PassiveBranch> = Vec.new<PassiveBranch>()
+    pub arcs: Vec<PassiveArc> = Vec.new<PassiveArc>()
+    pub ids: Map<i64, i64> = Map.new<i64, i64>()
+}
+
+pub fn passive_tree_node(mut t: PassiveTree, id: u32) -> i64 {
+    let found = t.ids.lookup(id.to_i64())
+    if found.is_some() { return found.unwrap_or(-1i64) }
+    let index = t.rows.len().to_i64()
+    t.ids.insert(id.to_i64(), index)
+    t.rows.push(PassiveBranch { id: id, first: -1i64, last: -1i64 })
+    index
+}
+
+pub fn passive_tree_connect(mut t: PassiveTree, index: i64, id: u32, unique: bool) {
+    if unique {
+        let mut_i: i64 = t.rows[index.to_u64()].first
+        while mut_i >= 0i64 {
+            if t.arcs[mut_i.to_u64()].target == id { return }
+            mut_i = t.arcs[mut_i.to_u64()].next
+        }
+    }
+    let last = t.rows[index.to_u64()].last
+    let next_index = t.arcs.len().to_i64()
+    if last < 0i64 {
+        t.rows[index.to_u64()].first = next_index
+    } else {
+        t.arcs[last.to_u64()].next = next_index
+    }
+    t.rows[index.to_u64()].last = next_index
+    t.arcs.push(PassiveArc { target: id, next: -1i64 })
+}
+
+// Append implicit reverse edges in node order, after all explicit links.
+pub fn passive_tree_complete(mut t: PassiveTree) {
+    let row_count = t.rows.len()
+    for ri in 0u64..row_count {
+        let row_id = t.rows[ri].id
+        let mut_i: i64 = t.rows[ri].first
+        while mut_i >= 0i64 {
+            let target = t.arcs[mut_i.to_u64()].target
+            let dest = t.ids.lookup(target.to_i64())
+            if dest.is_some() {
+                passive_tree_connect(mut t, dest.unwrap_or(-1i64), row_id, true)
+            }
+            mut_i = t.arcs[mut_i.to_u64()].next
+        }
+    }
+}
+
+pub fn passive_tree_connections(t: PassiveTree, id: u32) -> Vec<u32> {
+    let result: Vec<u32> = Vec.new<u32>()
+    let row = t.ids.lookup(id.to_i64())
+    if row.is_some() {
+        let ri = row.unwrap_or(0i64).to_u64()
+        let mut_i: i64 = t.rows[ri].first
+        while mut_i >= 0i64 {
+            let arc = t.arcs[mut_i.to_u64()]
+            if t.ids.contains(arc.target.to_i64()) { result.push(arc.target) }
+            mut_i = arc.next
+        }
+    }
+    result
+}

@@ -1,0 +1,31 @@
+namespace pypoe_blood.object_stats
+
+/// Parse an object template file through the keyvalues reader, resolving its
+/// `extends` parent from `root` with the `.ot` extension.
+pub fn read_object_stats(mut file: pypoe_blood.keyvalues.KvFile, raw: [u8], root: str) -> bool needs { std.sys.Fs } {
+    pypoe_blood.keyvalues.read_kv(mut file, raw, root, pypoe_blood.keyvalues.KvRules { extension: ".ot" })
+}
+
+/// Effective assigned scalar entries of the `Stats` section, in client
+/// declaration order. Zero integers, zero floats and non-scalars are skipped.
+pub fn object_stats(file: pypoe_blood.keyvalues.KvFile) -> Vec<(str, pypoe_blood.keyvalues.KvScalar)> {
+    let result: Vec<(str, pypoe_blood.keyvalues.KvScalar)> = []
+    let index: i64 = -1i64
+    for i in 0..file.sections.len() {
+        if file.sections[i].name == "Stats" { index = i.to_i64() }
+    }
+    if index < 0i64 { return result }
+    let field = file.sections[index.to_u64()].head
+    while field >= 0i64 {
+        let entry = file.fields[field.to_u64()].clone()
+        let value = file.values[entry.value.to_u64()].clone()
+        if value.kind == .Scalar && value.assigned {
+            let scalar = value.scalar
+            let nonzero_int = scalar.kind == .KvInt && scalar.int_value != 0i64
+            let nonzero_float = scalar.kind == .KvFloat && scalar.float_value != 0.0
+            if nonzero_int || nonzero_float { result.push((entry.key, scalar)) }
+        }
+        field = entry.next
+    }
+    result
+}

@@ -1,0 +1,59 @@
+namespace pypoe_blood.game
+
+fn gx_desc_render(nodes: [Tag], i: i64, mut out: str) {
+    let node = nodes[i.to_u64()].clone()
+    if node.id.len() > 0u64 {
+        out.push("<${node.id}")
+        if node.parameter.len() > 0u64 { out.push(" attr=\"${node.parameter}\"") }
+        out.push(">")
+    }
+    out.push("${node.text}")
+    let mut_child = node.first
+    while mut_child >= 0i64 {
+        assert nodes[mut_child.to_u64()].parent == i
+        gx_desc_render(nodes, mut_child, mut out)
+        mut_child = nodes[mut_child.to_u64()].next
+    }
+    if node.id.len() > 0u64 { out.push("</${node.id}>") }
+}
+
+test "description fixture table matches Goose" {
+    provide { std.sys.Host } {
+        let raw = std.sys.Fs.read("../goose/tests/fixtures/descriptions.tsv")?
+        let text = std.text.from_utf8_lossy(raw.view_of())
+        let rows = text.split("\n")
+        assert rows.len() == 23u64
+        for index in 0u64..rows.len() - 1u64 {
+            let row = rows[index].split("\t")
+            let nodes: Vec<Tag> = Vec.new<Tag>()
+            let message = description(row[0], mut nodes)
+            if row.len() > 2u64 && row[2].len() > 0u64 {
+                assert message == "${row[2]} in description text: '${row[0]}'"
+            } else {
+                assert message == ""
+                let rendered: str = ""
+                gx_desc_render(nodes.view_of(), 0i64, mut rendered)
+                assert rendered == row[1]
+            }
+        }
+    }
+}
+
+test "description handles nested tags and literal double angles" {
+    let nodes: Vec<Tag> = Vec.new<Tag>()
+    let message = description("Test <<TEST>> <item:20>{test} part 2 <item>{more test}", mut nodes)
+    assert message == ""
+    let rendered: str = ""
+    gx_desc_render(nodes.view_of(), 0i64, mut rendered)
+    assert rendered == "Test <<TEST>> <item attr=\"20\">test</item> part 2 <item>more test</item>"
+}
+
+test "description reports malformed input" {
+    let nodes: Vec<Tag> = Vec.new<Tag>()
+    assert description("<unclosed", mut nodes) == "Unclosed description tag in description text: '<unclosed'"
+    assert description("<<bad", mut nodes) == "Unclosed literal double-angle tag in description text: '<<bad'"
+    assert description(">>", mut nodes) == "Unmatched closing double angle in description text: '>>'"
+    assert description("<>", mut nodes) == "Empty description tag in description text: '<>'"
+    assert description("<:x>", mut nodes) == "Description tag is missing a name in description text: '<:x>'"
+    assert description("<a<b>", mut nodes) == "Unexpected nested opening tag in description text: '<a<b>'"
+}

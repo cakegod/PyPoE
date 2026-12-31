@@ -1,0 +1,218 @@
+namespace pypoe_blood.game
+
+fn gx_render(template: str, modifiers: str, values: [i64]) -> (str, bool) {
+    let upper: Vec<i64> = Vec.new<i64>()
+    let labels: Vec<StatLabel> = Vec.new<StatLabel>()
+    render_stat(template, modifiers, values, upper.view_of(), false, 0u64, false, labels.view_of(), 0u64, false)
+}
+
+fn gx_render_range(template: str, modifiers: str, values: [i64], upper: [i64], standalone: bool) -> (str, bool) {
+    let labels: Vec<StatLabel> = Vec.new<StatLabel>()
+    render_stat(template, modifiers, values, upper, standalone, 0u64, false, labels.view_of(), 0u64, false)
+}
+
+fn gx_translate(text: str, ids: str, values: [i64], language: str) -> (str, bool) {
+    let upper: Vec<i64> = Vec.new<i64>()
+    translate(text, ids, values, language, upper.view_of())
+}
+
+fn gx_rate(rule: str, value: i64, expected: str) {
+    let result = gx_render("{0}", "${rule} 1", [value])
+    assert result.1
+    assert result.0 == expected
+}
+
+fn gx_stat_text(rule: str, input: f64, expected: str) {
+    let number = StatNumber { value: input, places: -1i64, fixed: false }
+    assert scale_stat(mut number, rule, false)
+    let text: str = ""
+    stat_number(mut text, number, number.value)
+    assert text == expected
+}
+
+test "render stat quantifiers match Goose translation tests" {
+    let names = ["divide_by_one_hundred", "milliseconds_to_seconds", "per_minute_to_per_second"]
+    let divisors = [100i64, 1000i64, 60i64]
+    for i in 0u64..3u64 {
+        let name = names[i]
+        let divisor = divisors[i]
+        let rules = "description\n4 a b c d\n1\n# # # # \"{0}/{1}/{2}/{3}\" ${name}_0dp 1 ${name}_1dp 2 ${name}_2dp 3 ${name}_2dp_if_required 4"
+        let values = [divisor * 3i64 / 2i64, divisor, divisor / 2i64, divisor / 2i64]
+        let result = gx_translate(rules, "a b c d", values, "English")
+        assert result.1
+        assert result.0 == "1/1.0/0.50/0.5"
+    }
+    gx_rate("divide_by_three", 10i64, "3.33333")
+    gx_rate("divide_by_ten_1dp", 20i64, "2.0")
+    gx_rate("divide_by_ten_1dp_if_required", 20i64, "2")
+    gx_rate("divide_by_ten_1dp_if_required", -15i64, "-1.5")
+    gx_rate("old_leech_percent", 32i64, "6.4")
+    gx_rate("old_leech_permyriad", 525i64, "1.05")
+    gx_rate("permyriad_per_minute_to_%_per_second", 16200i64, "2.7")
+    gx_rate("negate_and_double", -4i64, "8")
+    gx_rate("degrees_per_second_to_degrees_2dp_if_required", 270i64, "1.33")
+    gx_rate("multiplicative_permyriad_damage_modifier", -50i64, "99.5")
+    gx_rate("locations_to_metres", 25i64, "2.5")
+    let marked = gx_render("X {0}", "negate_and_double 1 canonical_line canonical_stat 1", [-3i64])
+    assert marked.1 && marked.0 == "X 6"
+    gx_rate("per_minute_to_per_second", 117i64, "2")
+    gx_rate("per_minute_to_per_second", 12087i64, "201.5")
+    gx_rate("per_minute_to_per_second_1dp", 9i64, "0.2")
+    gx_rate("per_minute_to_per_second_1dp", 15i64, "0.3")
+    gx_rate("milliseconds_to_seconds_1dp", 150i64, "0.2")
+    gx_rate("milliseconds_to_seconds_1dp", 1000i64, "1.0")
+    gx_rate("milliseconds_to_seconds_2dp_if_required", 725i64, "0.73")
+    gx_rate("milliseconds_to_seconds_2dp_if_required", -725i64, "-0.73")
+    gx_rate("milliseconds_to_seconds_2dp_if_required", 10000i64, "10")
+    let rounded = gx_render_range("{0}", "per_minute_to_per_second_1dp 1", [47i64], [48i64], false)
+    assert rounded.1 && rounded.0 == "(0.8-0.8)"
+    assert accepts("1|99#", 10i64)
+    let signed = gx_render_range("{0:+d}, again {0}; {1:+d}", "", [4i64, 0i64], [8i64, 0i64], false)
+    assert signed.1 && signed.0 == "+(4-8), again (4-8); 0"
+    let compound = gx_render_range("Tablets {0}", "negate 1 divide_by_two_0dp 1", [4i64], [8i64], false)
+    assert compound.1 && compound.0 == "Tablets -(2-4)"
+    for standalone in [true, false] {
+        let n = gx_render_range("{0}% reduced", "negate 1", [-15i64], [-10i64], standalone)
+        assert n.1 && n.0 == "(10-15)% reduced"
+    }
+    let labels: Vec<StatLabel> = [StatLabel { slot: 0i64, text: "20 Regal Orbs" }]
+    let no_upper: Vec<i64> = Vec.new<i64>()
+    let labelled = render_stat("Sacrifice {0} for {1} {0}", "", [-11040i64, 4i64], no_upper.view_of(), false, 0u64, false, labels.view_of(), 0u64, false)
+    assert labelled.1 && labelled.0 == "Sacrifice 20 Regal Orbs for 4 20 Regal Orbs"
+    let coloured = gx_render("<enchanted>{{{0}%% increased Pack size}}\\n{1:+d}", "", [7i64, 9i64])
+    assert coloured.1 && coloured.0 == "<enchanted>{{7% increased Pack size}}\n+9"
+    assert !accepts("!2|5", 4i64) && accepts("!2|5", 6i64)
+    assert !accepts("!2|5", 4i64) && accepts("!2|5", 6i64)
+}
+
+test "render stat progression and correlated rolls" {
+    let labels: Vec<StatLabel> = Vec.new<StatLabel>()
+    let progression = render_stat("{0}% reduced", "negate 1", [-15i64], [-10i64], false, 0u64, true, labels.view_of(), 0u64, false)
+    assert progression.1 && progression.0 == "(15-10)% reduced"
+    let paired = render_stat("{0}% and {1}% reduced", "negate 1 negate 2", [-15i64, -20i64], [-10i64, -5i64], false, 0u64, false, labels.view_of(), 0u64, false)
+    assert paired.1 && paired.0 == "(15-10)% and (20-5)% reduced"
+}
+
+test "scale stat and stat number formatting" {
+    gx_stat_text("divide_by_three", 3703701.0, "1234567")
+    gx_stat_text("divide_by_three", 10.0, "3.33333")
+    gx_stat_text("divide_by_two_0dp", 5.2, "2")
+    let zero = StatNumber { value: -0.0, places: -1i64, fixed: false }
+    let text: str = ""
+    stat_number(mut text, zero, -0.0)
+    assert text == "0"
+    assert !scale_stat(mut zero, "one_hundred_divide_by_value", false)
+}
+
+test "translate with the Goose descriptions fixture" {
+    provide { std.sys.Host } {
+        let raw = std.sys.Fs.read("../tests/unit/game/formats/fixtures/Metadata/StatDescriptions/descriptions_base.txt")?
+        let decoded = stat_text(raw.view_of(), false)
+        assert decoded.1
+        let text = decoded.0
+        let r1 = gx_translate(text, "test_multiple_values test_multiple_values2", [10i64, 20i64], "English")
+        assert r1.1 && r1.0 == "Multiple: 10 20 10 20"
+        let r2 = gx_translate(text, "test_plus", [10i64], "English")
+        assert r2.1 && r2.0 == "Plus: +10"
+        let r3 = gx_translate(text, "test_dollar_d_quantifier_divide_by_one_hundred", [150i64], "English")
+        assert r3.1 && r3.0 == "Quantifier /100: 1.5"
+        let missing = gx_translate(text, "test_value_not_in_range", [-1i64], "English")
+        assert !missing.1
+        let local = gx_translate("description\n1 life\n1\n# \"{} Life\"\nlang \"French\"\n1\n# \"{} Vie\"", "life", [15i64], "French")
+        assert local.1 && local.0 == "15 Vie"
+    }
+}
+
+test "translate implicit slots, wildcard and explicit bounds" {
+    let explicit = "description\n2 a b\n3\n!1|3 # \"outside {0:+d} {}\"\n1|3 !#|0 \"inside {1} {0} {}\"\n# # \"fallback\""
+    let pairs: [[i64; 2]; 3] = [[4i64, 5i64], [3i64, 5i64], [1i64, -1i64]]
+    let expected = ["outside +4 5", "inside 5 3 5", "fallback"]
+    for i in 0u64..3u64 {
+        let actual = gx_translate(explicit, "a b", pairs[i], "English")
+        assert actual.1 && actual.0 == expected[i]
+    }
+    let wildcard = gx_translate("description\n1 damage\n2\n!# \"never\"\n# \"fallback\"", "damage", [5i64], "English")
+    assert wildcard.1 && wildcard.0 == "fallback"
+}
+
+test "descriptions inheritance, overrides and suppression" {
+    let book = Descriptions {}
+    let count = "description\n1 count\n1\n# \"Count {0}\"\nlang \"French\"\n1\n# \"Quantité {0}\"\n"
+    let a = book.index_text("root", "${count}description\n2 a b\n1\n# # \"Both {0}/{1}\"", "English")
+    let b = book.index_text("same", "include \"root\"\nno_description a\n no_description count\n${count}", "English")
+    let c = book.index_text("changed", "include \"same\"\ndescription\n1 count\n1\n# \"Count {0}\"\nlang \"French\"\n1\n# \"Nombre {0}\"", "English")
+    assert a && b && c
+    let hits: Vec<i64> = Vec.new<i64>()
+    assert !book.lookup_groups(1i64, "count", false, mut hits) && hits.len() == 1u64 && hits[0u64] == 0i64
+    hits.clear()
+    assert !book.lookup_groups(2i64, "count", false, mut hits) && hits.len() == 1u64 && hits[0u64] == 3i64
+    hits.clear()
+    assert !book.lookup_groups(1i64, "b", false, mut hits) && hits.len() == 0u64 && book.suppresses(1i64, "a")
+    hits.clear()
+    assert !book.lookup_groups(0i64, "b", false, mut hits)
+    assert hits.len() == 1u64
+}
+
+test "compiled bounds select localized rules and quality operands" {
+    let source = "description\n2 a b\n4\n# # \"first wildcard\"\n#|# # \"later wildcard\"\n!1|2 #|0 \"negated\"\n1|99# 0 \"bounded\"\nlang \"French\"\n4\n# # \"premier\"\n#|# # \"autre\"\n!1|2 #|0 \"négation\"\n1|99# 0 \"borné\""
+    let book = Descriptions {}
+    assert book.index_text("limits", source, "French")
+    let low1: Vec<i64> = Vec.new<i64>()
+    let high1: Vec<i64> = Vec.new<i64>()
+    let stats1: Vec<Stat> = [Stat { id: "a", low: 1i64, high: 1i64 }, Stat { id: "b", low: 3i64, high: 3i64 }]
+    let r1 = select_rule(book.groups[0u64].clone(), stats1.view_of(), false, mut low1, mut high1, 0u64, 50.0)
+    assert r1.0.template == "premier" && r1.1 == 0u64
+    let low2: Vec<i64> = Vec.new<i64>()
+    let high2: Vec<i64> = Vec.new<i64>()
+    let stats2: Vec<Stat> = [Stat { id: "a", low: -9223372036854775807i64 - 1i64, high: -9223372036854775807i64 - 1i64 }, Stat { id: "b", low: -1i64, high: -1i64 }]
+    let r2 = select_rule(book.groups[0u64].clone(), stats2.view_of(), false, mut low2, mut high2, 0u64, 50.0)
+    assert r2.0.template == "négation"
+    let low3: Vec<i64> = Vec.new<i64>()
+    let high3: Vec<i64> = Vec.new<i64>()
+    let stats3: Vec<Stat> = [Stat { id: "a", low: 50i64, high: 50i64 }, Stat { id: "b", low: 0i64, high: 0i64 }]
+    let r3 = select_rule(book.groups[0u64].clone(), stats3.view_of(), false, mut low3, mut high3, 1u64, 50.0)
+    assert r3.0.template == "borné"
+}
+
+test "fractional object stats render and reject overflow" {
+    let source = "description\n2 damage companion\n3\n2 0 \"rounded {0}\"\n1|2 0 \"fractional {0:+d}, companion {1}\"\n# # \"fallback {0}\"\ndescription\n1 scale\n1\n# \"scaled {0}\" divide_by_one_hundred 1\n"
+    let book = Descriptions {}
+    assert book.index_text("object.csd", source, "English")
+    let amounts = [1.25f64, 2.0, -0.5]
+    let expected = ["fractional +1.25, companion 0", "rounded 2", "fallback -0.5"]
+    for i in 0u64..3u64 {
+        let values: Vec<f64> = Vec.new<f64>()
+        let rule = select_fractional_rule(book.groups[0u64].clone(), "damage", amounts[i], mut values)
+        assert rule.1 == 2u64
+        assert values[0u64] == amounts[i]
+        assert values[1u64] == 0.0
+        let text = render_fractional_stat(rule.0.template, rule.0.modifiers, values.view_of())
+        assert text.1 && text.0 == expected[i]
+    }
+    let scaled: Vec<f64> = Vec.new<f64>()
+    let rule = select_fractional_rule(book.groups[1u64].clone(), "scale", 125.5, mut scaled)
+    assert rule.1 == 0u64
+    let text = render_fractional_stat(rule.0.template, rule.0.modifiers, scaled.view_of())
+    assert text.1 && text.0 == "scaled 1.255"
+    let too_large = render_fractional_stat("{0}", "", [1e19])
+    assert !too_large.1
+    let overflow = render_fractional_stat("{0}", "multiply_by_one_hundred 1", [1e18])
+    assert !overflow.1
+}
+
+test "descriptions reject invalid utf16 and keep file boundaries" {
+    let raw = "description\n1 x\n1\n# \"X {0}\""
+    let book = Descriptions {}
+    assert book.index_text("good", raw, "English")
+    let broken = Descriptions {}
+    let bytes = std.bytes.of_str(raw)
+    let doubled: Vec<u8> = Vec.new<u8>()
+    for i in 0u64..bytes.len() {
+        doubled.push(bytes[i])
+        doubled.push(0u8)
+    }
+    doubled.push(0u8)
+    doubled.push(0xd8u8)
+    assert !broken.index_utf16("invalid", doubled.view_of(), "English")
+    assert broken.sources.lookup("invalid").is_none()
+}

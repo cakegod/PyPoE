@@ -1,0 +1,239 @@
+namespace pypoe_blood.game
+
+fn gx_u16(mut out: Vec<u8>, value: i64) {
+    out.push((value & 0xffi64).to_u8())
+    out.push(((value >> 8) & 0xffi64).to_u8())
+}
+
+fn gx_u32(mut out: Vec<u8>, value: i64) {
+    out.push((value & 0xffi64).to_u8())
+    out.push(((value >> 8) & 0xffi64).to_u8())
+    out.push(((value >> 16) & 0xffi64).to_u8())
+    out.push(((value >> 24) & 0xffi64).to_u8())
+}
+
+fn gx_u64(mut out: Vec<u8>, value: i64) {
+    let unsigned = if value < 0i64 { value + 0x100000000i64 } else { value }
+    gx_u32(mut out, unsigned)
+    gx_u32(mut out, 0i64)
+}
+
+fn gx_i64(mut out: Vec<u8>, value: i64) {
+    let mut_v = value
+    for _i in 0i64..8i64 {
+        out.push((mut_v & 0xffi64).to_u8())
+        mut_v = mut_v >> 8i64
+    }
+}
+
+fn gx_ints(columns: i64, data: [i64]) -> Vec<u8> {
+    let raw: Vec<u8> = Vec.new<u8>()
+    gx_u32(mut raw, data.len().to_i64() / columns)
+    for value in data { gx_u32(mut raw, value) }
+    for _i in 0i64..8i64 { raw.push(0xbbu8) }
+    raw
+}
+
+test "mod domains, codes, csd mapping and matches match Goose client tests" {
+    let patches = ["0.5.5.10", "1.0.0.1", "1.0.0.2.8"]
+    for j in 0u64..patches.len() {
+        let codes = mod_domains(false, patches[j])
+        let tablet: i64 = if j == 0u64 { 34i64 } else { 36i64 }
+        assert mod_code(codes.view_of(), "tablet") == tablet
+        assert mod_code(codes.view_of(), "Vault Key") == tablet + 2i64
+        assert mod_csd(false, codes[(tablet - 1i64).to_u64()].clone(), 1i64) == "tablet_stat_descriptions.csd"
+        assert mod_csd(false, codes[(tablet + 1i64).to_u64()].clone(), 1i64) == "stat_descriptions.csd"
+    }
+    let charts = mod_domains(true, "")
+    assert mod_csd(true, charts[38u64].clone(), 1i64) == "map_stat_descriptions.csd"
+    assert mod_csd(true, charts[38u64].clone(), 37i64) == "deepwater_implicit_stat_descriptions.csd"
+    for i in 0i64..6i64 {
+        let mode = i / 2i64
+        let matches = mod_matches(1i64, 1i64 + i % 2i64, mode, 0i64, 0i64, 0i64)
+            && mod_matches(1i64, 1i64 + i % 2i64, mode, 0i64, 2i64, 2i64) == (i == 1i64 || i == 5i64)
+        assert matches
+    }
+    let domains = ["expedition_relic", "watchstone", "harvest_tree", "legion_monolith"]
+    let words = ["expedition_relic", "atlas", "harvest", "legion"]
+    for i in 0i64..4i64 {
+        assert mod_csd(true, domains[i.to_u64()].clone(), 1i64) == "${words[i.to_u64()]}_stat_descriptions.csd"
+    }
+    assert mod_csd(false, "expedition_relic", 1i64) == "expedition_relic_special_stat_descriptions.csd"
+    let gens = mod_generations(true)
+    assert mod_code(gens.view_of(), "prefix") == 1i64
+    assert mod_code(gens.view_of(), "unique") == 3i64
+    assert mod_code(gens.view_of(), "") == 0i64
+    let gens2 = mod_generations(false)
+    assert mod_code(gens2.view_of(), "instilled") > 0i64
+    assert mod_code(gens2.view_of(), "essence") == 11i64
+}
+
+test "row index builds padded unsigned list keys and rejects duplicates" {
+    let list_cols = layout("Keys:ref|list|ref|out", 8i64, "ReaderTest")?
+    let data: Vec<u8> = Vec.new<u8>()
+    gx_u32(mut data, 1i64)
+    gx_u64(mut data, 4i64)
+    gx_u64(mut data, 8i64)
+    for _i in 0i64..8i64 { data.push(0xbbu8) }
+    for value in [0i64, -16843010i64, -0x101010101010102i64, 42i64] {
+        gx_i64(mut data, value)
+        gx_i64(mut data, 42i64)
+    }
+    let table = open_dat(data.clone(), list_cols.clone(), 8i64)
+    let keys = RowIndex {}
+    let built = index_build(mut keys, table, list_cols[0u64].clone())
+    assert built
+    assert index_count(keys) == 3i64
+    assert index_lookup_number(keys, 0i64) == 0i64
+    assert index_lookup_number(keys, -16843010i64) == 0i64
+    assert index_lookup_number(keys, 1i64) == -1i64
+    data[76u64] = 0u8
+    let duplicates = RowIndex {}
+    assert !index_build(mut duplicates, open_dat(data, list_cols.clone(), 8i64), list_cols[0u64].clone())
+}
+
+test "row links retain client row order" {
+    let cols = layout("Owner:int", 4i64, "LinksTest")?
+    let data = gx_ints(1i64, [2i64, 1i64, 2i64, 3i64, 1i64])
+    let table = open_dat(data, cols, 4i64)
+    let links = RowLinks {}
+    links_build(mut links, 4i64, table, "Owner")
+    assert links_rows(links, 0i64).len() == 0u64
+    assert links_rows(links, 1i64).len() == 2u64
+    assert links_rows(links, 1i64)[0u64] == 1i64
+    assert links_rows(links, 1i64)[1u64] == 4i64
+    assert links_rows(links, 2i64)[0u64] == 0i64
+    assert links_rows(links, 2i64)[1u64] == 2i64
+    assert links_rows(links, 3i64)[0u64] == 3i64
+    assert links_rows(links, 9i64).len() == 0u64
+}
+
+test "equipment numbers and slots" {
+    let text: str = ""
+    append_equipment_number(mut text, weapon_attack_speed(320i64), 100i64)
+    assert text == "3.13"
+    assert weapon_attack_speed(0i64) == -1i64
+    assert weapon_attack_speed(-5i64) == -1i64
+    let text2: str = ""
+    append_equipment_number(mut text2, -150i64, 100i64)
+    assert text2 == "-1.5"
+    let speeds = layout("Speed:int", 4i64, "Weapons")?
+    let raw: Vec<u8> = Vec.new<u8>()
+    gx_u32(mut raw, 1i64)
+    gx_u32(mut raw, 320i64)
+    for _i in 0i64..8i64 { raw.push(0xbbu8) }
+    let weapons = open_dat(raw, speeds, 4i64)
+    assert weapon_numeric_value(weapons, 0i64, 2i64) == 313i64
+    assert roll_slot("Level", false) == 0i64
+    assert roll_slot("Stat3Max", false) == 3i64
+    assert roll_slot("Stat3Value", true) == 3i64
+    assert roll_slot("Stat3Min", true) == -1i64
+    assert roll_slot("Id", false) == -1i64
+}
+
+test "intervene copies and patches only valid roll columns" {
+    let fields = layout("Stat1Min:int Stat1Max:int Id:uint", 8i64, "Intervene")?
+    let raw = gx_ints(3i64, [14i64, 18i64, 23i64])
+    let table = open_dat(raw.clone(), fields.clone(), 8i64)
+    let copy: Vec<u8> = Vec.new<u8>()
+    assert intervene(table, 0i64, [Substitution { field: "Stat1Min", current: 14i64, old: 9i64 }], mut copy, false)
+    let changed = open_dat(copy.clone(), fields.clone(), 8i64)
+    assert integer(cells(changed, 0i64, fields[0u64].clone()), 0i64) == 9i64
+    assert integer(cells(table, 0i64, fields[0u64].clone()), 0i64) == 14i64
+    let bad: Vec<u8> = Vec.new<u8>()
+    assert !intervene(table, 0i64, [Substitution { field: "Id", current: 23i64, old: 0i64 }], mut bad, false)
+    assert !intervene(table, 0i64, [Substitution { field: "Stat1Min", current: 15i64, old: 9i64 }], mut bad, false)
+    assert !intervene(table, 1i64, [Substitution { field: "Stat1Min", current: 14i64, old: 9i64 }], mut bad, false)
+    let passive_fields = layout("Stat1Value:int Stat1Min:int Stat8Value:int", 8i64, "PassiveIntervene")?
+    let passive_raw = gx_ints(3i64, [14i64, 18i64, 23i64])
+    let passive_table = open_dat(passive_raw.clone(), passive_fields.clone(), 8i64)
+    let edit = Substitution { field: "Stat1Value", current: 14i64, old: -2i64 }
+    let copy2: Vec<u8> = Vec.new<u8>()
+    assert !intervene(passive_table, 0i64, [edit.clone()], mut copy2, false)
+    assert !intervene(passive_table, 0i64, [Substitution { field: "Stat1Min", current: 18i64, old: 0i64 }], mut copy2, true)
+    assert !intervene(passive_table, 0i64, [Substitution { field: "Stat8Value", current: 23i64, old: 0i64 }], mut copy2, true)
+    assert !intervene(passive_table, 0i64, [edit.clone(), edit.clone()], mut copy2, true)
+    assert intervene(passive_table, 0i64, [edit.clone()], mut copy2, true)
+    let changed2 = open_dat(copy2.clone(), passive_fields.clone(), 8i64)
+    assert integer(cells(changed2, 0i64, passive_fields[0u64].clone()), 0i64) == -2i64
+    assert passive_raw[4u64] == 14u8
+}
+
+fn gx_passive_dat(word: i64) -> Vec<u8> {
+    let raw: Vec<u8> = Vec.new<u8>()
+    gx_u32(mut raw, 9i64)
+    let keys = [42i64, 65535i64, 4i64, 42i64, 42i64, 0i64, 0i64, 5i64, 5i64]
+    let offsets = [8i64, 22i64, 7i64, 12i64, 22i64, 8i64, 22i64, 8i64, 8i64]
+    for i in 0i64..9i64 {
+        raw.push(0xffu8)
+        gx_u16(mut raw, keys[i.to_u64()])
+        if word == 4i64 { gx_u32(mut raw, offsets[i.to_u64()]) } else { gx_u64(mut raw, offsets[i.to_u64()]) }
+    }
+    for _i in 0i64..8i64 { raw.push(0xbbu8) }
+    for unit in [0i64, 0i64, 0x5217i64, 0xd83ci64, 0xdf39i64, 0i64, 0i64, 65i64, 0i64, 0i64] {
+        gx_u16(mut raw, unit)
+    }
+    raw
+}
+
+fn gx_check_passive_word(word: i64) fails { GameError } {
+    let bytes = gx_passive_dat(word)
+    let cols = layout("Unused:byte PassiveSkillGraphId:ushort Id:ref|string", word, "PassiveRows")?
+    let table = open_dat(bytes.clone(), cols.clone(), word)
+    let result = PassiveRows {}
+    let wanted: Vec<u32> = [42u32, 0u32, 65535u32, 0u32, 3u32, 5u32]
+    let err = select_passive_rows(table, wanted.view_of(), mut result)
+    assert err == ""
+    let expected = [3i64, 6i64, 1i64, 6i64, -1i64, 7i64]
+    for i in 0u64..6u64 { assert passive_row(result, wanted[i]) == expected[i] }
+    assert passive_row(result, 4u32) == -1i64
+    let id = text(table, passive_row(result, 42u32), cols[2u64].clone())
+    assert id.1
+    assert id.0 == "列🌹"
+    let invalid_wanted: Vec<u32> = [42u32, 4u32]
+    let invalid = select_passive_rows(table, invalid_wanted.view_of(), mut result)
+    assert invalid == "Invalid PassiveSkills Id at row 2"
+    assert passive_row(result, 42u32) == -1i64
+    let overflow_wanted: Vec<u32> = [65536u32]
+    assert select_passive_rows(table, overflow_wanted.view_of(), mut result) == "PassiveSkillGraphId 65536 out of range"
+    assert passive_row(result, 0u32) == -1i64
+    let repeat_wanted: Vec<u32> = [5u32]
+    assert select_passive_rows(table, repeat_wanted.view_of(), mut result) == ""
+    assert passive_row(result, 42u32) == -1i64
+    assert passive_row(result, 5u32) == 7i64
+    let empty_wanted: Vec<u32> = Vec.new<u32>()
+    assert select_passive_rows(table, empty_wanted.view_of(), mut result) == ""
+    assert passive_row(result, 5u32) == -1i64
+    let malformed = open_dat([], cols, word)
+    assert select_passive_rows(malformed, wanted.view_of(), mut result) == "Invalid PassiveSkills layout"
+}
+
+test "passive rows select requested graph ids for 4 and 8 byte words" {
+    gx_check_passive_word(4i64)?
+    gx_check_passive_word(8i64)?
+}
+
+test "passive icons strip extension and add group suffix" {
+    assert passive_icon("Art/2DArt/SkillIcons/passives/Warbringer/Jade.dds") == "Jade (Warbringer)"
+    assert passive_icon("Art/2DArt/SkillIcons/passives/Jade.dds") == "Jade"
+    assert passive_icon("Other/Jade.dds") == "Jade"
+}
+
+test "passive tree completes reverse edges" {
+    let tree = PassiveTree {}
+    let a = passive_tree_node(mut tree, 1u32)
+    let b = passive_tree_node(mut tree, 2u32)
+    let c = passive_tree_node(mut tree, 3u32)
+    assert a == 0i64 && b == 1i64 && c == 2i64
+    passive_tree_connect(mut tree, a, 2u32, true)
+    passive_tree_connect(mut tree, a, 2u32, true)
+    passive_tree_connect(mut tree, b, 3u32, true)
+    assert passive_tree_connections(tree, 1u32).len() == 1u64
+    passive_tree_complete(mut tree)
+    assert passive_tree_connections(tree, 1u32).len() == 1u64
+    assert passive_tree_connections(tree, 2u32).len() == 2u64
+    assert passive_tree_connections(tree, 2u32)[0u64] == 3u32
+    assert passive_tree_connections(tree, 2u32)[1u64] == 1u32
+    assert passive_tree_connections(tree, 3u32).len() == 1u64
+    assert passive_tree_connections(tree, 9u32).len() == 0u64
+}

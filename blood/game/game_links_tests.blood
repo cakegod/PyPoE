@@ -1,0 +1,62 @@
+namespace pypoe_blood.game
+
+test "english links match the Goose fixtures" {
+    provide { std.sys.Host } {
+        let links = Links {}
+        assert init_links(mut links, true)
+        assert links.english("Blight Monsters and Blighted Bosses") == "[[Blight]] [[Monster|Monsters]] and Blighted [[Boss|Bosses]]"
+        let raw = std.sys.Fs.read("../goose/tests/fixtures/links.tsv")?
+        let text = std.text.from_utf8_lossy(raw.view_of())
+        for row in text.split("\n") {
+            if row.len() == 0u64 { continue }
+            let split = split_tab_once(row)
+            assert split.2
+            let actual = links.english(split.0.clone())
+            assert actual == split.1
+        }
+    }
+}
+
+test "keyword semantics match Goose" {
+    provide { std.sys.Host } {
+        let lang = Links {}
+        assert init_links(mut lang, false)
+        lang.terms.insert("Buff".clone(), "Buff (effect)".clone())
+        let sample = "[Buff]\r\n[Total|Sum] [[Page|Text]] [Missing|Missings]"
+        assert lang.keywords(sample, false, false) == "[[Buff (effect)|Buff]]<br>Sum [[Page|Text]] [[Missing]]s"
+        let skip = "[DNT] ${sample}"
+        assert lang.keywords(skip, false, false) == skip
+        lang.overrides.insert("Armour".clone(), "Armour\tArm|Limb\tArmour|Gear".clone())
+        assert lang.keywords("[Armour|Armour] [Armour|Armours] [Armour|Arm's] [Armour|Arm guard]", false, false)
+            == "[[Armour]] [[Gear|Armours]] [[Armour|Arm's]] [[Armour|Arm guard]]"
+        let fields = "[Attack|Attack] [Attack|] [Total|first|second] [[Page|Text]] []"
+        assert lang.keywords(fields, false, false) == "[[Attack]] [[Attack|]] first|second [[Page|Text]] []"
+        assert lang.keywords(fields, true, false) == "{{keyword|Attack}} {{keyword|Attack|}} {{keyword|Total|first|second}} [[Page|Text]] []"
+        assert lang.keywords(fields, false, true) == "Attack  first|second [[Page|Text]] []"
+        for first in [true, false] {
+            assert lang.keywords("[Fire|Burn] [[Page|Label]] [Cold]", first, true) == "Burn [[Page|Label]] Cold"
+        }
+    }
+}
+
+test "wiki arguments protect pipes in links and templates" {
+    let out: str = ""
+    wiki_argument(mut out, "plain|value")
+    assert out == "plain{{!}}value"
+    let nested: str = ""
+    wiki_argument(mut nested, "[[Page|Label]]|tail")
+    assert nested == "[[Page|Label]]{{!}}tail"
+    let template: str = ""
+    wiki_argument(mut template, "{{a|b}}|c")
+    assert template == "{{a|b}}{{!}}c"
+    let balanced: str = ""
+    wiki_argument(mut balanced, "no pipes")
+    assert balanced == "no pipes"
+}
+
+test "flavour text converts breaks and strips tagged blocks" {
+    assert flavour_text("Hello\nWorld") == "Hello<br>World"
+    assert flavour_text("Hello\r\nWorld") == "Hello<br>World"
+    assert flavour_text("<red>{hello}") == "hello"
+    assert flavour_text("plain") == "plain"
+}

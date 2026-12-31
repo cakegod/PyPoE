@@ -1,0 +1,110 @@
+namespace pypoe_blood.game
+
+// A flat tree of owned spans, with sibling indices so nested parameters
+// and mixed literal/tag bodies preserve source order.
+pub struct Tag {
+    pub parent: i64
+    pub id: str = ""
+    pub parameter: str = ""
+    pub text: str = ""
+    pub first: i64 = -1i64
+    pub next: i64 = -1i64
+}
+
+@derive(Copy, Eq)
+pub enum TagMode { Body, Name, Parameter }
+
+@derive(Copy)
+priv struct TagFrame {
+    index: i64
+    mode: TagMode
+    last: i64 = -1i64
+    pending: bool = false
+    depth: i64 = 0i64
+}
+
+fn desc_tag_error(message: str, text: str) -> str {
+    "${message} in description text: '${text}'"
+}
+
+fn tag_add(mut nodes: Vec<Tag>, mut frames: Vec<TagFrame>, t: i64, part: str) {
+    let f = frames[t.to_u64()]
+    if f.last < 0i64 {
+        nodes[f.index.to_u64()].first = nodes.len().to_i64()
+    } else {
+        nodes[f.last.to_u64()].next = nodes.len().to_i64()
+    }
+    frames[t.to_u64()].last = nodes.len().to_i64()
+    nodes.push(Tag { parent: f.index, id: "", parameter: "", text: part.clone(), first: -1i64, next: -1i64 })
+}
+
+pub fn description(text: str, mut nodes: Vec<Tag>) -> str {
+    nodes.clear()
+    nodes.push(Tag { parent: -1i64, id: "", parameter: "", text: "", first: -1i64, next: -1i64 })
+    let frames: Vec<TagFrame> = Vec.new<TagFrame>()
+    frames.push(TagFrame { index: 0i64, mode: .Body, last: -1i64, pending: false, depth: 0i64 })
+    let mut_at: u64 = 0u64
+    let mut_start: u64 = 0u64
+    while mut_at < text.len() {
+        let t = frames.len().to_i64() - 1i64
+        let frame = frames[t.to_u64()]
+        let i = frame.index
+        let c = text.byte(mut_at)
+        if frame.pending { frames[t.to_u64()].pending = false }
+        if text[mut_at..].starts_with("<<") {
+            mut_at += 2u64
+            while mut_at < text.len() && text.byte(mut_at) != 62u8 && text.byte(mut_at) != 60u8 { mut_at += 1u64 }
+            if !text[mut_at..].starts_with(">>") { return desc_tag_error("Unclosed literal double-angle tag", text) }
+            mut_at += 2u64
+            continue
+        }
+        if text[mut_at..].starts_with(">>") { return desc_tag_error("Unmatched closing double angle", text) }
+        if c == 60u8 {
+            if frame.mode == .Name { return desc_tag_error("Unexpected nested opening tag", text) }
+            if frame.mode == .Parameter {
+                if mut_at > mut_start { nodes[i.to_u64()].parameter = "${text[mut_start..mut_at]}" }
+            } else if mut_at > mut_start {
+                tag_add(mut nodes, mut frames, t, "${text[mut_start..mut_at]}")
+            }
+            tag_add(mut nodes, mut frames, t, "")
+            frames.push(TagFrame { index: nodes.len().to_i64() - 1i64, mode: .Name, last: -1i64, pending: false, depth: 0i64 })
+        } else if frame.mode != .Body {
+            if c == 123u8 { return desc_tag_error("Unexpected opening brace in description tag", text) }
+            if c == 125u8 { return desc_tag_error("Unexpected closing brace in description tag", text) }
+            if c != 58u8 && c != 62u8 { mut_at += 1u64; continue }
+            if frame.mode == .Name {
+                if mut_start == mut_at {
+                    if c == 58u8 { return desc_tag_error("Description tag is missing a name", text) }
+                    return desc_tag_error("Empty description tag", text)
+                }
+                nodes[i.to_u64()].id = "${text[mut_start..mut_at]}"
+            } else if mut_at > mut_start {
+                nodes[i.to_u64()].parameter = "${text[mut_start..mut_at]}"
+            }
+            frames[t.to_u64()].mode = if c == 58u8 { .Parameter } else { .Body }
+            frames[t.to_u64()].pending = c == 62u8
+        } else if c == 123u8 && frame.pending {
+            // Consume only the first opening brace after the header.
+        } else if c == 125u8 && t > 0i64 && frame.depth == 0i64 {
+            if mut_at > mut_start { tag_add(mut nodes, mut frames, t, "${text[mut_start..mut_at]}") }
+            frames.truncate(frames.len() - 1u64)
+        } else {
+            if t > 0i64 && c == 123u8 { frames[t.to_u64()].depth += 1i64 }
+            if t > 0i64 && c == 125u8 { frames[t.to_u64()].depth -= 1i64 }
+            mut_at += 1u64
+            continue
+        }
+        mut_at += 1u64
+        mut_start = mut_at
+    }
+    for fi in 0u64..frames.len() {
+        if frames[fi].mode != .Body { return desc_tag_error("Unclosed description tag", text) }
+    }
+    for fi in 0u64..frames.len() {
+        if frames[fi].depth != 0i64 { return desc_tag_error("Unbalanced opening brace", text) }
+    }
+    if mut_start < mut_at && frames.len() > 0u64 {
+        tag_add(mut nodes, mut frames, frames.len().to_i64() - 1i64, "${text[mut_start..mut_at]}")
+    }
+    ""
+}

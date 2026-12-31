@@ -2,7 +2,12 @@ namespace pypoe_blood
 
 pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host } {
-        std.sys.Stdio.write_out("pypoe blood\n")?
+        let raw = std.os.args()
+        let args = Vec.with_capacity<str>(raw.len() + 1u64)
+        args.push("pypoe")
+        for a in raw { args.push("${a}") }
+        let code = pypoe_blood.cli.run(args)?
+        return if code == 0i64 { 0u8 } else if code == 1i64 { 1u8 } else { 2u8 }
     }
     0u8
 }

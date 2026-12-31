@@ -1,0 +1,46 @@
+namespace pypoe_blood.game
+
+// Object-template statistics may be fractional, unlike DAT modifier rolls.
+// Select a non-quality rule using the exact scalar and zero-valued companions.
+pub fn select_fractional_rule(group: StatGroup, id: str, value: f64, mut values: Vec<f64>) -> (StatRule, u64) {
+    let mut_missing: u64 = 0u64
+    for i in 0u64..group.ids.len() {
+        if stat_alias(id) == group.ids[i] {
+            values.push(value)
+        } else {
+            mut_missing |= (1u64 << i)
+            values.push(0.0)
+        }
+    }
+    let mut_selected = StatRule {}
+    let mut_best: i64 = 0i64
+    for ri in 0u64..group.rules.len() {
+        let rule = group.rules[ri].clone()
+        if rule.quality { continue }
+        let mut_score: i64 = 0i64
+        for bi in 0u64..rule.bounds.len() {
+            let rating = rating_f64(rule.bounds[bi], values[bi])
+            if rating <= 0i64 {
+                mut_score = -1i64
+                break
+            }
+            mut_score += rating
+        }
+        if mut_score == group.ids.len().to_i64() * 3i64 { return (rule, mut_missing) }
+        if mut_score > mut_best {
+            mut_best = mut_score
+            mut_selected = rule
+        }
+    }
+    (mut_selected, mut_missing)
+}
+
+pub fn render_fractional_stat(template: str, modifiers: str, values: [f64]) -> (str, bool) {
+    // Reject nonfinite or unrepresentable source amounts before numeric formatting.
+    for value in values {
+        if !finite_stat_amount(value) { return ("", false) }
+    }
+    let upper: Vec<i64> = Vec.new<i64>()
+    let labels: Vec<StatLabel> = Vec.new<StatLabel>()
+    render_numeric_stat(template, modifiers, values, upper.view_of(), false, 0u64, false, labels.view_of(), 0u64, false, true)
+}

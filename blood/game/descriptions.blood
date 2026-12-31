@@ -1,0 +1,488 @@
+namespace pypoe_blood.game
+
+pub struct Stat {
+    pub id: str
+    pub low: i64
+    pub high: i64
+}
+
+pub struct StatRule {
+    pub bounds: Vec<StatBound> = Vec.new<StatBound>()
+    pub template: str = ""
+    pub modifiers: str = ""
+    pub quality: bool = false
+}
+
+pub struct StatGroup {
+    pub ids: Vec<str> = Vec.new<str>()
+    pub rules: Vec<StatRule> = Vec.new<StatRule>()
+    pub quality: bool = false
+    pub signature: str = ""
+}
+
+@derive(Copy)
+pub struct StatLink {
+    pub source: i64
+    pub group: i64
+    pub next: i64
+}
+
+pub struct StatFile {
+    pub name: str
+    pub includes: Vec<str>
+    pub first: i64
+    pub stop: i64
+}
+
+// Keep only the selected locale. Links let a stat participate in several
+// compound descriptions without copying rules into each including file.
+pub struct Descriptions {
+    pub groups: Vec<StatGroup> = Vec.new<StatGroup>()
+    pub files: Vec<StatFile> = Vec.new<StatFile>()
+    pub paths: Vec<str> = Vec.new<str>()
+    pub links: Vec<StatLink> = Vec.new<StatLink>()
+    pub sources: Map<str, i64> = Map.new<str, i64>()
+    pub heads: Map<str, i64> = Map.new<str, i64>()
+    pub error: str = ""
+    pub custom: i64 = -1i64
+}
+
+fn desc_source(book: Descriptions, name: str) -> i64 {
+    let row = book.sources.lookup(name)
+    if row.is_some() { return row.unwrap_or(-1i64) }
+    -1i64
+}
+
+fn desc_head(book: Descriptions, id: str) -> i64 {
+    let idx = book.heads.lookup(id)
+    if idx.is_some() { return idx.unwrap_or(-1i64) }
+    -1i64
+}
+
+fn desc_link(mut book: Descriptions, file: i64, id: str, group: i64) {
+    book.links.push(StatLink { source: file, group: group, next: desc_head(book, id) })
+    book.heads.insert(id.clone(), book.links.len().to_i64() - 1i64)
+}
+
+fn desc_finish_file(mut book: Descriptions, path: str, parents: u64, first_group: u64) -> bool {
+    let saved = "${path}"
+    let file = book.files.len().to_i64()
+    book.sources.insert(saved.clone(), file)
+    let includes: Vec<str> = Vec.new<str>()
+    for i in parents..book.paths.len() { includes.push(book.paths[i].clone()) }
+    book.files.push(StatFile {
+        name: saved,
+        includes: includes,
+        first: first_group.to_i64(),
+        stop: book.groups.len().to_i64(),
+    })
+    book.error = ""
+    true
+}
+
+pub fn index_text(mut book: Descriptions, path: str, text: str, language: str) -> bool {
+    let parents = book.paths.len()
+    let first_group = book.groups.len()
+    let ok = index_groups(mut book, text, language)
+    if !ok { return false }
+    desc_finish_file(mut book, path, parents, first_group)
+}
+
+pub fn index_utf16(mut book: Descriptions, path: str, data: [u8], language: str) -> bool {
+    if data.len() % 2u64 != 0u64 { return false }
+    let parents = book.paths.len()
+    let first_group = book.groups.len()
+    let mut_pos: i64 = 0i64
+    if data.len() >= 2u64 && data[0] == 0xffu8 && data[1] == 0xfeu8 { mut_pos = 2i64 }
+    let len = data.len().to_i64()
+    while mut_pos < len {
+        // End at a complete description so translation overrides and
+        // signatures always include every locale, even for long rules.
+        let mut_end: i64 = std.num.min(len, mut_pos + 262144i64)
+        while mut_end < len {
+            let e = mut_end.to_u64()
+            if e >= 2u64 && data[e - 2u64] == 10u8 && data[e - 1u64] == 0u8 && e + 22u64 <= data.len() {
+                let marker = [100u8, 0u8, 101u8, 0u8, 115u8, 0u8, 99u8, 0u8, 114u8, 0u8, 105u8, 0u8, 112u8, 0u8, 116u8, 0u8, 105u8, 0u8, 111u8, 0u8, 110u8, 0u8]
+                let mut_match = true
+                for mi in 0u64..22u64 {
+                    if data[e + mi] != marker[mi] { mut_match = false; break }
+                }
+                if mut_match { break }
+            }
+            mut_end += 2i64
+        }
+        let chunk = data[0u64..mut_end.to_u64()].to_vec()
+        let decoded = utf16(chunk, mut_pos, false, false)
+        if !decoded.2 || !index_groups(mut book, decoded.0, language) { return false }
+        mut_pos = decoded.1
+    }
+    desc_finish_file(mut book, path, parents, first_group)
+}
+
+fn desc_split_once(s: str, needle: str) -> (str, str, bool) {
+    let at = s.find(needle) catch { std.NotFound { .. } => return ("${s}", "", false) }
+    let step = needle.len()
+    ("${s[0u64..at]}", "${s[at + step..s.len()]}", true)
+}
+
+fn desc_is_space(c: u8) -> bool {
+    c == 32u8 || c == 9u8 || c == 10u8 || c == 11u8 || c == 12u8 || c == 13u8
+}
+
+priv struct DescCursor {
+    text: str
+    input: str
+    offset: i64 = 0i64
+}
+
+fn desc_line(mut cursor: DescCursor) -> str {
+    while cursor.input.len() > 0u64 {
+        cursor.offset = cursor.text.len().to_i64() - cursor.input.len().to_i64()
+        let split = desc_split_once(cursor.input, "\n")
+        let raw = split.0
+        cursor.input = if split.2 { split.1.clone() } else { "" }
+        let value = raw.trim()
+        if value.starts_with("no_description ") && raw.len() > 0u64 && desc_is_space(raw.byte(0u64)) { continue }
+        if value.len() > 0u64 && !value.starts_with("//") { return "${value}" }
+    }
+    cursor.offset = cursor.text.len().to_i64()
+    ""
+}
+
+fn index_groups(mut book: Descriptions, text: str, language: str) -> bool {
+    let file = book.files.len().to_i64()
+    let cursor = DescCursor { text: text.clone(), input: text.clone(), offset: 0i64 }
+    let mut_token = desc_line(mut cursor)
+    while mut_token.len() > 0u64 {
+        let token = mut_token
+        if token.starts_with("include \"") && token.ends_with("\"") && token.len() > 10u64 {
+            book.paths.push("${token[9u64..token.len() - 1u64]}")
+            mut_token = desc_line(mut cursor)
+            continue
+        }
+        if token == "no_description" || token == "no_identifiers" || token == "has_identifiers" {
+            mut_token = desc_line(mut cursor)
+            continue
+        }
+        // The legacy translator recognizes ordinary descriptions, not
+        // handed combat popup rows. Skip their body as a distinct block.
+        if token.starts_with("handed_description ") {
+            mut_token = desc_line(mut cursor)
+            while mut_token.len() > 0u64 && mut_token != "description" && !mut_token.starts_with("description ")
+                && !mut_token.starts_with("handed_description ") && !mut_token.starts_with("include ")
+                && !mut_token.starts_with("no_description ") {
+                mut_token = desc_line(mut cursor)
+            }
+            continue
+        }
+        if token.starts_with("no_description ") {
+            let id = "${token[15u64..].trim()}"
+            desc_link(mut book, file, id, -1i64)
+            mut_token = desc_line(mut cursor)
+            continue
+        }
+        if token.starts_with("\"") && token.ends_with("\"") {
+            mut_token = desc_line(mut cursor)
+            continue
+        }
+        if token != "description" && !token.starts_with("description ") {
+            let cut = if token.len() < 90u64 { token.len() } else { 90u64 }
+            book.error = "${token[0u64..cut]}"
+            return false
+        }
+        let start_line = cursor.offset
+        let header = words(desc_line(mut cursor))
+        if header.len() < 2u64 { return false }
+        let count_parse = parse_i(header[0])
+        if !count_parse.1 || count_parse.0 != header.len().to_i64() - 1i64 || count_parse.0 > 64i64 { return false }
+        let count = count_parse.0
+        let ids: Vec<str> = Vec.new<str>()
+        for i in 1u64..header.len() { ids.push(header[i].clone()) }
+        book.error = ids[0].clone()
+        let rules: Vec<StatRule> = Vec.new<StatRule>()
+        let mut_first: i64 = 0i64
+        let mut_keep = true
+        let mut_restricted = true
+        let mut_quality_only = false
+        let mut_english = true
+        let mut_done = false
+        while !mut_done {
+            let n_parse = parse_i(desc_line(mut cursor))
+            if !n_parse.1 || n_parse.0 < 0i64 { return false }
+            let n = n_parse.0
+            for _j in 0i64..n {
+                let row = desc_line(mut cursor)
+                if row.len() == 0u64 { return false }
+                if !mut_keep { continue }
+                let first_quote = desc_split_once(row, "\"")
+                let second_quote = desc_split_once(first_quote.1, "\"")
+                let fields = words(first_quote.0)
+                if !first_quote.2 || !second_quote.2 || fields.len() < count.to_u64() { return false }
+                let mut_quality = false
+                for k in count.to_u64()..fields.len() {
+                    if fields[k] == "gem_quality" { mut_quality = true }
+                }
+                if mut_english {
+                    if fields.len().to_i64() == count { mut_restricted = false }
+                    if mut_quality { mut_quality_only = true }
+                }
+                if !mut_quality && fields.len().to_i64() != count { continue }
+                let bounds: Vec<StatBound> = Vec.new<StatBound>()
+                for k in 0u64..count.to_u64() { bounds.push(compile_bound(fields[k])) }
+                rules.push(StatRule {
+                    bounds: bounds,
+                    template: "${second_quote.0}",
+                    modifiers: "${second_quote.1.trim()}",
+                    quality: mut_quality,
+                })
+            }
+            mut_token = desc_line(mut cursor)
+            // The declared count wins over trailing variants in legacy files.
+            while mut_token.len() > 0u64 && "#!-0123456789".contains("${mut_token[0u64..1u64]}") {
+                mut_token = desc_line(mut cursor)
+            }
+            if !mut_token.starts_with("lang \"") || mut_token.len() < 7u64 || !mut_token.ends_with("\"") {
+                mut_done = true
+            } else {
+                mut_keep = mut_token[6u64..mut_token.len() - 1u64] == language
+                mut_english = false
+                if mut_keep { mut_first = rules.len().to_i64() }
+            }
+        }
+        if mut_english && mut_restricted && !mut_quality_only { continue }
+        let group_index = book.groups.len().to_i64()
+        for id in ids { desc_link(mut book, file, id.clone(), group_index) }
+        let kept: Vec<StatRule> = Vec.new<StatRule>()
+        for i in mut_first.to_u64()..rules.len() { kept.push(rules[i].clone()) }
+        let start_u = start_line.to_u64()
+        let end_u = cursor.offset.to_u64()
+        let signature = "${text[start_u..end_u].trim()}"
+        book.groups.push(StatGroup {
+            ids: ids,
+            rules: kept,
+            quality: mut_restricted && mut_quality_only,
+            signature: signature,
+        })
+    }
+    true
+}
+
+pub fn stat_alias(id: str) -> str {
+    if id == "corrosive_shroud_maximum_stored_poison_damage" {
+        return "virtual_plague_bearer_maximum_stored_poison_damage"
+    }
+    "${id}"
+}
+
+fn same_ids(a: StatGroup, b: StatGroup) -> bool {
+    if a.ids.len() != b.ids.len() { return false }
+    for i in 0u64..a.ids.len() {
+        if b.ids[i] != a.ids[i] { return false }
+    }
+    true
+}
+
+fn desc_masked(book: Descriptions, file: i64, id: str) -> bool {
+    let mut_pos = desc_head(book, id)
+    while mut_pos >= 0i64 {
+        let link = book.links[mut_pos.to_u64()]
+        if link.source == file && link.group < 0i64 { return true }
+        mut_pos = link.next
+    }
+    false
+}
+
+// An include shares its parent's order until a genuinely different
+// description replaces it. Suppressing one tag removes the whole group.
+fn inherited_groups(book: Descriptions, file: i64, id: str, mut hits: Vec<i64>, before: i64, depth: i64) -> bool {
+    if file < 0i64 || depth > 64i64 { return false }
+    let mut_suppressed = false
+    let includes = book.files[file.to_u64()].includes
+    for pi in 0u64..includes.len() {
+        let parent = includes[pi].clone()
+        if inherited_groups(book, desc_source(book, parent), id, mut hits, before, depth + 1i64) {
+            mut_suppressed = true
+        }
+    }
+    let inherited = hits.len().to_i64()
+    let mut_pos = desc_head(book, id)
+    while mut_pos >= 0i64 {
+        let entry = book.links[mut_pos.to_u64()]
+        mut_pos = entry.next
+        if entry.source != file { continue }
+        if entry.group < 0i64 { mut_suppressed = true; break }
+        hits.push(entry.group)
+    }
+    // Local links are newest first. Process them in file order.
+    let local_count = (hits.len().to_i64() - inherited) / 2i64
+    for i in 0i64..local_count {
+        let a = (inherited + i).to_u64()
+        let b = (hits.len().to_i64() - 1i64 - i).to_u64()
+        let n = hits[a]
+        hits[a] = hits[b]
+        hits[b] = n
+    }
+    let mut_end = before
+    let mut_i = before
+    while mut_i < hits.len().to_i64() {
+        let group = book.groups[hits[mut_i.to_u64()].to_u64()].clone()
+        let mut_skip = false
+        if mut_i < inherited {
+            for k in 0u64..group.ids.len() {
+                if desc_masked(book, file, group.ids[k].clone()) { mut_skip = true; break }
+            }
+        }
+        if mut_skip { mut_i += 1i64; continue }
+        let mut_k = before
+        while mut_k < mut_end {
+            let other = book.groups[hits[mut_k.to_u64()].to_u64()].clone()
+            if other.quality == group.quality && same_ids(other, group) { break }
+            mut_k += 1i64
+        }
+        if mut_k == mut_end || book.groups[hits[mut_k.to_u64()].to_u64()].signature != group.signature {
+            hits[mut_k.to_u64()] = hits[mut_i.to_u64()]
+        }
+        if mut_k == mut_end { mut_end += 1i64 }
+        mut_i += 1i64
+    }
+    hits.truncate(mut_end.to_u64())
+    mut_suppressed && hits.len().to_i64() == before
+}
+
+pub fn lookup_groups(book: Descriptions, file: i64, id: str, quality: bool, mut hits: Vec<i64>) -> bool {
+    let before = hits.len().to_i64()
+    let suppressed = inherited_groups(book, file, id, mut hits, before, 0i64)
+    let mut_special = false
+    if quality {
+        for i in before.to_u64()..hits.len() {
+            if book.groups[hits[i].to_u64()].quality { mut_special = true; break }
+        }
+    }
+    let mut_end = before
+    for i in before.to_u64()..hits.len() {
+        let hit = hits[i]
+        if book.groups[hit.to_u64()].quality == mut_special {
+            hits[mut_end.to_u64()] = hit
+            mut_end += 1i64
+        }
+    }
+    hits.truncate(mut_end.to_u64())
+    suppressed
+}
+
+pub fn suppresses(book: Descriptions, file: i64, id: str) -> bool {
+    let hits: Vec<i64> = Vec.new<i64>()
+    lookup_groups(book, file, id, false, mut hits)
+}
+
+// Merge one file and its custom overrides. True means a no_description masks it.
+fn merged_lookup(book: Descriptions, file: i64, id: str, quality: bool, mut found: Vec<i64>) -> bool {
+    if lookup_groups(book, file, id, quality, mut found) { return true }
+    if book.custom >= 0i64 && !desc_masked(book, file, id) {
+        let extra: Vec<i64> = Vec.new<i64>()
+        if lookup_groups(book, book.custom, id, quality, mut extra) { return true }
+        for entry in extra {
+            let mut_same: i64 = -1i64
+            for j in 0u64..found.len() {
+                if same_ids(book.groups[found[j].to_u64()].clone(), book.groups[entry.to_u64()].clone()) {
+                    mut_same = j.to_i64()
+                    break
+                }
+            }
+            if mut_same >= 0i64 { found[mut_same.to_u64()] = entry } else { found.push(entry) }
+        }
+    }
+    false
+}
+
+pub fn match_groups(book: Descriptions, file: i64, stats: [Stat], quality: bool, mut hits: Vec<i64>) {
+    for si in 0u64..stats.len() {
+        let stat = stats[si]
+        if stat.low == 0i64 && stat.high == 0i64 { continue }
+        let found: Vec<i64> = Vec.new<i64>()
+        let id = stat_alias(stat.id)
+        if merged_lookup(book, file, id, quality, mut found) { continue }
+        for entry in found {
+            if !hits.contains(entry) { hits.push(entry) }
+        }
+    }
+}
+
+pub fn select_rule(
+    group: StatGroup,
+    stats: [Stat],
+    quality: bool,
+    mut low: Vec<i64>,
+    mut high: Vec<i64>,
+    quality_mask: u64,
+    quality_divisor: f64,
+) -> (StatRule, u64) {
+    let mut_missing: u64 = 0u64
+    for i in 0u64..group.ids.len() {
+        let id = group.ids[i]
+        let mut_index: i64 = -1i64
+        for k in 0u64..stats.len() {
+            if stat_alias(stats[k].id) == id { mut_index = k.to_i64() }
+        }
+        if mut_index < 0i64 {
+            mut_missing |= (1u64 << i)
+            low.push(0i64)
+            high.push(0i64)
+        } else {
+            low.push(stats[mut_index.to_u64()].low)
+            high.push(stats[mut_index.to_u64()].high)
+        }
+    }
+    let mut_chosen = StatRule {}
+    let cap = 3i64 * group.ids.len().to_i64()
+    let ceiling = if quality { 2i64 * cap } else { cap }
+    let mut_best: i64 = 0i64
+    for ri in 0u64..group.rules.len() {
+        let rule = group.rules[ri].clone()
+        if rule.quality && !quality { continue }
+        let mut_score: i64 = if rule.quality { cap } else { 0i64 }
+        for bi in 0u64..rule.bounds.len() {
+            let bound = rule.bounds[bi]
+            let li = low[bi]
+            let hi = high[bi]
+            let amount: i64 = if hi == 0i64 { li } else { hi }
+            let value: i64 = if quality_slot(quality_mask, bi.to_i64()) {
+                rating_f64(bound, amount.to_f64() / quality_divisor)
+            } else {
+                rating_int(bound, amount)
+            }
+            if value <= 0i64 {
+                mut_score = -1i64
+                break
+            }
+            mut_score += value
+        }
+        if mut_score == ceiling { return (rule, mut_missing) }
+        if mut_score > mut_best {
+            mut_best = mut_score
+            mut_chosen = rule
+        }
+    }
+    (mut_chosen, mut_missing)
+}
+
+// Method forms matching the Goose call sites.
+pub fn Descriptions.index_text(mut book: Descriptions, path: str, text: str, language: str) -> bool {
+    index_text(mut book, path, text, language)
+}
+
+pub fn Descriptions.index_utf16(mut book: Descriptions, path: str, data: [u8], language: str) -> bool {
+    index_utf16(mut book, path, data, language)
+}
+
+pub fn Descriptions.suppresses(book: Descriptions, file: i64, id: str) -> bool {
+    suppresses(book, file, id)
+}
+
+pub fn Descriptions.lookup_groups(book: Descriptions, file: i64, id: str, quality: bool, mut hits: Vec<i64>) -> bool {
+    lookup_groups(book, file, id, quality, mut hits)
+}
+
+pub fn Descriptions.match_groups(book: Descriptions, file: i64, stats: [Stat], quality: bool, mut hits: Vec<i64>) {
+    match_groups(book, file, stats, quality, mut hits)
+}

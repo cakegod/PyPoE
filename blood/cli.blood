@@ -1,0 +1,385 @@
+namespace pypoe_blood.cli
+
+fn data_text(name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if std.sys.Fs.exists("data/$name")? { return std.sys.Fs.read_text("data/$name")? }
+    if std.sys.Fs.exists("blood/data/$name")? { return std.sys.Fs.read_text("blood/data/$name")? }
+    std.sys.Fs.read_text("data/$name")?
+}
+
+fn data_bytes(name: str) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError } {
+    if std.sys.Fs.exists("data/$name")? { return std.sys.Fs.read("data/$name")? }
+    if std.sys.Fs.exists("blood/data/$name")? { return std.sys.Fs.read("blood/data/$name")? }
+    std.sys.Fs.read("data/$name")?
+}
+
+fn parse_dec(s: str) -> i64 {
+    if s.len() == 0u64 { return -1i64 }
+    let value: i64 = 0i64
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if c < 48u8 || c > 57u8 { return -1i64 }
+        value = value * 10i64 + (c - 48u8).to_i64()
+    }
+    value
+}
+
+/// Read the exact help text from the bundled command table.
+fn help_text(program: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let tsv = data_text("commands.tsv")?
+    let blob = data_bytes("commands.bin")?
+    for line in tsv.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() >= 7u64 && parts[0] == program {
+            let first = parse_dec(parts[5])
+            let last = parse_dec(parts[6])
+            if first >= 0i64 && last >= first && last.to_u64() <= blob.len() {
+                let piece = blob[first.to_u64()..last.to_u64()]
+                return std.text.from_utf8_slice(piece)?
+            }
+        }
+    }
+    ""
+}
+
+fn is_blank(s: str) -> bool {
+    std.text.trim(s).len() == 0u64
+}
+
+/// Clean `a//b/./c` into `a/b/c`, preserving an absolute root.
+fn local_path(value: str) -> str {
+    let b = std.bytes.Bytes.new()
+    let absolute = value.len() > 0u64 && value.byte(0u64) == 47u8
+    if absolute { b.push_byte(47u8) }
+    for part in value.split("/") {
+        if part.len() == 0u64 || part == "." { continue }
+        if b.len() > 0u64 && b.byte(b.len() - 1u64) != 47u8 { b.push_byte(47u8) }
+        for i in 0..part.len() { b.push_byte(part.byte(i)) }
+    }
+    if b.len() == 0u64 { return "." }
+    std.text.from_utf8(b.into_vec()) ?? value.clone()
+}
+
+fn build_number_ok(s: str) -> bool {
+    if !s.contains(".") || s.len() == 0u64 { return false }
+    let run: u64 = 0u64
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if c == 46u8 {
+            if run == 0u64 { return false }
+            run = 0u64
+        } else if c >= 48u8 && c <= 57u8 {
+            run = run + 1u64
+        } else {
+            return false
+        }
+    }
+    run > 0u64
+}
+
+fn write_out_str(s: str) -> () needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(std.bytes.of_str(s).view_of())?
+}
+
+fn usage_line(route: str, message: str) -> i64 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("pypoe $route: $message\nTry: pypoe $route --help")
+    2i64
+}
+
+fn failure_line(message: str) -> i64 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("Error: $message")
+    1i64
+}
+
+fn command_name(route: str) -> str {
+    if route.len() == 0u64 { "pypoe" } else { "pypoe $route" }
+}
+
+/// Run only the `table find` and `table export` subcommands (loose JSON data).
+/// `args` is the full argv, program at index 0. Returns the process exit code.
+pub fn run(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let route = ""
+    let opts = pypoe_blood.tables.TableOptions {}
+    let quiet = false
+    let every = false
+    let root = ""
+    let language = ""
+    let patch = ""
+    let target = "-"
+    let folder = false
+    let output = false
+    let operands: Vec<str> = []
+    let seen_offline = false
+    let seen_debug = false
+    let seen_quiet = false
+    let seen_game = false
+    let seen_patch = false
+    let seen_data_dir = false
+    let seen_language = false
+    let flags = true
+    let i: u64 = 1u64
+    while i < args.len() {
+        let arg = args[i].clone()
+        i = i + 1u64
+        if flags && arg == "--" {
+            flags = false
+            continue
+        }
+        if !flags || !arg.starts_with("-") || arg == "-" {
+            if route.len() == 0u64 {
+                if arg == "table" {
+                    route = "table find"
+                    operands.push(arg)
+                    continue
+                }
+                return failure_line("unsupported command '$arg' (Blood port covers table find and table export)")
+            }
+            if route == "table find" && operands.len() == 1u64 && arg == "export" {
+                route = "table export"
+                operands.push(arg)
+                continue
+            }
+            operands.push(arg)
+            continue
+        }
+        if arg == "--help" || arg == "-h" {
+            let program = command_name(route)
+            let text = try { help_text(program)? } catch {
+                std.sys.IoError { .. } => "Help text unavailable.",
+                std.Malformed { .. } => "Help text unavailable."
+            }
+            if text.len() == 0u64 { return usage_line(route, "Help text unavailable.") }
+            write_out_str(text)?
+            return 0i64
+        }
+        if arg == "--offline" {
+            if seen_offline { return usage_line(route, "argument --offline: can only be supplied once") }
+            seen_offline = true
+            continue
+        }
+        if arg == "--debug" {
+            if seen_debug { return usage_line(route, "argument --debug: can only be supplied once") }
+            seen_debug = true
+            continue
+        }
+        if arg == "--quiet" || arg == "-q" {
+            if seen_quiet { return usage_line(route, "argument -q/--quiet: can only be supplied once") }
+            seen_quiet = true
+            quiet = true
+            continue
+        }
+        if route == "table export" && arg == "--all" {
+            every = true
+            continue
+        }
+        if route == "table export" {
+            if arg == "--compact" { opts.compact = true; continue }
+            if arg == "--objects" { opts.objects = true; continue }
+            if arg == "--ascii" { opts.ascii_only = true; continue }
+            if arg == "--virtual-fields" { opts.virtual = true; continue }
+            if arg == "--record-length" { opts.lengths = true; continue }
+        }
+        let eq_pos: i64 = -1i64
+        for j in 0..arg.len() {
+            if arg.byte(j) == 61u8 {
+                eq_pos = j.to_i64()
+                break
+            }
+        }
+        let short_o = arg.len() >= 2u64 && arg.byte(0u64) == 45u8 && arg.byte(1u64) == 111u8
+        let option = if short_o {
+            "-o"
+        } else if eq_pos >= 0i64 {
+            "${arg[0u64..eq_pos.to_u64()]}"
+        } else {
+            arg.clone()
+        }
+        let allowed = option == "--config"
+            || (route.len() > 0u64 && (option == "--game" || option == "--patch"))
+            || (route == "table export" && (option == "--data-dir" || option == "--language" || option == "--format" || option == "--output" || option == "--output-dir" || option == "-o"))
+        if !allowed {
+            return usage_line(route, "unrecognized arguments: $option")
+        }
+        let mut_inline = true
+        let value = if short_o && arg.len() > 2u64 {
+            "${arg[2u64..]}"
+        } else if short_o {
+            mut_inline = false
+            ""
+        } else if eq_pos >= 0i64 {
+            "${arg[(eq_pos + 1i64).to_u64()..]}"
+        } else {
+            mut_inline = false
+            ""
+        }
+        let chosen = value
+        if !mut_inline {
+            if i >= args.len() || (args[i].len() > 1u64 && args[i].starts_with("-")) {
+                let label = if option == "-o" { "-o" } else { option }
+                return usage_line(route, "argument $label: expected one argument")
+            }
+            chosen = args[i].clone()
+            i = i + 1u64
+        }
+        if is_blank(chosen) {
+            if route == "table export" && option == "--language" {
+                return failure_line("Invalid language ''.")
+            }
+            let label = if option == "-o" || option == "--output" { "-o/--output" } else { option }
+            return usage_line(route, "argument $label: expected a non-blank value")
+        }
+        if option == "--config" {
+            continue
+        }
+        if option == "--game" {
+            if seen_game { return usage_line(route, "argument --game: can only be supplied once") }
+            seen_game = true
+            if chosen != "1" && chosen != "2" {
+                return usage_line(route, "Expected --game 1 or 2")
+            }
+            opts.game_id = if chosen == "1" { 1i64 } else { 2i64 }
+            continue
+        }
+        if option == "--patch" {
+            if seen_patch { return usage_line(route, "argument --patch: can only be supplied once") }
+            seen_patch = true
+            if !build_number_ok(chosen) {
+                return usage_line(route, "argument --patch: Invalid patch version '$chosen'; expected dotted numbers")
+            }
+            patch = chosen
+            continue
+        }
+        if option == "--data-dir" {
+            if seen_data_dir { return usage_line(route, "argument --data-dir: can only be supplied once") }
+            seen_data_dir = true
+            for j in 0..chosen.len() {
+                let c = chosen.byte(j)
+                if c < 32u8 || c == 127u8 {
+                    return usage_line(route, "argument --data-dir: invalid control character")
+                }
+            }
+            root = local_path(chosen)
+            continue
+        }
+        if option == "--language" {
+            if seen_language { return usage_line(route, "argument --language: can only be supplied once") }
+            seen_language = true
+            language = chosen
+            continue
+        }
+        if option == "--format" {
+            if chosen != "json" && chosen != "parquet" {
+                return usage_line(route, "Expected --format json or parquet")
+            }
+            opts.parquet = chosen == "parquet"
+            continue
+        }
+        if option == "-o" || option == "--output" {
+            if output {
+                if !folder { return usage_line(route, "argument -o/--output: can only be supplied once") }
+                return usage_line(route, "argument -o/--output: not allowed with argument --output-dir")
+            }
+            output = true
+            folder = false
+            target = chosen
+            continue
+        }
+        if option == "--output-dir" {
+            if output {
+                if folder { return usage_line(route, "argument --output-dir: can only be supplied once") }
+                return usage_line(route, "argument --output-dir: not allowed with argument -o/--output")
+            }
+            output = true
+            folder = true
+            target = chosen
+            continue
+        }
+    }
+    if route.len() == 0u64 {
+        let text = try { help_text("pypoe")? } catch {
+            std.sys.IoError { .. } => "Help text unavailable.",
+            std.Malformed { .. } => "Help text unavailable."
+        }
+        if text.len() > 0u64 {
+            write_out_str(text)?
+            return 0i64
+        }
+        return 2i64
+    }
+    if route == "table find" {
+        if operands.len() < 2u64 {
+            return usage_line("table find", "Expected find or export")
+        }
+        let query: Vec<str> = []
+        for j in 2u64..operands.len() { query.push(operands[j].clone()) }
+        let names = try {
+            pypoe_blood.tables.find_names(opts, patch, query)?
+        } catch {
+            pypoe_blood.tables.TableError.Usage { route, message } => return usage_line(route, message),
+            pypoe_blood.tables.TableError.Failure { message } => return failure_line(message)
+        }
+        let out: str = ""
+        for name in names {
+            out.push(name)
+            out.push("\n")
+        }
+        write_out_str(out)?
+        return 0i64
+    }
+    let table_args: Vec<str> = []
+    for j in 2u64..operands.len() { table_args.push(operands[j].clone()) }
+    if opts.game_id == 1i64 && patch.len() > 0u64 && root.len() > 0u64 {
+        return usage_line("table export", "For PoE 1, use --patch or --data-dir, not both.")
+    }
+    let root_path = root
+    if root_path.len() == 0u64 {
+        if opts.game_id == 1i64 {
+            return failure_line("Provide --data-dir DIR to read local game files.")
+        }
+        let default_version = try { pypoe_blood.game.read_data("default-build")? } catch {
+            std.sys.IoError { .. } => "1.0.0.5.2",
+            std.Malformed { .. } => "1.0.0.5.2"
+        }
+        return failure_line("No local PoE 2 data found. Run: pypoe build download --patch $default_version\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
+    }
+    let resolved_language = try {
+        pypoe_blood.tables.table_language(language, root_path, opts.game_id)?
+    } catch {
+        pypoe_blood.tables.TableError.Usage { route, message } => return usage_line(route, message),
+        pypoe_blood.tables.TableError.Failure { message } => return failure_line(message)
+    }
+    let build = if patch.len() > 0u64 { patch.clone() } else { "" }
+    let data = try {
+        pypoe_blood.tables.export_data(opts, table_args, every, root_path, resolved_language, build, folder)?
+    } catch {
+        pypoe_blood.tables.TableError.Usage { route, message } => return usage_line(route, message),
+        pypoe_blood.tables.TableError.Failure { message } => return failure_line(message)
+    }
+    let count = data.count
+    let printing = target == "-" && !folder
+    if !printing {
+        let exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
+        if exists {
+            return failure_line("$target already exists. Choose a new destination.")
+        }
+    }
+    if !quiet {
+        let version = if build.len() > 0u64 { build.clone() } else { "base layout, use --patch BUILD to specify a version" }
+        let schema = if opts.game_id == 2i64 { "PoE 2 $version" } else { "PoE 1" }
+        std.sys.Stdio.eprintln("DAT schema: $schema ($resolved_language)\nReading DAT tables from $root_path")
+    }
+    if printing {
+        std.sys.Stdio.write_out(data.bytes.view_of())?
+    } else {
+        let written = try {
+            std.sys.Fs.write(target, data.bytes)?
+            true
+        } catch {
+            std.sys.IoError { .. } => false
+        }
+        if !written { return failure_line("Could not write $target.") }
+        if !quiet {
+            std.sys.Stdio.eprintln("Wrote $count table(s) to \"$target\"")
+        }
+    }
+    0i64
+}

@@ -325,10 +325,9 @@ priv fn sl_collect_omitted(book: pypoe_blood.game.Descriptions, groups: Vec<i64>
     for gi in 0u64..groups.len() {
         let group = book.groups[groups[gi].to_u64()].clone()
         for id in group.ids.clone() {
-            let mut_present = false
-            for stat in stats.clone() {
-                if stat.id == id || pypoe_blood.game.stat_alias_public(stat.id) == id { mut_present = true; break }
-            }
+            let mut_present = for stat in stats.clone() {
+                if stat.id == id || pypoe_blood.game.stat_alias_public(stat.id) == id { break true }
+            } else { false }
             if !mut_present && !out.contains(id.clone()) { out.push(id.clone()) }
         }
     }

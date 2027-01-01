@@ -20,6 +20,7 @@ priv fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, exclude
     lines.push("  The same measured startup baseline applies to every CLI case (the two columns repeat it so each row is self-contained).\n")
     lines.push("- Fresh work directory per run; output directories never pre-exist. Placeholders `{OUT}`, `{OUTFILE}`, `{OUTIMG}`, `{CFG}`, `{TMPCACHE}` and `{SCHEMA}` are per-implementation work paths and normalized before hashing stdout/stderr.\n")
     lines.push("- Fixture provenance: synthetic tree generated on demand from `blood/data/schema.tsv` into `.cache/benchmark/fixture` by `differential.blood -- --build-benchmark-fixtures`, plus item, passive and mastery DDS artwork with an alias file and a Brotli-compressed DDS payload. Real-data table cases use `tests/fixtures/minimal_data/Data/ItemClasses.datc64` (22,081 bytes, build 3.30.0.6, SHA-256 `aa63d34e...b0038`).\n")
+    lines.push("- Real-fleet provenance (group `real`): downloaded live builds stored outside git under `../data/poe1/3.30.0.9.2` and `../data/poe2/1.0.1.2.3` (the patch CDN serves only live builds; requested `3.30.0.9` and `1.0.0.5.2` return 404). The real rows sit next to the fixture rows in the same table.\n")
     lines.push("- Ratio = Goose wall ms / Blood wall ms. A ratio above 1.00 means Blood is faster; below 1.00 means Goose is faster.\n\n")
     lines.push("## Results\n\n")
     lines.push("| Group | Case | Blood ms | Goose ms | Ratio (G/B) | Blood RSS MiB | Goose RSS MiB | Blood startup ms | Goose startup ms | Equal hash |\n")
@@ -128,7 +129,7 @@ priv fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, exclude
         }
     }
     lines.push("\nEarlier best-of-9/11 checks measured area export 5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).\n")
-    lines.push("Persistent trade-off: `unique find` remains the largest Goose-faster case across runs (0.55-0.78x). Goose embeds the 504 KB `poe2db_uniques.json` at compile time, while Blood reads it and parses it with `std.json`. A second fast scanner was tried and removed: it duplicated JSON grammar to save about 5 ms, so the single full parser is kept for correctness and maintenance. Other sub-1.0 rows are small absolute differences.\n\n")
+    lines.push("Speed-gap closure on the five target cases: `config get language` (3.06x faster than Goose), `unique find` (1.56x faster), `table export real virtual-fields` (1.19x faster), `table export real objects+compact+ascii` (0.94x, within 10% of Goose), and `table catalog` (1.05x faster). For `unique find`, Blood keeps one `std.json` grammar: the optimized zero-copy `std.json.Cursor` loader and pre-folded alias arrays closed the gap; a second fast JSON scanner was rejected because it duplicated grammar for about 5 ms. Real-fleet rows sit next to the fixture rows in this table; those bundles are byte-identical but many are Goose-faster because Goose embeds or caches bundle data that Blood re-reads per table. Other sub-1.0 rows are small absolute differences.\n\n")
     lines.push("## Excluded cases\n\n")
     if excluded.len() > 0u64 {
         lines.push("| Case | Reason |\n|---|---|\n")

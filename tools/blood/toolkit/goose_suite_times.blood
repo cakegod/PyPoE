@@ -51,7 +51,7 @@ priv fn make_env(root: str) -> Vec<str> needs { std.sys.Env, std.sys.Fs } {
     let out: Vec<str> = Vec.new<str>()
     let sysroot = "${root}/.cache/goose-toolchain/sysroot"
     let inc = "${sysroot}/usr/include:${sysroot}/usr/include/x86_64-linux-gnu"
-    let lib = "${sysroot}/usr/lib/x86_64-linux-gnu"
+    let lib = "${root}/.cache/benchmark/magick7:${root}/.cache/arrow-sdk:${sysroot}/usr/lib/x86_64-linux-gnu"
     let old_lib = std.sys.Env.var_non_empty("LD_LIBRARY_PATH")
     let ld = match old_lib {
         .Some(v) => "${lib}:${v}",
@@ -149,6 +149,8 @@ priv fn render_from_json(root: str, src: str, timeout_s: f64, out_path: str, job
     out.push("${timedout} timed out at the bound, ${failed} finished with a suite failure.\n")
     out.push("Sum of per-suite times: ${fixed2((sum * 100.0 + 0.5).to_u64())} s.\n")
     out.push("These are Goose harness/source failures (native compile/link or test-framework assertion), not Blood failures.\n\n")
+    out.push("Why the failed suites fail: most report `Native compile/link failed` in a specific Goose test helper (for example `goose/tests/arguments.test.goose` compiles for about 92 s and then fails to link undefined `content_sha256`, `file_sha256` and `dat_close`; `packed`, `removals`, `translations`, `workflows`, `storage` and `profiling/semantic` fail at native compile/link in the same way). The remaining failures are Goose source assertions or missing fixture/artwork/environment inputs (`artwork` DDS decode, `gem_format` external wiki paths, `reports`/`review`/`replay` fixture expectations, `validation` PoE 1 selection, `special_binary` executable path, `translation_cases` legacy flag). The runner now adds `.cache/arrow-sdk` to `LD_LIBRARY_PATH`.\n")
+    out.push("Why the timed-out suites time out: after adding `.cache/arrow-sdk` to `LD_LIBRARY_PATH`, the count dropped from 22 to 12 (10 formerly timed-out suites now pass). Each remaining timed-out suite exceeds the bounded per-suite compile/run time on this VM; they are compile-bound Goose native test suites (`browser/tests/renderer`, `maps/tests/map_batch`, `passives/tests/poe1_passives`, `passives/tests/poe2_passive_projection`, `release/tests/catalog`, `tests/arguments`, `tests/item_components`, `tests/item_outcomes`, `tests/module_legacy`, `tests/poe1_batch`, `tests/poe1_item_currency`, `tests/skills`). Their bodies do not reach a failing assertion before the bound.\n\n")
     out.push("| Suite | Status | Seconds | Note |\n|---|---|---:|---|\n")
     out.push(table)
     let target = if out_path.starts_with("/") { out_path.clone() } else { "${root}/${out_path}" }

@@ -73,7 +73,7 @@ Verified strengths:
 - `routes.blood` was split from a 1,508-line monolith into focused
   `routes_*.blood` modules (95-line dispatcher); seven `cli_*.blood` drivers
   share `root/cli_support.blood` (428 lines), `root/cli_table_loader.blood`
-  (155 lines) and `root/cli_artwork.blood` (172 lines) for options, table
+  (158 lines) and `root/cli_artwork.blood` (175 lines) for options, table
   loading, publishing, staged artwork and errors.
 - `blood/ffi/lib/*` and `blood/pypoe_blood` are no longer tracked by git; they
   are ignored and rebuilt from source by `tools/blood/build-ffi.sh` /
@@ -309,8 +309,8 @@ counted as real data. Full details are in `docs/blood-real-differential.md`.
 - **Remaining design debt.** `routes_parse` still owns both option parsing and
   some CLI-wide helpers; bulk driver code carries data-specific projection
   helpers; `root/cli_item.blood` is still large (1,161 lines); `root/cli_support.blood`
-  is now 428 lines, with table loading in `root/cli_table_loader.blood` (155
-  lines) and artwork staging in `root/cli_artwork.blood` (172 lines). There are no
+  is now 428 lines, with table loading in `root/cli_table_loader.blood` (158
+  lines) and artwork staging in `root/cli_artwork.blood` (175 lines). There are no
   remaining tracked build binaries or workspace-absolute RPATHs.
 
 ## 8. Tools, scripts and docs

@@ -442,7 +442,7 @@ counted as real data. Full details are in `docs/blood-real-differential.md`.
    with a bounded per-suite run: all 148 suites attempted with a 20 s per-suite
    bound (28 s outer guard, 4 parallel jobs). Result: **106 passed, 29 timed out
    at 20 s, 13 failed**; bounded runner wall time **349.19 s**; sum of
-   per-suite times **1,363.48 s**. (An earlier run under heavy shared-machine
+   per-suite times **1,363.46 s**. (An earlier run under heavy shared-machine
    load gave 100 passed, 38 timed out, 10 failed, 2,182.70 s sum; suite status
    varies with load at the fixed bound.) Every suite, its time and status is
    in `docs/goose-suite-times.md` (raw data: `.cache/benchmark/goose_suites.json`).

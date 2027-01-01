@@ -5,6 +5,7 @@ pub fn fixture_root() -> str { ".cache/blood-differential" }
 // Schema-driven fixture generation from blood/data/schema.tsv.
 priv struct SchemaRow { game: str = "", version: str = "", table: str = "", desc: str = "" }
 priv struct Col { name: str = "", kind: str = "", off: u64 = 0u64, elem: u64 = 0u64, size: u64 = 0u64 }
+@derive(Copy)
 priv struct BundleEntry { key: u64 = 0u64, offset: u32 = 0u32, size: u32 = 0u32 }
 const SCHEMA_INPUT: str = "{\"tables\":[{\"name\":\"Foo\",\"validFor\":2,\"columns\":[{\"name\":\"Id\",\"type\":\"string\",\"array\":false,\"interval\":false,\"unique\":true}]}]}"
 
@@ -20,8 +21,8 @@ priv fn sparse_version(s: str) -> Vec<i64> {
 }
 
 priv fn version_at_least(patch: str, version: str) -> bool {
-    let a = sparse_version(patch.clone())
-    let b = sparse_version(version.clone())
+    let a = sparse_version(patch)
+    let b = sparse_version(version)
     if b.len() == 0u64 { return true }
     let i = 0u64
     while i < b.len() {
@@ -45,7 +46,10 @@ priv fn version_key_ge(a: Vec<i64>, b: Vec<i64>) -> bool {
 }
 
 priv fn load_schema() -> Vec<SchemaRow> needs { std.sys.Fs } {
-    let raw = try { std.sys.Fs.read_text("blood/data/schema.tsv")? } catch { std.sys.IoError { .. } => "", std.Malformed { .. } => "" }
+    let raw = std.sys.Fs.read_text("blood/data/schema.tsv") catch {
+        std.sys.IoError { .. } => { return Vec.new<SchemaRow>() },
+        std.Malformed { .. } => { return Vec.new<SchemaRow>() },
+    }
     let out: Vec<SchemaRow> = Vec.new<SchemaRow>()
     for line in raw.split("\n") {
         if line.len() == 0u64 { continue }
@@ -74,9 +78,9 @@ priv fn schema_columns(schema: Vec<SchemaRow>, game: i64, patch: str, table: str
     let game_s = "${game}"
     for r in schema.clone() {
         if r.game != game_s || r.table != table { continue }
-        if !version_at_least(patch.clone(), r.version.clone()) { continue }
-        let key = sparse_version(r.version.clone())
-        if !has || version_key_ge(key.clone(), best_key.clone()) { has = true; best_key = key; best_desc = r.desc.clone() }
+        if !version_at_least(patch, r.version) { continue }
+        let key = sparse_version(r.version)
+        if !has || version_key_ge(key, best_key) { has = true; best_key = key; best_desc = r.desc.clone() }
     }
     let out: Vec<Col> = Vec.new<Col>()
     if !has { return out }
@@ -92,7 +96,7 @@ priv fn schema_columns(schema: Vec<SchemaRow>, game: i64, patch: str, table: str
             out.push(Col { name: name, kind: kind, off: off, elem: elem, size: 16u64 })
             off += 16u64
         } else {
-            let size = scalar_size(kind.clone())
+            let size = scalar_size(kind)
             if size == 0u64 { return Vec.new<Col>() }
             out.push(Col { name: name, kind: kind, off: off, elem: size, size: size })
             off += size
@@ -183,7 +187,7 @@ priv fn write_col(mut data: Vec<u8>, at: u64, mut tail: Vec<u8>, col: Col, val: 
 }
 
 priv fn build_dat(schema: Vec<SchemaRow>, game: i64, patch: str, table: str, rows: std.json.Value) -> Option<Vec<u8>> {
-    let cols = schema_columns(schema, game, patch.clone(), table.clone())
+    let cols = schema_columns(schema, game, patch, table)
     if cols.len() == 0u64 { return Option.None }
     let width = cols[cols.len() - 1u64].off + cols[cols.len() - 1u64].size
     let nrows = match rows { .List { items } => items.len(), _ => 0u64 }
@@ -199,7 +203,7 @@ priv fn build_dat(schema: Vec<SchemaRow>, game: i64, patch: str, table: str, row
             .Object { keys: rkeys, values: rvalues } => {
                 let k = 0u64
                 while k < rkeys.len() {
-                    let idx = find_col(cols.clone(), rkeys.get(k).clone())
+                    let idx = find_col(cols, rkeys.get(k).clone())
                     if idx >= 0i64 {
                         let col = cols[idx.to_u64()].clone()
                         write_col(mut data, row_start + col.off, mut tail, col, rvalues.get(k).clone())
@@ -212,7 +216,7 @@ priv fn build_dat(schema: Vec<SchemaRow>, game: i64, patch: str, table: str, row
         let ci = 0u64
         while ci < cols.len() {
             let col = cols[ci].clone()
-            if row_value(row.clone(), col.name.clone()) is .None {
+            if row_value(row, col.name) is .None {
                 if col.kind == "ref|string" {
                     write_col(mut data, row_start + col.off, mut tail, col, std.json.Value.Str { value: "" })
                 } else if col.kind == "ref|out" {
@@ -230,12 +234,12 @@ priv fn build_dat(schema: Vec<SchemaRow>, game: i64, patch: str, table: str, row
 }
 
 priv fn ensure_parent(path: str) needs { std.sys.Fs } {
-    let parent = std.path.parent(path.clone()) catch { std.NotFound { .. } => "" }
+    let parent = std.path.parent(path) catch { std.NotFound { .. } => return }
     if parent.len() > 0u64 && parent != "/" { blood_tools.common.make_dirs(parent) }
 }
 
 priv fn write_strict(path: str, data: Vec<u8>) -> bool needs { std.sys.Fs } {
-    ensure_parent(path.clone())
+    ensure_parent(path)
     try { std.sys.Fs.write(path, data)?; true } catch { std.sys.IoError { .. } => false }
 }
 
@@ -246,13 +250,13 @@ priv fn utf16le_ascii(s: str) -> Vec<u8> {
 }
 
 priv fn write_table(schema: Vec<SchemaRow>, root: str, game: i64, patch: str, table: str, rows: std.json.Value) -> bool needs { std.sys.Fs } {
-    match build_dat(schema, game, patch.clone(), table.clone(), rows) {
+    match build_dat(schema, game, patch, table, rows) {
         .None => true,
         .Some(raw) => {
             if game == 1i64 {
                 write_strict("${root}/Data/${table}.datc64", raw)
             } else {
-                let ok1 = write_strict("${root}/Data/Balance/${table}.datc64", raw.clone())
+                let ok1 = write_strict("${root}/Data/Balance/${table}.datc64", raw)
                 let ok2 = write_strict("${root}/Data/${table}.datc64", raw)
                 ok1 && ok2
             }
@@ -317,21 +321,21 @@ priv fn walk_dats(root: str, rel: str, mut out: Vec<str>) needs { std.sys.Fs } {
     let entries = try { std.sys.Fs.list(dir)? } catch { std.sys.IoError { .. } => return }
     for e in entries {
         let child = if rel.len() == 0u64 { e.name.clone() } else { "${rel}/${e.name}" }
-        if e.kind is std.sys.FileKind.Dir { walk_dats(root.clone(), child, mut out) }
+        if e.kind is std.sys.FileKind.Dir { walk_dats(root, child, mut out) }
         else if e.name.ends_with(".datc64") { out.push(child) }
     }
 }
 
 priv fn write_bundle(root: str) needs { std.sys.Fs } {
     let files: Vec<str> = Vec.new<str>()
-    walk_dats(root.clone(), "", mut files)
-    files.sort_by { a, b => std.text.cmp(a.clone(), b.clone()) }
+    walk_dats(root, "", mut files)
+    files.sort_by { a, b => std.text.cmp(a, b) }
     if files.len() == 0u64 { return }
     let blob = Vec.new<u8>()
     let entries: Vec<BundleEntry> = Vec.new<BundleEntry>()
     for rel in files.clone() {
         let raw = blood_tools.common.read_all("${root}/${rel}")
-        entries.push(BundleEntry { key: storage_key(rel.clone()), offset: blob.len().to_u32(), size: raw.len().to_u32() })
+        entries.push(BundleEntry { key: storage_key(rel), offset: blob.len().to_u32(), size: raw.len().to_u32() })
         for b in raw { blob.push(b) }
     }
     let index = Vec.new<u8>()
@@ -356,7 +360,7 @@ priv fn write_bundle(root: str) needs { std.sys.Fs } {
     raw_dir.push(0u8)
     raw_dir.push_u32_le(0u32)
     for rel in files.clone() {
-        let lower = std.text.ascii_lower_str(rel.clone())
+        let lower = std.text.ascii_lower_str(rel)
         let prefix = if lower.starts_with("data/balance/") { "data/balance/" } else { "data/" }
         let code: u32 = if prefix == "data/balance/" { 2u32 } else { 1u32 }
         raw_dir.push_u32_le(code)
@@ -370,26 +374,26 @@ priv fn write_bundle(root: str) needs { std.sys.Fs } {
     index.push_u32_le(0u32)
     for b in bundle_frame(raw_dir, true) { index.push(b) }
     let bundles = "${root}/Bundles2"
-    blood_tools.common.make_dirs(bundles.clone())
+    blood_tools.common.make_dirs(bundles)
     let _ = write_strict("${bundles}/_.index.bin", bundle_frame(index, true));
     let _ = write_strict("${bundles}/test.bundle.bin", bundle_frame(blob, true));
 }
 
 priv fn build_fixture(schema: Vec<SchemaRow>, rows: std.json.Value, root: str, game: i64, patch: str, csd: Vec<(str, str)>, files: Vec<(str, str)>, bundle: bool) needs { std.sys.Fs } {
-    blood_tools.common.remove_tree(root.clone())
-    blood_tools.common.make_dirs(root.clone())
+    blood_tools.common.remove_tree(root)
+    blood_tools.common.make_dirs(root)
     match rows {
         .Object { keys, values } => {
             let i = 0u64
             while i < keys.len() {
-                let _ = write_table(schema.clone(), root.clone(), game, patch.clone(), keys.get(i).clone(), values.get(i).clone());
+                let _ = write_table(schema, root, game, patch, keys.get(i).clone(), values.get(i).clone());
                 i += 1u64
             }
         },
         _ => (),
     }
-    for e in csd.clone() { let _ = write_strict("${root}/Data/StatDescriptions/${e.0}", utf16le_ascii(e.1.clone())); }
-    for e in files.clone() { let _ = write_strict("${root}/${e.0}", std.bytes.of_str(e.1.clone())); }
+    for e in csd.clone() { let _ = write_strict("${root}/Data/StatDescriptions/${e.0}", utf16le_ascii(e.1)); }
+    for e in files.clone() { let _ = write_strict("${root}/${e.0}", std.bytes.of_str(e.1)); }
     if bundle { write_bundle(root) }
 }
 
@@ -405,45 +409,45 @@ priv fn replace_object_key(v: std.json.Value, key: str, repl: std.json.Value) ->
             let i = 0u64
             while i < keys.len() {
                 let k = keys.get(i).clone()
-                if k == key { std.json.ObjectBuilder.push(mut o, k.clone(), repl.clone()); found = true }
-                else { std.json.ObjectBuilder.push(mut o, k.clone(), values.get(i).clone()) }
+                if k == key { std.json.ObjectBuilder.push(mut o, k, repl); found = true }
+                else { std.json.ObjectBuilder.push(mut o, k, values.get(i).clone()) }
                 i += 1u64
             }
-            if !found { std.json.ObjectBuilder.push(mut o, key.clone(), repl.clone()) }
+            if !found { std.json.ObjectBuilder.push(mut o, key, repl) }
             std.json.ObjectBuilder.finish(move o)
         },
         other => other.clone(),
     }
 }
 
-priv fn brotli_helper_compress(dss: Vec<u8>) -> Vec<u8> needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+priv fn brotli_helper_compress(dss: Vec<u8>) -> Vec<u8> needs { std.sys.Fs, std.sys.Process } {
     let dir = ".cache/blood-fixture-helper"
     blood_tools.common.make_dirs(dir)
     let src = "${dir}/brotli_helper.c"
     let exe = "${dir}/brotli_helper"
     let in_path = "${dir}/input.dds"
     let out_path = "${dir}/output.br"
-    let _ = write_strict(src.clone(), std.bytes.of_str(BROTLI_HELPER_C));
-    let _ = write_strict(in_path.clone(), dss.clone());
-    if !blood_tools.common.exists(exe.clone()) {
+    let _ = write_strict(src, std.bytes.of_str(BROTLI_HELPER_C));
+    let _ = write_strict(in_path, dss);
+    if !blood_tools.common.exists(exe) {
         let inc = ".cache/blood-toolchain/ffi/sysroot/usr/include"
         let lib = ".cache/blood-toolchain/ffi/sysroot/usr/lib/x86_64-linux-gnu"
         let cmd = std.sys.command("cc")
         for a in ["-O2", src.clone(), "-I${inc}", "-L${lib}", "-Wl,-rpath,${lib}", "-lbrotlienc", "-o", exe.clone()] { std.sys.arg(mut cmd, a) }
         let _ = try { std.sys.run_bytes(cmd, 1024u64)? } catch { std.sys.IoError { .. } => std.sys.BytesOutput { status: std.sys.Exit.Unknown, stdout: Vec.new<u8>(), stderr: Vec.new<u8>() } };
     }
-    if blood_tools.common.exists(exe.clone()) {
-        let cmd = std.sys.command(exe.clone())
-        std.sys.arg(mut cmd, in_path.clone())
-        std.sys.arg(mut cmd, out_path.clone())
+    if blood_tools.common.exists(exe) {
+        let cmd = std.sys.command(exe)
+        std.sys.arg(mut cmd, in_path)
+        std.sys.arg(mut cmd, out_path)
         let _ = try { std.sys.run_bytes(cmd, 1024u64)? } catch { std.sys.IoError { .. } => std.sys.BytesOutput { status: std.sys.Exit.Unknown, stdout: Vec.new<u8>(), stderr: Vec.new<u8>() } };
     }
     blood_tools.common.read_all(out_path)
 }
 
-priv fn make_brotli_payload() -> Vec<u8> needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+priv fn make_brotli_payload() -> Vec<u8> needs { std.sys.Fs, std.sys.Process } {
     let dss = blood_tools.common.read_all("goose/tests/fixtures/artwork/rgba.dds")
-    let compressed = brotli_helper_compress(dss.clone())
+    let compressed = brotli_helper_compress(dss)
     let out = Vec.new<u8>()
     out.push_u32_le(dss.len().to_u32())
     for b in compressed { out.push(b) }
@@ -459,8 +463,8 @@ pub fn build_differential_fixture() -> bool needs { std.sys.Fs } {
     if schema.len() == 0u64 { return false }
     let rows = try { std.json.Value.parse(rows_json())? } catch { std.json.Bad { .. } => return false }
     let root = fixture_root()
-    blood_tools.common.remove_tree(root.clone())
-    blood_tools.common.make_dirs(root.clone())
+    blood_tools.common.remove_tree(root)
+    blood_tools.common.make_dirs(root)
     let none_csd: Vec<(str, str)> = Vec.new<(str, str)>()
     let route_csd_text = "description\n1 fire_damage\n1\n# \"Deals {0} Fire Damage\"\n"
     let route_csd: Vec<(str, str)> = Vec.new<(str, str)>()
@@ -474,22 +478,22 @@ pub fn build_differential_fixture() -> bool needs { std.sys.Fs } {
     }
     let gem_csd: Vec<(str, str)> = Vec.new<(str, str)>()
     gem_csd.push(("gem_stat_descriptions.csd", "description\n1 base_fire_damage\n1\n# \"Deals {0} Fire Damage\"\n"))
-    build_fixture(schema.clone(), rows_set(rows.clone(), "ROUTE_G1_ROWS"), "${root}/route_g1", 1i64, "3.30.0.9", none_csd.clone(), none_csd.clone(), false)
-    build_fixture(schema.clone(), rows_set(rows.clone(), "ROUTE_G2_ROWS"), "${root}/route_g2", 2i64, "1.0.0.5.2", route_csd.clone(), ot_files.clone(), false)
-    build_fixture(schema.clone(), rows_set(rows.clone(), "GEM_ROWS"), "${root}/gem_g2", 2i64, "1.0.0.5.2", gem_csd.clone(), none_csd.clone(), true)
-    build_fixture(schema.clone(), rows_set(rows.clone(), "CATALOG_ROWS"), "${root}/catalog_g2", 2i64, "1.0.1.1", none_csd.clone(), none_csd.clone(), true)
+    build_fixture(schema, rows_set(rows, "ROUTE_G1_ROWS"), "${root}/route_g1", 1i64, "3.30.0.9", none_csd, none_csd, false)
+    build_fixture(schema, rows_set(rows, "ROUTE_G2_ROWS"), "${root}/route_g2", 2i64, "1.0.0.5.2", route_csd, ot_files, false)
+    build_fixture(schema, rows_set(rows, "GEM_ROWS"), "${root}/gem_g2", 2i64, "1.0.0.5.2", gem_csd, none_csd, true)
+    build_fixture(schema, rows_set(rows, "CATALOG_ROWS"), "${root}/catalog_g2", 2i64, "1.0.1.1", none_csd, none_csd, true)
     write_strict("${root}/schema-input.json", std.bytes.of_str(SCHEMA_INPUT))
 }
 
-pub fn build_benchmark_fixture(out_dir: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+pub fn build_benchmark_fixture(out_dir: str) -> bool needs { std.sys.Fs, std.sys.Process } {
     let schema = load_schema()
     if schema.len() == 0u64 { return false }
     let rows = try { std.json.Value.parse(rows_json())? } catch { std.json.Bad { .. } => return false }
-    blood_tools.common.remove_tree(out_dir.clone())
-    blood_tools.common.make_dirs(out_dir.clone())
+    blood_tools.common.remove_tree(out_dir)
+    blood_tools.common.make_dirs(out_dir)
     let dss = blood_tools.common.read_all("goose/tests/fixtures/artwork/rgba.dds")
     let payload = make_brotli_payload()
-    let g2 = rows_set(rows.clone(), "ROUTE_G2_ROWS")
+    let g2 = rows_set(rows, "ROUTE_G2_ROWS")
     let bow_and_flask = try { std.json.Value.parse("[{\"Id\":\"Bow\",\"Name\":\"Bow\"},{\"Id\":\"Flask\",\"Name\":\"Flask\"}]")? } catch { std.json.Bad { .. } => std.json.Value.Null }
     let item_rows = try { std.json.Value.parse("[{\"Id\":\"Metadata/Items/Weapons/Bows/BowTest\",\"ItemClass\":0,\"Width\":2,\"Height\":3,\"Name\":\"Test Bow\",\"DropLevel\":1,\"ItemVisualIdentity\":0},{\"Id\":\"Metadata/Items/Flasks/FlaskTest\",\"ItemClass\":1,\"Width\":1,\"Height\":2,\"Name\":\"Test Flask\",\"DropLevel\":1,\"ItemVisualIdentity\":1}]")? } catch { std.json.Bad { .. } => std.json.Value.Null }
     let vis_rows = try { std.json.Value.parse("[{\"Id\":\"BowVis\",\"DDSFile\":\"Art/2DArt/Items/Bow.dds\",\"Composition\":0},{\"Id\":\"FlaskVis\",\"DDSFile\":\"Art/2DArt/Items/Flask.dds\",\"Composition\":1}]")? } catch { std.json.Bad { .. } => std.json.Value.Null }
@@ -509,20 +513,20 @@ pub fn build_benchmark_fixture(out_dir: str) -> bool needs { std.sys.Fs, std.sys
     let none_csd: Vec<(str, str)> = Vec.new<(str, str)>()
     let none_files: Vec<(str, str)> = Vec.new<(str, str)>()
     let d2 = "${out_dir}/1.0.0.5.2"
-    build_fixture(schema.clone(), g2_rows, d2.clone(), 2i64, "1.0.0.5.2", route_csd, ot_files, false)
-    write_art(d2.clone(), "Art/2DArt/Items/Bow.dds", std.bytes.of_str("*Art/Textures/bow_brotli.dds"))
-    write_art(d2.clone(), "Art/Textures/bow_brotli.dds", payload.clone())
-    write_art(d2.clone(), "Art/2DArt/Items/Flask.dds", dss.clone())
-    write_art(d2.clone(), "Art/2DArt/SkillIcons/passives/fire.dds", std.bytes.of_str("*Art/Textures/passive_brotli.dds"))
-    write_art(d2.clone(), "Art/Textures/passive_brotli.dds", payload.clone())
+    build_fixture(schema, g2_rows, d2, 2i64, "1.0.0.5.2", route_csd, ot_files, false)
+    write_art(d2, "Art/2DArt/Items/Bow.dds", std.bytes.of_str("*Art/Textures/bow_brotli.dds"))
+    write_art(d2, "Art/Textures/bow_brotli.dds", payload)
+    write_art(d2, "Art/2DArt/Items/Flask.dds", dss)
+    write_art(d2, "Art/2DArt/SkillIcons/passives/fire.dds", std.bytes.of_str("*Art/Textures/passive_brotli.dds"))
+    write_art(d2, "Art/Textures/passive_brotli.dds", payload)
     let d1 = "${out_dir}/3.30.0.9"
-    build_fixture(schema.clone(), rows_set(rows.clone(), "ROUTE_G1_ROWS"), d1.clone(), 1i64, "3.30.0.9", none_csd.clone(), none_files.clone(), false)
-    write_art(d1.clone(), "Art/2DArt/Mastery/fire.dds", std.bytes.of_str("*Art/Textures/mastery_brotli.dds"))
-    write_art(d1.clone(), "Art/Textures/mastery_brotli.dds", payload.clone())
+    build_fixture(schema, rows_set(rows, "ROUTE_G1_ROWS"), d1, 1i64, "3.30.0.9", none_csd, none_files, false)
+    write_art(d1, "Art/2DArt/Mastery/fire.dds", std.bytes.of_str("*Art/Textures/mastery_brotli.dds"))
+    write_art(d1, "Art/Textures/mastery_brotli.dds", payload)
     let gem_csd: Vec<(str, str)> = Vec.new<(str, str)>()
     gem_csd.push(("gem_stat_descriptions.csd", "description\n1 base_fire_damage\n1\n# \"Deals {0} Fire Damage\"\n"))
-    build_fixture(schema.clone(), rows_set(rows.clone(), "GEM_ROWS"), "${out_dir}/gem", 2i64, "1.0.0.5.2", gem_csd, none_files.clone(), true)
-    build_fixture(schema.clone(), rows_set(rows.clone(), "CATALOG_ROWS"), "${out_dir}/catalog", 2i64, "1.0.1.1", none_csd, none_files, true)
+    build_fixture(schema, rows_set(rows, "GEM_ROWS"), "${out_dir}/gem", 2i64, "1.0.0.5.2", gem_csd, none_files, true)
+    build_fixture(schema, rows_set(rows, "CATALOG_ROWS"), "${out_dir}/catalog", 2i64, "1.0.1.1", none_csd, none_files, true)
     write_strict("${out_dir}/schema-input.json", std.bytes.of_str(SCHEMA_INPUT))
 }
 

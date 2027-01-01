@@ -1,7 +1,7 @@
 # Blood tools, scripts and docs parity
 
 This document inventories the Blood port tooling and the shared Goose tooling it
-uses. It closes the open scope question in `docs/blood-port-report.md` section 7.
+uses. It closes the open scope question in `docs/blood-port-report.md` sections 8 and 9.
 
 ## Summary
 
@@ -36,7 +36,7 @@ uses. It closes the open scope question in `docs/blood-port-report.md` section 7
 | `tools/blood/differential_real.blood` | 17-case real-game-data differential runner on PoE 1 `ItemClasses.datc64`; writes `docs/blood-real-differential.md` (17/17 Blood=Goose). |
 | `tools/blood/benchmark.blood` | Blood vs Goose release benchmark with equal-output checks, per-case wall/RSS measurement, systems timings and Markdown output; builds its fixture via `differential.blood -- --build-benchmark-fixtures .cache/benchmark/fixture` and writes `docs/blood-vs-goose-benchmark.md`. |
 | `tools/blood/goose-suite-times.blood` | Runs all 148 Goose test suites with a per-suite timeout and records bounded per-suite and wall times; `-- --write PATH` writes the Markdown table, and `-- --from-json PATH --write PATH` re-renders it from an existing JSON run. |
-| `tools/blood/toolkit/` | Shared Blood package for all seven tools (`common.blood`, `fixture.blood`, per-tool modules, split benchmark measure/systems/report modules); declared in root `workspace.blood`. `tools/blood/*.blood` are thin wrappers around the package entries. |
+| `tools/blood/toolkit/` | Shared Blood package for all seven tools (`common.blood`, `fixture.blood`, per-tool modules, split benchmark modules); declared in root `workspace.blood`. `tools/blood/*.blood` are thin wrappers around the package entries. |
 
 ## Shared Goose oracle, analysis and CI tooling
 

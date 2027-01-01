@@ -2,8 +2,12 @@
 // more than one tool; tool-specific formatting stays in its module.
 namespace blood_tools.common
 
+pub fn ignore_io() {
+    let _ = 0u8
+}
+
 pub fn wout(s: str) needs { std.sys.Stdio } {
-    try { std.sys.Stdio.write_out(std.bytes.of_str(s).view_of())? } catch { std.sys.IoError { .. } => () }
+    try { std.sys.Stdio.write_out(std.bytes.of_str(s).view_of())? } catch { std.sys.IoError { .. } => ignore_io() }
 }
 
 pub fn werr(s: str) needs { std.sys.Stdio } {
@@ -24,8 +28,8 @@ pub fn read_all(path: str) -> Vec<u8> needs { std.sys.Fs } {
 
 pub fn read_text(path: str) -> str needs { std.sys.Fs } {
     try { std.sys.Fs.read_text(path)? } catch {
-        std.sys.IoError { .. } => ""
-        std.Malformed { .. } => ""
+        std.sys.IoError { .. } => { ignore_io(); "" }
+        std.Malformed { .. } => { ignore_io(); "" }
     }
 }
 
@@ -35,23 +39,19 @@ pub fn read_lossy(path: str) -> str needs { std.sys.Fs } {
 }
 
 pub fn remove_tree(path: str) needs { std.sys.Fs } {
-    try { std.sys.Fs.remove_tree(path)? } catch { std.sys.IoError { .. } => () }
+    try { std.sys.Fs.remove_tree(path)? } catch { std.sys.IoError { .. } => ignore_io() }
 }
 
 pub fn make_dirs(path: str) needs { std.sys.Fs } {
-    try { std.sys.Fs.make_dir_all(path)? } catch { std.sys.IoError { .. } => () }
+    try { std.sys.Fs.make_dir_all(path)? } catch { std.sys.IoError { .. } => ignore_io() }
 }
 
 pub fn write_bytes(path: str, data: Vec<u8>) needs { std.sys.Fs } {
-    try { std.sys.Fs.write(path, data)? } catch { std.sys.IoError { .. } => () }
+    try { std.sys.Fs.write(path, data)? } catch { std.sys.IoError { .. } => ignore_io() }
 }
 
 pub fn write_text(path: str, text: str) needs { std.sys.Fs } {
     write_bytes(path, std.bytes.of_str(text))
-}
-
-pub fn wtext(path: str, text: str) needs { std.sys.Fs } {
-    try { std.sys.Fs.write(path, std.bytes.of_str(text))? } catch { std.sys.IoError { .. } => () }
 }
 
 pub fn walk_suffix(dir: str, rel: str, suffix: str, mut out: Vec<str>) needs { std.sys.Fs } {
@@ -63,6 +63,115 @@ pub fn walk_suffix(dir: str, rel: str, suffix: str, mut out: Vec<str>) needs { s
             .File => { if child.ends_with(suffix) { out.push(child.clone()) } },
             .Symlink => (),
             .Other => (),
+        }
+    }
+}
+
+pub fn goose_dir_env(root: str) -> Vec<str> needs { std.sys.Fs } {
+    let out: Vec<str> = Vec.new<str>()
+    for entry in [("GOOSE_HOME", "home"), ("TMPDIR", "tmp"), ("XDG_CACHE_HOME", "xdg")] {
+        let path = "${root}/.cache/goose/${entry.1}"
+        make_dirs(path)
+        out.push("${entry.0}=${path}")
+    }
+    out
+}
+
+pub fn base_name(path: str) -> str {
+    let slash = 0u64
+    for i in 0u64..path.len() { if path.byte(i) == 47u8 { slash = i + 1u64 } }
+    path[slash..]
+}
+
+pub fn json_quote(s: str) -> str {
+    let out = "\""
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c == 34u8 { out.push("\\\"") }
+        else if c == 92u8 { out.push("\\\\") }
+        else if c == 10u8 { out.push("\\n") }
+        else if c == 13u8 { out.push("\\r") }
+        else if c == 9u8 { out.push("\\t") }
+        else if c == 8u8 { out.push("\\b") }
+        else if c == 12u8 { out.push("\\f") }
+        else if c < 32u8 {
+            out.push("\\u00")
+            let hi = c / 16u8
+            let lo = c % 16u8
+            out.push_scalar((if hi < 10u8 { 48u8 + hi } else { 87u8 + hi }).to_u32())
+            out.push_scalar((if lo < 10u8 { 48u8 + lo } else { 87u8 + lo }).to_u32())
+        } else { out.push_scalar(c.to_u32()) }
+    }
+    out.push("\"")
+    out
+}
+
+pub fn is_timing_key(k: str) -> bool {
+    k == "elapsed" || k == "duration" || k == "seconds" || k == "ms" || k == "ns"
+}
+
+pub fn json_canon(v: std.json.Value) -> str {
+    match v {
+        .Null => "null",
+        .Bool { value } => if value { "true" } else { "false" },
+        .Str { value } => json_quote(value),
+        .Number { value } => value.text.clone(),
+        .List { items } => {
+            let out = "["
+            for i in 0u64..items.len() {
+                if i > 0u64 { out.push(",") }
+                out.push(json_canon(items.get(i).clone()))
+            }
+            out.push("]")
+            out
+        },
+        .Object { keys, values } => {
+            let pairs: Vec<(str, str)> = Vec.new<(str, str)>()
+            for i in 0u64..keys.len() {
+                let k = keys.get(i).clone()
+                if is_timing_key(k) { continue }
+                pairs.push((k.clone(), json_canon(values.get(i).clone())))
+            }
+            pairs.sort_by { a, b => std.text.cmp(a.0, b.0) }
+            let out = "{"
+            for i in 0u64..pairs.len() {
+                if i > 0u64 { out.push(",") }
+                out.push(json_quote(pairs[i].0.clone()))
+                out.push(":")
+                out.push(pairs[i].1.clone())
+            }
+            out.push("}")
+            out
+        },
+    }
+}
+
+pub fn comparable_report(name: str, move data: Vec<u8>) -> Vec<u8> {
+    if name != "report.json" { return data }
+    let text = std.text.from_utf8_slice(data.view_of()) ?? ""
+    if text.len() == 0u64 { return data.clone() }
+    let parsed = try { std.json.Value.parse(text)? } catch { std.json.Bad { .. } => return data }
+    std.bytes.of_str(json_canon(parsed))
+}
+
+pub fn comparable_path(path: str) -> Vec<u8> needs { std.sys.Fs } {
+    let data = read_all(path)
+    comparable_report(base_name(path), move data)
+}
+
+pub fn collect_tree(path: str, root_base: str, mut out: Vec<(str, str)>) needs { std.sys.Fs } {
+    let entries = try { std.sys.Fs.list(path)? } catch { std.sys.IoError { .. } => return }
+    let names: Vec<str> = Vec.new<str>()
+    for e in entries { names.push(e.name.clone()) }
+    names.sort()
+    for name in names {
+        let child = "${path}/${name}"
+        let rel = if root_base.len() > 0u64 { "${root_base}/${name}" } else { name.clone() }
+        let is_dir = try { std.sys.Fs.stat(child)?.kind is .Dir } catch { std.sys.IoError { .. } => false }
+        if is_dir { collect_tree(child, rel, mut out) }
+        else {
+            let data = comparable_path(child)
+            out.push((rel.clone(), "${data.len()}:${sha_str(data.view_of())}"))
         }
     }
 }
@@ -108,10 +217,6 @@ pub fn sha_str(data: [u8]) -> str {
     std.enc.hex_32(std.crypto.sha256(data))
 }
 
-pub fn hex_of(data: Vec<u8>) -> str {
-    sha_str(data.view_of())
-}
-
 pub fn sha_file(path: str) -> str needs { std.sys.Fs } {
     sha_str(read_all(path).view_of())
 }
@@ -142,10 +247,9 @@ pub fn normalize_bytes(data: Vec<u8>, needle: [u8]) -> Vec<u8> {
     let i = 0u64
     while i < data.len() {
         if i + needle.len() <= data.len() {
-            let hit = true
-            for j in 0u64..needle.len() {
-                if data[i + j] != needle[j] { hit = false; break }
-            }
+            let hit = for j in 0u64..needle.len() {
+                if data[i + j] != needle[j] { break false }
+            } else { true }
             if hit {
                 for c in std.bytes.of_str("{WORK}").view_of() { out.push(c) }
                 i += needle.len()
@@ -167,9 +271,9 @@ pub fn shorten(data: Vec<u8>, limit: u64) -> str {
 
 pub fn run_capture(base: str, argv: Vec<str>, envs: Vec<str>, timeout_ns: u64) -> (i64, Vec<u8>, Vec<u8>) needs { std.sys.Process } {
     let cmd = std.sys.command("/usr/bin/env")
-    for e in envs.clone() { std.sys.arg(mut cmd, e.clone()) }
-    std.sys.arg(mut cmd, base.clone())
-    for a in argv.clone() { std.sys.arg(mut cmd, a.clone()) }
+    for e in envs.clone() { std.sys.arg(mut cmd, e) }
+    std.sys.arg(mut cmd, base)
+    for a in argv.clone() { std.sys.arg(mut cmd, a) }
     std.sys.timeout(mut cmd, timeout_ns)
     let res = try { std.sys.run_bytes(cmd, 64u64 * 1024u64 * 1024u64)? } catch {
         std.sys.IoError { .. } => return (124i64, Vec.new<u8>(), std.bytes.of_str("[timeout]"))

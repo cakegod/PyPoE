@@ -180,11 +180,11 @@ priv fn make_cases(root: str) -> Vec<Case> {
     out
 }
 
-priv fn ensure_fixtures(root: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+priv fn ensure_fixtures(root: str) -> bool needs { std.sys.Fs, std.sys.Process } {
     let fix = "${root}/.cache/benchmark/fixture"
     if blood_tools.common.exists("${fix}/schema-input.json") { return true }
     blood_tools.common.make_dirs("${root}/.cache/benchmark")
-    blood_tools.fixture.build_benchmark_fixture(fix.clone()) &&
+    blood_tools.fixture.build_benchmark_fixture(fix) &&
         blood_tools.common.exists("${fix}/schema-input.json")
 }
 
@@ -201,7 +201,7 @@ pub fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } 
     }
     let root = try { std.sys.Fs.resolve(".")? } catch { std.sys.IoError { .. } => "." }
     if o.systems_only {
-        let _ = measure_systems(root, o.goose_timeout)
+        if !measure_systems(root, o.goose_timeout) { std.sys.Process.exit(1u8) }
         return
     }
     if o.render_only {
@@ -209,7 +209,7 @@ pub fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } 
         let systems = read_systems_table(root)
         let doc = render_markdown(root, loaded.0, loaded.1, loaded.2, loaded.3, loaded.4, systems)
         let target = if o.write_path.len() > 0u64 { o.write_path.clone() } else { "docs/blood-vs-goose-benchmark.md" }
-        blood_tools.common.wtext(target, doc)
+        blood_tools.common.write_text(target, doc)
         if target == "docs/blood-vs-goose-benchmark.md" { sync_port_report(root, doc) }
         blood_tools.common.wout("wrote ${target}\ncases=${loaded.0.len()} mismatches=${loaded.1.len()} excluded=${loaded.2.len()}\n")
         return
@@ -243,15 +243,18 @@ pub fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } 
     }
     let mut_systems = ""
     if o.measure_systems {
-        let _ = measure_systems(root, o.goose_timeout)
+        if !measure_systems(root, o.goose_timeout) {
+            std.sys.Process.exit(1u8)
+            return
+        }
         mut_systems = read_systems_table(root)
     } else if o.write_path.len() > 0u64 {
         mut_systems = read_systems_table(root)
     }
     let doc = render_markdown(root, rows, mismatches, excluded, sb, sg, mut_systems)
-    save_results(root, rows, mismatches, excluded, sb, sg)
+    if !o.verify_only { save_results(root, rows, mismatches, excluded, sb, sg) }
     if o.write_path.len() > 0u64 {
-        blood_tools.common.wtext(o.write_path, doc)
+        blood_tools.common.write_text(o.write_path, doc)
         if o.write_path == "docs/blood-vs-goose-benchmark.md" { sync_port_report(root, doc) }
         blood_tools.common.wout("wrote ${o.write_path}\n")
     }

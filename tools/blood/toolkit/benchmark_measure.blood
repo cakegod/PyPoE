@@ -1,11 +1,5 @@
 namespace blood_tools.benchmark
 
-priv fn base_name(path: str) -> str {
-    let slash = 0u64
-    for i in 0u64..path.len() { if path.byte(i) == 47u8 { slash = i + 1u64 } }
-    path[slash..]
-}
-
 priv fn expand_arg(a: str, work: str) -> str {
     let s = a.replace("{OUT}", "${work}/out")
     let s = s.replace("{OUTFILE}", "${work}/out.json")
@@ -24,91 +18,33 @@ priv fn watch_path(w: str, work: str) -> str {
     "${work}/schema.json"
 }
 
-priv fn strip_key(v: std.json.Value, drop: str) -> std.json.Value {
-    match v {
-        .Object { keys, values } => {
-            let o = std.json.object()
-            for i in 0u64..keys.len() {
-                let k = keys.get(i).clone()
-                if k == drop { continue }
-                std.json.ObjectBuilder.push(mut o, k, strip_key(values.get(i).clone(), drop))
-            }
-            std.json.ObjectBuilder.finish(move o)
-        },
-        .List { items } => {
-            let b = std.buf.new<std.json.Value>()
-            for i in 0u64..items.len() { std.buf.push(mut b, strip_key(items.get(i).clone(), drop)) }
-            std.json.Value.List { items: b }
-        },
-        other => other.clone(),
-    }
-}
-
-priv fn comparable(name: str, move data: Vec<u8>) -> Vec<u8> {
-    if name != "report.json" { return data }
-    let text = try { std.text.from_utf8_slice(data.view_of())? } catch { std.Malformed { .. } => return data }
-    let v = try { std.json.Value.parse(text)? } catch { std.json.Bad { .. } => return data }
-    let x = strip_key(v, "elapsed")
-    let x = strip_key(x, "duration")
-    let x = strip_key(x, "seconds")
-    let x = strip_key(x, "ms")
-    let x = strip_key(x, "ns")
-    std.bytes.of_str(std.json.Value.encode(x))
-}
-
-priv fn collect_files(dir: str, rel: str, mut out: Vec<(str, str)>) needs { std.sys.Fs } {
-    let entries = try { std.sys.Fs.list(dir)? } catch { std.sys.IoError { .. } => return }
-    let names: Vec<str> = Vec.new<str>()
-    for e in entries { names.push(e.name.clone()) }
-    names.sort()
-    for name in names {
-        let full = "${dir}/${name}"
-        let sub = if rel.len() == 0u64 { name.clone() } else { "${rel}/${name}" }
-        let is_dir = try {
-            let st = std.sys.Fs.stat(full)?
-            st.kind is .Dir
-        } catch { std.sys.IoError { .. } => false }
-        if is_dir {
-            collect_files(full, sub, mut out)
-        } else {
-            let raw = try { std.sys.Fs.read(full)? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
-            let data = comparable(name.clone(), move raw)
-            let h = blood_tools.common.sha_str(data.view_of())
-            out.push((sub, "${data.len()}:${h}"))
-        }
-    }
-}
-
 priv fn watch_digest(path: str, work: str) -> Vec<(str, str)> needs { std.sys.Fs } {
     let out: Vec<(str, str)> = Vec.new<(str, str)>()
-    let name = base_name(path).clone()
+    let name = blood_tools.common.base_name(path).clone()
     let is_dir = try { std.sys.Fs.stat(path)?.kind is .Dir } catch { std.sys.IoError { .. } => false }
     if is_dir {
         let files: Vec<(str, str)> = Vec.new<(str, str)>()
-        collect_files(path, "", mut files)
+        blood_tools.common.collect_tree(path, "", mut files)
         for f in files { out.push(("${name}/${f.0.clone()}", f.1.clone())) }
     } else if blood_tools.common.exists(path) {
-        let raw = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
-        let data = comparable(name.clone(), move raw)
+        let data = blood_tools.common.comparable_path(path)
         out.push((name.clone(), "${data.len()}:${blood_tools.common.sha_str(data.view_of())}"))
     }
     out
 }
 
 priv fn prepare_work(work: str, case: Case) needs { std.sys.Fs } {
-    try { std.sys.Fs.remove_tree(work)? } catch { std.sys.IoError { .. } => () }
-    try { std.sys.Fs.make_dir_all(work)? } catch { std.sys.IoError { .. } => () }
+    try { std.sys.Fs.remove_tree(work)? } catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() }
+    try { std.sys.Fs.make_dir_all(work)? } catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() }
     for arg in case.argv {
         if arg.contains("{SCHEMA}") {
             let data = try { std.sys.Fs.read(".cache/benchmark/fixture/schema-input.json")? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
-            if data.len() > 0u64 { try { std.sys.Fs.write("${work}/schema.json", data)? } catch { std.sys.IoError { .. } => () } }
+            if data.len() > 0u64 { try { std.sys.Fs.write("${work}/schema.json", data)? } catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() } }
         }
     }
 }
 
 priv fn env_args(root: str, impl: str) -> Vec<str> needs { std.sys.Fs } {
-    let harm = "${root}/.cache/benchmark/magick7/libMagickWand-7.Q16HDRI.so.10"
-    let avail = blood_tools.common.exists(harm)
     let libs = "${root}/.cache/arrow-sdk:${root}/.cache/goose-toolchain/sysroot/usr/lib/x86_64-linux-gnu:${root}/.cache/blood-toolchain/ffi/sysroot/usr/lib/x86_64-linux-gnu:${root}/.cache/blood-ffi/arrow/sysroot/usr/lib/x86_64-linux-gnu"
     let out: Vec<str> = Vec.new<str>()
     out.push("LANG=C.UTF-8")
@@ -120,19 +56,17 @@ priv fn env_args(root: str, impl: str) -> Vec<str> needs { std.sys.Fs } {
     if impl == "blood" {
         out.push("PYPOE_PARQUET_PLUGIN=${root}/blood/ffi/lib/pypoe_parquet.so")
     } else {
-        out.push("GOOSE_HOME=${root}/.cache/goose/home")
-        out.push("TMPDIR=${root}/.cache/goose/tmp")
-        out.push("XDG_CACHE_HOME=${root}/.cache/goose/xdg")
+        for e in blood_tools.common.goose_dir_env(root) { out.push(e.clone()) }
     }
     out
 }
 
-priv fn run_once(root: str, impl: str, case: Case, work: str) -> RunResult needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+priv fn run_once(root: str, impl: str, case: Case, work: str) -> RunResult needs { std.sys.Fs, std.sys.Process } {
     prepare_work(work, case)
     let exe = if impl == "blood" { "${root}/blood/pypoe_blood" } else { "${root}/.cache/goose/pypoe" }
     let cmd = std.sys.command("env")
     for kv in env_args(root, impl) { std.sys.arg(mut cmd, kv) }
-    std.sys.arg(mut cmd, exe.clone())
+    std.sys.arg(mut cmd, exe)
     for a in case.argv { std.sys.arg(mut cmd, expand_arg(a, work)) }
     std.sys.in_dir(mut cmd, root)
     let opts = std.sys.SpawnOptions { stdin: std.sys.StdinMode.Null, stdout: std.sys.Stream.Capture, stderr: std.sys.Stream.Capture, own_group: false, reset_sigpipe: true }
@@ -171,8 +105,8 @@ priv fn run_once(root: str, impl: str, case: Case, work: str) -> RunResult needs
         std.sys.Exit.Unknown => 1i64,
     }
     let rss_mib = (waited.1.peak_rss_bytes ?? 0u64).to_f64() / 1048576.0
-    let stdout = (out.to_str() catch { std.Malformed { .. } => "" }).replace(work.clone(), "{WORK}")
-    let stderr = (err.to_str() catch { std.Malformed { .. } => "" }).replace(work.clone(), "{WORK}")
+    let stdout = (out.to_str() catch { std.Malformed { .. } => { blood_tools.common.ignore_io(); "" } }).replace(work, "{WORK}")
+    let stderr = (err.to_str() catch { std.Malformed { .. } => { blood_tools.common.ignore_io(); "" } }).replace(work, "{WORK}")
     let files: Vec<(str, str)> = Vec.new<(str, str)>()
     for w in case.watch {
         let wf = watch_digest(watch_path(w, work), work)
@@ -193,7 +127,7 @@ priv fn same_result(a: RunResult, b: RunResult) -> bool {
         && files_text(a.files) == files_text(b.files)
 }
 
-priv fn measure(root: str, impl: str, case: Case, runs: i64) -> RunResult needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+priv fn measure(root: str, impl: str, case: Case, runs: i64) -> RunResult needs { std.sys.Fs, std.sys.Process } {
     let slug = case.name.replace(" ", "_").replace(":", "_").replace("+", "_")
     let work = "${root}/.cache/benchmark/work/${slug}/${impl}"
     let verify = run_once(root, impl, case, work)

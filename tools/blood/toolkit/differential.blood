@@ -5,6 +5,8 @@ namespace blood_tools.differential
 
 priv struct Case { name: str = "", args: Vec<str> = Vec.new<str>(), watch: Vec<str> = Vec.new<str>() }
 priv struct Res { rc: i64 = 0i64, out: Vec<u8> = Vec.new<u8>(), err: Vec<u8> = Vec.new<u8>(), files: Vec<(str, str)> = Vec.new<(str, str)>() }
+priv struct FixturePaths { data1: str = "", data2: str = "", datag: str = "", datac: str = "", datam: str = "" }
+priv struct WatchCtx { outdir: str = "", outfile: str = "", cfg: str = "", workdir: str = "" }
 priv struct Opts {
     write: str = ""
     blood: str = "blood/pypoe_blood"
@@ -40,9 +42,6 @@ priv fn parse_opts(args: Vec<str>) -> Opts {
     o
 }
 
-
-
-
 priv fn goose_env() -> Vec<str> needs { std.sys.Fs } {
     let vals: Vec<str> = Vec.new<str>()
     blood_tools.common.make_dirs(".cache/goose/home")
@@ -55,114 +54,23 @@ priv fn goose_env() -> Vec<str> needs { std.sys.Fs } {
     vals
 }
 
-
-
-priv fn json_quote(s: str) -> str {
-    let out = "\""
-    for i in 0u64..s.len() {
-        let c = s.byte(i)
-        if c == 34u8 { out.push("\\\"") }
-        else if c == 92u8 { out.push("\\\\") }
-        else if c == 10u8 { out.push("\\n") }
-        else if c == 13u8 { out.push("\\r") }
-        else if c == 9u8 { out.push("\\t") }
-        else if c == 8u8 { out.push("\\b") }
-        else if c == 12u8 { out.push("\\f") }
-        else if c < 32u8 {
-            out.push("\\u00")
-            let hi = c / 16u8
-            let lo = c % 16u8
-            out.push_scalar((if hi < 10u8 { 48u8 + hi } else { 87u8 + hi }).to_u32())
-            out.push_scalar((if lo < 10u8 { 48u8 + lo } else { 87u8 + lo }).to_u32())
-        } else { out.push_scalar(c.to_u32()) }
-    }
-    out.push("\"")
-    out
+priv fn watch_label(pattern: str) -> str {
+    let p = pattern.replace("{OUT}", "out").replace("{OUTFILE}", "out.dat").replace("{CFG}", "profile.conf")
+    blood_tools.common.base_name(p).clone()
 }
 
-priv fn is_timing_key(k: str) -> bool {
-    k == "elapsed" || k == "duration" || k == "seconds" || k == "ms" || k == "ns"
-}
-
-priv fn json_canon(v: std.json.Value) -> str {
-    match v {
-        .Null => "null",
-        .Bool { value } => if value { "true" } else { "false" },
-        .Str { value } => json_quote(value),
-        .Number { value } => value.text.clone(),
-        .List { items } => {
-            let out = "["
-            for i in 0u64..items.len() {
-                if i > 0u64 { out.push(",") }
-                out.push(json_canon(items.get(i).clone()))
-            }
-            out.push("]")
-            out
-        },
-        .Object { keys, values } => {
-            let pairs: Vec<(str, str)> = Vec.new<(str, str)>()
-            for i in 0u64..keys.len() {
-                let k = keys.get(i).clone()
-                if is_timing_key(k.clone()) { continue }
-                pairs.push((k.clone(), json_canon(values.get(i).clone())))
-            }
-            pairs.sort_by { a, b => std.text.cmp(a.0.clone(), b.0.clone()) }
-            let out = "{"
-            for i in 0u64..pairs.len() {
-                if i > 0u64 { out.push(",") }
-                out.push(json_quote(pairs[i].0.clone()))
-                out.push(":")
-                out.push(pairs[i].1.clone())
-            }
-            out.push("}")
-            out
-        },
-    }
-}
-
-priv fn comparable_bytes(path: str) -> Vec<u8> needs { std.sys.Fs } {
-    let data = blood_tools.common.read_all(path)
-    if path.ends_with("/report.json") || path == "report.json" {
-        let text = std.text.from_utf8_slice(data.view_of()) ?? ""
-        if text.len() == 0u64 { return data.clone() }
-        let parsed = try { std.json.Value.parse(text)? } catch { std.json.Bad { .. } => return data }
-        return std.bytes.of_str(json_canon(parsed))
-    }
-    data
-}
-
-priv fn collect_tree(path: str, root_base: str, mut out: Vec<(str, str)>) needs { std.sys.Fs, std.sys.Process } {
-    let entries = try { std.sys.Fs.list(path.clone())? } catch { std.sys.IoError { .. } => return }
-    for e in entries.clone() {
-        let child = "${path}/${e.name}"
-        let rel = if root_base.len() > 0u64 { "${root_base}/${e.name}" } else { e.name.clone() }
-        if e.kind is std.sys.FileKind.Dir { collect_tree(child, rel, mut out) }
-        else {
-            let data = comparable_bytes(child)
-            out.push((rel.clone(), "${data.len()}:${blood_tools.common.hex_of(data)}"))
-        }
-    }
-}
-
-priv fn base_name(path: str) -> str {
-    let p = path.replace("{OUT}", "out").replace("{OUTFILE}", "out.dat").replace("{CFG}", "profile.conf")
-    let slash: u64 = 0u64
-    for i in 0u64..p.len() { if p.byte(i) == 47u8 { slash = i + 1u64 } }
-    p[slash..].clone()
-}
-
-priv fn collect_watch(pattern: str, outdir: str, outfile: str, cfg: str, workdir: str, mut out: Vec<(str, str)>) needs { std.sys.Fs, std.sys.Process } {
-    let text = pattern.replace("{OUT}", outdir).replace("{OUTFILE}", outfile).replace("{CFG}", cfg)
-    let target = "${workdir}/${text}"
-    if blood_tools.common.is_dir(target.clone()) {
-        let name = base_name(pattern.clone())
+priv fn collect_watch(pattern: str, ctx: WatchCtx, mut out: Vec<(str, str)>) needs { std.sys.Fs } {
+    let text = pattern.replace("{OUT}", ctx.outdir).replace("{OUTFILE}", ctx.outfile).replace("{CFG}", ctx.cfg)
+    let target = "${ctx.workdir}/${text}"
+    if blood_tools.common.is_dir(target) {
+        let name = watch_label(pattern)
         let entries: Vec<(str, str)> = Vec.new<(str, str)>()
-        collect_tree(target, name.clone(), mut entries)
-        entries.sort_by { a, b => std.text.cmp(a.0.clone(), b.0.clone()) }
-        for e in entries.clone() { out.push((e.0.clone(), e.1.clone())) }
-    } else if blood_tools.common.exists(target.clone()) {
-        let data = comparable_bytes(target)
-        out.push((base_name(pattern.clone()), "${data.len()}:${blood_tools.common.hex_of(data)}"))
+        blood_tools.common.collect_tree(target, name, mut entries)
+        entries.sort_by { a, b => std.text.cmp(a.0, b.0) }
+        for e in entries { out.push((e.0.clone(), e.1.clone())) }
+    } else if blood_tools.common.exists(target) {
+        let data = blood_tools.common.comparable_path(target)
+        out.push((watch_label(pattern), "${data.len()}:${blood_tools.common.sha_str(data.view_of())}"))
     }
 }
 
@@ -175,22 +83,23 @@ priv fn run_impl(base: str, argv: Vec<str>, envs: Vec<str>, workdir: str, watch:
     let resolved: Vec<str> = Vec.new<str>()
     let joined = ""
     for raw in argv.clone() {
-        joined.push(raw.clone())
-        let a = raw.replace("{OUT}", outdir.clone()).replace("{OUTFILE}", outfile.clone()).replace("{CFG}", cfg.clone()).replace("{TMPCACHE}", tmpcache.clone()).replace("{SCHEMA}", schema_file.clone())
+        let a = raw.replace("{OUT}", outdir).replace("{OUTFILE}", outfile).replace("{CFG}", cfg).replace("{TMPCACHE}", tmpcache).replace("{SCHEMA}", schema_file)
+        joined.push(raw)
         resolved.push(a)
     }
-    blood_tools.common.make_dirs(workdir.clone())
+    blood_tools.common.make_dirs(workdir)
     if joined.contains("{SCHEMA}") {
         let src = "${blood_tools.fixture.fixture_root()}/schema-input.json"
-        if blood_tools.common.exists(src.clone()) { blood_tools.common.write_bytes(schema_file.clone(), blood_tools.common.read_all(src)) }
+        if blood_tools.common.exists(src) { blood_tools.common.write_bytes(schema_file, blood_tools.common.read_all(src)) }
     }
     let (rc, out, err) = blood_tools.common.run_capture(base, resolved, envs, 120000000000u64)
     let marker = workdir.clone()
-    let out_n = blood_tools.common.normalize_bytes(out, std.bytes.of_str(marker.clone()).view_of())
+    let out_n = blood_tools.common.normalize_bytes(out, std.bytes.of_str(marker).view_of())
     let err_n = blood_tools.common.normalize_bytes(err, std.bytes.of_str(marker).view_of())
     let files: Vec<(str, str)> = Vec.new<(str, str)>()
-    for w in watch.clone() { collect_watch(w, outdir.clone(), outfile.clone(), cfg.clone(), workdir.clone(), mut files) }
-    files.sort_by { a, b => std.text.cmp(a.0.clone(), b.0.clone()) }
+    let ctx = WatchCtx { outdir: outdir, outfile: outfile, cfg: cfg, workdir: workdir.clone() }
+    for w in watch { collect_watch(w, ctx, mut files) }
+    files.sort_by { a, b => std.text.cmp(a.0, b.0) }
     Res { rc: rc, out: out_n, err: err_n, files: files }
 }
 
@@ -199,7 +108,7 @@ priv fn res_eq(a: Res, b: Res) -> bool {
 }
 
 
-priv fn make_cases(data1: str, data2: str, datag: str, datac: str, datam: str) -> Vec<Case> {
+priv fn make_cases(paths: FixturePaths) -> Vec<Case> {
     let c = Vec.new<Case>()
     c.push(Case { name: "help", args: ["--help"] })
     c.push(Case { name: "version", args: ["--version"] })
@@ -210,34 +119,34 @@ priv fn make_cases(data1: str, data2: str, datag: str, datac: str, datam: str) -
     c.push(Case { name: "unique export", args: ["unique", "export", "Widowhail", "--format", "lua", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
     c.push(Case { name: "table find", args: ["table", "find", "ItemClasses", "--game", "1"] })
     c.push(Case { name: "table find missing", args: ["table", "find", "IndexableMonsterMods", "--patch", "0.5.5.10"] })
-    c.push(Case { name: "table export minimal default", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", datam.clone(), "ItemClasses"] })
-    c.push(Case { name: "table export minimal compact", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", datam.clone(), "ItemClasses", "--compact"] })
-    c.push(Case { name: "table export g2", args: ["table", "export", "--offline", "--quiet", "--game", "2", "--patch", "1.0.0.5.2", "--data-dir", data2.clone(), "ItemClasses", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "table export g1", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--patch", "3.30.0.9", "--data-dir", data1.clone(), "ItemClasses", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "table catalog", args: ["table", "catalog", "--data-dir", datac.clone(), "--patch", "1.0.1.1", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
+    c.push(Case { name: "table export minimal default", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", paths.datam.clone(), "ItemClasses"] })
+    c.push(Case { name: "table export minimal compact", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", paths.datam.clone(), "ItemClasses", "--compact"] })
+    c.push(Case { name: "table export g2", args: ["table", "export", "--offline", "--quiet", "--game", "2", "--patch", "1.0.0.5.2", "--data-dir", paths.data2.clone(), "ItemClasses", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
+    c.push(Case { name: "table export g1", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--patch", "3.30.0.9", "--data-dir", paths.data1.clone(), "ItemClasses", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
+    c.push(Case { name: "table catalog", args: ["table", "catalog", "--data-dir", paths.datac.clone(), "--patch", "1.0.1.1", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
     c.push(Case { name: "wiki compare native error", args: ["wiki", "compare", "--live"] })
     c.push(Case { name: "wiki audit native error", args: ["wiki", "audit", "--live"] })
     c.push(Case { name: "build verify", args: ["build", "verify", "--offline", "--patch", "1.2.0", "--cache-dir", "{TMPCACHE}"] })
     c.push(Case { name: "schema generate", args: ["schema", "generate", "{SCHEMA}", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
     c.push(Case { name: "start", args: ["start"] })
-    c.push(Case { name: "item find", args: ["item", "find", "--data-dir", data2.clone(), "--patch", "1.0.0.5.2", "Test"] })
-    c.push(Case { name: "item export", args: ["item", "export", "--data-dir", data2.clone(), "--patch", "1.0.0.5.2", "--all", "--format", "wikitext", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "ascendancy export", args: ["ascendancy", "export", "--data-dir", data2.clone(), "--patch", "1.0.0.5.2", "--all", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "gem find", args: ["gem", "find", "--data-dir", datag.clone(), "--patch", "1.0.0.5.2", "Fire"] })
-    c.push(Case { name: "gem check", args: ["gem", "check", "--data-dir", datag.clone(), "--patch", "1.0.0.5.2", "--format", "json", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "gem export", args: ["gem", "export", "--data-dir", datag.clone(), "--patch", "1.0.0.5.2", "Fireball", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "gem inspect", args: ["gem", "inspect", "--data-dir", datag.clone(), "--patch", "1.0.0.5.2", "Fireball", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "gem package", args: ["gem", "package", "--data-dir", datag.clone(), "--patch", "1.0.0.5.2", "Fireball", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "mod export", args: ["mod", "export", "--data-dir", data2.clone(), "--patch", "1.0.0.5.2", "--id", "ModFire", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "passive export", args: ["passive", "export", "--data-dir", data2.clone(), "--patch", "1.0.0.5.2", "--id", "passive_fire", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "mastery export", args: ["mastery", "export", "--data-dir", data1.clone(), "--patch", "3.30.0.9", "--id", "fire_mastery", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "area export", args: ["area", "export", "--data-dir", data2.clone(), "--patch", "1.0.0.5.2", "--id", "G1_1", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "monster export", args: ["monster", "export", "--data-dir", data2.clone(), "--patch", "1.0.0.5.2", "--id", "Metadata/Monsters/Goblin", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "skill export", args: ["skill", "export", "--data-dir", data1.clone(), "--patch", "3.30.0.9", "--id", "FireballPlayer", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "incursion export", args: ["incursion", "export", "--data-dir", data1.clone(), "--id", "QueensChambersI", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "map export", args: ["map", "export", "--kind", "series", "--data-dir", data1.clone(), "--patch", "3.30.0.9", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "module export", args: ["module", "export", "tags", "--data-dir", data2.clone(), "--patch", "1.0.0.5.2", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "batch export", args: ["batch", "export", "--data-dir", data2.clone(), "--patch", "1.0.0.5.2", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
+    c.push(Case { name: "item find", args: ["item", "find", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "Test"] })
+    c.push(Case { name: "item export", args: ["item", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--all", "--format", "wikitext", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
+    c.push(Case { name: "ascendancy export", args: ["ascendancy", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--all", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
+    c.push(Case { name: "gem find", args: ["gem", "find", "--data-dir", paths.datag.clone(), "--patch", "1.0.0.5.2", "Fire"] })
+    c.push(Case { name: "gem check", args: ["gem", "check", "--data-dir", paths.datag.clone(), "--patch", "1.0.0.5.2", "--format", "json", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
+    c.push(Case { name: "gem export", args: ["gem", "export", "--data-dir", paths.datag.clone(), "--patch", "1.0.0.5.2", "Fireball", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
+    c.push(Case { name: "gem inspect", args: ["gem", "inspect", "--data-dir", paths.datag.clone(), "--patch", "1.0.0.5.2", "Fireball", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
+    c.push(Case { name: "gem package", args: ["gem", "package", "--data-dir", paths.datag.clone(), "--patch", "1.0.0.5.2", "Fireball", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
+    c.push(Case { name: "mod export", args: ["mod", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--id", "ModFire", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
+    c.push(Case { name: "passive export", args: ["passive", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--id", "passive_fire", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
+    c.push(Case { name: "mastery export", args: ["mastery", "export", "--data-dir", paths.data1.clone(), "--patch", "3.30.0.9", "--id", "fire_mastery", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
+    c.push(Case { name: "area export", args: ["area", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--id", "G1_1", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
+    c.push(Case { name: "monster export", args: ["monster", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--id", "Metadata/Monsters/Goblin", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
+    c.push(Case { name: "skill export", args: ["skill", "export", "--data-dir", paths.data1.clone(), "--patch", "3.30.0.9", "--id", "FireballPlayer", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
+    c.push(Case { name: "incursion export", args: ["incursion", "export", "--data-dir", paths.data1.clone(), "--id", "QueensChambersI", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
+    c.push(Case { name: "map export", args: ["map", "export", "--kind", "series", "--data-dir", paths.data1.clone(), "--patch", "3.30.0.9", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
+    c.push(Case { name: "module export", args: ["module", "export", "tags", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
+    c.push(Case { name: "batch export", args: ["batch", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
     c.push(Case { name: "reject repeated option", args: ["gem", "export", "--id", "bad", "--id", "worse"] })
     c.push(Case { name: "wiki publish help", args: ["wiki", "publish", "--help"] })
     c.push(Case { name: "gem check no data", args: ["gem", "check"] })
@@ -255,39 +164,37 @@ priv fn list_join(items: Vec<str>) -> str {
 }
 
 priv fn row_diff_md(c: Case, b: Res, g: Res) -> str {
-    if res_eq(b.clone(), g.clone()) { return "" }
+    if res_eq(b, g) { return "" }
     let lines = Vec.new<str>()
     lines.push("### ${c.name}")
     lines.push("")
     let argv = ""
-    for a in c.args.clone() { if argv.len() > 0u64 { argv.push(" ") }; argv.push(a.clone()) }
+    for a in c.args { if argv.len() > 0u64 { argv.push(" ") }; argv.push(a) }
     lines.push("Argv: `pypoe ${argv}`")
     lines.push("")
-    lines.push("- **Blood**: rc=${b.rc}, stdout=${b.out.len()} bytes `${blood_tools.common.shorten(b.out.clone(), 160u64)}`, stderr=${b.err.len()} bytes `${blood_tools.common.shorten(b.err.clone(), 160u64)}`, files=${b.files.len()}")
-    lines.push("- **Goose**: rc=${g.rc}, stdout=${g.out.len()} bytes `${blood_tools.common.shorten(g.out.clone(), 160u64)}`, stderr=${g.err.len()} bytes `${blood_tools.common.shorten(g.err.clone(), 160u64)}`, files=${g.files.len()}")
-    if !blood_tools.common.pairs_eq(b.files.clone(), g.files.clone()) {
+    lines.push("- **Blood**: rc=${b.rc}, stdout=${b.out.len()} bytes `${blood_tools.common.shorten(b.out, 160u64)}`, stderr=${b.err.len()} bytes `${blood_tools.common.shorten(b.err, 160u64)}`, files=${b.files.len()}")
+    lines.push("- **Goose**: rc=${g.rc}, stdout=${g.out.len()} bytes `${blood_tools.common.shorten(g.out, 160u64)}`, stderr=${g.err.len()} bytes `${blood_tools.common.shorten(g.err, 160u64)}`, files=${g.files.len()}")
+    if !blood_tools.common.pairs_eq(b.files, g.files) {
         let only_b = Vec.new<str>()
         let only_g = Vec.new<str>()
         let changed = Vec.new<str>()
-        for bf in b.files.clone() {
-            let hit = false
-            for gf in g.files.clone() { if gf.0 == bf.0 { hit = true; break } }
+        for bf in b.files {
+            let hit = for gf in g.files { if gf.0 == bf.0 { break true } } else { false }
             if !hit { only_b.push(bf.0.clone()) }
         }
-        for gf in g.files.clone() {
-            let hit = false
-            for bf in b.files.clone() { if bf.0 == gf.0 { hit = true; break } }
+        for gf in g.files {
+            let hit = for bf in b.files { if bf.0 == gf.0 { break true } } else { false }
             if !hit { only_g.push(gf.0.clone()) }
         }
-        for bf in b.files.clone() {
-            for gf in g.files.clone() { if bf.0 == gf.0 && bf.1 != gf.1 { changed.push(bf.0.clone()) } }
+        for bf in b.files {
+            for gf in g.files { if bf.0 == gf.0 && bf.1 != gf.1 { changed.push(bf.0.clone()) } }
         }
         only_b.sort()
         only_g.sort()
         changed.sort()
-        if only_b.len() > 0u64 { lines.push("  - files only in Blood: ${list_join(only_b.clone())}") }
-        if only_g.len() > 0u64 { lines.push("  - files only in Goose: ${list_join(only_g.clone())}") }
-        if changed.len() > 0u64 { lines.push("  - files with different bytes: ${list_join(changed.clone())}") }
+        if only_b.len() > 0u64 { lines.push("  - files only in Blood: ${list_join(only_b)}") }
+        if only_g.len() > 0u64 { lines.push("  - files only in Goose: ${list_join(only_g)}") }
+        if changed.len() > 0u64 { lines.push("  - files with different bytes: ${list_join(changed)}") }
     }
     lines.push("")
     std.text.join(lines, "\n")
@@ -297,7 +204,7 @@ priv fn render(cases: Vec<Case>, results: Vec<(str, Res, Res)>) -> str {
     let total = cases.len().to_i64()
     let matches = 0i64
     for r in results.clone() {
-        if res_eq(r.1.clone(), r.2.clone()) { matches += 1i64 }
+        if res_eq(r.1, r.2) { matches += 1i64 }
     }
     let differences = total - matches
     let lines = Vec.new<str>()
@@ -316,7 +223,7 @@ priv fn render(cases: Vec<Case>, results: Vec<(str, Res, Res)>) -> str {
     lines.push("| Case | Blood = Goose | Blood rc | Goose rc |")
     lines.push("|---|---|---:|---:|")
     for r in results.clone() {
-        let same_bg = res_eq(r.1.clone(), r.2.clone())
+        let same_bg = res_eq(r.1, r.2)
         lines.push("| ${r.0} | ${if same_bg { "yes" } else { "NO" }} | ${r.1.rc} | ${r.2.rc} |")
     }
     lines.push("")
@@ -352,7 +259,7 @@ priv fn render_console(cases: Vec<Case>, results: Vec<(str, Res, Res)>) -> str {
     let total = cases.len().to_i64()
     let matches = 0i64
     for r in results.clone() {
-        if res_eq(r.1.clone(), r.2.clone()) { matches += 1i64 }
+        if res_eq(r.1, r.2) { matches += 1i64 }
     }
     let out = "cases=${total} blood==goose=${matches} differences=${total - matches}"
     out.push("\n")
@@ -370,14 +277,14 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
         return 2u8
     }
     if opts.build_benchmark_fixtures.len() > 0u64 {
-        if !blood_tools.fixture.build_benchmark_fixture(opts.build_benchmark_fixtures.clone()) {
+        if !blood_tools.fixture.build_benchmark_fixture(opts.build_benchmark_fixtures) {
             std.sys.Stdio.eprintln("benchmark fixture build failed")
             return 1u8
         }
         return 0u8
     }
-    if !blood_tools.common.exists(opts.blood.clone()) { std.sys.Stdio.eprintln("missing Blood binary: ${opts.blood}"); return 2u8 }
-    if !blood_tools.common.exists(opts.goose.clone()) { std.sys.Stdio.eprintln("missing Goose binary: ${opts.goose}"); return 2u8 }
+    if !blood_tools.common.exists(opts.blood) { std.sys.Stdio.eprintln("missing Blood binary: ${opts.blood}"); return 2u8 }
+    if !blood_tools.common.exists(opts.goose) { std.sys.Stdio.eprintln("missing Goose binary: ${opts.goose}"); return 2u8 }
     if !blood_tools.fixture.build_differential_fixture() {
         std.sys.Stdio.eprintln("differential fixture build failed")
         return 1u8
@@ -387,7 +294,7 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
     let dg = "${blood_tools.fixture.fixture_root()}/gem_g2"
     let dc = "${blood_tools.fixture.fixture_root()}/catalog_g2"
     let datam = "tests/fixtures/minimal_data"
-    let cases = make_cases(d1.clone(), d2.clone(), dg.clone(), dc.clone(), datam.clone())
+    let cases = make_cases(FixturePaths { data1: d1, data2: d2, datag: dg, datac: dc, datam: datam })
     let goose_envs = goose_env()
     let blood_envs: Vec<str> = Vec.new<str>()
     blood_envs.push("LANG=C.UTF-8")
@@ -398,20 +305,20 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
         let c = cases[i].clone()
         let stem = "${i}+${c.name.replace(" ", "_")}"
         let work = "${root_abs}/.cache/blood-differential/work/${stem}"
-        blood_tools.common.remove_tree(work.clone())
-        let rb = run_impl(opts.blood.clone(), c.args.clone(), blood_envs.clone(), "${work}/blood", c.watch.clone())
-        let rg = run_impl(opts.goose.clone(), c.args.clone(), goose_envs.clone(), "${work}/goose", c.watch.clone())
+        blood_tools.common.remove_tree(work)
+        let rb = run_impl(opts.blood, c.args, blood_envs, "${work}/blood", c.watch)
+        let rg = run_impl(opts.goose, c.args, goose_envs, "${work}/goose", c.watch)
         results.push((c.name.clone(), rb, rg))
     }
-    let md = render(cases.clone(), results.clone())
+    let md = render(cases, results)
     if opts.write.len() > 0u64 {
-        blood_tools.common.write_text(opts.write.clone(), md)
+        blood_tools.common.write_text(opts.write, md)
         std.sys.Stdio.eprintln("wrote ${opts.write}")
     }
-    std.sys.Stdio.write_out(std.bytes.of_str(render_console(cases.clone(), results.clone())).view_of())?
+    std.sys.Stdio.write_out(std.bytes.of_str(render_console(cases, results)).view_of())?
     let total = cases.len().to_i64()
     let matches = 0i64
-    for r in results.clone() { if res_eq(r.1.clone(), r.2.clone()) { matches += 1i64 } }
+    for r in results { if res_eq(r.1, r.2) { matches += 1i64 } }
     if matches == total { 0u8 } else { 1u8 }
 }
 

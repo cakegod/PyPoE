@@ -61,10 +61,10 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     let root = std.path.resolve(".") catch { std.sys.IoError { .. } => "." }
     let suites: Vec<str> = Vec.new<str>()
     blood_tools.common.walk_suffix("${root}/goose", "goose", ".test.goose", mut suites)
-    suites.sort_by { a, b => std.text.cmp(a.clone(), b.clone()) }
+    suites.sort_by { a, b => std.text.cmp(a, b) }
     let blood_files: Vec<str> = Vec.new<str>()
     blood_tools.common.walk_suffix("${root}/blood", "blood", ".blood", mut blood_files)
-    blood_files.sort_by { a, b => std.text.cmp(a.clone(), b.clone()) }
+    blood_files.sort_by { a, b => std.text.cmp(a, b) }
     let mapped: Map<str, Vec<str>> = Map.new<str, Vec<str>>()
     for f in blood_files.clone() {
         let text = blood_tools.common.read_lossy("${root}/${f}")
@@ -114,7 +114,7 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     for k in mapped.keys_view() {
         if !suite_set.contains(k) { extra.push(k.clone()) }
     }
-    extra.sort_by { a, b => std.text.cmp(a.clone(), b.clone()) }
+    extra.sort_by { a, b => std.text.cmp(a, b) }
     if extra.len() > 0u64 {
         out.push("Headers that do not match a Goose suite: ")
         let first = true
@@ -127,8 +127,8 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     }
     if write_target.len() > 0u64 {
         let target = if write_target.starts_with("/") { write_target.clone() } else { "${root}/${write_target}" }
-        let parent = std.path.parent(target) catch { std.NotFound { .. } => "" }
-        if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => () } }
+        let parent = std.path.parent(target) catch { std.NotFound { .. } => { blood_tools.common.ignore_io(); "" } }
+        if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() } }
         std.sys.write_text(target, out) catch { std.sys.IoError { .. } => return 1u8 }
         std.sys.Stdio.write_out("wrote ${target} (${mapped_count}/${suites.len()} mapped)\n") ?? ()
     } else {

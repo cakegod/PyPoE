@@ -48,16 +48,6 @@ priv fn parse_opts(args: Vec<str>) -> Opts {
     o
 }
 
-
-
-
-
-
-
-
-
-
-
 priv fn env_override() -> Vec<str> {
     let vals: Vec<str> = Vec.new<str>()
     vals.push("LANG=C.UTF-8")
@@ -65,8 +55,7 @@ priv fn env_override() -> Vec<str> {
     vals
 }
 
-
-priv fn real_digest() -> str needs { std.sys.Fs, std.sys.Process } {
+priv fn real_digest() -> str needs { std.sys.Fs } {
     blood_tools.common.sha_file(real_file())
 }
 
@@ -83,11 +72,11 @@ priv fn walk_files(dir: str, base: str, mut out: Vec<str>) needs { std.sys.Fs } 
     }
 }
 
-priv fn collect_watch(pattern: str, workdir: str, mut out: Vec<(str, str)>) needs { std.sys.Fs, std.sys.Process } {
+priv fn collect_watch(pattern: str, workdir: str, mut out: Vec<(str, str)>) needs { std.sys.Fs } {
     let target = "${workdir}/${pattern}"
     if blood_tools.common.is_dir(target) {
         let files: Vec<str> = Vec.new<str>()
-        walk_files(target, pattern.clone(), mut files)
+        walk_files(target, pattern, mut files)
         files.sort()
         for rel in files { out.push((rel.clone(), blood_tools.common.sha_file("${workdir}/${rel}"))) }
     } else if blood_tools.common.exists(target) {
@@ -99,28 +88,24 @@ priv fn run_case(base: str, case_args: Vec<str>, workdir: str, watch: Vec<str>) 
     blood_tools.common.remove_tree(workdir)
     blood_tools.common.make_dirs(workdir)
     let resolved: Vec<str> = Vec.new<str>()
-    for a in case_args.clone() { resolved.push(a.replace("{WORK}", workdir.clone())) }
+    for a in case_args.clone() { resolved.push(a.replace("{WORK}", workdir)) }
     let (rc, out, err) = blood_tools.common.run_capture(base, resolved, env_override(), 120000000000u64)
     let marker = workdir.clone()
     let marker_bytes = std.bytes.of_str(marker)
     let out_norm = blood_tools.common.normalize_bytes(out, marker_bytes.view_of())
     let err_norm = blood_tools.common.normalize_bytes(err, marker_bytes.view_of())
     let files: Vec<(str, str)> = Vec.new<(str, str)>()
-    for w in watch.clone() { collect_watch(w, workdir.clone(), mut files) }
-    files.sort_by { a, b => std.text.cmp(a.0.clone(), b.0.clone()) }
+    for w in watch.clone() { collect_watch(w, workdir, mut files) }
+    files.sort_by { a, b => std.text.cmp(a.0, b.0) }
     Res { rc: rc, out: out_norm, err: err_norm, files: files }
 }
-
-
 
 priv fn res_equal(a: Res, b: Res) -> bool {
     a.rc == b.rc && blood_tools.common.vec_eq(a.out, b.out) && blood_tools.common.vec_eq(a.err, b.err) && blood_tools.common.pairs_eq(a.files, b.files)
 }
 
-
-
 priv fn describe(r: Res) -> str {
-    "rc=${r.rc}, stdout=${r.out.len()} bytes `${blood_tools.common.shorten(r.out.clone(), 80u64)}`, stderr=${r.err.len()} bytes `${blood_tools.common.shorten(r.err.clone(), 160u64)}`, files=${r.files.len()}"
+    "rc=${r.rc}, stdout=${r.out.len()} bytes `${blood_tools.common.shorten(r.out, 80u64)}`, stderr=${r.err.len()} bytes `${blood_tools.common.shorten(r.err, 160u64)}`, files=${r.files.len()}"
 }
 
 priv fn cases() -> Vec<Case> {
@@ -156,7 +141,7 @@ priv fn commas(n: u64) -> str {
     out
 }
 
-priv fn render_md(cases: Vec<Case>, results: Vec<(str, Res, Res)>, bg_matches: i64, bg_diffs: i64) -> str needs { std.sys.Fs, std.sys.Process } {
+priv fn render_md(cases: Vec<Case>, results: Vec<(str, Res, Res)>, bg_matches: i64, bg_diffs: i64) -> str needs { std.sys.Fs } {
     let lines = Vec.new<str>()
     lines.push("# Blood vs Goose differential evidence on real game data")
     lines.push("")
@@ -175,7 +160,7 @@ priv fn render_md(cases: Vec<Case>, results: Vec<(str, Res, Res)>, bg_matches: i
     lines.push("| Case | Blood = Goose | Blood rc | Goose rc |")
     lines.push("|---|---|---:|---:|")
     for item in results.clone() {
-        let same = res_equal(item.1.clone(), item.2.clone())
+        let same = res_equal(item.1, item.2)
         lines.push("| ${item.0} | ${if same { "yes" } else { "NO" }} | ${item.1.rc} | ${item.2.rc} |")
     }
     lines.push("")
@@ -184,8 +169,8 @@ priv fn render_md(cases: Vec<Case>, results: Vec<(str, Res, Res)>, bg_matches: i
     for item in results.clone() {
         lines.push("### ${item.0}")
         lines.push("")
-        lines.push("- **Blood**: ${describe(item.1.clone())}")
-        lines.push("- **Goose**: ${describe(item.2.clone())}")
+        lines.push("- **Blood**: ${describe(item.1)}")
+        lines.push("- **Goose**: ${describe(item.2)}")
         lines.push("")
     }
     lines.push("## Scope and data limit")
@@ -210,8 +195,8 @@ priv fn render_text(cases: Vec<Case>, results: Vec<(str, Res, Res)>, bg_matches:
     let lines = Vec.new<str>()
     lines.push("cases=${cases.len()} blood_goose=${bg_matches}/${cases.len()} differences=${bg_diffs}")
     for item in results.clone() {
-        if !res_equal(item.1.clone(), item.2.clone()) {
-            lines.push("DIFF ${item.0}: blood=(${describe(item.1.clone())}) goose=(${describe(item.2.clone())})")
+        if !res_equal(item.1, item.2) {
+            lines.push("DIFF ${item.0}: blood=(${describe(item.1)}) goose=(${describe(item.2)})")
         }
     }
     let out = std.text.join(lines, "\n")
@@ -229,11 +214,11 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
         std.sys.Stdio.write_err_bytes(std.bytes.of_str("${opts.bad}\nusage: differential_real.blood [--write PATH] [--blood PATH] [--goose PATH]\n").view_of()) ?? ()
         return 2u8
     }
-    if !blood_tools.common.exists(opts.blood.clone()) {
+    if !blood_tools.common.exists(opts.blood) {
         std.sys.Stdio.eprintln("missing input: ${opts.blood}")
         return 2u8
     }
-    if !blood_tools.common.exists(opts.goose.clone()) {
+    if !blood_tools.common.exists(opts.goose) {
         std.sys.Stdio.eprintln("missing input: ${opts.goose}")
         return 2u8
     }
@@ -251,16 +236,16 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
         let stem = case.name.replace(" ", "_")
         let wb = "${work_root()}/${stem}/blood"
         let wg = "${work_root()}/${stem}/goose"
-        let rb = run_case(opts.blood.clone(), case.args.clone(), wb, case.watch.clone())
-        let rg = run_case(opts.goose.clone(), case.args.clone(), wg, case.watch.clone())
-        if res_equal(rb.clone(), rg.clone()) { bg_matches += 1i64 } else { bg_diffs += 1i64 }
+        let rb = run_case(opts.blood, case.args, wb, case.watch)
+        let rg = run_case(opts.goose, case.args, wg, case.watch)
+        if res_equal(rb, rg) { bg_matches += 1i64 } else { bg_diffs += 1i64 }
         results.push((case.name.clone(), rb, rg))
     }
-    let md = render_md(cases.clone(), results.clone(), bg_matches, bg_diffs)
+    let md = render_md(cases, results, bg_matches, bg_diffs)
     if opts.write.len() > 0u64 {
-        blood_tools.common.write_text(opts.write.clone(), md)
+        blood_tools.common.write_text(opts.write, md)
         std.sys.Stdio.eprintln("wrote ${opts.write}")
     }
-    std.sys.Stdio.write_out(std.bytes.of_str(render_text(cases.clone(), results.clone(), bg_matches, bg_diffs)).view_of())?
+    std.sys.Stdio.write_out(std.bytes.of_str(render_text(cases, results, bg_matches, bg_diffs)).view_of())?
     if bg_diffs == 0i64 { 0u8 } else { 1u8 }
 }

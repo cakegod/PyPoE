@@ -72,11 +72,7 @@ priv fn make_env(root: str) -> Vec<str> needs { std.sys.Env, std.sys.Fs } {
     out.push("CPATH=${inc}")
     out.push("C_INCLUDE_PATH=${inc}")
     out.push("LIBRARY_PATH=${lib}")
-    for entry in [("GOOSE_HOME", "home"), ("TMPDIR", "tmp"), ("XDG_CACHE_HOME", "xdg")] {
-        let path = "${root}/.cache/goose/${entry.1}"
-        std.sys.Fs.make_dir_all(path) catch { std.sys.IoError { .. } => () }
-        out.push("${entry.0}=${path}")
-    }
+    for e in blood_tools.common.goose_dir_env(root) { out.push(e.clone()) }
     out
 }
 
@@ -114,7 +110,7 @@ priv fn md_note(s: str) -> str {
     one.replace("|", "\\|")
 }
 
-priv fn render_from_json(root: str, src: str, out_path: str, timeout_text: str, jobs_text: str) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+priv fn render_from_json(root: str, src: str, timeout_s: f64, out_path: str, jobs_text: str) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     let path = if src.starts_with("/") { src.clone() } else { "${root}/${src}" }
     let raw = try { std.sys.Fs.read_text(path)? } catch {
         std.sys.IoError { .. } => return 1u8,
@@ -123,7 +119,6 @@ priv fn render_from_json(root: str, src: str, out_path: str, timeout_text: str, 
     let doc = try { std.json.Value.parse(raw)? } catch { std.json.Bad { .. } => return 1u8 }
     let results = doc.get("results") ?? std.json.Value.Null
     let wall = jf(doc.get("elapsed_seconds") ?? std.json.Value.Null)
-    let timeout_s = try { std.num.parse_f64(timeout_text)? } catch { std.Malformed { .. } => 20.0 }
     let jobs = try { std.num.parse_i64(jobs_text)? } catch { std.Malformed { .. } => 4i64, std.Overflow { .. } => 4i64 }
     let timeout_label = if timeout_s == (timeout_s.to_i64()).to_f64() { "${timeout_s.to_i64()}" } else { fixed2((timeout_s * 100.0 + 0.5).to_u64()) }
     let guard_s = timeout_s + 8.0
@@ -162,10 +157,10 @@ priv fn render_from_json(root: str, src: str, out_path: str, timeout_text: str, 
     out.push("| Suite | Status | Seconds | Note |\n|---|---|---:|---|\n")
     out.push(table)
     let target = if out_path.starts_with("/") { out_path.clone() } else { "${root}/${out_path}" }
-    let parent = std.path.parent(target) catch { std.NotFound { .. } => "" }
-    if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => () } }
+    let parent = std.path.parent(target) catch { std.NotFound { .. } => { blood_tools.common.ignore_io(); "" } }
+    if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() } }
     std.sys.write_text(target, out) catch { std.sys.IoError { .. } => return 1u8 }
-    std.sys.Stdio.write_out("wrote ${out_path}\n") catch { std.sys.IoError { .. } => () }
+    std.sys.Stdio.write_out("wrote ${out_path}\n") catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() }
     0u8
 }
 
@@ -181,7 +176,7 @@ priv fn make_row(suite: str, o: std.sys.Output) -> Row {
         row.cs = (o.elapsed_ms + 5u64) / 10u64
         row.rc = blood_tools.common.status_code(o.status)
         row.status = if row.rc == 0i64 { "passed" } else { "failed" }
-        row.tail = last_tail(o.stdout.clone(), o.stderr.clone())
+        row.tail = last_tail(o.stdout, o.stderr)
     }
     row
 }
@@ -217,18 +212,18 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
     let root = std.path.resolve(".") catch { std.sys.IoError { .. } => "." }
     if from_json.len() > 0u64 {
         if write_path.len() == 0u64 { return 2u8 }
-        return render_from_json(root.clone(), from_json, write_path, timeout_text.clone(), jobs_text.clone())
+        return render_from_json(root, from_json, timeout_s, write_path, jobs_text)
     }
     let suites: Vec<str> = Vec.new<str>()
     blood_tools.common.walk_suffix("${root}/goose", "goose", ".test.goose", mut suites)
-    suites.sort_by { a, b => std.text.cmp(a.clone(), b.clone()) }
+    suites.sort_by { a, b => std.text.cmp(a, b) }
     let env = make_env(root)
     let cmds: Vec<std.sys.Command> = Vec.with_capacity<std.sys.Command>(suites.len())
     for suite in suites.clone() {
         let cmd = std.sys.command("bash")
         std.sys.arg(mut cmd, "tools/goose-test")
         std.sys.arg(mut cmd, "run")
-        std.sys.arg(mut cmd, suite.clone())
+        std.sys.arg(mut cmd, suite)
         std.sys.arg(mut cmd, "--native")
         std.sys.arg(mut cmd, "--allow-skipped")
         std.sys.arg(mut cmd, "--timeout")
@@ -244,8 +239,8 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
     let rows: Vec<Row> = Vec.with_capacity<Row>(suites.len())
     let batch_err = std.sys.run_batch_each(cmds, jobs, mut outs, mut progress, { p, o =>
         let row = make_row(suites[p.last_index].clone(), o)
-        let line = "${blood_tools.common.pad_right(row.status.clone(), 7u64)} ${blood_tools.common.pad_left(fixed2(row.cs), 6u64)}s ${row.suite.clone()}\n"
-        std.sys.Stdio.write_out(line) catch { std.sys.IoError { .. } => () }
+        let line = "${blood_tools.common.pad_right(row.status, 7u64)} ${blood_tools.common.pad_left(fixed2(row.cs), 6u64)}s ${row.suite}\n"
+        std.sys.Stdio.write_out(line) catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() }
         rows.push(row)
         true
     })
@@ -255,7 +250,7 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
     }
     let wall_ms = (std.time.wall_ns() - wall_ns).to_u64() / 1_000_000u64
     let wall_cs = (wall_ms + 5u64) / 10u64
-    rows.sort_by { a, b => std.text.cmp(a.suite.clone(), b.suite.clone()) }
+    rows.sort_by { a, b => std.text.cmp(a.suite, b.suite) }
     let passed = 0u64
     let timeout_count = 0u64
     let failed = 0u64
@@ -282,8 +277,8 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
     }
     text.push("  ]\n}\n")
     let target = if out_path.starts_with("/") { out_path.clone() } else { "${root}/${out_path}" }
-    let parent = std.path.parent(target) catch { std.NotFound { .. } => "" }
-    if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => () } }
+    let parent = std.path.parent(target) catch { std.NotFound { .. } => { blood_tools.common.ignore_io(); "" } }
+    if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() } }
     std.sys.write_text(target, text) catch { std.sys.IoError { .. } => return 1u8 }
     let counts = "{"
     for idx in 0..order.len() {
@@ -296,7 +291,7 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
     let line = "SUMMARY ${counts} wall_time=${fixed1_cs(wall_cs)}s sum_suite_time=${fixed1_cs(sum_cs)}s\n"
     std.sys.Stdio.write_out(line) ?? ()
     if write_path.len() > 0u64 {
-        let rc = render_from_json(root.clone(), out_path.clone(), write_path, timeout_text.clone(), jobs_text.clone())
+        let rc = render_from_json(root, out_path, timeout_s, write_path, jobs_text)
         if rc != 0u8 { return rc }
     }
     0u8

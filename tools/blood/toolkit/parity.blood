@@ -9,15 +9,13 @@ priv struct Proc {
 }
 
 
-priv fn env_entries(root: str) -> Vec<str> needs { std.sys.Env } {
+priv fn env_entries(root: str) -> Vec<str> needs { std.sys.Env, std.sys.Fs } {
     let out: Vec<str> = Vec.new<str>()
     for pair in std.sys.Env.vars() {
         if pair.0 == "GOOSE_HOME" || pair.0 == "TMPDIR" || pair.0 == "XDG_CACHE_HOME" { continue }
         out.push("${pair.0}=${pair.1}")
     }
-    out.push("GOOSE_HOME=${root}/.cache/goose/home")
-    out.push("TMPDIR=${root}/.cache/goose/tmp")
-    out.push("XDG_CACHE_HOME=${root}/.cache/goose/xdg")
+    for e in blood_tools.common.goose_dir_env(root) { out.push(e.clone()) }
     out
 }
 
@@ -125,17 +123,17 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
     cases.push(("objects+ascii", ["--objects", "--ascii"]))
     cases.push(("all flags", ["--objects", "--record-length", "--virtual-fields", "--ascii", "--compact"]))
     let failures = 0i64
-    for entry in cases.clone() {
-        let full = blood_tools.common.concat(base.clone(), entry.1.clone())
-        let b = run_cmd(blood_tools.common.concat([blood.clone()], full.clone()), root, env.clone())
-        let g = run_cmd(blood_tools.common.concat([goose.clone()], full.clone()), root, env.clone())
+    for entry in cases {
+        let full = blood_tools.common.concat(base, entry.1)
+        let b = run_cmd(blood_tools.common.concat([blood.clone()], full), root, env)
+        let g = run_cmd(blood_tools.common.concat([goose.clone()], full), root, env)
         let same = if goose_exists { same_proc(b, g) } else { true }
         let rows = if goose_exists {
             "blood:rc=${b.rc},out=${b.stdout.len()},err=${b.stderr.len()} goose:rc=${g.rc},out=${g.stdout.len()},err=${g.stderr.len()}"
         } else {
             "blood:rc=${b.rc},out=${b.stdout.len()},err=${b.stderr.len()}"
         }
-        let line = "${blood_tools.common.pad_right(entry.0.clone(), 28u64)} ${blood_tools.common.pad_left("${b.stdout.len()}", 7u64)} bytes  sha256=${blood_tools.common.hex_of(b.stdout.clone())[0..16u64]}  ${if same { "OK" } else { "MISMATCH" }}  [${rows}]\n"
+        let line = "${blood_tools.common.pad_right(entry.0, 28u64)} ${blood_tools.common.pad_left("${b.stdout.len()}", 7u64)} bytes  sha256=${blood_tools.common.sha_str(b.stdout.view_of())[0..16u64]}  ${if same { "OK" } else { "MISMATCH" }}  [${rows}]\n"
         std.sys.Stdio.write_out(line) ?? ()
         if !same { failures += 1i64 }
     }
@@ -146,36 +144,36 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
         ["table", "find", "--game", "1", "--patch", "0.5.5.10"],
         ["--help"],
     ]
-    for extra in extra_cases.clone() {
-        let b = run_cmd(blood_tools.common.concat([blood.clone()], extra.clone()), root, env.clone())
-        let g = run_cmd(blood_tools.common.concat([goose.clone()], extra.clone()), root, env.clone())
+    for extra in extra_cases {
+        let b = run_cmd(blood_tools.common.concat([blood.clone()], extra), root, env)
+        let g = run_cmd(blood_tools.common.concat([goose.clone()], extra), root, env)
         let same = if goose_exists { same_proc(b, g) } else { true }
         let rows = if goose_exists {
             "blood:rc=${b.rc},out=${b.stdout.len()},err=${b.stderr.len()}; goose:rc=${g.rc},out=${g.stdout.len()},err=${g.stderr.len()}"
         } else {
             "blood:rc=${b.rc},out=${b.stdout.len()},err=${b.stderr.len()}"
         }
-        let label = "pypoe ${std.text.join(extra.clone(), " ")}"
+        let label = "pypoe ${std.text.join(extra, " ")}"
         let line = "${blood_tools.common.pad_right(label, 58u64)} ${if same { "OK" } else { "MISMATCH" }}  [${rows}]\n"
         std.sys.Stdio.write_out(line) ?? ()
         if !same { failures += 1i64 }
     }
     let missing: Vec<str> = ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "/missing", "ItemClasses.dat"]
-    let b = run_cmd(blood_tools.common.concat([blood.clone()], missing.clone()), root, env.clone())
-    let g = run_cmd(blood_tools.common.concat([goose.clone()], missing.clone()), root, env.clone())
+    let b = run_cmd(blood_tools.common.concat([blood.clone()], missing), root, env)
+    let g = run_cmd(blood_tools.common.concat([goose.clone()], missing), root, env)
     let same = if goose_exists { same_proc(b, g) } else { true }
     let rows = if goose_exists {
         "blood:rc=${b.rc},out=${b.stdout.len()},err=${b.stderr.len()}; goose:rc=${g.rc},out=${g.stdout.len()},err=${g.stderr.len()}"
     } else {
         "blood:rc=${b.rc},out=${b.stdout.len()},err=${b.stderr.len()}"
     }
-    let line = "${blood_tools.common.pad_right("pypoe ${std.text.join(missing.clone(), " ")}", 58u64)} ${if same { "OK" } else { "MISMATCH" }}  [${rows}]\n"
+    let line = "${blood_tools.common.pad_right("pypoe ${std.text.join(missing, " ")}", 58u64)} ${if same { "OK" } else { "MISMATCH" }}  [${rows}]\n"
     std.sys.Stdio.write_out(line) ?? ()
     if !same { failures += 1i64 }
     let tail_cases: Vec<Vec<str>> = [["--version"], ["bogus"], ["gem", "check"]]
-    for extra in tail_cases.clone() {
-        let r = run_cmd(blood_tools.common.concat([blood.clone()], extra.clone()), root, env.clone())
-        let line = "blood ${blood_tools.common.pad_right(std.text.join(extra.clone(), " "), 52u64)} rc=${r.rc} out=${bytes_repr(slice_bytes(r.stdout.clone(), 50u64))} err=${bytes_repr(slice_bytes(r.stderr.clone(), 80u64))}\n"
+    for extra in tail_cases {
+        let r = run_cmd(blood_tools.common.concat([blood.clone()], extra), root, env)
+        let line = "blood ${blood_tools.common.pad_right(std.text.join(extra, " "), 52u64)} rc=${r.rc} out=${bytes_repr(slice_bytes(r.stdout, 50u64))} err=${bytes_repr(slice_bytes(r.stderr, 80u64))}\n"
         std.sys.Stdio.write_out(line) ?? ()
     }
     std.sys.Stdio.write_out("RESULT ${if failures == 0i64 { "PASS" } else { "FAIL (${failures})" }}\n") ?? ()

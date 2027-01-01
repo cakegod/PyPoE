@@ -21,6 +21,7 @@ run_test() {
     (cd blood && ../tools/blood/blood test)
 }
 run_lint() {
+    tools/blood/blood lint
     (cd blood && ../tools/blood/blood lint)
 }
 run_build() {

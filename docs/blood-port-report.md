@@ -327,7 +327,7 @@ synthetic and is not counted as real data. Full details are in
   (rebuild FFI archives/plugin + Arrow runtime), `blood`/`clang` wrappers,
   `check.sh` (check/test/lint/build), `ci.sh` (Blood CI gate), and the Blood tools
   package in `toolkit/` (`common.blood`, `fixture.blood`, one module per tool,
-  and split benchmark measure/systems/report modules) declared in the root
+  and split benchmark measure/systems/stats/results/report modules) declared in the root
   `workspace.blood`. The existing `parity.blood`, `compare-goose.blood`,
   `differential.blood`, `differential_real.blood`, `benchmark.blood`,
   `goose-suite-times.blood` and `mapping.blood` paths are thin CLI wrappers

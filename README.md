@@ -7,7 +7,7 @@ native Blood port and the native Goose reference implementation only.
 
 ## Build the Blood CLI (Linux x86-64)
 
-The Blood port uses the pinned `0.0.29` toolchain. Install the build
+The Blood port uses the pinned `0.0.30` toolchain. Install the build
 prerequisites. On Ubuntu, for example:
 
 ```sh
@@ -26,7 +26,7 @@ cd blood
 ```
 
 The example prints `Spinehail` and `Widowhail` without downloading game data.
-Setup resolves the pinned Blood `0.0.29` toolchain, Clang/lld 18, FFI headers
+Setup resolves the pinned Blood `0.0.30` toolchain, Clang/lld 18, FFI headers
 and libraries, and builds the workspace wrappers under `tools/blood/`. Setup
 and the first build need internet access and a cold cache.
 

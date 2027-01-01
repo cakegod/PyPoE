@@ -8,7 +8,7 @@ harnesses in the tree.
 
 - Linux x86-64 with Git, a C/C++ toolchain, Clang/lld 18 and the FFI
   development libraries listed in the README.
-- The pinned Blood `0.0.29` toolchain, installed by
+- The pinned Blood `0.0.30` toolchain, installed by
   `tools/blood/setup-toolchain.sh`.
 - For Goose comparisons, the native Goose v2026.6 toolchain installed by
   `make setup`.
@@ -66,7 +66,7 @@ tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs
 ## Documentation
 
 Update the generated evidence documents with the commands above, and keep the
-exact toolchain version name `0.0.29` in docs, the package manifest and the
+exact toolchain version name `0.0.30` in docs, the package manifest and the
 setup script. `docs/real-game-data-needed.txt` lists the remaining real-data
 coverage gap.
 

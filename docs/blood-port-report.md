@@ -1,10 +1,10 @@
 # Blood port report
 
 Branch: `refactor/blood`, created from `refactor/goose` at `0b6d8ae7`.
-Blood toolchain: `0.0.29 (#60aab0c7)`, Clang `18.1.3 (1ubuntu1)` and lld 18,
+Blood toolchain: `0.0.30 (#b47e811c)`, Clang `18.1.3 (1ubuntu1)` and lld 18,
 unpacked without root under `.cache/blood-toolchain/` by
 `tools/blood/setup-toolchain.sh`. `tools/blood/build-ffi.sh` builds the FFI
-archives/plugin from source after that setup. The 0.0.29 manifest uses
+archives/plugin from source after that setup. The 0.0.30 manifest uses
 per-target `Ffi.links`; the local `ContextStack` service and internal public
 result/state structs are `@sealed`. Impl keys are package-scoped and the
 source uses no `pub impl`/`priv impl` modifiers. There are no log tests and no
@@ -470,7 +470,7 @@ The same tables are reproduced below.
 - Platform: `Linux` (`x86_64`), kernel `7.0.0-38-generic`
 - CPU: AMD Ryzen 7 3800X 8-Core Processor (4 logical CPUs)
 - Memory: 15.6 GiB
-- Blood toolchain: `0.0.29`; binary: `PyPoE 2.0.0` via `tools/blood/blood build --release`
+- Blood toolchain: `0.0.30`; binary: `PyPoE 2.0.0` via `tools/blood/blood build --release`
 - Goose: `PyPoE 2.0.0` via `tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe`
 - ImageMagick note: Blood uses the unpacked ImageMagick 6 `libMagickWand-6.Q16`; Goose dynamically
   loads an ImageMagick 7 soname. This VM exposes the ABI-compatible symbols through

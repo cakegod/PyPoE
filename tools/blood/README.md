@@ -4,7 +4,7 @@ Run these from the repository root.
 
 | Tool | What it does |
 |---|---|
-| `tools/blood/setup-toolchain.sh` | Unpacks pinned Blood 0.0.29, Clang/lld 18, FFI headers/libs, Kraken codec sources and Arrow/Parquet SDKs; calls `build-ffi.sh`; writes `tools/blood/blood` and `tools/blood/clang`. |
+| `tools/blood/setup-toolchain.sh` | Unpacks pinned Blood 0.0.30, Clang/lld 18, FFI headers/libs, Kraken codec sources and Arrow/Parquet SDKs; calls `build-ffi.sh`; writes `tools/blood/blood` and `tools/blood/clang`. |
 | `tools/blood/build-ffi.sh` | Builds `blood/ffi/lib/libpypoe_codec.a`, `libpypoe_tables.a`, `pypoe_parquet.so` and its private `arrow/` runtime from source; rebuilds stale outputs (`--force` rebuilds all) and compile-checks `dds_codec.c`/`texture_codec.c`. |
 | `tools/blood/check.sh` | Runs `blood check`, `blood test`, `blood lint` and `blood build --release` in `blood/`. Pass a subcommand to run only that step. |
 | `tools/blood/ci.sh` | Blood CI gate: `check`, `test`, `lint`, `build`, `mapping`, `parity` or `all` (mirrors the Goose CI entry points). |
@@ -23,7 +23,7 @@ Run these from the repository root.
 ## Shared Blood tools package
 
 The tool logic lives in `tools/blood/toolkit/`, declared as a member of the root
-`workspace.blood` (Blood `0.0.29`). `common_io.blood` holds shared stdio,
+`workspace.blood` (Blood `0.0.30`). `common_io.blood` holds shared stdio,
 filesystem, environment and process helpers; `common_format.blood` holds shared
 JSON, hashing, comparison and formatting helpers; `fixture.blood` builds the
 schema-driven DAT/bundle/artwork fixtures for differential and benchmark runs.
@@ -57,7 +57,7 @@ tools/blood/setup-toolchain.sh
 
 What `setup-toolchain.sh` does:
 
-- Downloads/unpacks Blood 0.0.29, Clang/lld 18 and Brotli/ImageMagick 6 headers
+- Downloads/unpacks Blood 0.0.30, Clang/lld 18 and Brotli/ImageMagick 6 headers
   and runtime under `.cache/blood-toolchain/`.
 - Downloads/unpacks the 0.0.8 Kraken/LZNA/BitKnit codec sources and the Apache
   Arrow/Parquet 16.1.0 SDK and runtime under `.cache/blood-ffi/arrow/`.

@@ -1,12 +1,12 @@
 # Blood CLI route parity evidence
 
-Compared the Blood CLI (`blood/pypoe_blood`) built with Blood `0.0.29` against
+Compared the Blood CLI (`blood/pypoe_blood`) built with Blood `0.0.30` against
 the real Goose CLI (`.cache/goose/pypoe`) on the checked-in fixtures and on
 temporary working directories, away from the repository root.
 
 ## Verified matches
 
-- `blood check --all-errors` on `0.0.29`: `ok: check`; `blood test`: **642
+- `blood check --all-errors` on `0.0.30`: `ok: check`; `blood test`: **642
   passed**, 0 failed, 0 refused; `blood lint --format=compact`: exit 0 with **0
   findings**; release build succeeds.
 - `tools/blood/blood run blood_tools.mapping.main -- --check`: **148/148**

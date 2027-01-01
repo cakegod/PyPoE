@@ -12,7 +12,7 @@ are stripped before hashing). Only equal-output cases are timed.
 - Platform: `Linux` (`x86_64`), kernel `7.0.0-38-generic`
 - CPU: AMD Ryzen 7 3800X 8-Core Processor (4 logical CPUs)
 - Memory: 15.6 GiB
-- Blood toolchain: `0.0.29`; binary: `PyPoE 2.0.0` via `tools/blood/blood build --release`
+- Blood toolchain: `0.0.30`; binary: `PyPoE 2.0.0` via `tools/blood/blood build --release`
 - Goose: `PyPoE 2.0.0` via `tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe`
 - ImageMagick note: Blood uses the unpacked ImageMagick 6 `libMagickWand-6.Q16`; Goose dynamically
   loads an ImageMagick 7 soname. This VM exposes the ABI-compatible symbols through

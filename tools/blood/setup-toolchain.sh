@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproducible Blood 0.0.29 toolchain for this machine: no root, no system installs.
+# Reproducible Blood 0.0.30 toolchain for this machine: no root, no system installs.
 # Downloads the pinned Blood release, Ubuntu 24.04 Clang 18.1.3/lld, Brotli and
 # ImageMagick 6 runtime, pyooz Kraken sources and the rootless Arrow/Parquet SDK,
 # then builds codec/tables/Parquet FFI from source via tools/blood/build-ffi.sh
@@ -9,7 +9,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd -P)
 cache="$root/.cache/blood-toolchain"
 ffi="$cache/ffi"
-blood_version=0.0.29
+blood_version=0.0.30
 blood_archive="blood-${blood_version}-linux-x86_64.tar.gz"
 blood_url="https://github.com/anomalyco/blood/releases/download/v${blood_version}"
 
@@ -93,7 +93,7 @@ exec "$d/usr/lib/llvm-18/bin/clang" "$@"
 EOF
 cat > "$root/tools/blood/blood" <<'EOF'
 #!/bin/sh
-# Run pinned Blood 0.0.29 with the workspace Clang wrapper and unpacked FFI libs.
+# Run pinned Blood 0.0.30 with the workspace Clang wrapper and unpacked FFI libs.
 root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
 d="$root/.cache/blood-toolchain"
 export BLOOD_CC="$root/tools/blood/clang"

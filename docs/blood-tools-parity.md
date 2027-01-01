@@ -18,17 +18,17 @@ uses. It closes the open scope question in `docs/blood-port-report.md` sections 
 - **Rewritten for Blood**: toolchain setup, compiler wrappers, FFI build, CI/check
   gate, parity tools, differential tools, Goose-suite mapping, benchmark runner,
   suite timing runner and all `docs/blood-*` evidence/report files.
-- **Toolchain:** pinned Blood `0.0.29`; wrapper `tools/blood/blood` and manifest
-  `blood/package.blood` use the exact version name `0.0.29`.
+- **Toolchain:** pinned Blood `0.0.30`; wrapper `tools/blood/blood` and manifest
+  `blood/package.blood` use the exact version name `0.0.30`.
 
 ## Blood-specific tools (`tools/blood/`)
 
 | File | Role |
 |---|---|
 | `tools/blood/README.md` | Documentation for the Blood toolchain and verification tools. |
-| `tools/blood/blood` | Pinned Blood 0.0.29 compiler wrapper; resolves repo root from its own path. |
+| `tools/blood/blood` | Pinned Blood 0.0.30 compiler wrapper; resolves repo root from its own path. |
 | `tools/blood/clang` | Pinned Clang/lld 18 wrapper with private sysroot and FFI paths. |
-| `tools/blood/setup-toolchain.sh` | Rootless setup of Blood 0.0.29, Clang/lld, ImageMagick/Kraken/Arrow and FFI libraries; regenerates wrappers. |
+| `tools/blood/setup-toolchain.sh` | Rootless setup of Blood 0.0.30, Clang/lld, ImageMagick/Kraken/Arrow and FFI libraries; regenerates wrappers. |
 | `tools/blood/build-ffi.sh` | Rebuilds `libpypoe_codec.a`, `libpypoe_tables.a` and relocatable `pypoe_parquet.so` from source. |
 | `tools/blood/check.sh` | Runs Blood check, test, lint and release build; optional subcommand. |
 | `tools/blood/ci.sh` | Blood CI gate: `check`, `test`, `lint`, `build`, `mapping`, `parity` or `all`. |

@@ -75,7 +75,7 @@ priv fn machine_lines(root: str) -> Vec<str> needs { std.sys.Fs, std.sys.Process
     out.push("- Platform: `Linux` (`${machine}`), kernel `${kernel}`")
     out.push("- CPU: ${cpu_model} (${cpus} logical CPUs)")
     out.push("- Memory: ${f1(mem_kb * 1024.0 / 1073741824.0)} GiB")
-    out.push("- Blood toolchain: `0.0.29`; binary: `${bver}` via `tools/blood/blood build --release`")
+    out.push("- Blood toolchain: `0.0.30`; binary: `${bver}` via `tools/blood/blood build --release`")
     out.push("- Goose: `${gver}` via `tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe`")
     if !avail { out.push("- ImageMagick note: `.cache/benchmark/magick7` shim is not present.") }
     out.push("- ImageMagick note: Blood uses the unpacked ImageMagick 6 `libMagickWand-6.Q16`; Goose dynamically")

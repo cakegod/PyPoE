@@ -216,23 +216,50 @@ fn run_once(root: str, impl: str, case: Case, work: str) -> RunResult needs { st
     std.sys.arg(mut cmd, exe.clone())
     for a in case.argv { std.sys.arg(mut cmd, expand_arg(a, work)) }
     std.sys.in_dir(mut cmd, root)
+    let opts = std.sys.SpawnOptions { stdin: std.sys.StdinMode.Null, stdout: std.sys.Stream.Capture, stderr: std.sys.Stream.Capture, own_group: false, reset_sigpipe: true }
     let start = std.perf.now_ns()
-    let o = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => std.sys.Output { status: std.sys.Exit.Unknown, stdout: "", stderr: "" } }
+    let child = std.sys.spawn_io(cmd, opts) catch { std.sys.IoError { .. } => {
+        let elapsed = std.perf.now_ns() - start
+        return RunResult { rc: 1i64, stdout: "", stderr: "", files: Vec.new<(str, str)>(), wall_ms: elapsed.to_f64() / 1000000.0, rss_mib: 0.0 }
+    } }
+    let pid = child.pid().to_i32()
+    let out = std.bytes.Bytes.new()
+    let err = std.bytes.Bytes.new()
+    loop {
+        let n = child.read_stdout_some(mut out) catch { std.sys.IoError { .. } => 0u64 }
+        if n == 0u64 { break }
+    }
+    loop {
+        let n = child.read_stderr_some(mut err) catch { std.sys.IoError { .. } => 0u64 }
+        if n == 0u64 { break }
+    }
+    match child.detach() {
+        .Ok { .. } => (),
+        .Err { error: std.sys.IoDetachError { child: dc, error: _ } } => {
+            dc.abort()
+            let elapsed = std.perf.now_ns() - start
+            return RunResult { rc: 1i64, stdout: "", stderr: "", files: Vec.new<(str, str)>(), wall_ms: elapsed.to_f64() / 1000000.0, rss_mib: 0.0 }
+        },
+    }
+    let waited = std.perf.wait4_rusage(pid) catch { std.os.Errno { .. } => {
+        let elapsed = std.perf.now_ns() - start
+        return RunResult { rc: 1i64, stdout: "", stderr: "", files: Vec.new<(str, str)>(), wall_ms: elapsed.to_f64() / 1000000.0, rss_mib: 0.0 }
+    } }
     let elapsed = std.perf.now_ns() - start
-    let rc = match o.status {
+    let rc = match waited.0 {
         std.sys.Exit.Code { code } => code.to_i64(),
         std.sys.Exit.Signal { .. } => 128i64,
         std.sys.Exit.Unknown => 1i64,
     }
-    let marker = work.clone()
-    let stdout = o.stdout.replace(marker, "{WORK}")
-    let stderr = o.stderr.replace(marker, "{WORK}")
+    let rss_mib = (waited.1.peak_rss_bytes ?? 0u64).to_f64() / 1048576.0
+    let stdout = (out.to_str() catch { std.Malformed { .. } => "" }).replace(work.clone(), "{WORK}")
+    let stderr = (err.to_str() catch { std.Malformed { .. } => "" }).replace(work.clone(), "{WORK}")
     let files: Vec<(str, str)> = Vec.new<(str, str)>()
     for w in case.watch {
         let wf = watch_digest(watch_path(w, work), work)
         for f in wf { files.push(f.clone()) }
     }
-    RunResult { rc: rc, stdout: stdout, stderr: stderr, files: files, wall_ms: elapsed.to_f64() / 1000000.0, rss_mib: 0.0 }
+    RunResult { rc: rc, stdout: stdout, stderr: stderr, files: files, wall_ms: elapsed.to_f64() / 1000000.0, rss_mib: rss_mib }
 }
 
 fn files_text(files: Vec<(str, str)>) -> str {
@@ -1053,7 +1080,7 @@ fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
             mismatches.push(detail)
             continue
         }
-        rows.push(Row { group: c.group.clone(), name: c.name.clone(), blood_ms: vb.wall_ms, goose_ms: vg.wall_ms })
+        rows.push(Row { group: c.group.clone(), name: c.name.clone(), blood_ms: vb.wall_ms, goose_ms: vg.wall_ms, blood_rss: vb.rss_mib, goose_rss: vg.rss_mib })
         wout("OK ${c.name}: blood=${f2(vb.wall_ms)}ms goose=${f2(vg.wall_ms)}ms\n")
     }
     let mut_systems = ""

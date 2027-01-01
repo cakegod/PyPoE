@@ -411,3 +411,117 @@ test "mod wiki escape protects link pipes and preserves utf8 bytes" {
     assert cmp_wiki_escape("a|b [[Page|Label]] c|d") == "a{{!}}b [[Page|Label]] c{{!}}d"
     assert cmp_wiki_escape("bullet • stays") == "bullet • stays"
 }
+
+test "mod issue helper joins reasons and keeps empty reasons out" {
+    let one = cmp_issue("", "Linked stats disagree with ModType")
+    assert one == "Linked stats disagree with ModType"
+    assert cmp_issue(one, "") == one
+    let two = cmp_issue(one, "No modifier description for the client effect")
+    assert two == "Linked stats disagree with ModType. No modifier description for the client effect"
+}
+
+test "passive replacements honor class overrides, disabled owners and variants" {
+    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    for _i in 0u64..19u64 { tables.push(ct_empty()) }
+    tables[0u64] = ct_table("Id:ref|string Name:ref|string VariantType:int", [
+        [CtValue.Str("anchor_a"), CtValue.Str("Anchor A"), CtValue.Int(7)],
+        [CtValue.Str("dest_a"), CtValue.Str("Dest A"), CtValue.Int(0)],
+        [CtValue.Str("anchor_b"), CtValue.Str("Anchor B"), CtValue.Int(9)],
+        [CtValue.Str("dest_b"), CtValue.Str("Dest B"), CtValue.Int(0)],
+        [CtValue.Str("variant_dest"), CtValue.Str("Variant Dest"), CtValue.Int(0)],
+    ])
+    tables[15u64] = ct_table("Id:ref|string", [[CtValue.Str("Templar")]])
+    tables[4u64] = ct_table("Id:ref|string Disabled:int", [
+        [CtValue.Str("AscOn"), CtValue.Int(0)],
+        [CtValue.Str("AscOff"), CtValue.Int(1)],
+    ])
+    tables[16u64] = ct_table("SkillToOverride:int Override:int CharacterToOverrideFor:int", [
+        [CtValue.Int(0), CtValue.Int(1), CtValue.Int(0)],
+    ])
+    tables[17u64] = ct_table("SkillToOverride:int Override:int AscendancyToOverrideFor:int", [
+        [CtValue.Int(2), CtValue.Int(3), CtValue.Int(1)],
+    ])
+    tables[18u64] = ct_table("Variant:int Type:int", [
+        [CtValue.Int(4), CtValue.Int(7)],
+        [CtValue.Int(3), CtValue.Int(5)],
+    ])
+    let present: Vec<bool> = [true, false, true, false, false]
+    let result = pypoe_blood.passives.passive_replacements(tables, present)
+    assert result.len() == 5u64
+    assert !result[0u64] && result[1u64] && !result[2u64] && !result[3u64] && result[4u64]
+}
+
+test "hidden passive links are sorted and joined with one comma space" {
+    let passives = ct_table("Id:ref|string Name:ref|string", [
+        [CtValue.Str("hidden_b"), CtValue.Str("[DNT] B")],
+        [CtValue.Str("hidden_a"), CtValue.Str("[DNT] A")],
+    ])
+    let graphs = ct_table("Id:ref|string", [[CtValue.Str("TreeOne")]])
+    let edges: Vec<pypoe_blood.passives.PassiveEdge> = [
+        pypoe_blood.passives.PassiveEdge { tree: 0i64, target: 0i64 },
+        pypoe_blood.passives.PassiveEdge { tree: 0i64, target: 1i64 },
+    ]
+    let order: Vec<i64> = [0i64, 1i64]
+    let links = pypoe_blood.passives.passive2_tree_links(passives, graphs, edges, order)
+    assert links.issue == "Linked to hidden passive hidden_a, hidden_b"
+}
+
+test "area2 status separates exportable, reasoned and silent skips" {
+    let areas = ct_table("Id:ref|string Name:ref|string", [
+        [CtValue.Str("TestArea"), CtValue.Str("Test Area")],
+        [CtValue.Str("HiddenReason"), CtValue.Str("Locked Area")],
+        [CtValue.Str("BadArea"), CtValue.Str("")],
+        [CtValue.Str("DntArea"), CtValue.Str("[DNT] Hidden")],
+    ])
+    let playable: Vec<bool> = [true, false, false, false]
+    let ok = pypoe_blood.areas.area2_status(areas, playable, 0i64)
+    assert ok.0 == 0i64
+    let locked = pypoe_blood.areas.area2_status(areas, playable, 1i64)
+    assert locked.0 == 1i64 && locked.1 == "HiddenReason" && locked.2 == "Unverified or disabled area"
+    let missing = pypoe_blood.areas.area2_status(areas, playable, 2i64)
+    assert missing.0 == 1i64 && missing.1 == "BadArea" && missing.2 == "Missing area ID or name"
+    let silent = pypoe_blood.areas.area2_status(areas, playable, 3i64)
+    assert silent.0 == 2i64
+}
+
+test "keyword export counts unmatched rules file rows" {
+    provide { std.sys.Host } {
+        let table = ct_table("Id:ref|string Term:ref|string Definition:ref|string", [
+            [CtValue.Str("Abyssalify"), CtValue.Str("Abyssalify"), CtValue.Str("Test definition")],
+            [CtValue.Str("NoSuchKeywordForTest"), CtValue.Str("No Such Keyword"), CtValue.Str("Test definition")],
+        ])
+        let ids: Vec<(str, i64)> = [("Abyssalify", 0i64), ("NoSuchKeywordForTest", 1i64)]
+        let result = keyword_rules(ids, table)? 
+        assert result.0.len() == 1u64
+        let raw = std.sys.Fs.read_text(data_path("data/keywords.tsv")) ?? ""
+        let mut_lines: i64 = 0i64
+        for line in raw.split("\n") { if line.len() > 0u64 { mut_lines += 1i64 } }
+        assert result.1 == mut_lines - 1i64
+        let pages = keyword_pages_count(table)?
+        assert pages.1 == result.1
+    }
+}
+
+test "passive export increments skipped for rows with empty id or name" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    let passives = ct_table(
+        "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
+        [
+            [CtValue.Str("PassiveGood"), CtValue.Str("Good Node"), CtValue.Str(""), CtValue.Str("Art/icon.dds"), CtValue.Int(0), CtValue.Int(0)],
+            [CtValue.Str(""), CtValue.Str(""), CtValue.Str(""), CtValue.Str(""), CtValue.Int(0), CtValue.Int(0)],
+        ],
+    )
+    let tables = CmpPassiveTables {
+        passives: passives,
+        alternate: ct_empty(), graphs: ct_empty(), stats: ct_empty(), alternate_trees: ct_empty(),
+        ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
+        granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
+    }
+    let request = CmpRequest { game_id: 2i64, every: true }
+    let out = CmpDrafts {}
+    let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
+    assert error == ""
+    assert out.pages.len() == 1u64
+    assert out.skipped == 1i64
+    }
+}

@@ -78,3 +78,30 @@ test "stat renderer caches CSD context and renders alternate files by index" {
         td.close_quiet()
     }
 }
+
+test "stat renderer reports assumed zero inputs only outside standalone mode" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-csd-assumed")?
+        let root = td.path().clone()
+        let source = "description\n2 stat_a stat_b\n1\n# # \"{0} and {1}\"\n"
+        assert csd_test_put(root, "stat_descriptions.csd", source)
+        let names: Vec<str> = ["stat_descriptions.csd"]
+        let renderer = stat_renderer_new(true, root, "English", names)
+        let stats: Vec<pypoe_blood.game.Stat> = [
+            pypoe_blood.game.Stat { id: "stat_a", low: 5i64, high: 5i64 },
+        ]
+        let embedded = stat_renderer_lines_mode(renderer, stats, StatLineModes { standalone: false })
+        let found = false
+        for issue in embedded.1.clone() {
+            if issue == "Translation assumed zero for missing inputs: stat_b" { found = true }
+        }
+        assert found
+        let standalone = stat_renderer_lines_mode(renderer, stats, StatLineModes { standalone: true })
+        let leaked = false
+        for issue in standalone.1.clone() {
+            if issue.contains("Translation assumed zero") { leaked = true }
+        }
+        assert !leaked
+        td.close_quiet()
+    }
+}

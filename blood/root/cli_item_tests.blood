@@ -339,3 +339,33 @@ test "item export copies DDS artwork into images directory" {
         td.close_quiet()
     }
 }
+
+test "item export counts empty-name and missing-quest skipped rows" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let td = std.test.TempDir.with_prefix("blood-ci-skips")?
+        let root = td.path().clone()
+        let classes = cit_schema_raw(2i64, "1.0.0.5.2", "ItemClasses", [
+            [("Id", CitValue.Str("Bow")), ("Name", CitValue.Str("Bows"))],
+            [("Id", CitValue.Str("QuestItem")), ("Name", CitValue.Str("Quest Items"))],
+        ])
+        assert cit_table(root, "ItemClasses", classes)
+        let base = cit_schema_raw(2i64, "1.0.0.5.2", "BaseItemTypes", [
+            [("Id", CitValue.Str("Metadata/Items/Weapons/BowTest")), ("Name", CitValue.Str("Test Bow")), ("ItemClass", CitValue.Int(0i64)), ("DropLevel", CitValue.Int(1i64))],
+            [("Id", CitValue.Str("Metadata/Items/Weapons/BowEmpty")), ("Name", CitValue.Str("")), ("ItemClass", CitValue.Int(0i64)), ("DropLevel", CitValue.Int(1i64))],
+            [("Id", CitValue.Str("Metadata/Items/QuestItems/MissingQuest")), ("Name", CitValue.Str("Lost Quest")), ("ItemClass", CitValue.Int(1i64)), ("DropLevel", CitValue.Int(1i64))],
+        ])
+        assert cit_table(root, "BaseItemTypes", base)
+        let names: Vec<str> = ["--data-dir", "--all"]
+        let values: Vec<str> = [root.clone(), ""]
+        let flags: Vec<bool> = [false, true]
+        let inv = RouteInvocation {
+            program: "pypoe", route: "item export",
+            options: OptionList { names: names, values: values, flags: flags },
+        }
+        let result = ci_build_item_drafts(inv)
+        assert result.failure == ""
+        assert result.drafts.len() == 1u64
+        assert result.skipped == 2i64
+        td.close_quiet()
+    }
+}

@@ -347,3 +347,42 @@ test "batch export --fail-fast marks remaining jobs not run and rejects bad snap
         td.close_quiet()
     }
 }
+
+test "batch projections report item, passive and area skip counters" {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-batch-skips")?
+        let root = td.path().clone()
+        let g2 = "1.0.0.5.2"
+        let base_rows: Vec<Vec<(str, RdValue)>> = [
+            [("Id", RdValue.Str("Metadata/Items/Weapons/Bows/BowTest")), ("Name", RdValue.Str("Test Bow")), ("ItemClass", RdValue.Int(0i64)), ("DropLevel", RdValue.Int(7i64))],
+            [("Id", RdValue.Str("Metadata/Items/Weapons/Bows/BowEmpty")), ("Name", RdValue.Str("")), ("ItemClass", RdValue.Int(0i64)), ("DropLevel", RdValue.Int(7i64))],
+            [("Id", RdValue.Str("Metadata/Items/QuestItems/MissingQuest")), ("Name", RdValue.Str("Lost Quest")), ("ItemClass", RdValue.Int(1i64)), ("DropLevel", RdValue.Int(1i64))],
+        ]
+        let class_rows: Vec<Vec<(str, RdValue)>> = [
+            [("Id", RdValue.Str("Bow")), ("Name", RdValue.Str("Bow"))],
+            [("Id", RdValue.Str("QuestItem")), ("Name", RdValue.Str("Quest Item"))],
+        ]
+        let passive_rows: Vec<Vec<(str, RdValue)>> = [
+            [("Id", RdValue.Str("passive_good")), ("Name", RdValue.Str("Good Node"))],
+            [("Id", RdValue.Str("")), ("Name", RdValue.Str(""))],
+        ]
+        let area_rows: Vec<Vec<(str, RdValue)>> = [
+            [("Id", RdValue.Str("G1_1")), ("Name", RdValue.Str("The Coast"))],
+            [("Id", RdValue.Str("G1_Bad")), ("Name", RdValue.Str(""))],
+        ]
+        assert rd_put_table(root, "BaseItemTypes", rd_safe(2i64, g2, "BaseItemTypes", base_rows))
+        assert rd_put_table(root, "ItemClasses", rd_safe(2i64, g2, "ItemClasses", class_rows))
+        assert rd_put_table(root, "PassiveSkills", rd_safe(2i64, g2, "PassiveSkills", passive_rows))
+        assert rd_put_table(root, "WorldAreas", rd_safe(2i64, g2, "WorldAreas", area_rows))
+        let items = batch_family_projection(root, g2, "English", 2i64, "items") ?? (Vec.new<BatchDraft>(), -1i64)
+        assert items.0.len() >= 1u64
+        assert items.1 == 2i64
+        let passive = batch_family_projection(root, g2, "English", 2i64, "passive") ?? (Vec.new<BatchDraft>(), -1i64)
+        assert passive.0.len() == 1u64
+        assert passive.1 == 1i64
+        let areas = batch_family_projection(root, g2, "English", 2i64, "area") ?? (Vec.new<BatchDraft>(), -1i64)
+        assert areas.0.len() >= 1u64
+        assert areas.1 == 1i64
+        td.close_quiet()
+    }
+}

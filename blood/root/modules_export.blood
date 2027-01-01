@@ -721,46 +721,71 @@ pub fn modern_packs(t: Vec<pypoe_blood.game.Table>) -> (Vec<ModulePage>, i64) fa
 
 
 /// Object stats module (Metadata/Characters/Character.ot and Monster.ot).
+fn module_plain_text(text: str) -> str {
+    let out = ""
+    let i: u64 = 0u64
+    while i < text.len() {
+        if i + 1u64 < text.len() && text.byte(i) == 91u8 && text.byte(i + 1u64) == 91u8 {
+            let rest = "${text[i + 2u64..]}"
+            let close = rest.find("]]") catch { std.NotFound { .. } => u64.MAX }
+            if close != u64.MAX {
+                let token = "${rest[0u64..close]}"
+                let bar = token.find("|") catch { std.NotFound { .. } => u64.MAX }
+                if bar != u64.MAX { out.push("${token[bar + 1u64..]}") } else { out.push(token) }
+                i += close + 4u64
+                continue
+            }
+        }
+        out.push_scalar(text.byte(i).to_u32())
+        i += 1u64
+    }
+    out
+}
+
 pub fn object_stats_pages(root: str, build: str, lang: str, game_id: i64) -> Vec<ModulePage> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
     let pages: Vec<ModulePage> = Vec.new<ModulePage>()
     let first = game_id == 1i64
     let paths: Vec<str> = Vec.new<str>()
-    if first {
-        paths.push("Metadata/Characters/Character.ot")
-        paths.push("Metadata/Monsters/Monster.ot")
-    } else {
-        paths.push("Data/Characters/Character.ot")
-        paths.push("Data/Monsters/Monster.ot")
-    }
+    paths.push("Metadata/Characters/Character.ot")
+    paths.push("Metadata/Monsters/Monster.ot")
+    let csd = if first { "Metadata/StatDescriptions/stat_descriptions.csd" } else { "Data/StatDescriptions/stat_descriptions.csd" }
+    paths.push(csd)
     let mut_idx = pypoe_blood.storage.Index {}
     if !pypoe_blood.storage.index_data(root, paths.view_of(), mut mut_idx, 1i64) {
         fail RootError.Failure { message: "Cannot read object index." }
     }
+    let csd_names: Vec<str> = Vec.new<str>()
+    if first { csd_names.push("stat_descriptions.csd") } else { csd_names.push("stat_descriptions.csd") }
+    let renderer = if first { stat_renderer_new(true, root, lang, csd_names) } else { stat_renderer_new(false, root, lang, csd_names) }
+    let file = renderer.file
     for name_i in 0i64..2i64 {
         let stem = if first { if name_i == 0i64 { "Character" } else { "Monster" } } else if name_i == 0i64 { "character" } else { "monster" }
+        let row_name = if name_i == 0i64 { "Character" } else { "Monster" }
         let body = rows(first)
         let loaded = pypoe_blood.storage.load(root, "${paths[name_i.to_u64()]}", mut_idx)
         if loaded.1 {
-            // Object templates use key-values; parse simple `Stats` entries from
-            // the decoded text as a fallback when the binary parser lacks parents.
-            let raw_text = std.text.from_utf8_lossy(loaded.0.view_of())
+            let raw_text = pypoe_blood.game.stat_text(loaded.0.view_of(), false).0
             let active = false
             for line in raw_text.split("\n") {
                 let trimmed = "${line.trim()}"
                 if trimmed == "Stats" { active = true; continue }
                 if !active { continue }
                 if trimmed == "}" { break }
-                let parts = trimmed.split("=")
-                if parts.len() != 2u64 { continue }
-                let key = "${parts[0].trim()}"
-                let value = "${parts[1].trim()}"
-                if value == "0" { continue }
-                if key.len() == 0u64 { continue }
+                let at = trimmed.find("=") catch { std.NotFound { .. } => u64.MAX }
+                if at == u64.MAX { continue }
+                let key = "${trimmed[0u64..at].trim()}"
+                let rhs = "${trimmed[at + 1u64..].trim()}"
+                let parsed = cs_parse_i64(rhs)
+                if !parsed.1 || parsed.0 == 0i64 { continue }
+                let n = parsed.0
                 begin_row(mut body)
-                string_field(mut body, "name", if first { if name_i == 0i64 { "Character" } else { "Monster" } } else { "character" })
+                string_field(mut body, "name", row_name)
                 string_field(mut body, "id", key)
-                raw_field(mut body, "value", value)
-                if first && name_i == 0i64 { raw_field(mut body, "name_key", "\"Character\"") }
+                raw_field(mut body, "value", "${n}")
+                let lines: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+                lines.push(pypoe_blood.game.Stat { id: key, low: n, high: n })
+                let rendered = stat_renderer_lines_at(renderer, file, lines, true)
+                string_field(mut body, "stat_text", module_plain_text(rendered.0))
                 end_row(mut body)
             }
         }

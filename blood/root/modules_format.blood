@@ -106,7 +106,7 @@ pub fn lua_identifier(text: str) -> bool {
 
 pub fn lua_key(text: str) -> str {
     if lua_identifier(text) { return text.clone() }
-    "[\"$text\"]"
+    "[${m_single_quote(text)}]"
 }
 
 
@@ -124,33 +124,38 @@ pub struct QuoteFlags { pub br: bool = false, pub key: bool = false }
 pub fn first_quote(text: str, flags: QuoteFlags) -> str {
     let br = flags.br
     let key = flags.key
-    let out = "\""
+    let out: Vec<u8> = Vec.new<u8>()
+    out.push(34u8)
     for i in 0u64..text.len() {
         let c = text.byte(i)
         if c == 13u8 {
-            if key { out.push("\\r") }
+            if key { out.push(92u8); out.push(114u8) }
             continue
         }
         if c == 10u8 {
-            out.push(if br { "<br>" } else { "\\n" })
+            if br {
+                out.push(60u8); out.push(98u8); out.push(114u8); out.push(62u8)
+            } else { out.push(92u8); out.push(110u8) }
             continue
         }
-        if c == 34u8 || c == 92u8 { out.push("\\") }
-        std.text.push_scalar(mut out, c.to_u32())
+        if c == 34u8 || c == 92u8 { out.push(92u8) }
+        out.push(c)
     }
-    out.push("\"")
-    out
+    out.push(34u8)
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 
 pub fn module_string(s: str, br: bool) -> str {
-    let text = ""
+    let buf: Vec<u8> = Vec.new<u8>()
     for i in 0u64..s.len() {
         let c = s.byte(i)
         if c == 13u8 { continue }
-        if br && c == 10u8 { text.push("<br>") } else { std.text.push_scalar(mut text, c.to_u32()) }
+        if br && c == 10u8 {
+            buf.push(60u8); buf.push(98u8); buf.push(114u8); buf.push(62u8)
+        } else { buf.push(c) }
     }
-    m_single_quote(text)
+    m_single_quote(std.text.from_utf8_lossy(buf.view_of()))
 }
 
 
@@ -339,16 +344,17 @@ pub fn minimap_pages(t: pypoe_blood.game.Table, first: bool) -> (ModulePage, Mod
 
 
 pub fn m_single_quote(text: str) -> str {
-    let out = "'"
+    let out: Vec<u8> = Vec.new<u8>()
+    out.push(39u8)
     for i in 0u64..text.len() {
         let c = text.byte(i)
-        if c == 10u8 { out.push("\\n")
-        } else if c == 13u8 { out.push("\\r")
-        } else {
-            if c == 39u8 || c == 92u8 { out.push("\\") }
-            std.text.push_scalar(mut out, c.to_u32())
+        if c == 10u8 { out.push(92u8); out.push(110u8) }
+        else if c == 13u8 { out.push(92u8); out.push(114u8) }
+        else {
+            if c == 39u8 || c == 92u8 { out.push(92u8) }
+            out.push(c)
         }
     }
-    out.push("'")
-    out
+    out.push(39u8)
+    std.text.from_utf8_lossy(out.view_of())
 }

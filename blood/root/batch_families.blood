@@ -308,6 +308,7 @@ fn bf_passives(root: str, build: str, lang: str, game_id: i64, alternate: bool, 
         buff_definitions: bf_load_opt(mut cache, root, build, lang, game_id, "BuffDefinitions"),
         client_strings: bf_load_opt(mut cache, root, build, lang, game_id, "ClientStrings"),
         base_item_types: bf_load_opt(mut cache, root, build, lang, game_id, "BaseItemTypes"),
+        keywords: bf_load_opt(mut cache, root, build, lang, game_id, "KeywordPopups"),
     }
     let request = CmpRequest { game_id: game_id, every: true, alternate: alternate }
     let rows = CmpRows { alternate: alternate }

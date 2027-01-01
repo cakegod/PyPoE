@@ -405,3 +405,9 @@ fn ct_write_table(root: str, table: str, layout: str, rows: Vec<Vec<CtValue>>) -
     try { std.sys.Fs.write(path, bytes)? } catch { std.sys.IoError { .. } => return -1i64 }
     built.count
 }
+
+test "mod wiki escape protects link pipes and preserves utf8 bytes" {
+    assert cmp_wiki_escape("[[Blood Loss|Blood Loss]]") == "[[Blood Loss|Blood Loss]]"
+    assert cmp_wiki_escape("a|b [[Page|Label]] c|d") == "a{{!}}b [[Page|Label]] c{{!}}d"
+    assert cmp_wiki_escape("bullet • stays") == "bullet • stays"
+}

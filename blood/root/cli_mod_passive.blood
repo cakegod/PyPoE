@@ -90,6 +90,7 @@ pub struct CmpPassiveTables {
     pub buff_definitions: pypoe_blood.game.Table
     pub client_strings: pypoe_blood.game.Table
     pub base_item_types: pypoe_blood.game.Table
+    pub keywords: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 }
 }
 
 priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {

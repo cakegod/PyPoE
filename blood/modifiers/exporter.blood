@@ -116,7 +116,7 @@ pub fn mod_title(name: str) -> str {
 }
 
 fn mod_split_once(s: str, needle: str) -> (str, str, bool) {
-    let at = s.find(needle) catch { std.NotFound { .. } => return ("", "", false) }
+    let at = s.find(needle) catch { std.NotFound { .. } => return ("${s}", "", false) }
     ("${s[0u64..at]}", "${s[at + needle.len()..]}", true)
 }
 

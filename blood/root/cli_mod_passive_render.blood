@@ -21,33 +21,66 @@ pub fn cmp_issue(issues: str, reason: str) -> str {
 }
 
 
+fn cmp_escape_plain(mut out: str, part: str) {
+    let run: u64 = 0u64
+    for i in 0u64..part.len() {
+        if part.byte(i) == 124u8 {
+            if i > run { out.push("${part[run..i]}") }
+            out.push("{{!}}")
+            run = i + 1u64
+        }
+    }
+    if run < part.len() { out.push("${part[run..]}") }
+}
+
 pub fn cmp_wiki_escape(value: str) -> str {
     let out = ""
-    for i in 0u64..value.len() {
-        let c = value.byte(i)
-        if c == 124u8 { out.push("{{!}}") }
-        else if c == 61u8 { out.push("{{=}}") }
-        else if c == 123u8 { out.push("{{") }
-        else if c == 125u8 { out.push("}}") }
-        else { std.text.push_scalar(mut out, c.to_u32()) }
+    let closers: Vec<u8> = Vec.new<u8>()
+    let mut_i: u64 = 0u64
+    let mut_start: u64 = 0u64
+    while mut_i < value.len() {
+        let c = value.byte(mut_i)
+        if mut_i + 1u64 < value.len() && c == value.byte(mut_i + 1u64) {
+            if c == 91u8 || c == 123u8 {
+                if closers.len() == 0u64 {
+                    cmp_escape_plain(mut out, "${value[mut_start..mut_i]}")
+                    mut_start = mut_i
+                }
+                closers.push(if c == 91u8 { 93u8 } else { 125u8 })
+                mut_i += 2u64
+                continue
+            }
+            if closers.len() > 0u64 && c == closers[closers.len() - 1u64] {
+                let _popped = closers.pop() catch { std.NotFound { .. } => 0u8 }
+                mut_i += 2u64
+                if closers.len() == 0u64 {
+                    out.push("${value[mut_start..mut_i]}")
+                    mut_start = mut_i
+                }
+                continue
+            }
+        }
+        mut_i += 1u64
     }
+    cmp_escape_plain(mut out, "${value[mut_start..]}")
     out
 }
 
-
 pub fn cmp_lua_escape(value: str) -> str {
     let out = ""
+    let run: u64 = 0u64
     for i in 0u64..value.len() {
         let c = value.byte(i)
         if c == 34u8 || c == 92u8 || c < 32u8 || c == 127u8 {
+            if i > run { out.push("${value[run..i]}") }
             out.push("\\")
             out.push("${c / 100u8}")
             out.push("${(c / 10u8) % 10u8}")
             out.push("${c % 10u8}")
-        } else {
-            std.text.push_scalar(mut out, c.to_u32())
+            run = i + 1u64
         }
     }
+    if run < value.len() { out.push("${value[run..]}") }
     out
 }
 
@@ -160,7 +193,7 @@ pub fn mod_export_tables_at(
         mod_max_cols.push(tables.mods.column("Stat${i}Max"))
     }
     let mut_domains = cmp_mod_domains(first, build)
-    let mod_csd_names: Vec<str> = ["stat_descriptions.csd", "monster_stat_descriptions.csd",
+    let mod_csd_names: Vec<str> = ["stat_descriptions.csd", "endgame_map_stat_descriptions.csd", "monster_stat_descriptions.csd",
         "chest_stat_descriptions.csd", "deepwater_implicit_stat_descriptions.csd",
         "map_stat_descriptions.csd", "atlas_stat_descriptions.csd", "leaguestone_stat_descriptions.csd",
         "heist_equipment_stat_descriptions.csd", "sentinel_stat_descriptions.csd",
@@ -170,6 +203,30 @@ pub fn mod_export_tables_at(
         "atlas_relic_stat_descriptions.csd", "graft_stat_descriptions.csd",
         "harvest_stat_descriptions.csd", "legion_stat_descriptions.csd"]
     let mod_renderer = stat_renderer_new(first, root, lang, mod_csd_names)
+    let extra_mods: Vec<i64> = Vec.new<i64>()
+    let extra_skills: Vec<i64> = Vec.new<i64>()
+    if !first {
+        for src_i in 0u64..2u64 {
+            let src = if src_i == 0u64 { tables.character_skill_display_mods } else { tables.mod_granted_skills }
+            let col_name = if src_i == 0u64 { "SkillGem" } else { "Skill" }
+            if src.count == 0i64 { continue }
+            let mod_col = src.column("Mod")
+            let gem_col = src.column(col_name)
+            for sr in 0i64..src.count {
+                let mod_cells = src.cells(sr, mod_col)
+                let gem_cells = src.cells(sr, gem_col)
+                if mod_cells.count == 0i64 || mod_cells.missing(0i64) { continue }
+                if gem_cells.count == 0i64 || gem_cells.missing(0i64) { continue }
+                let m = mod_cells.integer(0i64)
+                let gem = gem_cells.integer(0i64)
+                let effects = cs_table_list(tables.skill_gems, gem, "GemEffects")
+                if effects.count == 1i64 {
+                    let skill = cs_table_ref(tables.gem_effects, effects.integer(0i64), "GrantedEffect")
+                    if skill >= 0i64 { extra_mods.push(m); extra_skills.push(skill) }
+                }
+            }
+        }
+    }
     for row in selected.0.clone() {
         let id_pair = tables.mods.text(row, id_col)
         let id = if id_pair.1 { id_pair.0 } else { "" }
@@ -206,6 +263,24 @@ pub fn mod_export_tables_at(
                 if fpair.1 { if groups.len() > 0u64 { groups.push(", ") }; groups.push(fpair.0) }
             }
         }
+        let excluded_ids: Vec<str> = Vec.new<str>()
+        if !first {
+            let buff_main_x = cs_table_ref(tables.mods, row, "BuffTemplate")
+            let buff_other_x = tables.mods.list(row, buff_other_col)
+            for bi in 0i64..buff_other_x.0.count + 1i64 {
+                let buff = if bi == 0i64 { buff_main_x } else if buff_other_x.1 && !buff_other_x.0.missing(bi - 1i64) { buff_other_x.0.integer(bi - 1i64) } else { -1i64 }
+                if buff < 0i64 || buff >= tables.buff_templates.count { continue }
+                let ids = cs_table_list(tables.buff_templates, buff, "Stats")
+                for j in 0i64..ids.count {
+                    if ids.missing(j) { continue }
+                    let sr = ids.integer(j)
+                    if sr >= 0i64 && sr < tables.stats.count {
+                        let ex = cs_table_text(tables.stats, sr, "Id")
+                        if ex.len() > 0u64 && !excluded_ids.contains(ex.clone()) { excluded_ids.push(ex) }
+                    }
+                }
+            }
+        }
         let mut_stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
         for i in 1i64..9i64 {
             let link_col = mod_stat_cols[(i - 1i64).to_u64()]
@@ -224,6 +299,21 @@ pub fn mod_export_tables_at(
             let stat = pypoe_blood.game.Stat { id: key.clone(), low: low, high: high }
             mut_stats.push(stat)
         }
+        let mut_complete = false
+        if !first && type_key >= 0i64 && type_key < tables.types.count {
+            let declared = cs_table_list(tables.types, type_key, "Stat")
+            let declared_count = declared.count
+            mut_complete = declared_count == mut_stats.len().to_i64()
+            if mut_complete {
+                for j in 0i64..declared_count {
+                    if declared.missing(j) { mut_complete = false; break }
+                    let n = declared.integer(j)
+                    let key = if n >= 0i64 && n < tables.stats.count { cs_table_text(tables.stats, n, "Id") } else { "" }
+                    if key != mut_stats[j.to_u64()].id { mut_complete = false; break }
+                }
+            }
+            if !mut_complete { mut_hold = cmp_issue(mut_hold, "Linked stats disagree with ModType") }
+        }
         let mut_b = cmp_box("Mod", 32i64, r.lua, !first)
         cmp_put(mut mut_b, "id", id)
         if !first && groups.len() > 0u64 { cmp_put(mut mut_b, "mod_groups", groups) }
@@ -232,7 +322,7 @@ pub fn mod_export_tables_at(
         if !first || level > 0i64 { cmp_put(mut mut_b, "required_level", "${level}") }
         let max_level = pypoe_blood.modifiers.cell_int(tables.mods, row, max_col, level)
         if !first && max_col.size > 0i64 && max_level != 100i64 { cmp_put(mut mut_b, "max_level", "${max_level}") }
-        if mut_name.len() > 0u64 {
+        if mut_name.len() > 0u64 && !(mut_complete && mut_name == "TBD") {
             if first {
                 cmp_put(mut mut_b, "name", mut_name)
             } else {
@@ -283,6 +373,24 @@ pub fn mod_export_tables_at(
                 cmp_put(mut mut_b, "granted_effect${j + 1i64}_id", label)
                 cmp_put(mut mut_b, "granted_effect${j + 1i64}_level", "${cs_table_int(tables.levels, key, "Level")}")
             }
+        } else {
+            let grant_refs = cs_table_list(tables.mods, row, grant_col)
+            let list: Vec<i64> = Vec.new<i64>()
+            for j in 0i64..grant_refs.count {
+                if grant_refs.missing(j) { continue }
+                let key = grant_refs.integer(j)
+                let effect = cs_table_ref(tables.levels, key, "GrantedEffect")
+                if effect >= 0i64 && !list.contains(effect) { list.push(effect) }
+            }
+            for i in 0u64..extra_mods.len() {
+                if extra_mods[i] == row && !list.contains(extra_skills[i]) { list.push(extra_skills[i]) }
+            }
+            let names = ""
+            for effect in list {
+                let label = cs_table_text(tables.effects, effect, "Id")
+                if label.len() > 0u64 { if names.len() > 0u64 { names.push(", ") }; names.push(label) }
+            }
+            if names.len() > 0u64 { cmp_put(mut mut_b, "granted_skill", names) }
         }
         if !first {
             for j in 0u64..mut_stats.len() {
@@ -295,6 +403,7 @@ pub fn mod_export_tables_at(
         let values: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
         let conflicts: Vec<str> = Vec.new<str>()
         for stat in mut_stats.clone() {
+            if !first && excluded_ids.contains(stat.id.clone()) { continue }
             if first && stat.low == 0i64 && stat.high == 0i64 && !stat.id.starts_with("local_display_") { continue }
             let existing: i64 = -1i64
             for j in 0u64..values.len() {
@@ -322,6 +431,20 @@ pub fn mod_export_tables_at(
         }
         let kind_name = if domain >= 1i64 && domain <= mut_domains.len().to_i64() { mut_domains[(domain - 1i64).to_u64()].clone() } else { "" }
         let csd_name = pypoe_blood.game.mod_csd_public(first, kind_name, generation)
+        if !first && kind_name == "desecrated" {
+            let spawn_pair_d = tables.mods.list(row, spawn_col_c)
+            if spawn_pair_d.1 {
+                for j in 0i64..spawn_pair_d.0.count {
+                    let tag_row = spawn_pair_d.0.integer(j)
+                    if tag_row >= 0i64 && tag_row < tables.tags.count {
+                        if cs_table_text(tables.tags, tag_row, "Id") == "map" {
+                            csd_name = "map_stat_descriptions.csd"
+                            break
+                        }
+                    }
+                }
+            }
+        }
         let csd_idx = cmp_book_file(mod_renderer.ctx.book, first, csd_name.clone(), mod_renderer.file)
         let rendered_text = ""
         if !first && kind_name == "heist_area" {
@@ -342,18 +465,8 @@ pub fn mod_export_tables_at(
                 }
         } else if !first && kind_name == "monster" {
             let fallback_idx = cmp_book_file(mod_renderer.ctx.book, first, "stat_descriptions.csd", -1i64)
-            let main_inputs: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
-            let other_inputs: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
-            for stat in inputs.clone() {
-                if cmp_book_has(mod_renderer.ctx.book, csd_idx, stat.id) { main_inputs.push(stat.clone()) }
-                else { other_inputs.push(stat.clone()) }
-            }
-            let r1 = stat_renderer_lines_at(mod_renderer, csd_idx, main_inputs, false)
+            let r1 = stat_renderer_lines_monster(mod_renderer, csd_idx, inputs, false, fallback_idx)
             append_stat(mut rendered_text, r1.0)
-            if other_inputs.len() > 0u64 {
-                let r2 = stat_renderer_lines_at(mod_renderer, fallback_idx, other_inputs, false)
-                append_stat(mut rendered_text, r2.0)
-                }
         } else {
             let chosen_idx = csd_idx
             if !first && kind_name == "area" && build.len() > 0u64 {
@@ -516,6 +629,10 @@ pub fn passive_export_tables_lang(
     if selected.0.len() == 0u64 { return "No matching drafts." }
     let mut_links = pypoe_blood.game.Links {}
     if first { let _ = mut_links.init_links(first) }
+    else {
+        let _ = mut_links.init_links(false)
+        if tables.keywords.count > 0i64 { mut_links.keyword_terms(tables.keywords) }
+    }
     let mut_present: Vec<bool> = Vec.new<bool>()
     let mut_edges: Vec<pypoe_blood.passives.PassiveEdge> = Vec.new<pypoe_blood.passives.PassiveEdge>()
     let mut_starts: Vec<i64> = Vec.new<i64>()

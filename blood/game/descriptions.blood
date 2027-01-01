@@ -371,7 +371,8 @@ priv fn lookup_groups(book: Descriptions, file: i64, id: str, quality: bool, mut
 
 priv fn suppresses(book: Descriptions, file: i64, id: str) -> bool {
     let hits: Vec<i64> = Vec.new<i64>()
-    lookup_groups(book, file, id, false, mut hits)
+    let masked = lookup_groups(book, file, id, false, mut hits)
+    masked
 }
 
 // Merge one file and its custom overrides. True means a no_description masks it.
@@ -490,6 +491,10 @@ pub fn Descriptions.match_groups(book: Descriptions, file: i64, stats: [Stat], q
 pub fn stat_alias_public(id: str) -> str { stat_alias(id) }
 
 pub fn same_ids_public(a: StatGroup, b: StatGroup) -> bool { same_ids(a, b) }
+
+pub fn match_groups_public(book: Descriptions, file: i64, stats: [Stat], quality: bool, mut hits: Vec<i64>) {
+    match_groups(book, file, stats, quality, mut hits)
+}
 
 pub fn merged_lookup_public(book: Descriptions, file: i64, id: str, quality: bool, mut found: Vec<i64>) -> bool {
     merged_lookup(book, file, id, quality, mut found)

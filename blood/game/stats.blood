@@ -281,7 +281,13 @@ priv fn render_numeric_stat(
             continue
         }
         if c != 123u8 {
-            std.text.push_scalar(mut out, c.to_u32())
+            let run_start = at - 1u64
+            let mut_end = at
+            while mut_end < template.len() && template.byte(mut_end) != 37u8 && template.byte(mut_end) != 92u8 && template.byte(mut_end) != 123u8 {
+                mut_end += 1u64
+            }
+            out.push("${template[run_start..mut_end]}")
+            at = mut_end
             continue
         }
         let mut_end: u64 = at

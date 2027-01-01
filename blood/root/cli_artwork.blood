@@ -77,7 +77,15 @@ pub fn cs_finish_artworks(stage: CsArtworkStage, draft_rc: i64) -> str needs { s
     cs_publish_artworks(stage)
 }
 
-pub fn cs_stage_artworks(root: str, images: Vec<CsArtwork>, options: CsArtworkOptions) -> CsArtworkStage needs { std.sys.Fs, pypoe_blood.formats.TextureCodec } {
+fn cs_art_load(root: str, files: pypoe_blood.storage.Index, path: str) -> (Vec<u8>, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let loaded = pypoe_blood.storage.load(root, path, files)
+    if loaded.1 { return (loaded.0, true) }
+    let fallback = pypoe_blood.storage.read_path(root, path)
+    if fallback.1 { return (fallback.0, true) }
+    (Vec.new<u8>(), false)
+}
+
+pub fn cs_stage_artworks(root: str, images: Vec<CsArtwork>, options: CsArtworkOptions) -> CsArtworkStage needs { std.sys.Fs, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let out = CsArtworkStage { images_dir: options.images_dir.clone(), count: images.len().to_i64(), quiet: options.quiet }
     if cs_exists(options.images_dir) {
         out.error = "${options.images_dir} already exists. Choose a new destination."
@@ -98,17 +106,27 @@ pub fn cs_stage_artworks(root: str, images: Vec<CsArtwork>, options: CsArtworkOp
         }
     }
     out.stage = stage_dir.clone()
+    let files = pypoe_blood.storage.Index {}
+    if root.len() > 0u64 && pypoe_blood.storage.index_present(root) {
+        let paths: Vec<str> = Vec.new<str>()
+        for image in images.clone() { paths.push(image.path.clone()) }
+        let idx = pypoe_blood.storage.Index {}
+        if pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, -1i64) { files = idx }
+    }
     for image in images.clone() {
         let source = if root.len() > 0u64 { "${root}/${image.path}" } else { image.path.clone() }
         let label = image.label.clone()
         let base = "${label[0u64..label.len() - 4u64]}"
         let dest = "${stage_dir}/${base}.${options.format}"
         if options.format == "md5sum" {
-            let exists = try { std.sys.Fs.exists(source)? } catch { std.sys.IoError { .. } => false }
-            if !exists { out.error = "Cannot read ${options.read_prefix}${image.path}"; cs_discard_artwork_stage(out.clone()); return out }
-            let original = try { std.sys.Fs.read(source)? } catch {
-                std.sys.IoError { .. } => { out.error = "Cannot read ${options.read_prefix}${image.path}"; cs_discard_artwork_stage(out.clone()); return out }
-            }
+            let loaded = if root.len() > 0u64 { cs_art_load(root, files, image.path) }
+                else {
+                    let exists = try { std.sys.Fs.exists(source)? } catch { std.sys.IoError { .. } => false }
+                    if exists { (try { std.sys.Fs.read(source)? } catch { std.sys.IoError { .. } => Vec.new<u8>() }, exists) }
+                    else { (Vec.new<u8>(), false) }
+                }
+            if !loaded.1 { out.error = "Cannot read ${options.read_prefix}${image.path}"; cs_discard_artwork_stage(out.clone()); return out }
+            let original = loaded.0
             let digest = artwork_md5_bytes(original.view_of())
             if !cs_write_file(dest, digest) {
                 out.error = "Cannot write artwork checksum: ${base}"; cs_discard_artwork_stage(out.clone()); return out
@@ -120,7 +138,9 @@ pub fn cs_stage_artworks(root: str, images: Vec<CsArtwork>, options: CsArtworkOp
             cs_discard_artwork_stage(out.clone())
             return out
         }
-        let resolved = pypoe_blood.formats.resolve_dds_root(root, image.path)
+        let resolved = if root.len() > 0u64 {
+            pypoe_blood.formats.resolve_dds(image.path, { candidate => cs_art_load(root, files, candidate) })
+        } else { pypoe_blood.formats.resolve_dds_root(root, image.path) }
         if resolved.1.len() > 0u64 {
             if resolved.1.starts_with("Cannot read ") {
                 let missing = resolved.1[12u64..]

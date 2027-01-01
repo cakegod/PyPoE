@@ -79,7 +79,7 @@ pub struct CmpPassiveTables {
     pub alternate_trees: pypoe_blood.game.Table
 }
 
-priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.formats.TextureCodec } {
+priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let _ = route
     let pages: Vec<CsBulkPage> = Vec.new<CsBulkPage>()
     for page in out.pages.clone() {

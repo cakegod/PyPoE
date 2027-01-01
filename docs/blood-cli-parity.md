@@ -9,17 +9,17 @@ temporary working directories, away from the repository root.
 - `blood check --all-errors` on `0.0.29`: `ok: check`; `blood test`: **642
   passed**, 0 failed, 0 refused; `blood lint --format=compact`: exit 0 with **0
   findings**; release build succeeds.
-- `tools/blood/blood run tools/blood/mapping.blood -- --check`: **148/148**
+- `tools/blood/blood run blood_tools.mapping.main -- --check`: **148/148**
   Goose test suites mapped to Blood tests, 0 missing.
-- `tools/blood/blood run tools/blood/parity.blood`: `RESULT PASS` (9 table
+- `tools/blood/blood run blood_tools.parity.main`: `RESULT PASS` (9 table
   export option sets, 4 table find cases, `--help`; the `/missing` case
   compares Blood against Goose directly and matches).
-- `tools/blood/blood run tools/blood/compare-goose.blood -- --write docs/blood-goose-parity.md`:
+- `tools/blood/blood run blood_tools.compare_goose.main -- --write docs/blood-goose-parity.md`:
   PASS on all export and find cases.
-- `tools/blood/blood run tools/blood/differential.blood -- --write docs/blood-differential.md`:
+- `tools/blood/blood run blood_tools.differential.main -- --write docs/blood-differential.md`:
   **41 cases, Blood = Goose on 39, Blood != Goose on 2** (both Goose CLI
   parser bugs, details below and in `docs/blood-differential.md`).
-- `tools/blood/blood run tools/blood/differential_real.blood`:
+- `tools/blood/blood run blood_tools.differential_real.main`:
   **17 real-data cases, Blood = Goose 17/17, 0 differences**
   (`docs/blood-real-differential.md`).
 - CLI from a temporary cwd: `--version`, `--help`, `config show/get/set/unset`,

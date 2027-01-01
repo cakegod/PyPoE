@@ -1,0 +1,83 @@
+// Filesystem, stdio, tree and process helpers for the Blood tool suite.
+namespace blood_tools.common
+
+pub fn wout(s: str) needs { std.sys.Stdio } {
+    try { std.sys.Stdio.write_out(std.bytes.of_str(s).view_of())? } catch { std.sys.IoError { .. } => return }
+}
+
+pub fn werr(s: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(s)
+}
+
+pub fn exists(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+}
+
+pub fn read_all(path: str) -> Vec<u8> needs { std.sys.Fs } {
+    try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
+}
+
+pub fn remove_tree(path: str) needs { std.sys.Fs } {
+    try { std.sys.Fs.remove_tree(path)? } catch { std.sys.IoError { .. } => return }
+}
+
+pub fn make_dirs(path: str) needs { std.sys.Fs } {
+    try { std.sys.Fs.make_dir_all(path)? } catch { std.sys.IoError { .. } => return }
+}
+
+pub fn write_text(path: str, text: str) needs { std.sys.Fs } {
+    try { std.sys.Fs.write(path, std.bytes.of_str(text))? } catch { std.sys.IoError { .. } => return }
+}
+
+pub fn walk_suffix(dir: str, rel: str, suffix: str, mut out: Vec<str>) needs { std.sys.Fs } {
+    let entries = std.sys.Fs.list(dir) catch { std.sys.IoError { .. } => return }
+    for e in entries {
+        let child = if rel.len() == 0u64 { e.name.clone() } else { "${rel}/${e.name}" }
+        match e.kind {
+            .Dir => walk_suffix("${dir}/${e.name}", child, suffix, mut out),
+            .File => { if child.ends_with(suffix) { out.push(child.clone()) } },
+            .Symlink => (),
+            .Other => (),
+        }
+    }
+}
+
+pub fn goose_dir_env(root: str) -> Vec<str> needs { std.sys.Fs } {
+    let out: Vec<str> = Vec.new<str>()
+    for entry in [("GOOSE_HOME", "home"), ("TMPDIR", "tmp"), ("XDG_CACHE_HOME", "xdg")] {
+        let path = "${root}/.cache/goose/${entry.1}"
+        make_dirs(path)
+        out.push("${entry.0}=${path}")
+    }
+    out
+}
+
+pub fn collect_tree(path: str, root_base: str, mut out: Vec<(str, str)>) needs { std.sys.Fs } {
+    let entries = try { std.sys.Fs.list(path)? } catch { std.sys.IoError { .. } => return }
+    let names: Vec<str> = Vec.new<str>()
+    for e in entries { names.push(e.name.clone()) }
+    names.sort()
+    for name in names {
+        let child = "${path}/${name}"
+        let rel = if root_base.len() > 0u64 { "${root_base}/${name}" } else { name.clone() }
+        let is_dir = try { std.sys.Fs.stat(child)?.kind is .Dir } catch { std.sys.IoError { .. } => false }
+        if is_dir { collect_tree(child, rel, mut out) }
+        else {
+            let data = comparable_path(child)
+            out.push((rel.clone(), "${data.len()}:${sha_str(data.view_of())}"))
+        }
+    }
+}
+
+pub fn run_capture(base: str, argv: Vec<str>, envs: Vec<str>, timeout_ns: u64) -> (i64, Vec<u8>, Vec<u8>) needs { std.sys.Process } {
+    let cmd = std.sys.command("/usr/bin/env")
+    for e in envs.clone() { std.sys.arg(mut cmd, e) }
+    std.sys.arg(mut cmd, base)
+    for a in argv.clone() { std.sys.arg(mut cmd, a) }
+    std.sys.timeout(mut cmd, timeout_ns)
+    let res = try { std.sys.run_bytes(cmd, 64u64 * 1024u64 * 1024u64)? } catch {
+        std.sys.IoError { .. } => return (124i64, Vec.new<u8>(), std.bytes.of_str("[timeout]"))
+    }
+    let rc = if res.timed_out { 124i64 } else { code_of(res.status) }
+    (rc, res.stdout.clone(), res.stderr.clone())
+}

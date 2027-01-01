@@ -9,6 +9,24 @@ priv struct SystemRow {
     gr: str = ""
 }
 
+priv fn last_line(text: str) -> str {
+    let out = ""
+    for line in text.lines() {
+        let t = line.trim()
+        if t.len() > 0u64 { out = t.clone() }
+    }
+    out
+}
+
+priv fn suite_line(text: str) -> str {
+    let out = ""
+    for line in text.lines() {
+        let t = line.trim()
+        if t.contains("listed=") { out = t.clone() }
+    }
+    out
+}
+
 priv fn goose_suite_summary(root: str) -> (bool, f64, str) needs { std.sys.Fs } {
     let path = "${root}/.cache/benchmark/goose_suites.json"
     if !blood_tools.common.exists(path) { return (false, 0.0, "") }
@@ -57,12 +75,63 @@ priv fn systems_commands(key: str) -> (str, str) {
         return ("cd blood && ../tools/blood/blood check --all-errors", "tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis")
     }
     if key == "test" {
-        return ("cd blood && ../tools/blood/blood test", "tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4")
+        return ("cd blood && ../tools/blood/blood test", "tools/blood/blood run blood_tools.goose_suite_times.main -- --timeout 20 --jobs 4")
     }
     ("cd blood && ../tools/blood/blood lint --format=compact", "tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint; .cache/goose/goose-lint --deny-warnings goose")
 }
 
-priv fn write_systems_report(root: str, rows: Vec<SystemRow>) needs { std.sys.Fs, std.sys.Stdio } {
+priv fn system_row(root: str, raw: SystemRaw) -> (SystemRow, bool) needs { std.sys.Fs } {
+    let ok = raw.blood_rc == 0i64 && raw.goose_rc == 0i64 && raw.goose_extra_rc == 0i64
+    let br = if raw.key == "build" || raw.key == "check" {
+        if raw.blood_rc == 0i64 { "ok (rc 0)" } else { "failed (rc ${raw.blood_rc})" }
+    } else if raw.key == "test" {
+        let sl = suite_line(raw.blood_output)
+        if sl.len() > 0u64 { sl } else { "rc ${raw.blood_rc}" }
+    } else if raw.blood_output.len() > 0u64 {
+        last_line(raw.blood_output)
+    } else {
+        "rc ${raw.blood_rc}"
+    }
+    let goose_seconds = raw.goose_seconds
+    let gr = if raw.key == "build" {
+        if raw.goose_rc == 0i64 { "ok (rc 0)" } else { "failed (rc ${raw.goose_rc})" }
+    } else if raw.key == "check" {
+        goose_seconds += raw.goose_extra_seconds
+        if raw.goose_rc == 0i64 && raw.goose_extra_rc == 0i64 {
+            "ok (rc 0); main package + format check; full 148-suite make check sweep not measured"
+        } else {
+            "failed (check rc ${raw.goose_rc}, format rc ${raw.goose_extra_rc})"
+        }
+    } else if raw.key == "test" {
+        let suite = goose_suite_summary(root)
+        if suite.0 && raw.goose_rc == 0i64 {
+            goose_seconds = suite.1
+            suite.2
+        } else if raw.goose_rc == 0i64 {
+            "ok (rc 0); ${last_line(raw.goose_output)}"
+        } else {
+            "failed (rc ${raw.goose_rc}); ${last_line(raw.goose_output)}"
+        }
+    } else if raw.goose_rc == 0i64 {
+        "ok (rc 0); linter build + lint run"
+    } else {
+        "failed (rc ${raw.goose_rc})"
+    }
+    let label = if raw.key == "build" { "release build (both compiler caches cold)" }
+        else if raw.key == "check" { "check (both compiler caches cold)" }
+        else if raw.key == "test" { "test suite (both compiler caches cold)" }
+        else { "lint (both compiler caches cold)" }
+    (SystemRow { key: raw.key.clone(), label: label, blood: raw.blood_seconds, goose: goose_seconds, br: br, gr: gr }, ok)
+}
+
+priv fn write_systems_report(root: str, raw_rows: Vec<SystemRaw>) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+    let rows: Vec<SystemRow> = Vec.new<SystemRow>()
+    let ok = true
+    for raw in raw_rows {
+        let made = system_row(root, raw)
+        if !made.1 { ok = false }
+        rows.push(made.0)
+    }
     let json = "{"
     for i in 0u64..rows.len() {
         let row = rows[i]
@@ -80,6 +149,7 @@ priv fn write_systems_report(root: str, rows: Vec<SystemRow>) needs { std.sys.Fs
         let ratio = if row.blood > 0.0 { row.goose / row.blood } else { 0.0 }
         blood_tools.common.wout("| ${row.label} | ${f2(row.blood)} s | ${f2(row.goose)} s | G/B ${f2(ratio)}x; Blood: ${row.br}; Goose: ${row.gr} |\n")
     }
+    ok
 }
 
 priv fn read_systems_table(root: str) -> str needs { std.sys.Fs } {

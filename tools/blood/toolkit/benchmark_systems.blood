@@ -1,5 +1,17 @@
 namespace blood_tools.benchmark
 
+priv struct SystemRaw {
+    key: str = ""
+    blood_seconds: f64 = 0.0
+    blood_rc: i64 = 0
+    blood_output: str = ""
+    goose_seconds: f64 = 0.0
+    goose_rc: i64 = 0
+    goose_output: str = ""
+    goose_extra_seconds: f64 = 0.0
+    goose_extra_rc: i64 = 0
+}
+
 priv fn clear_caches(root: str, impl: str) needs { std.sys.Fs, std.sys.Env } {
     if impl == "blood" {
         let home = match std.sys.Env.var("HOME") { .Some(v) => v, .None => "" }
@@ -54,91 +66,30 @@ priv fn timed_system(root: str, name: str, timeout_ns: u64, command: str, impl: 
     (elapsed, rc, output)
 }
 
-priv fn last_line(text: str) -> str {
-    let out = ""
-    for line in text.lines() {
-        let t = line.trim()
-        if t.len() > 0u64 { out = t.clone() }
-    }
-    out
-}
-
-priv fn suite_line(text: str) -> str {
-    let out = ""
-    for line in text.lines() {
-        let t = line.trim()
-        if t.contains("listed=") { out = t.clone() }
-    }
-    out
-}
-
 priv fn measure_systems(root: str, goose_timeout: f64) -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
-    let b = 0.0
-    let b1 = 0.0
-    let b2 = 0.0
-    let b3 = 0.0
-    let g = 0.0
-    let g1 = 0.0
-    let g2 = 0.0
-    let g3 = 0.0
-    let br = ""
-    let br1 = ""
-    let br2 = ""
-    let br3 = ""
-    let gr = ""
-    let gr2 = ""
-    let gr3 = ""
-    let ok = true
     clear_caches(root, "blood")
-    let r = timed_system(root, "blood_build", 0u64, "rm -f blood/pypoe_blood && cd blood && ../tools/blood/blood build --release", "blood")
-    if r.1 != 0i64 { ok = false }
-    b = r.0
-    br = if r.1 == 0i64 { "ok (rc 0)" } else { "failed (rc ${r.1})" }
+    let bb = timed_system(root, "blood_build", 0u64, "rm -f blood/pypoe_blood && cd blood && ../tools/blood/blood build --release", "blood")
     clear_caches(root, "blood")
-    let r = timed_system(root, "blood_check", 0u64, "cd blood && ../tools/blood/blood check --all-errors", "blood")
-    if r.1 != 0i64 { ok = false }
-    b1 = r.0
-    br1 = if r.1 == 0i64 { "ok (rc 0)" } else { "failed (rc ${r.1})" }
+    let bc = timed_system(root, "blood_check", 0u64, "cd blood && ../tools/blood/blood check --all-errors", "blood")
     clear_caches(root, "blood")
-    let r = timed_system(root, "blood_test", 0u64, "cd blood && ../tools/blood/blood test", "blood")
-    if r.1 != 0i64 { ok = false }
-    b2 = r.0
-    let sl = suite_line(r.2)
-    br2 = if sl.len() > 0u64 { sl } else { "rc ${r.1}" }
+    let bt = timed_system(root, "blood_test", 0u64, "cd blood && ../tools/blood/blood test", "blood")
     clear_caches(root, "blood")
-    let r = timed_system(root, "blood_lint", 0u64, "cd blood && ../tools/blood/blood lint --format=compact", "blood")
-    if r.1 != 0i64 { ok = false }
-    b3 = r.0
-    br3 = if r.2.len() > 0u64 { last_line(r.2) } else { "rc ${r.1}" }
+    let bl = timed_system(root, "blood_lint", 0u64, "cd blood && ../tools/blood/blood lint --format=compact", "blood")
     clear_caches(root, "goose")
-    let r = timed_system(root, "goose_build", 0u64, "rm -rf .cache/goose/home/build .cache/goose/pypoe && tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe", "goose")
-    if r.1 != 0i64 { ok = false }
-    g = r.0
-    gr = if r.1 == 0i64 { "ok (rc 0)" } else { "failed (rc ${r.1})" }
+    let gb = timed_system(root, "goose_build", 0u64, "rm -rf .cache/goose/home/build .cache/goose/pypoe && tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe", "goose")
     clear_caches(root, "goose")
-    let r1 = timed_system(root, "goose_check", 0u64, "tools/goose-toolchain/goose check goose/main.goose --offline", "goose")
+    let gc = timed_system(root, "goose_check", 0u64, "tools/goose-toolchain/goose check goose/main.goose --offline", "goose")
     clear_caches(root, "goose")
-    let r2 = timed_system(root, "goose_format", 0u64, "tools/goose-toolchain/goose format --check goose tools/analysis", "goose")
-    if r1.1 != 0i64 || r2.1 != 0i64 { ok = false }
-    g1 = r1.0 + r2.0
-    let gr1 = if r1.1 == 0i64 && r2.1 == 0i64 { "ok (rc 0); main package + format check; full 148-suite make check sweep not measured" } else { "failed (check rc ${r1.1}, format rc ${r2.1})" }
+    let gf = timed_system(root, "goose_format", 0u64, "tools/goose-toolchain/goose format --check goose tools/analysis", "goose")
     clear_caches(root, "goose")
-    let r = timed_system(root, "goose_lint", 0u64, "tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint && .cache/goose/goose-lint --deny-warnings goose", "goose")
-    if r.1 != 0i64 { ok = false }
-    g3 = r.0
-    gr3 = if r.1 == 0i64 { "ok (rc 0); linter build + lint run" } else { "failed (rc ${r.1})" }
+    let gl = timed_system(root, "goose_lint", 0u64, "tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint && .cache/goose/goose-lint --deny-warnings goose", "goose")
     clear_caches(root, "goose")
     let timeout_ns = (goose_timeout * 1000000000.0).to_u64()
-    let r = timed_system(root, "goose_test", timeout_ns, "tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4 --out .cache/benchmark/goose_suites.json", "goose")
-    let suite = goose_suite_summary(root)
-    if r.1 != 0i64 { ok = false }
-    g2 = if suite.0 && r.1 == 0i64 { suite.1 } else { r.0 }
-    gr2 = if suite.0 && r.1 == 0i64 { suite.2 } else if r.1 == 0i64 { "ok (rc 0); ${last_line(r.2)}" } else { "failed (rc ${r.1}); ${last_line(r.2)}" }
-    let rows: Vec<SystemRow> = Vec.new<SystemRow>()
-    rows.push(SystemRow { key: "build", label: "release build (both compiler caches cold)", blood: b, goose: g, br: br, gr: gr })
-    rows.push(SystemRow { key: "check", label: "check (both compiler caches cold)", blood: b1, goose: g1, br: br1, gr: gr1 })
-    rows.push(SystemRow { key: "test", label: "test suite (both compiler caches cold)", blood: b2, goose: g2, br: br2, gr: gr2 })
-    rows.push(SystemRow { key: "lint", label: "lint (both compiler caches cold)", blood: b3, goose: g3, br: br3, gr: gr3 })
+    let gt = timed_system(root, "goose_test", timeout_ns, "tools/blood/blood run blood_tools.goose_suite_times.main -- --timeout 20 --jobs 4 --out .cache/benchmark/goose_suites.json", "goose")
+    let rows: Vec<SystemRaw> = Vec.new<SystemRaw>()
+    rows.push(SystemRaw { key: "build", blood_seconds: bb.0, blood_rc: bb.1, blood_output: bb.2.clone(), goose_seconds: gb.0, goose_rc: gb.1, goose_output: gb.2.clone() })
+    rows.push(SystemRaw { key: "check", blood_seconds: bc.0, blood_rc: bc.1, blood_output: bc.2.clone(), goose_seconds: gc.0, goose_rc: gc.1, goose_output: gc.2.clone(), goose_extra_seconds: gf.0, goose_extra_rc: gf.1 })
+    rows.push(SystemRaw { key: "test", blood_seconds: bt.0, blood_rc: bt.1, blood_output: bt.2.clone(), goose_seconds: gt.0, goose_rc: gt.1, goose_output: gt.2.clone() })
+    rows.push(SystemRaw { key: "lint", blood_seconds: bl.0, blood_rc: bl.1, blood_output: bl.2.clone(), goose_seconds: gl.0, goose_rc: gl.1, goose_output: gl.2.clone() })
     write_systems_report(root, rows)
-    ok
 }

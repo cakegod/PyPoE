@@ -26,11 +26,11 @@ Run on 2027-01-01 from the shared VM on the final integrated tree:
 | `cd blood && ../tools/blood/blood test` | **642 picked, 642 passed, 0 failed, 0 skipped, 0 refused** |
 | `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,549,736 bytes |
 | `cd blood && ../tools/blood/blood lint --format=compact` | exits **0**; **0 lint findings** (advice and warnings) |
-| `tools/blood/blood run tools/blood/mapping.blood -- --check` | **148 total, 148 mapped, 0 missing** |
-| `tools/blood/blood run tools/blood/compare-goose.blood` | **Result: PASS** (9 valid export cases + 2 find cases) |
-| `tools/blood/blood run tools/blood/parity.blood` | **RESULT PASS** (Blood vs Goose export/find/missing-dir/help cases) |
-| `tools/blood/blood run tools/blood/differential.blood -- --write docs/blood-differential.md` | **41 cases: Blood = Goose 39, Blood != Goose 2** — both remaining cases are Goose parser bugs; see section 5 |
-| `tools/blood/blood run tools/blood/differential_real.blood` | **17 real-data cases: Blood = Goose 17/17** (details in `docs/blood-real-differential.md`) |
+| `tools/blood/blood run blood_tools.mapping.main -- --check` | **148 total, 148 mapped, 0 missing** |
+| `tools/blood/blood run blood_tools.compare_goose.main` | **Result: PASS** (9 valid export cases + 2 find cases) |
+| `tools/blood/blood run blood_tools.parity.main` | **RESULT PASS** (Blood vs Goose export/find/missing-dir/help cases) |
+| `tools/blood/blood run blood_tools.differential.main -- --write docs/blood-differential.md` | **41 cases: Blood = Goose 39, Blood != Goose 2** — both remaining cases are Goose parser bugs; see section 5 |
+| `tools/blood/blood run blood_tools.differential_real.main` | **17 real-data cases: Blood = Goose 17/17** (details in `docs/blood-real-differential.md`) |
 | Goose self-matrix (`docs/blood-goose-matrix.md`) | **133 Goose suites passed, 7 failed, 8 compile/link failed** out of 148, with `--native --permissive --allow-skipped`. **This tests Goose itself in this VM; it is not a Blood-vs-Goose differential matrix.** |
 
 ## Verdict first
@@ -180,7 +180,7 @@ Per-area state:
 
 ## 3. Tests: mapping and counts
 
-- `tools/blood/blood run tools/blood/mapping.blood -- --check` reports
+- `tools/blood/blood run blood_tools.mapping.main -- --check` reports
   **148 total, 148 mapped, 0 missing**; the generated table is
   `docs/blood-test-mapping.md`.
 - **152 Blood test files** contain `// Goose suite:` mapping headers; every
@@ -326,18 +326,20 @@ synthetic and is not counted as real data. Full details are in
 - **Blood tooling** (`tools/blood/`): `setup-toolchain.sh`, `build-ffi.sh`
   (rebuild FFI archives/plugin + Arrow runtime), `blood`/`clang` wrappers,
   `check.sh` (check/test/lint/build), `ci.sh` (Blood CI gate), and the Blood tools
-  package in `toolkit/` (`common.blood`, `fixture.blood`, one module per tool,
-  and split benchmark measure/systems/stats/results/report modules) declared in the root
-  `workspace.blood`. The existing `parity.blood`, `compare-goose.blood`,
-  `differential.blood`, `differential_real.blood`, `benchmark.blood`,
-  `goose-suite-times.blood` and `mapping.blood` paths are thin CLI wrappers
-  around the package entries, so existing commands keep working. The package
-  `fixture.blood` module regenerates synthetic DAT fixtures from
+  package in `toolkit/` (`common_io.blood`, `common_format.blood`,
+  `fixture.blood`, `benchmark_cases.json`, `differential_cases.json`, one module
+  per tool, and split benchmark measure/systems/system-report/stats/results/
+  report modules) declared in the root `workspace.blood`. Canonical commands run
+  package entries such as `tools/blood/blood run blood_tools.differential.main`.
+  The old `parity.blood`, `compare-goose.blood`, `differential.blood`,
+  `differential_real.blood`, `benchmark.blood`, `goose-suite-times.blood` and
+  `mapping.blood` paths remain compatibility shims around the same entries. The
+  package `fixture.blood` module regenerates synthetic DAT fixtures from
   `blood/data/schema.tsv`; differential runs build their fixture tree, and
-  `differential.blood -- --build-benchmark-fixtures DIR` builds the benchmark
-  fixture tree (no checked-in fixture directories). `benchmark.blood` shares
-  the package's process, format and fixture helpers instead of duplicating
-  them.
+  `blood_tools.differential.main -- --build-benchmark-fixtures DIR` builds the
+  benchmark fixture tree (no checked-in fixture directories). The benchmark
+  shares the package's process, format and fixture helpers instead of
+  duplicating them.
 - **Docs**: `docs/blood-port-report.md` (this report),
   `docs/blood-test-mapping.md` (generated 148-suite mapping),
   `docs/blood-goose-parity.md` (generated table parity),
@@ -480,7 +482,7 @@ synthetic and is not counted as real data. Full details are in
 
 Full method and per-case details are in `docs/blood-vs-goose-benchmark.md`;
 the standalone document is generated by
-`tools/blood/blood run tools/blood/benchmark.blood -- --measure-systems --write docs/blood-vs-goose-benchmark.md`.
+`tools/blood/blood run blood_tools.benchmark.main -- --measure-systems --write docs/blood-vs-goose-benchmark.md`.
 The same tables are reproduced below.
 
 ## Machine and binaries
@@ -681,7 +683,7 @@ Every row clears both compiler caches first: Blood removes `~/.cache/blood/objs`
 
 - **build**: Blood `rm -f blood/pypoe_blood; cd blood && ../tools/blood/blood build --release`; Goose `rm -rf .cache/goose/home/build .cache/goose/pypoe; tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe`.
 - **check**: Blood `cd blood && ../tools/blood/blood check --all-errors`; Goose `tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis`.
-- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4`.
+- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `tools/blood/blood run blood_tools.goose_suite_times.main -- --timeout 20 --jobs 4`.
 - **lint**: Blood `cd blood && ../tools/blood/blood lint --format=compact`; Goose `tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint; .cache/goose/goose-lint --deny-warnings goose`.
 
 Raw results are in `.cache/benchmark/results.json` and `.cache/benchmark/systems.json`.

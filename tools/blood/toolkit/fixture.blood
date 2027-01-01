@@ -9,7 +9,6 @@ priv struct Col { name: str = "", kind: str = "", off: u64 = 0u64, elem: u64 = 0
 priv struct BundleEntry { key: u64 = 0u64, offset: u32 = 0u32, size: u32 = 0u32 }
 const SCHEMA_INPUT: str = "{\"tables\":[{\"name\":\"Foo\",\"validFor\":2,\"columns\":[{\"name\":\"Id\",\"type\":\"string\",\"array\":false,\"interval\":false,\"unique\":true}]}]}"
 
-
 priv fn sparse_version(s: str) -> Vec<i64> {
     let out: Vec<i64> = Vec.new<i64>()
     if s.len() == 0u64 { return out }
@@ -548,5 +547,4 @@ priv fn rows_json() -> str {
 }
 
 const BROTLI_HELPER_C: str = "#include <stdio.h>\n#include <stdlib.h>\n#include <stdint.h>\n#include <brotli/encode.h>\nint main(int argc, char **argv) {\n  if (argc != 3) return 2;\n  FILE *f = fopen(argv[1], \"rb\"); if (!f) return 3;\n  fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);\n  uint8_t *in = (uint8_t*)malloc((size_t)n + 1); if (!in) return 4;\n  if (n > 0 && fread(in, 1, (size_t)n, f) != (size_t)n) return 5;\n  fclose(f);\n  size_t cap = (size_t)n * 2 + 1024;\n  uint8_t *out = (uint8_t*)malloc(cap); if (!out) return 6;\n  if (!BrotliEncoderCompress(5, 22, BROTLI_MODE_GENERIC, (size_t)n, in, &cap, out)) return 7;\n  FILE *g = fopen(argv[2], \"wb\"); if (!g) return 8;\n  if (cap > 0 && fwrite(out, 1, cap, g) != cap) return 9;\n  fclose(g);\n  return 0;\n}\n"
-
 

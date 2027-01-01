@@ -1,7 +1,6 @@
 // Map every Goose test suite to its Blood test file.
-/// Usage: blood run tools/blood/mapping.blood -- [--check] [--write PATH]
+/// Usage: tools/blood/blood run blood_tools.mapping.main -- [--check] [--write PATH]
 namespace blood_tools.mapping
-
 
 priv fn is_ws(c: u8) -> bool {
     c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8
@@ -24,7 +23,6 @@ priv fn header_suites(text: str) -> Vec<str> {
     }
     out
 }
-
 
 priv fn test_count(path: str) -> i64 needs { std.sys.Fs } {
     let bytes = std.sys.Fs.read(path) catch { std.sys.IoError { .. } => Vec.new<u8>() }

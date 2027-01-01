@@ -1,4 +1,4 @@
-// Thin CLI wrapper: runs the shared Blood tools package from the repository root.
+// Compatibility shim: forwards to the canonical blood_tools package entry.
 namespace blood_tools_cli_parity
 
 pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio } {

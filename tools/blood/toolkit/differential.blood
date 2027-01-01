@@ -1,7 +1,7 @@
 namespace blood_tools.differential
 
 // Blood vs Goose differential runner.
-// Run from repo root: tools/blood/blood run tools/blood/differential.blood -- [--write PATH] [--blood PATH] [--goose PATH]
+// Run from repo root: tools/blood/blood run blood_tools.differential.main -- [--write PATH] [--blood PATH] [--goose PATH]
 
 priv struct Case { name: str = "", args: Vec<str> = Vec.new<str>(), watch: Vec<str> = Vec.new<str>() }
 priv struct Res { rc: i64 = 0i64, out: Vec<u8> = Vec.new<u8>(), err: Vec<u8> = Vec.new<u8>(), files: Vec<(str, str)> = Vec.new<(str, str)>() }
@@ -114,50 +114,53 @@ priv fn res_eq(a: Res, b: Res) -> bool {
     a.rc == b.rc && blood_tools.common.vec_eq(a.out, b.out) && blood_tools.common.vec_eq(a.err, b.err) && blood_tools.common.pairs_eq(a.files, b.files)
 }
 
+priv fn subst_paths(s: str, paths: FixturePaths) -> str {
+    s.replace("{DATA1}", paths.data1)
+        .replace("{DATA2}", paths.data2)
+        .replace("{DATAG}", paths.datag)
+        .replace("{DATAC}", paths.datac)
+        .replace("{DATAM}", paths.datam)
+}
 
-priv fn make_cases(paths: FixturePaths) -> Vec<Case> {
+priv fn parse_str_list(v: std.json.Value, paths: FixturePaths, mut out: Vec<str>) {
+    match v {
+        .List { items } => {
+            let i = 0u64
+            while i < items.len() {
+                match items.get(i) {
+                    .Str { value } => out.push(subst_paths(value, paths)),
+                    _ => (),
+                }
+                i += 1u64
+            }
+        },
+        _ => (),
+    }
+}
+
+priv fn make_cases(paths: FixturePaths) -> Vec<Case> needs { std.sys.Fs } {
     let c = Vec.new<Case>()
-    c.push(Case { name: "help", args: ["--help"] })
-    c.push(Case { name: "version", args: ["--version"] })
-    c.push(Case { name: "completion bash", args: ["--completion", "bash"] })
-    c.push(Case { name: "config show", args: ["config", "show", "--config", "{CFG}"] })
-    c.push(Case { name: "config set", args: ["config", "set", "language", "French", "--config", "{CFG}"], watch: ["{CFG}"] })
-    c.push(Case { name: "unique find", args: ["unique", "find", "hail"] })
-    c.push(Case { name: "unique export", args: ["unique", "export", "Widowhail", "--format", "lua", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "table find", args: ["table", "find", "ItemClasses", "--game", "1"] })
-    c.push(Case { name: "table find missing", args: ["table", "find", "IndexableMonsterMods", "--patch", "0.5.5.10"] })
-    c.push(Case { name: "table export minimal default", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", paths.datam.clone(), "ItemClasses"] })
-    c.push(Case { name: "table export minimal compact", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", paths.datam.clone(), "ItemClasses", "--compact"] })
-    c.push(Case { name: "table export g2", args: ["table", "export", "--offline", "--quiet", "--game", "2", "--patch", "1.0.0.5.2", "--data-dir", paths.data2.clone(), "ItemClasses", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "table export g1", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--patch", "3.30.0.9", "--data-dir", paths.data1.clone(), "ItemClasses", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "table catalog", args: ["table", "catalog", "--data-dir", paths.datac.clone(), "--patch", "1.0.1.1", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "wiki compare native error", args: ["wiki", "compare", "--live"] })
-    c.push(Case { name: "wiki audit native error", args: ["wiki", "audit", "--live"] })
-    c.push(Case { name: "build verify", args: ["build", "verify", "--offline", "--patch", "1.2.0", "--cache-dir", "{TMPCACHE}"] })
-    c.push(Case { name: "schema generate", args: ["schema", "generate", "{SCHEMA}", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "start", args: ["start"] })
-    c.push(Case { name: "item find", args: ["item", "find", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "Test"] })
-    c.push(Case { name: "item export", args: ["item", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--all", "--format", "wikitext", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "ascendancy export", args: ["ascendancy", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--all", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "gem find", args: ["gem", "find", "--data-dir", paths.datag.clone(), "--patch", "1.0.0.5.2", "Fire"] })
-    c.push(Case { name: "gem check", args: ["gem", "check", "--data-dir", paths.datag.clone(), "--patch", "1.0.0.5.2", "--format", "json", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "gem export", args: ["gem", "export", "--data-dir", paths.datag.clone(), "--patch", "1.0.0.5.2", "Fireball", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "gem inspect", args: ["gem", "inspect", "--data-dir", paths.datag.clone(), "--patch", "1.0.0.5.2", "Fireball", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "gem package", args: ["gem", "package", "--data-dir", paths.datag.clone(), "--patch", "1.0.0.5.2", "Fireball", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "mod export", args: ["mod", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--id", "ModFire", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "passive export", args: ["passive", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--id", "passive_fire", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "mastery export", args: ["mastery", "export", "--data-dir", paths.data1.clone(), "--patch", "3.30.0.9", "--id", "fire_mastery", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "area export", args: ["area", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--id", "G1_1", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "monster export", args: ["monster", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--id", "Metadata/Monsters/Goblin", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "skill export", args: ["skill", "export", "--data-dir", paths.data1.clone(), "--patch", "3.30.0.9", "--id", "FireballPlayer", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "incursion export", args: ["incursion", "export", "--data-dir", paths.data1.clone(), "--id", "QueensChambersI", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "map export", args: ["map", "export", "--kind", "series", "--data-dir", paths.data1.clone(), "--patch", "3.30.0.9", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "module export", args: ["module", "export", "tags", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"] })
-    c.push(Case { name: "batch export", args: ["batch", "export", "--data-dir", paths.data2.clone(), "--patch", "1.0.0.5.2", "--output-dir", "{OUT}"], watch: ["{OUT}"] })
-    c.push(Case { name: "reject repeated option", args: ["gem", "export", "--id", "bad", "--id", "worse"] })
-    c.push(Case { name: "wiki publish help", args: ["wiki", "publish", "--help"] })
-    c.push(Case { name: "gem check no data", args: ["gem", "check"] })
-    c.push(Case { name: "item export no data", args: ["item", "export", "--all"] })
+    let raw = std.sys.Fs.read_text("tools/blood/toolkit/differential_cases.json") catch {
+        std.sys.IoError { .. } => return c,
+        std.Malformed { .. } => return c,
+    }
+    let parsed = std.json.Value.parse(raw) catch { std.json.Bad { .. } => return c }
+    match parsed {
+        .List { items } => {
+            let i = 0u64
+            while i < items.len() {
+                let item = items.get(i)
+                let name = match item.get("name") ?? std.json.Value.Null { .Str { value } => value.clone(), _ => "" }
+                let args: Vec<str> = Vec.new<str>()
+                parse_str_list(item.get("args") ?? std.json.Value.Null, paths, mut args)
+                let watch: Vec<str> = Vec.new<str>()
+                parse_str_list(item.get("watch") ?? std.json.Value.Null, paths, mut watch)
+                c.push(Case { name: name, args: args, watch: watch })
+                i += 1u64
+            }
+        },
+        _ => (),
+    }
     c
 }
 
@@ -217,7 +220,7 @@ priv fn render(cases: Vec<Case>, results: Vec<(str, Res, Res)>) -> str {
     let lines = Vec.new<str>()
     lines.push("# Blood vs Goose differential evidence")
     lines.push("")
-    lines.push("Generated by `blood run tools/blood/differential.blood -- --write docs/blood-differential.md`.")
+    lines.push("Generated by `tools/blood/blood run blood_tools.differential.main -- --write docs/blood-differential.md`.")
     lines.push("Synthetic DAT fixtures are generated on every run from `blood/data/schema.tsv`")
     lines.push("into `.cache/blood-differential/`; no checked-in fixture tree is used. Each")
     lines.push("implementation runs the same argv from the repository root and output files")
@@ -330,5 +333,5 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
 }
 
 priv fn usage_text() -> str {
-    "usage: tools/blood/blood run tools/blood/differential.blood -- [--write PATH] [--blood PATH] [--goose PATH] [--build-benchmark-fixtures DIR] [--help]\n"
+    "usage: tools/blood/blood run blood_tools.differential.main -- [--write PATH] [--blood PATH] [--goose PATH] [--build-benchmark-fixtures DIR] [--help]\n"
 }

@@ -5,8 +5,11 @@ uses. It closes the open scope question in `docs/blood-port-report.md` sections 
 
 ## Summary
 
-- Blood-specific verification tools are Blood scripts under `tools/blood/` and
-  small shell wrappers. They run with `tools/blood/blood run tools/blood/<name>.blood -- <args>`.
+- Blood-specific verification tools live in the Blood package `tools/blood/toolkit/`
+  and run with `tools/blood/blood run blood_tools.<tool>.main -- <args>`. The
+  `tools/blood/*.blood` files at the old paths are Blood compatibility shims.
+  Case tables live in `benchmark_cases.json` and `differential_cases.json`;
+  shared helpers are split between `common_io.blood` and `common_format.blood`.
 - The branch has no tracked files from the retired script runtime. All checks,
   tests, differential runners, mapping and benchmark tools are Blood scripts.
 - **Shared as-is**: the Goose compiler/test/analyzer wrappers, authoritative Goose
@@ -36,7 +39,7 @@ uses. It closes the open scope question in `docs/blood-port-report.md` sections 
 | `tools/blood/differential_real.blood` | 17-case real-game-data differential runner on PoE 1 `ItemClasses.datc64`; writes `docs/blood-real-differential.md` (17/17 Blood=Goose). |
 | `tools/blood/benchmark.blood` | Blood vs Goose release benchmark with equal-output checks, per-case wall/RSS measurement, systems timings and Markdown output; builds its fixture via `differential.blood -- --build-benchmark-fixtures .cache/benchmark/fixture` and writes `docs/blood-vs-goose-benchmark.md`. |
 | `tools/blood/goose-suite-times.blood` | Runs all 148 Goose test suites with a per-suite timeout and records bounded per-suite and wall times; `-- --write PATH` writes the Markdown table, and `-- --from-json PATH --write PATH` re-renders it from an existing JSON run. |
-| `tools/blood/toolkit/` | Shared Blood package for all seven tools (`common.blood`, `fixture.blood`, per-tool modules, split benchmark modules); declared in root `workspace.blood`. `tools/blood/*.blood` are thin wrappers around the package entries. |
+| `tools/blood/toolkit/` | Shared Blood package for all seven tools (`common_io.blood`, `common_format.blood`, `fixture.blood`, JSON case tables, per-tool modules, split benchmark modules); declared in root `workspace.blood`. Canonical commands run package entries; `tools/blood/*.blood` are compatibility shims. |
 
 ## Shared Goose oracle, analysis and CI tooling
 

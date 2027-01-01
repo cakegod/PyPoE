@@ -1,5 +1,5 @@
 // Compare Blood and the Goose CLI on table export/find cases.
-/// Usage: blood run tools/blood/compare-goose.blood -- [--write docs/blood-goose-parity.md]
+/// Usage: tools/blood/blood run blood_tools.compare_goose.main -- [--write docs/blood-goose-parity.md]
 namespace blood_tools.compare_goose
 
 priv struct Proc {

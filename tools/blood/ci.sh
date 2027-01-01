@@ -28,16 +28,16 @@ run_build() {
     (cd blood && ../tools/blood/blood build --release)
 }
 run_parity() {
-    tools/blood/blood run tools/blood/mapping.blood -- --check
-    tools/blood/blood run tools/blood/parity.blood
+    tools/blood/blood run blood_tools.mapping.main -- --check
+    tools/blood/blood run blood_tools.parity.main
     if [[ -x tools/goose-toolchain/goose && -x .cache/goose/pypoe ]]; then
-        tools/blood/blood run tools/blood/compare-goose.blood
+        tools/blood/blood run blood_tools.compare_goose.main
     else
         printf 'SKIP compare-goose: run tools/goose-toolchain/setup-toolchain.sh and build .cache/goose/pypoe first\n'
     fi
 }
 run_mapping() {
-    tools/blood/blood run tools/blood/mapping.blood -- --check
+    tools/blood/blood run blood_tools.mapping.main -- --check
 }
 
 case "$step" in
@@ -53,6 +53,6 @@ case "$step" in
         run_lint
         run_build
         run_mapping
-        tools/blood/blood run tools/blood/parity.blood
+        tools/blood/blood run blood_tools.parity.main
         ;;
 esac

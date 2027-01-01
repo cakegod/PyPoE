@@ -105,3 +105,31 @@ test "stat renderer reports assumed zero inputs only outside standalone mode" {
         td.close_quiet()
     }
 }
+
+
+test "monster stat renderer treats complete flag as embedded mode and suppresses assumed zero issues" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-csd-monster-complete")?
+        let root = td.path().clone()
+        let source = "description\n2 stat_a stat_b\n1\n# # \"{0} and {1}\"\n"
+        assert csd_test_put(root, "stat_descriptions.csd", source)
+        let names: Vec<str> = ["stat_descriptions.csd"]
+        let renderer = stat_renderer_new(true, root, "English", names)
+        let stats: Vec<pypoe_blood.game.Stat> = [
+            pypoe_blood.game.Stat { id: "stat_a", low: 5i64, high: 5i64 },
+        ]
+        let complete = stat_renderer_lines_monster(renderer, renderer.file, stats, true, -1i64)
+        let leaked = false
+        for issue in complete.1.clone() {
+            if issue.contains("Translation assumed zero") { leaked = true }
+        }
+        assert !leaked
+        let incomplete = stat_renderer_lines_monster(renderer, renderer.file, stats, false, -1i64)
+        let found = false
+        for issue in incomplete.1.clone() {
+            if issue == "Translation assumed zero for missing inputs: stat_b" { found = true }
+        }
+        assert found
+        td.close_quiet()
+    }
+}

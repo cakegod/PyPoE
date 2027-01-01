@@ -369,3 +369,45 @@ test "item export counts empty-name and missing-quest skipped rows" {
         td.close_quiet()
     }
 }
+
+
+test "item1_article keeps normal titles and skips missing special rows" {
+    let titles = ItemTitles {}
+    let identities = ItemIdentity1 {}
+    let base = isr_table("Id:ref|string", [[IsrValue.Str("Metadata/Items/Test")]])
+    let display = ""
+    let page = ""
+    let icon = ""
+    let keep = item1_article(titles, identities, base, 0i64, ArticleId { text: "Metadata/Items/Test" }, "Test Bow", "Bow", "English", mut display, mut page, mut icon)
+    assert keep
+    assert display == "Test Bow"
+    assert page == "Test Bow"
+    let display_soul = ""
+    let page_soul = ""
+    let icon_soul = ""
+    let keep_soul = item1_article(titles, identities, base, 0i64, ArticleId { text: "Vessel" }, "Vessel", "PantheonSoul", "English", mut display_soul, mut page_soul, mut icon_soul)
+    assert !keep_soul
+    sibling(mut titles, "Tincture", 1i64)
+    sibling(mut titles, "Tincture", 2i64)
+    let display_tinc = ""
+    let page_tinc = ""
+    let icon_tinc = ""
+    assert !item1_article(titles, identities, base, 2i64, ArticleId { text: "Tincture" }, "Tincture", "Tincture", "English", mut display_tinc, mut page_tinc, mut icon_tinc)
+    identities.tinctures.insert(1, true)
+    let display_tinc2 = ""
+    let page_tinc2 = ""
+    let icon_tinc2 = ""
+    assert item1_article(titles, identities, base, 1i64, ArticleId { text: "Tincture" }, "Tincture", "Tincture", "English", mut display_tinc2, mut page_tinc2, mut icon_tinc2)
+    identities.quest.insert("TrialOfAscendancy", "The Trials")
+    sibling(mut titles, "Book", 1i64)
+    sibling(mut titles, "Book", 2i64)
+    let display_quest = ""
+    let page_quest = ""
+    let icon_quest = ""
+    assert item1_article(titles, identities, base, 0i64, ArticleId { text: "Metadata/Items/QuestItems/SkillBooks/Book-TrialOfAscendancy" }, "Book", "QuestItem", "English", mut display_quest, mut page_quest, mut icon_quest)
+    assert page_quest == "Book (The Trials)"
+    let display_missing = ""
+    let page_missing = ""
+    let icon_missing = ""
+    assert !item1_article(titles, identities, base, 0i64, ArticleId { text: "Metadata/Items/QuestItems/SkillBooks/Book-Missing" }, "Book", "QuestItem", "English", mut display_missing, mut page_missing, mut icon_missing)
+}

@@ -386,3 +386,21 @@ test "batch projections report item, passive and area skip counters" {
         td.close_quiet()
     }
 }
+
+
+test "batch page conversion keeps local and hold fields" {
+    let pages: Vec<CmpPage> = [
+        CmpPage { label: "passive_Lava.txt", body: "body one", hold: "Review: one", name: "passive_Lava.txt", local: true },
+        CmpPage { label: "passive_Fire.txt", body: "body two", hold: "", name: "passive_Fire.txt", local: false },
+    ]
+    let drafts = bf_cmp_pages(pages, "passive_", "Passive Skill:")
+    assert drafts.len() == 2u64
+    assert drafts[0u64].title == "Passive Skill:Lava"
+    assert drafts[0u64].body == "body one"
+    assert drafts[0u64].hold == "Review: one"
+    assert drafts[0u64].local
+    assert drafts[1u64].title == "Passive Skill:Fire"
+    assert drafts[1u64].body == "body two"
+    assert drafts[1u64].hold == ""
+    assert !drafts[1u64].local
+}

@@ -525,3 +525,71 @@ test "passive export increments skipped for rows with empty id or name" {
     assert out.skipped == 1i64
     }
 }
+
+
+test "mod export marks DNT-UNUSED pages local and keeps regular pages non-local" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let tables = ct_mod_tables()
+        tables.mods = ct_table(
+            "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int Stat1:int Stat1Min:int Stat1Max:int",
+            [
+                [CtValue.Str("ModUnused"), CtValue.Str("Old Fire [DNT-UNUSED]"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
+                [CtValue.Str("ModLive"), CtValue.Str("Live Fire"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
+                [CtValue.Str("ModDnt"), CtValue.Str("Hidden Fire [DNT]"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
+            ],
+        )
+        let request = CmpRequest {}
+        request.game_id = 2i64
+        let out = CmpDrafts {}
+        let error = mod_export_tables(false, "1.0.0", tables, request, CmpRows {}, mut out)
+        assert error == ""
+        assert out.pages.len() == 3u64
+        for page in out.pages.clone() {
+            if page.label == "mod_ModUnused.txt" {
+                assert page.local
+                assert !page.hold.contains("Client marks the modifier as unfinished or unused")
+            } else if page.label == "mod_ModDnt.txt" {
+                assert !page.local
+                assert page.hold.contains("Client marks the modifier as unfinished or unused")
+            } else {
+                assert page.label == "mod_ModLive.txt"
+                assert !page.local
+                assert !page.hold.contains("Client marks the modifier as unfinished or unused")
+            }
+        }
+    }
+}
+
+test "mod export suppresses dummy conflict only for a complete stat set" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let mods = isr_table(
+            "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int ModType:int Stat1:int Stat1Min:int Stat1Max:int Stat2:int Stat2Min:int Stat2Max:int",
+            [[IsrValue.Str("ModConflict"), IsrValue.Str("Dummy Conflict"), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(100), IsrValue.Int(1), IsrValue.Int(0), IsrValue.Int(0), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(0), IsrValue.Int(2), IsrValue.Int(2)]],
+        )
+        let stats = isr_table("Id:ref|string", [[IsrValue.Str("dummy_stat_display_nothing")]])
+        let complete_tables = ct_mod_tables()
+        complete_tables.mods = mods.clone()
+        complete_tables.stats = stats.clone()
+        complete_tables.types = isr_table("Name:ref|string Stat:ref|list|int", [[IsrValue.Str("Dummy Type"), IsrValue.List([0i64, 0i64])]])
+        let complete_request = CmpRequest {}
+        complete_request.game_id = 2i64
+        complete_request.ids.push("ModConflict")
+        let complete_out = CmpDrafts {}
+        let complete_error = mod_export_tables(false, "1.0.0", complete_tables, complete_request, CmpRows {}, mut complete_out)
+        assert complete_error == ""
+        assert complete_out.pages.len() == 1u64
+        assert !complete_out.pages[0u64].hold.contains("Conflicting ranges for dummy_stat_display_nothing")
+
+        let incomplete_tables = ct_mod_tables()
+        incomplete_tables.mods = mods
+        incomplete_tables.stats = stats
+        let incomplete_request = CmpRequest {}
+        incomplete_request.game_id = 2i64
+        incomplete_request.ids.push("ModConflict")
+        let incomplete_out = CmpDrafts {}
+        let incomplete_error = mod_export_tables(false, "1.0.0", incomplete_tables, incomplete_request, CmpRows {}, mut incomplete_out)
+        assert incomplete_error == ""
+        assert incomplete_out.pages.len() == 1u64
+        assert incomplete_out.pages[0u64].hold.contains("Conflicting ranges for dummy_stat_display_nothing")
+    }
+}

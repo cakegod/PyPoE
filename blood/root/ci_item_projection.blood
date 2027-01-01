@@ -695,7 +695,7 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
             let page = ""
             let icon = ""
             let keep = item1_article(titles, identities1, base, i, ArticleId { text: id }, name, kind, lang, mut display, mut page, mut icon)
-            if !keep { continue }
+            if !keep { mut_skipped += 1i64; continue }
             if display != name { ci_add_field(mut fields, "name", display) }
             if icon.len() > 0u64 {
                 let clean = icon.replace(":", "")

@@ -268,6 +268,38 @@ test "passive and mastery exports collect artwork when images are enabled" {
     }
 }
 
+test "mod/passive writer stages artwork and keeps drafts on blocked images" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let td = std.test.TempDir.with_prefix("blood-cmp-art")?
+        let root = td.path().clone()
+        let made = try { std.sys.Fs.make_dir_all("${root}/Art/2DArt/SkillIcons")?; true } catch { std.sys.IoError { .. } => false }
+        assert made
+        let wrote = try { std.sys.Fs.write("${root}/Art/2DArt/SkillIcons/lavalash.dds", std.bytes.of_str("DDS "))?; true } catch { std.sys.IoError { .. } => false }
+        assert wrote
+        let images = td.join("images") ?? ""
+        let out = CmpDrafts {
+            pages: [CmpPage { label: "passive_Lava.txt", body: "draft", hold: "", name: "Lava" }],
+            art: [CmpPage { label: "lavalash passive skill icon.dds", body: "Art/2DArt/SkillIcons/lavalash.dds", hold: "", name: "" }],
+            root: root.clone(), images_dir: images.clone(), image_format: "md5sum",
+        }
+        let target = td.join("draft.txt") ?? ""
+        let rc = cmp_write(mut out, target, false, true, "passive export")
+        assert rc == 0i64
+        assert cs_exists(target)
+        assert cs_exists("${images}/lavalash passive skill icon.md5sum")
+        let out2 = CmpDrafts {
+            pages: [CmpPage { label: "passive_Lava.txt", body: "draft", hold: "", name: "Lava" }],
+            art: [CmpPage { label: "lavalash passive skill icon.dds", body: "Art/2DArt/SkillIcons/lavalash.dds", hold: "", name: "" }],
+            root: root.clone(), images_dir: images.clone(), image_format: "md5sum",
+        }
+        let blocked = td.join("blocked.txt") ?? ""
+        let rc2 = cmp_write(mut out2, blocked, false, true, "passive export")
+        assert rc2 != 0i64
+        assert !cs_exists(blocked)
+        td.close_quiet()
+    }
+}
+
 fn ct_mastery_groups() -> pypoe_blood.game.Table {
     ct_table(
         "Id:ref|string MasteryEffects:ref|list|int Art:int",

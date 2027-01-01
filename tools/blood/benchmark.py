@@ -535,6 +535,11 @@ def summary_line(text: str) -> str:
     return lines[-1] if lines else ""
 
 
+def blood_test_summary(text: str) -> str:
+    lines = [line.strip() for line in text.splitlines() if "listed=" in line]
+    return lines[-1] if lines else ""
+
+
 def measure_systems(goose_test_timeout: float = 1200.0) -> dict[str, object]:
     """Run the real build/check/test/lint measurements and save systems.json."""
     benv = runtime_env("blood")
@@ -550,7 +555,7 @@ def measure_systems(goose_test_timeout: float = 1200.0) -> dict[str, object]:
     b, rc, _, out = timed_systems_run("blood_check", "cd blood && ../tools/blood/blood check --all-errors", benv)
     br = "ok (rc 0)" if rc == 0 else f"failed (rc {rc})"
     b2, rc2, _, out2 = timed_systems_run("blood_test", "cd blood && ../tools/blood/blood test", benv)
-    out2 = summary_line((ROOT / ".cache" / "benchmark" / "blood_test.log").read_text(errors="replace"))
+    out2 = blood_test_summary((ROOT / ".cache" / "benchmark" / "blood_test.log").read_text(errors="replace"))
     br2 = out2 or f"rc {rc2}"
     b3, rc3, _, out3 = timed_systems_run("blood_lint", "cd blood && ../tools/blood/blood lint --format=compact", benv)
     br3 = out3 or f"rc {rc3}"
@@ -834,6 +839,8 @@ def main() -> int:
             return 0
 
     if args.render_only:
+        if not load_systems():
+            print("warning: .cache/benchmark/systems.json is missing; systems table will be marked not measured", file=sys.stderr)
         raw_path = ROOT / ".cache" / "benchmark" / "results.json"
         raw = json.loads(raw_path.read_text())
         excluded = [Case(item["name"], [], exclude_reason=item["reason"]) for item in raw.get("excluded", [])]

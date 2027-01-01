@@ -22,25 +22,31 @@ fn ci_out(text: str) needs { std.sys.Stdio } {
     cs_out(text)
 }
 
+
 pub fn ci_failure(message: str) -> i64 needs { std.sys.Stdio } {
     rl_failure(message)
 }
+
 
 fn ci_usage(route: str, message: str) -> i64 needs { std.sys.Stdio } {
     rl_usage(route, message)
 }
 
+
 pub fn ci_has(list: OptionList, name: str) -> bool {
     cs_has_list(list, name)
 }
+
 
 pub fn ci_opt(inv: RouteInvocation, name: str) -> str {
     cs_opt(inv, name)
 }
 
+
 pub fn ci_vals(inv: RouteInvocation, name: str) -> Vec<str> {
     cs_vals(inv, name)
 }
+
 
 pub fn ci_default_patch(game: i64) -> str needs { std.sys.Fs } {
     let name = if game == 1i64 { "default-build1" } else { "default-build" }
@@ -49,30 +55,37 @@ pub fn ci_default_patch(game: i64) -> str needs { std.sys.Fs } {
     if game == 1i64 { "3.30.0.6" } else { "1.0.0.5.2" }
 }
 
+
 pub fn ci_local_path(inv: RouteInvocation, value: str) -> str needs { std.sys.Env } {
     cs_local_path(inv, value)
 }
+
 
 pub fn ci_load(root: str, game: i64, patch: str, lang: str, table: str) -> CiTable needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let loaded = cs_open_bulk(root, game, patch, lang, table)
     CiTable { ok: loaded.1, table: loaded.0 }
 }
 
+
 pub fn ci_col(t: pypoe_blood.game.Table, name: str) -> pypoe_blood.game.Column {
     cs_column(t, name)
 }
+
 
 pub fn ci_linked(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> i64 {
     cs_linked_value(t, row, names)
 }
 
+
 pub fn ci_text(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> str {
     cs_text_values(t, row, names)
 }
 
+
 pub fn ci_list(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> (pypoe_blood.game.Cells, bool) {
     cs_list_values(t, row, names)
 }
+
 
 pub fn ci_has_col(t: pypoe_blood.game.Table, name: str) -> bool {
     cs_column_exists(t, name)
@@ -86,28 +99,6 @@ pub struct CiRule {
     pub b: str = ""
 }
 
-pub fn ci_rules(file_name: str) -> Vec<CiRule> needs { std.sys.Fs } {
-    let out: Vec<CiRule> = Vec.new<CiRule>()
-    let text = pypoe_blood.game.read_data(file_name) ?? ""
-    for line in text.split("\n") {
-        if line.len() == 0u64 { continue }
-        let fields = line.split("\t")
-        if fields.len() == 2u64 {
-            out.push(CiRule { kind: "${fields[0]}", a: "${fields[1]}", b: "" })
-        } else if fields.len() >= 3u64 {
-            out.push(CiRule { kind: "${fields[0]}", a: "${fields[1]}", b: "${fields[2]}" })
-        }
-    }
-    out
-}
-
-pub fn ci_pattern_matches(pattern: str, text: str) -> bool {
-    let filter = try { item_filter(pattern, "--filter")? } catch {
-        RootError.Usage { .. } => return false,
-        RootError.Failure { .. } => return false,
-    }
-    accepts(filter, text)
-}
 
 priv fn ci_excluded(rules: Vec<CiRule>, kind: str, id: str, equipment: bool, first: bool) -> bool {
     let target_kind = if first { "poe1-excluded.tsv" } else { "item-rules.tsv" }
@@ -134,263 +125,6 @@ pub struct CiSelectResult {
     pub alias_names: Vec<str> = Vec.new<str>()
 }
 
-fn ci_selectable(root: str, game: i64, patch: str, lang: str, count: i64, gem: bool) -> CiSelectResult needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let aliases: Vec<CiEffectFound> = Vec.new<CiEffectFound>()
-    let alias_names: Vec<str> = Vec.new<str>()
-    let available: Vec<bool> = Vec.new<bool>()
-    for _ in 0i64..count { available.push(false) }
-    let table_name = if gem { "SkillGems" } else { "QuestItems" }
-    let loaded = ci_load(root, game, patch, lang, table_name)
-    if !loaded.ok { return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names } }
-    let rows = loaded.table
-    if rows.count == 0i64 { return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names } }
-    let item = ci_linked(rows, 0i64, ["BaseItemType"])
-    let _ = item
-    if !gem {
-        for i in 0i64..rows.count {
-            let item = ci_linked(rows, i, ["BaseItemType"])
-            if item >= 0i64 && item < count { available[item.to_u64()] = true }
-        }
-        return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names }
-    }
-    let effects_loaded = ci_load(root, game, patch, lang, "GemEffects")
-    if !effects_loaded.ok { return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names } }
-    let effects = effects_loaded.table
-    for i in 0i64..rows.count {
-        let item = ci_linked(rows, i, ["BaseItemType"])
-        if item < 0i64 || item >= count { continue }
-        let variants = ci_list(rows, i, ["GemEffects"])
-        if !variants.1 { continue }
-        for j in 0i64..variants.0.count {
-            let v = variants.0.integer(j)
-            if v < 0i64 || v >= effects.count { continue }
-            if ci_linked(effects, v, ["GrantedEffect"]) < 0i64 { continue }
-            let raw_name = ci_text(effects, v, ["Name"])
-            if raw_name.contains("[DNT") { continue }
-            available[item.to_u64()] = true
-            if raw_name.len() > 0u64 {
-                alias_names.push(pypoe_blood.gems.gem_name(raw_name))
-                let stored = pypoe_blood.gems.gem_name(raw_name)
-                aliases.push(CiEffectFound { row: item, name: stored })
-            }
-        }
-    }
-    CiSelectResult { available: available, aliases: aliases, alias_names: alias_names }
-}
-
-pub struct CiCatalog {
-    pub names: Vec<str> = Vec.new<str>()
-    pub choices: Vec<Choice> = Vec.new<Choice>()
-    pub error: str = ""
-}
-
-fn ci_offer(mut names: Vec<str>, mut keys: Vec<str>, mut items: Vec<CiFound>,
-    mut counts: Map<str, i64>, i: i64, text: str, gem: bool) {
-    let label = if gem { pypoe_blood.gems.gem_name(text) } else { text.trim().clone() }
-    if label.len() == 0u64 { return }
-    let key = folded(label, 0i64)
-    if keys.contains(key.clone()) { return }
-    keys.push(key.clone())
-    let current = match counts.lookup_str(key.clone()) {
-        .Some(v) => v,
-        .None => 0i64,
-    }
-    counts.insert(key.clone(), current + 1i64)
-    names.push(label.clone())
-    items.push(CiFound { row: i, name: label })
-}
-
-fn ci_catalogue(root: str, game: i64, patch: str, lang: str, base: pypoe_blood.game.Table,
-    classes: pypoe_blood.game.Table, gem: bool) -> CiCatalog needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let names: Vec<str> = Vec.new<str>()
-    let keys: Vec<str> = Vec.new<str>()
-    let items: Vec<CiFound> = Vec.new<CiFound>()
-    let counts: Map<str, i64> = Map.new<str, i64>()
-    let select_result = ci_selectable(root, game, patch, lang, base.count, gem)
-    let available = select_result.available
-    let found_aliases = select_result.aliases
-    let rules = ci_rules(if game == 1i64 { "poe1-excluded.tsv" } else { "item-rules.tsv" })
-    let gem_rules = ci_rules("item-rules.tsv")
-    let first = game == 1i64
-    for i in 0i64..base.count {
-        let class_idx = ci_linked(base, i, ["ItemClass", "ItemClassesKey"])
-        if class_idx < 0i64 || class_idx >= classes.count { continue }
-        let kind = ci_text(classes, class_idx, ["Id"])
-        if gem {
-            let mut_uncut = false
-            let mut_listed = false
-            for rule in gem_rules {
-                if rule.kind == "gem" && rule.a == kind { mut_listed = true }
-                if rule.kind == "uncut" && rule.a == kind { mut_listed = true; mut_uncut = true }
-            }
-            if !mut_listed { continue }
-            if !mut_uncut && !available[i.to_u64()] { continue }
-        } else {
-            if kind == "QuestItem" && !available[i.to_u64()] { continue }
-            let id = ci_text(base, i, ["Id"])
-            let equipment = ci_linked(base, i, ["ModDomain"]) == 1i64
-            if ci_excluded(rules, kind, id, equipment, first) { continue }
-        }
-        let raw = ci_text(base, i, ["Name"])
-        if raw.len() == 0u64 || raw.contains("[DNT") || raw.contains("[UNUSED") { continue }
-        let label = if gem { pypoe_blood.gems.gem_name(raw) } else { raw.trim().clone() }
-        if label.len() == 0u64 || !local_label_ok(label) { continue }
-        ci_offer(mut names, mut keys, mut items, mut counts, i, raw, gem)
-        if gem {
-            for alias in found_aliases.clone() {
-                if alias.row == i {
-                    ci_offer(mut names, mut keys, mut items, mut counts, i, alias.name, true)
-                }
-            }
-        }
-    }
-    let choices: Vec<Choice> = Vec.new<Choice>()
-    let seen: Vec<str> = Vec.new<str>()
-    for item in items.clone() {
-        let base_key = folded(item.name, 0i64)
-        let count = match counts.lookup_str(base_key.clone()) {
-            .Some(v) => v,
-            .None => 0i64,
-        }
-        let name = item.name.clone()
-        if count > 1i64 && !gem {
-            let id = ci_text(base, item.row, ["Id"])
-            let kind = ci_text(classes, ci_linked(base, item.row, ["ItemClass", "ItemClassesKey"]), ["Id"])
-            let level = ci_linked(base, item.row, ["DropLevel"])
-            let suffix = ""
-            let _ = id
-            if kind.len() > 0u64 { suffix = kind.clone() }
-            if level > 0i64 { suffix = "${suffix} ${level}" }
-            name = "${name} (${suffix})"
-        }
-        let search_key = folded(name, 0i64)
-        if seen.contains(search_key.clone()) { continue }
-        seen.push(search_key.clone())
-        choices.push(Choice { name: name.clone(), target: choices.len().to_i64(), key: search_key })
-    }
-    // names arena used by the original port is represented by choices; keep
-    // the plain label list for callers that print all choices.
-    let labels: Vec<str> = Vec.new<str>()
-    for choice in choices.clone() { labels.push(choice.name.clone()) }
-    CiCatalog { names: labels, choices: choices, error: "" }
-}
-
-/// Gem discovery through the real gem catalogue loader (goose/discovery.goose).
-fn ci_gem_find(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
-    let root_opt = ci_opt(inv, "--data-dir")
-    let root = if root_opt.len() > 0u64 { ci_local_path(inv, root_opt) } else { "" }
-    if root.len() == 0u64 {
-        return cs_missing_data_poe2()
-    }
-    let root_exists = try { std.sys.Fs.exists(root)? } catch { std.sys.IoError { .. } => false }
-    if !root_exists { return ci_failure("Cannot read data directory: $root") }
-    let patch_opt = ci_opt(inv, "--patch")
-    let patch = if patch_opt.len() > 0u64 { patch_opt.clone() } else { ci_default_patch(2i64) }
-    let lang_req = ci_opt(inv, "--language")
-    let cfg = ci_opt(inv, "--config")
-    let raw_lang = if lang_req.len() > 0u64 { lang_req.clone() } else if cfg.len() > 0u64 {
-        let loaded = load_profile(cfg)
-        setting(loaded.0, "language")
-    } else { "English" }
-    let lang = language_name(raw_lang)
-    if lang.starts_with("Invalid language") { return ci_failure(lang) }
-    let err = ""
-    let (data, loaded) = pypoe_blood.gems.gem_load_client(root, patch, lang, mut err, true)
-    if !loaded { return ci_failure(err) }
-    let names = pypoe_blood.gems.gem_catalogue_names(data)
-    let choices: Vec<Choice> = Vec.new<Choice>()
-    for name in names {
-        choices.push(Choice { name: name.clone(), target: choices.len().to_i64(), key: folded(name, 0i64) })
-    }
-    if choices.len() == 0u64 { return ci_failure("No gem names available.") }
-    let query = if inv.operands.len() > 0u64 { inv.operands[0u64].clone() } else { "" }
-    let hits = search(choices.clone(), choices.len().to_i64(), query, false)
-    let out = ""
-    for hit in hits {
-        if hit.index >= 0i64 && hit.index.to_u64() < choices.len() {
-            out.push(choices[hit.index.to_u64()].name.clone())
-            out.push("\n")
-        }
-    }
-    ci_out(out)
-    0i64
-}
-
-fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
-    let root_opt = ci_opt(inv, "--data-dir")
-    let root = if root_opt.len() > 0u64 { ci_local_path(inv, root_opt) } else { "" }
-    if root.len() == 0u64 {
-        if resource == "gem" {
-            return cs_missing_data_poe2()
-        }
-        return ci_failure("Provide --data-dir DIR to read local game files.")
-    }
-    let root_exists = try { std.sys.Fs.exists(root)? } catch { std.sys.IoError { .. } => false }
-    if !root_exists { return ci_failure("Cannot read data directory: $root") }
-    let requested_patch = ci_opt(inv, "--patch")
-    let game = if requested_patch.len() > 0u64 && !requested_patch.contains("1") { 2i64 } else { 2i64 }
-    let patch = if requested_patch.len() > 0u64 { requested_patch.clone() } else { ci_default_patch(game) }
-    let lang_req = ci_opt(inv, "--language")
-    let lang = if lang_req.len() > 0u64 { language_name(lang_req) } else { "English" }
-    let classes_loaded = ci_load(root, 2i64, patch, lang, "ItemClasses")
-    if !classes_loaded.ok { return ci_failure("Cannot read ItemClasses from $root") }
-    let base_loaded = ci_load(root, 2i64, patch, lang, "BaseItemTypes")
-    if !base_loaded.ok { return ci_failure("Cannot read BaseItemTypes from $root") }
-    let catalog = ci_catalogue(root, 2i64, patch, lang, base_loaded.table, classes_loaded.table, resource == "gem")
-    if catalog.choices.len() == 0u64 {
-        return ci_failure("No ${resource} names available.")
-    }
-    let query = if inv.operands.len() > 0u64 { inv.operands[0].clone() } else { "" }
-    let hits = search(catalog.choices.clone(), catalog.choices.len().to_i64(), query, false)
-    let out = ""
-    for hit in hits {
-        if hit.index >= 0i64 && hit.index.to_u64() < catalog.choices.len() {
-            out.push(catalog.choices[hit.index.to_u64()].name.clone())
-            out.push("\n")
-        }
-    }
-    ci_out(out)
-    0i64
-}
-
-pub fn ci_num(value: i64, scale: i64) -> str {
-    let out = ""
-    if value < 0i64 { out.push("-") }
-    let n = if value < 0i64 { -value } else { value }
-    out.push("${n / scale}")
-    if n % scale != 0i64 { out.push(".") }
-    let place = scale
-    while n % place != 0i64 {
-        place /= 10i64
-        out.push_scalar((48i64 + n / place % 10i64).to_u32())
-    }
-    out
-}
-
-fn ci_add_field(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: str) {
-    if value.len() == 0u64 && key != "movement_speed" && key != "block" && key != "tags" { return }
-    for i in 0u64..fields.len() {
-        if fields[i].key == key {
-            fields[i].value = value.clone()
-            return
-        }
-    }
-    fields.push(pypoe_blood.gems.GemField { key: "${key}", value: "${value}" })
-}
-
-fn ci_add_number(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: i64, scale: i64) {
-    if value < 0i64 { return }
-    if value == 0i64 && key != "movement_speed" && key != "block" { return }
-    ci_add_field(mut fields, key, ci_num(value, scale))
-}
-
-fn ci_weapon_number(t: pypoe_blood.game.Table, row: i64, field: i64) -> i64 {
-    let col_name = if field == 0i64 { "DamageMin" } else if field == 1i64 { "DamageMax" } else { "Speed" }
-    let value = ci_linked(t, row, [col_name.clone()])
-    if value < 0i64 { return -1i64 }
-    if field == 2i64 && value > 0i64 { return (100000i64 + value / 2i64) / value }
-    value
-}
 
 priv fn ci_render_item(fields: Vec<pypoe_blood.gems.GemField>, first: bool, lua: bool) -> str {
     let body = if lua { "return {\n" } else { "{{Item" }
@@ -424,6 +158,7 @@ priv fn ci_render_item(fields: Vec<pypoe_blood.gems.GemField>, first: bool, lua:
     body
 }
 
+
 priv fn ci_publish(drafts: Vec<CiDraft>, target: str, folder: bool, lua: bool, quiet: bool) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     if drafts.len() == 0u64 { return ci_failure("No matching drafts.") }
     if lua && !folder && drafts.len() > 1u64 {
@@ -436,62 +171,6 @@ priv fn ci_publish(drafts: Vec<CiDraft>, target: str, folder: bool, lua: bool, q
     cs_publish_bulk(out, CsPublishOptions { target: target.clone(), folder: folder, quiet: quiet, review_mode: 0i64 })
 }
 
-fn ci_item_markup(raw: str, first: bool) -> str {
-    let out = ""
-    let at: u64 = 0u64
-    while at < raw.len() {
-        let c = raw.byte(at)
-        if !first && c == 91u8 {
-            let close = at + 1u64
-            while close < raw.len() && raw.byte(close) != 93u8 { close += 1u64 }
-            if close > at + 1u64 && close < raw.len() {
-                let inner = raw[at + 1u64..close]
-                let bar: i64 = -1i64
-                for k in 0u64..inner.len() {
-                    if inner.byte(k) == 124u8 { bar = k.to_i64(); break }
-                }
-                let target = if bar >= 0i64 { inner[0u64..bar.to_u64()] } else { inner }
-                let display = if bar >= 0i64 { inner[bar.to_u64() + 1u64..] } else { inner }
-                out.push("[[")
-                out.push(target)
-                if bar >= 0i64 && target != display {
-                    out.push("|")
-                    out.push(display)
-                }
-                out.push("]]")
-                at = close + 1u64
-                continue
-            }
-        }
-        if c == 10u8 { out.push("<br>") }
-        else if c != 13u8 { out.push_scalar(c.to_u32()) }
-        at += 1u64
-    }
-    out
-}
-
-fn ci_client_value(clients: pypoe_blood.game.Table, key: str, first: bool) -> str {
-    for row in 0i64..clients.count {
-        if ci_text(clients, row, ["Id"]) == key {
-            return ci_item_markup(ci_text(clients, row, ["Text"]), first)
-        }
-    }
-    ""
-}
-
-fn ci_components_reference(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
-    ci_linked(t, row, [name.clone()])
-}
-
-fn ci_item_issue(mut hold: str, reason: str) {
-    if reason.len() == 0u64 { return }
-    if hold.len() > 0u64 { hold.push(". ") }
-    hold.push(reason)
-}
-
-fn ci_item_currency_needs_components(kind: str) -> bool {
-    item_currency_kind(kind) || kind == "SoulCore"
-}
 
 fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let root_opt = ci_opt(inv, "--data-dir")
@@ -1145,11 +824,13 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
     0i64
 }
 
+
 fn ci_basename(path: str) -> str {
     let slash: u64 = 0u64
     for i in 0u64..path.len() { if path.byte(i) == 47u8 { slash = i + 1u64 } }
     "${path[slash..]}"
 }
+
 
 pub fn run_cli_item(inv: pypoe_blood.root.RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
     let route = inv.route.clone()

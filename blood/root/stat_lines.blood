@@ -315,6 +315,46 @@ pub fn stats_text(
     if ctx.first { out } else { ctx.links.keywords(clean_runes(out), pypoe_blood.game.KeywordFlags {}) }
 }
 
+pub struct StatRenderer {
+    pub ctx: StatContext = StatContext {},
+    pub file: i64 = -1i64,
+    pub issues: Vec<str> = [],
+}
+
+/// Build a reusable CSD description context for many stat render calls.
+pub fn stat_renderer_new(first: bool, root: str, lang: str, csd_names: Vec<str>) -> StatRenderer needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let mut_ctx = StatContext { first: first, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
+    let game_id = if first { 1i64 } else { 2i64 }
+    let q_start = mut_ctx.lookups.clone()
+    mut_ctx.lookups = register_stat_lookups(mut q_start, root, cs_build(root, "", game_id), lang, game_id)
+    let _links = mut_ctx.links.init_links(first)
+    let custom = csd_custom(mut mut_ctx.book, first, lang.clone())
+    let issues: Vec<str> = Vec.new<str>()
+    if !custom.0 { issues.push(custom.1.clone()) }
+    let mut_file: i64 = -1i64
+    for name in csd_names.clone() {
+        let paths = [csd_path(first, name), "Data/StatDescriptions/${name}", "Metadata/StatDescriptions/${name}"]
+        for path in paths.clone() {
+            let loaded = csd_load(mut mut_ctx.book, root.clone(), path.clone(), lang.clone(), true)
+            if loaded.0 >= 0i64 { if mut_file < 0i64 { mut_file = loaded.0 } }
+            else if loaded.1.len() > 0u64 { issues.push(loaded.1.clone()) }
+        }
+    }
+    StatRenderer { ctx: mut_ctx, file: mut_file, issues: issues }
+}
+
+pub fn stat_renderer_lines(r: StatRenderer, stats: Vec<pypoe_blood.game.Stat>, standalone: bool) -> (str, Vec<str>) {
+    stat_renderer_lines_at(r, r.file, stats, standalone)
+}
+
+pub fn stat_renderer_lines_at(r: StatRenderer, file: i64, stats: Vec<pypoe_blood.game.Stat>, standalone: bool) -> (str, Vec<str>) {
+    let issues: Vec<str> = Vec.new<str>()
+    for item in r.issues.clone() { issues.push(item.clone()) }
+    if file < 0i64 { return ("", issues) }
+    let text = stats_text(r.ctx, file, stats, standalone, mut issues)
+    (text, issues)
+}
+
 /// Load standard custom descriptions and the given CSD names under root, then
 /// render the stat list. Returns the rendered text and missing/issue strings.
 priv fn render_csd_stats(

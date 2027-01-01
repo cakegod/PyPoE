@@ -119,7 +119,9 @@ test "soulcore stat lines use CSD translation" {
             [[IsrValue.List([0i64]), IsrValue.List([12i64])]],
         )
         let issue = ""
-        let text = soulcore_simple_line(root, "English", stats, effects, 0i64, "Stats", mut issue)
+        let csd_names: Vec<str> = ["stat_descriptions.csd", "soulcore_stat_descriptions.csd"]
+        let renderer = stat_renderer_new(true, root, "English", csd_names)
+        let text = soulcore_simple_line(renderer, "English", stats, effects, 0i64, "Stats", mut issue)
         assert text == "12% increased [[Fire Damage]]"
         assert issue == ""
         td.close_quiet()

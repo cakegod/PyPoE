@@ -54,3 +54,27 @@ test "CSD quality rendering emits text, breakpoints and stat pairs" {
         td.close_quiet()
     }
 }
+
+test "stat renderer caches CSD context and renders alternate files by index" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("blood-csd-reuse")?
+        let root = td.path().clone()
+        let first = "description\n1 fire_damage_+%\n1\n# \"{0}% fire first\"\n"
+        let second = "description\n1 cold_damage_+%\n1\n# \"{0}% cold second\"\n"
+        assert csd_test_put(root, "stat_descriptions.csd", first)
+        assert csd_test_put(root, "soulcore_stat_descriptions.csd", second)
+        let names: Vec<str> = ["stat_descriptions.csd", "soulcore_stat_descriptions.csd"]
+        let renderer = stat_renderer_new(true, root, "English", names)
+        let fire: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: "fire_damage_+%", low: 7i64, high: 7i64 }]
+        let cold: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: "cold_damage_+%", low: 9i64, high: 9i64 }]
+        let a = stat_renderer_lines(renderer, fire, false)
+        assert a.0.contains("7% fire first")
+        let cold_file = match renderer.ctx.book.sources.lookup("Data/StatDescriptions/soulcore_stat_descriptions.csd") {
+            .Some(v) => v,
+            .None => -1i64,
+        }
+        let b = stat_renderer_lines_at(renderer, cold_file, cold, false)
+        assert b.0.contains("9% cold second")
+        td.close_quiet()
+    }
+}

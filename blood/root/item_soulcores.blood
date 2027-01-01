@@ -56,8 +56,8 @@ pub fn soulcore_lines_from(ids: Vec<str>, amounts: Vec<i64>, missing_ids: Vec<bo
     values
 }
 
-fn soulcore_simple_line(root: str, lang: str, stats: pypoe_blood.game.Table, effects: pypoe_blood.game.Table, row: i64,
-    field: str, mut issues: str) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn soulcore_simple_line(renderer: StatRenderer, lang: str, stats: pypoe_blood.game.Table, effects: pypoe_blood.game.Table, row: i64,
+    field: str, mut issues: str) -> str {
     let ids = ci_list(effects, row, [field.clone()])
     let amounts = ci_list(effects, row, ["${field}Values"])
     if !ids.1 { return "" }
@@ -94,8 +94,7 @@ fn soulcore_simple_line(root: str, lang: str, stats: pypoe_blood.game.Table, eff
     if lang == "English" && values.len() == 1u64 && values[0u64].id == "companions_gain_onslaught_when_you_parry" && values[0u64].low == 1i64 {
         return "[Companion|Companions] gain [Onslaught] when you [Parry] (Hidden)"
     }
-    let csd_names: Vec<str> = ["stat_descriptions.csd", "soulcore_stat_descriptions.csd"]
-    let rendered = render_csd_stats(true, root, lang, csd_names, values, false)
+    let rendered = stat_renderer_lines(renderer, values, false)
     if rendered.0.len() > 0u64 { return rendered.0 }
     let text = ""
     for v in values {
@@ -126,6 +125,8 @@ pub fn load_item_soulcores(mut s: ItemSoulcores, root: str, build: str, lang: st
     let classes = tables[5]
     let stats = tables[6]
     let directions = tables[9]
+    let csd_names: Vec<str> = ["stat_descriptions.csd", "soulcore_stat_descriptions.csd"]
+    let renderer = stat_renderer_new(true, root, lang, csd_names)
     for i in 0i64..cores.count {
         let item = ci_linked(cores, i, ["BaseItemType"])
         if item < 0i64 || item >= base.count { continue }
@@ -166,8 +167,8 @@ pub fn load_item_soulcores(mut s: ItemSoulcores, root: str, build: str, lang: st
                     }
                 }
             }
-            let raw = soulcore_simple_line(root, lang, stats, effects, j, "Stats", mut review)
-            let extra = soulcore_simple_line(root, lang, stats, effects, j, "BondedStats", mut review)
+            let raw = soulcore_simple_line(renderer, lang, stats, effects, j, "Stats", mut review)
+            let extra = soulcore_simple_line(renderer, lang, stats, effects, j, "BondedStats", mut review)
             if raw.len() > 0u64 {
                 if ordinary.len() > 0u64 { ordinary.push("<br>") }
                 ordinary.push("${mut_category}: ${raw}")

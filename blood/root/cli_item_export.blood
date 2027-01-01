@@ -90,7 +90,10 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
             let def_parent = ci_text(base, r, ["InheritsFrom"])
             if def_parent.len() > 0u64 { def_paths.push("${def_parent}.it") }
         }
-        if pypoe_blood.storage.index_data(root, def_paths.view_of(), mut def_files, 1i64) {
+        def_paths.push("Metadata/Items/Item.it")
+        def_paths.push("Metadata/Items/Gems/AbstractSkillGem.it")
+        def_paths.push("Metadata/Items/QuestItems/AbstractQuestItem.it")
+        if pypoe_blood.storage.index_data(root, def_paths.view_of(), mut def_files, def_paths.len().to_i64()) {
             def_indexed = true
         }
     }
@@ -221,7 +224,6 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         }
     }
     let _ = charges_loaded.ok
-
     let drafts: Vec<CiDraft> = Vec.new<CiDraft>()
     let found_terms: Vec<bool> = Vec.new<bool>()
     for _ in names.clone() { found_terms.push(false) }
@@ -636,7 +638,7 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
                                 }
                             } else if kind == "QuestItem" && group.count == 2i64 {
                                 if !components_ready {
-                                    load_item_components(mut extra, mut item_links, root, patch, lang)
+                load_item_components(mut extra, mut item_links, root, patch, lang)
                                     components_ready = true
                                 }
                                 if item_quest_pair(extra, base, classes, group.a, group.b) {

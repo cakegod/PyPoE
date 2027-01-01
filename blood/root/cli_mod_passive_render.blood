@@ -104,7 +104,7 @@ pub fn mod_export_tables(
     r: CmpRequest,
     rows: CmpRows,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+ ) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     mod_export_tables_at("", "English", first, build, tables, r, rows, mut out)
 }
 
@@ -118,7 +118,7 @@ pub fn mod_export_tables_at(
     r: CmpRequest,
     rows: CmpRows,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+ ) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let selected = cmp_select_rows(tables.mods, "mod", r, rows, "Name", "Id")
     if selected.1.len() > 0u64 { return selected.1 }
     if selected.0.len() == 0u64 { return "No modifiers found." }
@@ -133,36 +133,94 @@ pub fn mod_export_tables_at(
     let spawn_col = if first { "SpawnWeight_TagsKeys" } else { "SpawnWeight_Tags" }
     let gen_tags_col = if first { "GenerationWeight_TagsKeys" } else { "GenerationWeight_Tags" }
     let gen_values_col = if first { "GenerationWeight_Values" } else { "GenerationWeightValues" }
+    let tag_col_c = tables.mods.column(tag_col)
+    let spawn_col_c = tables.mods.column(spawn_col)
+    let gen_tags_col_c = tables.mods.column(gen_tags_col)
+    let gen_values_col_c = tables.mods.column(gen_values_col)
     let prices = pypoe_blood.modifiers.ModPrices {}
     let currency = pypoe_blood.modifiers.CurrencyIndex {}
+    let id_col = tables.mods.column("Id")
+    let gen_col = tables.mods.column("GenerationType")
+    let level_col = tables.mods.column("Level")
+    let name_col = tables.mods.column("Name")
+    let spawn_values_col = tables.mods.column("SpawnWeight_Values")
+    let families_col = tables.mods.column("Families")
+    let buff_main_col = tables.mods.column(if first { "BuffTemplate1" } else { "BuffTemplate" })
+    let buff_other_col = tables.mods.column("BuffTemplate2")
+    let tags_id_col = tables.tags.column("Id")
+    let families_id_col = tables.families.column("Id")
+    let stats_id_col = tables.stats.column("Id")
+    let max_col = tables.mods.column("MaxLevel")
+    let mod_stat_cols: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    let mod_min_cols: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    let mod_max_cols: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    for i in 1i64..9i64 {
+        mod_stat_cols.push(tables.mods.column(if first { "StatsKey${i}" } else { "Stat${i}" }))
+        mod_min_cols.push(tables.mods.column("Stat${i}Min"))
+        mod_max_cols.push(tables.mods.column("Stat${i}Max"))
+    }
+    let mut_domains = cmp_mod_domains(first, build)
+    let mod_csd_names: Vec<str> = ["stat_descriptions.csd", "monster_stat_descriptions.csd",
+        "chest_stat_descriptions.csd", "deepwater_implicit_stat_descriptions.csd",
+        "map_stat_descriptions.csd", "atlas_stat_descriptions.csd", "leaguestone_stat_descriptions.csd",
+        "heist_equipment_stat_descriptions.csd", "sentinel_stat_descriptions.csd",
+        "sanctum_relic_stat_descriptions.csd", "expedition_relic_stat_descriptions.csd",
+        "expedition_relic_special_stat_descriptions.csd", "tablet_stat_descriptions.csd",
+        "primordial_altar_stat_descriptions.csd", "tincture_stat_descriptions.csd",
+        "atlas_relic_stat_descriptions.csd", "graft_stat_descriptions.csd",
+        "harvest_stat_descriptions.csd", "legion_stat_descriptions.csd"]
+    let mod_renderer = stat_renderer_new(first, root, lang, mod_csd_names)
     for row in selected.0.clone() {
-        let id = cs_table_text(tables.mods, row, "Id")
+        let id_pair = tables.mods.text(row, id_col)
+        let id = if id_pair.1 { id_pair.0 } else { "" }
         let mut_hold = ""
-        let buff_count = pypoe_blood.modifiers.count_buffs(tables.mods, row, tables.buff_templates, first)
-        if buff_count > 1i64 { mut_hold = cmp_issue(mut_hold, "Multiple granted buffs cannot share one wiki field") }
+        let mut_buff_count: i64 = 0i64
+        let main_buff = pypoe_blood.modifiers.cell_int(tables.mods, row, buff_main_col, -1i64)
+        if main_buff >= 0i64 && main_buff < tables.buff_templates.count { mut_buff_count += 1i64 }
+        let other_buffs = tables.mods.list(row, buff_other_col)
+        if other_buffs.1 {
+            for j in 0i64..other_buffs.0.count {
+                let n = other_buffs.0.integer(j)
+                if n >= 0i64 && n < tables.buff_templates.count { mut_buff_count += 1i64 }
+            }
+        }
+        if mut_buff_count > 1i64 { mut_hold = cmp_issue(mut_hold, "Multiple granted buffs cannot share one wiki field") }
         let domain = pypoe_blood.modifiers.cell_int(tables.mods, row, domain_col, 0i64)
-        let generation = cs_table_ref(tables.mods, row, "GenerationType")
-        let level = pypoe_blood.modifiers.cell_int(tables.mods, row, tables.mods.column("Level"), 0i64)
-        let mut_name = cs_table_text(tables.mods, row, "Name")
+        let gen_pair = tables.mods.cells(row, gen_col)
+        let generation = if gen_pair.count > 0i64 && !gen_pair.missing(0i64) { gen_pair.integer(0i64) } else { -1i64 }
+        let level = pypoe_blood.modifiers.cell_int(tables.mods, row, level_col, 0i64)
+        let name_pair = tables.mods.text(row, name_col)
+        let mut_name = if name_pair.1 { name_pair.0 } else { "" }
         let type_key = pypoe_blood.modifiers.cell_int(tables.mods, row, type_col, -1i64)
         let mut_type = ""
         if type_key >= 0i64 && type_key < tables.types.count {
             mut_type = cs_table_text(tables.types, type_key, "Name")
         }
-        let groups = pypoe_blood.modifiers.linked_ids(tables.families, cs_table_list(tables.mods, row, "Families"))
+        let fam_cells = tables.mods.list(row, families_col)
+        let groups = ""
+        if fam_cells.1 {
+            for j in 0i64..fam_cells.0.count {
+                if fam_cells.0.missing(j) { continue }
+                let fr = fam_cells.0.integer(j)
+                let fpair = tables.families.text(fr, families_id_col)
+                if fpair.1 { if groups.len() > 0u64 { groups.push(", ") }; groups.push(fpair.0) }
+            }
+        }
         let mut_stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
         for i in 1i64..9i64 {
-            let link_name = if first { "StatsKey${i}" } else { "Stat${i}" }
-            let link_col = tables.mods.column(link_name)
+            let link_col = mod_stat_cols[(i - 1i64).to_u64()]
             if link_col.size == 0i64 { continue }
-            let n = cs_table_ref(tables.mods.clone(), row, if first { "StatsKey${i}" } else { "Stat${i}" })
+            let stat_cells = tables.mods.cells(row, link_col)
+            if stat_cells.count == 0i64 || stat_cells.missing(0i64) { continue }
+            let n = stat_cells.integer(0i64)
             if n < 0i64 { continue }
             if n >= tables.stats.count {
                 return "${id}: Stat${i} refers to unavailable Stats row ${n}."
             }
-            let low = pypoe_blood.modifiers.cell_range(tables.mods, row, tables.mods.column("Stat${i}Min"))
-            let high = pypoe_blood.modifiers.cell_range(tables.mods, row, tables.mods.column("Stat${i}Max"))
-            let key = cs_table_text(tables.stats, n, "Id")
+            let low = pypoe_blood.modifiers.cell_range(tables.mods, row, mod_min_cols[(i - 1i64).to_u64()])
+            let high = pypoe_blood.modifiers.cell_range(tables.mods, row, mod_max_cols[(i - 1i64).to_u64()])
+            let key_pair = tables.stats.text(n, stats_id_col)
+            let key = if key_pair.1 { key_pair.0 } else { "" }
             let stat = pypoe_blood.game.Stat { id: key.clone(), low: low, high: high }
             mut_stats.push(stat)
         }
@@ -172,7 +230,6 @@ pub fn mod_export_tables_at(
         cmp_put(mut mut_b, "domain", "${domain}")
         cmp_put(mut mut_b, "generation_type", "${generation}")
         if !first || level > 0i64 { cmp_put(mut mut_b, "required_level", "${level}") }
-        let max_col = tables.mods.column("MaxLevel")
         let max_level = pypoe_blood.modifiers.cell_int(tables.mods, row, max_col, level)
         if !first && max_col.size > 0i64 && max_level != 100i64 { cmp_put(mut mut_b, "max_level", "${max_level}") }
         if mut_name.len() > 0u64 {
@@ -184,7 +241,16 @@ pub fn mod_export_tables_at(
         }
         if first && groups.len() > 0u64 { cmp_put(mut mut_b, "mod_groups", groups) }
         if mut_type.len() > 0u64 { cmp_put(mut mut_b, "mod_type", mut_type) }
-        let labels = pypoe_blood.modifiers.linked_ids(tables.tags, cs_table_list(tables.mods, row, tag_col))
+        let tag_refs = tables.mods.list(row, tag_col_c)
+        let labels = ""
+        if tag_refs.1 {
+            for j in 0i64..tag_refs.0.count {
+                if tag_refs.0.missing(j) { continue }
+                let tr = tag_refs.0.integer(j)
+                let tp = tables.tags.text(tr, tags_id_col)
+                if tp.1 { if labels.len() > 0u64 { labels.push(", ") }; labels.push(tp.0) }
+            }
+        }
         if labels.len() > 0u64 { cmp_put(mut mut_b, "tags", labels) }
         if first { cmp_put(mut mut_b, "game_mode", "${cs_table_int(tables.mods, row, "GameMode")}") }
         // Granted buff: keep the primary cache field on PoE 1.
@@ -247,12 +313,19 @@ pub fn mod_export_tables_at(
         for stat in values.clone() {
             inputs.push(if reversed { pypoe_blood.modifiers.inverted(stat) } else { stat.clone() })
         }
-        let mut_domains = cmp_mod_domains(first, build)
         let kind_name = if domain >= 1i64 && domain <= mut_domains.len().to_i64() { mut_domains[(domain - 1i64).to_u64()].clone() } else { "" }
-        let mut_csd_names: Vec<str> = Vec.new<str>()
-        mut_csd_names.push(pypoe_blood.game.mod_csd_public(first, kind_name, generation))
-        mut_csd_names.push("stat_descriptions.csd")
-        let rendered = render_csd_stats(first, root, lang, mut_csd_names, inputs, false)
+        let csd_name = pypoe_blood.game.mod_csd_public(first, kind_name, generation)
+        let csd_idx = match mod_renderer.ctx.book.sources.lookup(csd_path(first, csd_name.clone())) {
+            .Some(v) => v,
+            .None => match mod_renderer.ctx.book.sources.lookup("Data/StatDescriptions/${csd_name}") {
+                .Some(v) => v,
+                .None => match mod_renderer.ctx.book.sources.lookup("Metadata/StatDescriptions/${csd_name}") {
+                    .Some(v) => v,
+                    .None => mod_renderer.file,
+                },
+            },
+        }
+        let rendered = stat_renderer_lines_at(mod_renderer, csd_idx, inputs, false)
         cmp_put(mut mut_b, "stat_text", rendered.0)
         if !first {
             let sorted: Vec<str> = Vec.new<str>()
@@ -280,22 +353,28 @@ pub fn mod_export_tables_at(
                 cmp_put(mut mut_b, "stat${index}_max", "${mut_stats[j].high}")
             }
         }
-        let spawn = cs_table_list(tables.mods, row, spawn_col)
-        let spawn_values = cs_table_list(tables.mods, row, "SpawnWeight_Values")
+        let spawn_pair = tables.mods.list(row, spawn_col_c)
+        let spawn = if spawn_pair.1 { spawn_pair.0 } else { pypoe_blood.game.Cells { data: [], kind: .Invalid, count: 0i64, size: 0i64, word: 0i64 } }
+        let spawn_values_pair = tables.mods.list(row, spawn_values_col)
+        let spawn_values = if spawn_values_pair.1 { spawn_values_pair.0 } else { pypoe_blood.game.Cells { data: [], kind: .Invalid, count: 0i64, size: 0i64, word: 0i64 } }
         let spawn_count = std.num.min(spawn.count, spawn_values.count)
         for j in 0i64..spawn_count {
             let tag_row = spawn.integer(j)
-            let tag_label = if tag_row >= 0i64 && tag_row < tables.tags.count { cs_table_text(tables.tags, tag_row, "Id") } else { "" }
+            let tag_pair = tables.tags.text(tag_row, tags_id_col)
+            let tag_label = if tag_row >= 0i64 && tag_row < tables.tags.count && tag_pair.1 { tag_pair.0 } else { "" }
             cmp_put(mut mut_b, "spawn_weight${j + 1i64}_tag", tag_label)
             cmp_put(mut mut_b, "spawn_weight${j + 1i64}_value", "${spawn_values.integer(j)}")
         }
         if first {
-            let gen_tags = cs_table_list(tables.mods, row, gen_tags_col)
-            let gen_values = cs_table_list(tables.mods, row, gen_values_col)
+            let gen_tags_pair = tables.mods.list(row, gen_tags_col_c)
+            let gen_tags = if gen_tags_pair.1 { gen_tags_pair.0 } else { pypoe_blood.game.Cells { data: [], kind: .Invalid, count: 0i64, size: 0i64, word: 0i64 } }
+            let gen_values_pair = tables.mods.list(row, gen_values_col_c)
+            let gen_values = if gen_values_pair.1 { gen_values_pair.0 } else { pypoe_blood.game.Cells { data: [], kind: .Invalid, count: 0i64, size: 0i64, word: 0i64 } }
             let gen_count = std.num.min(gen_tags.count, gen_values.count)
             for j in 0i64..gen_count {
                 let tag_row = gen_tags.integer(j)
-                let tag_label = if tag_row >= 0i64 && tag_row < tables.tags.count { cs_table_text(tables.tags, tag_row, "Id") } else { "" }
+                let tag_pair = tables.tags.text(tag_row, tags_id_col)
+            let tag_label = if tag_row >= 0i64 && tag_row < tables.tags.count && tag_pair.1 { tag_pair.0 } else { "" }
                 cmp_put(mut mut_b, "generation_weight${j + 1i64}_tag", tag_label)
                 cmp_put(mut mut_b, "generation_weight${j + 1i64}_value", "${gen_values.integer(j)}")
             }
@@ -359,6 +438,8 @@ pub fn passive_export_tables_lang(
     let mut_starts: Vec<i64> = Vec.new<i64>()
     let mut_order: Vec<i64> = Vec.new<i64>()
     let mut_genesis = false
+    let passive_csd_names: Vec<str> = ["passive_skill_stat_descriptions.csd", "stat_descriptions.csd"]
+    let passive_renderer = stat_renderer_new(first, root, lang, passive_csd_names)
     if !alternate && tables.graphs.count > 0i64 && root.len() > 0u64 {
         let graph = try {
             pypoe_blood.passives.passive_graph_index(root, tables.passives, tables.graphs, true)?
@@ -464,10 +545,7 @@ pub fn passive_export_tables_lang(
         }
         let mut_grant = ""
         if mut_has_stat {
-            let mut_csd_names: Vec<str> = Vec.new<str>()
-            mut_csd_names.push("passive_skill_stat_descriptions.csd")
-            mut_csd_names.push("stat_descriptions.csd")
-            let rendered = render_csd_stats(first, root, lang, mut_csd_names, mut_stats, false)
+            let rendered = stat_renderer_lines(passive_renderer, mut_stats, false)
             mut_grant = rendered.0
             for issue in rendered.1.clone() { mut_hold = cmp_issue(mut_hold, issue) }
         }

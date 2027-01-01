@@ -138,10 +138,16 @@ fn outcome_mod_stats(mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table
 
 fn outcome_render_mod(root: str, lang: str, mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table,
     row: i64, liquid: bool, mut issue: str) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let csd_names: Vec<str> = ["stat_descriptions.csd", "essence_stat_descriptions.csd"]
+    let renderer = stat_renderer_new(true, root, lang, csd_names)
+    outcome_render_mod_ctx(renderer, mods, stats, row, liquid, mut issue)
+}
+
+fn outcome_render_mod_ctx(renderer: StatRenderer, mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table,
+    row: i64, liquid: bool, mut issue: str) -> str {
     let values = outcome_mod_stats(mods, stats, row, liquid, mut issue)
     if values.len() == 0u64 { return "" }
-    let csd_names: Vec<str> = ["stat_descriptions.csd", "essence_stat_descriptions.csd"]
-    let rendered = render_csd_stats(true, root, lang, csd_names, values, false)
+    let rendered = stat_renderer_lines(renderer, values, false)
     if rendered.0.len() > 0u64 { return rendered.0 }
     let text = ""
     for v in values {
@@ -171,6 +177,8 @@ pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: st
     let stats = s.tables[10]
     let strings = s.tables[11]
     let liquid = s.tables[5]
+    let csd_names: Vec<str> = ["stat_descriptions.csd", "essence_stat_descriptions.csd"]
+    let renderer = stat_renderer_new(true, root, lang, csd_names)
     for row in 0i64..essence.count {
         let lines = ""
         let issue = ""
@@ -186,7 +194,7 @@ pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: st
                 if m < 0i64 { m = ci_linked(choices, choice, ["DisplayMod"]) }
                 if m >= 0i64 && m < mods.count {
                     let mod_issue = ""
-                    mut_effect = outcome_render_mod(root, lang, mods, stats, m, false, mut mod_issue)
+                    mut_effect = outcome_render_mod_ctx(renderer, mods, stats, m, false, mut mod_issue)
                     if mod_issue.len() > 0u64 { add_issue(mut issue, mod_issue) }
                 }
             }
@@ -225,7 +233,7 @@ pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: st
                         continue
                     }
                     let mod_issue = ""
-                    let words = outcome_render_mod(root, lang, mods, stats, n, true, mut mod_issue)
+                    let words = outcome_render_mod_ctx(renderer, mods, stats, n, true, mut mod_issue)
                     if mod_issue.len() > 0u64 { add_issue(mut problem, mod_issue) }
                     if words.len() == 0u64 {
                         let mod_id = ci_text(mods, n, ["Id"])

@@ -37,6 +37,8 @@ pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, fla
     let buffs = tables[0]
     let defs = tables[1]
     let stats = tables[2]
+    let csd_names: Vec<str> = ["stat_descriptions.csd"]
+    let renderer = stat_renderer_new(true, root, lang, csd_names)
     for row in 0i64..flasks.count {
         let entries = ci_list(flasks, row, ["UtilityBuff"])
         if !entries.1 || entries.0.count == 0i64 { continue }
@@ -131,8 +133,7 @@ pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, fla
                 }
             }
             if !mut_bad && mut_values.len() > 0u64 {
-                let csd_names: Vec<str> = ["stat_descriptions.csd"]
-                let rendered = render_csd_stats(true, root, lang, csd_names, mut_values, false)
+                let rendered = stat_renderer_lines(renderer, mut_values, false)
                 let final_line = if rendered.0.len() > 0u64 { rendered.0 } else { mut_line }
                 if body.len() > 0u64 { body.push("<br>") }
                 body.push(final_line)

@@ -187,11 +187,12 @@ priv fn inherit_item(
             .Some(value) => value,
             .None => {
                 let loaded: Option<Definition> = if indexed {
-                    let got = pypoe_blood.storage.load(root, "${current}.it", files)
-                    if got.1 { definition_from_raw(got.0) } else {
-                        let fallback = pypoe_blood.storage.read_path(root, "${current}.it")
+                    let path = "${current}.it"
+                    let got = pypoe_blood.storage.load(root, path, files)
+                    if got.1 { definition_from_raw(got.0) } else if !files.entries.contains(pypoe_blood.storage.key(path, files.seed)) {
+                        let fallback = pypoe_blood.storage.read_path(root, path)
                         if fallback.1 { definition_from_raw(fallback.0) } else { Option.None }
-                    }
+                    } else { Option.None }
                 } else if pypoe_blood.storage.index_present(root) {
                     let got = pypoe_blood.storage.read_path(root, "${current}.it")
                     if got.1 { definition_from_raw(got.0) } else { Option.None }

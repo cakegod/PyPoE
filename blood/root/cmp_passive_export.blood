@@ -25,7 +25,7 @@ fn cmp_string_get(map: Map<str, str>, key: str) -> str {
 fn cmp_book_has(book: pypoe_blood.game.Descriptions, file: i64, id: str) -> bool {
     if file < 0i64 { return false }
     let hits: Vec<i64> = Vec.new<i64>()
-    let _ = book.lookup_groups(file, id, false, mut hits)
+    book.lookup_groups(file, id, false, mut hits)
     hits.len() > 0u64
 }
 fn cmp_book_file(book: pypoe_blood.game.Descriptions, first: bool, name: str, fallback: i64) -> i64 {
@@ -281,9 +281,9 @@ pub fn passive_export_tables_lang(
     if selected.1.len() > 0u64 { return selected.1 }
     if selected.0.len() == 0u64 { return "No matching drafts." }
     let mut_links = pypoe_blood.game.Links {}
-    if first { let _ = mut_links.init_links(first) }
+    if first { mut_links.init_links(first) }
     else {
-        let _ = mut_links.init_links(false)
+        mut_links.init_links(false)
         if tables.keywords.count > 0i64 { mut_links.keyword_terms(tables.keywords) }
     }
     let mut_present: Vec<bool> = Vec.new<bool>()
@@ -331,7 +331,7 @@ pub fn passive_export_tables_lang(
         let icon_raw1 = cs_table_text(source_table, row, "Icon_DDSFile")
         let icon_name1 = cmp_icon_name(icon_raw1)
         if first && !alternate {
-            let _ = cmp_passive1_row(source_table, row, mut_id.clone(), mut_name.clone(), flavour1, unfinished1,
+            cmp_passive1_row(source_table, row, mut_id.clone(), mut_name.clone(), flavour1, unfinished1,
                 icon_raw1, icon_name1, tables, passive_renderer, (normal_file, atlas_file, aura_file),
                 p1_reminders, p1_masteries, p1_descendancy, p1_brequel, r, mut out, mut_edges, mut_starts, mut_order)
             continue

@@ -237,4 +237,3 @@ The cache is outside git under `../data/`. All new downloads used Goose `build d
 | `skill export` and `incursion export` | BLOCKED BY GOOSE PARSER FAULT | Goose exits 2 with `unrecognized arguments: --game` (and `Did you mean '--game'?` / `Did you mean '--mem'?`); Blood accepts the documented options. Recorded as Goose faults, not port gaps. |
 
 `keyword`, `module` and incursion room icon values in the inspected routes are string transformations only; they do not read artwork bundles. The module and incursion writes themselves remain blocked for Goose by the parser fault above.
-

@@ -86,7 +86,7 @@ pub fn mod_export_tables_at(
     let mod_renderer = stat_renderer_new(first, root, lang, needed_names)
     if !first && english_keywords.ok && english_keywords.table.count > 0i64 {
         mod_renderer.ctx.links.terms = Map.new<str, str>()
-        let _ = mod_renderer.ctx.links.init_links(false)
+        mod_renderer.ctx.links.init_links(false)
         mod_renderer.ctx.links.keyword_terms(english_keywords.table)
     }
     let extra_mods: Vec<i64> = Vec.new<i64>()

@@ -1,1 +1,0 @@
-{"tables":[{"name":"Foo","validFor":2,"columns":[{"name":"Id","type":"string","array":false,"interval":false,"unique":true}]}]}

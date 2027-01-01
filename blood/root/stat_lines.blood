@@ -372,7 +372,6 @@ pub fn stats_text_monster(
             let mut_skip = false
             for id in group.ids.clone() {
                 if pypoe_blood.game.Descriptions.suppresses(ctx.book, file, id) { mut_skip = true }
-                if suppressed_keys.contains(id.clone()) { mut_skip = true }
             }
             if mut_skip { continue }
             let expected = sl_stat_line(ctx, normal, stats.view_of(), standalone, true, false)

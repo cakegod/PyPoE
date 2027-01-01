@@ -465,7 +465,7 @@ pub fn mod_export_tables_at(
                 }
         } else if !first && kind_name == "monster" {
             let fallback_idx = cmp_book_file(mod_renderer.ctx.book, first, "stat_descriptions.csd", -1i64)
-            let r1 = stat_renderer_lines_monster(mod_renderer, csd_idx, inputs, false, fallback_idx)
+            let r1 = stat_renderer_lines_monster(mod_renderer, csd_idx, inputs, mut_complete, fallback_idx)
             append_stat(mut rendered_text, r1.0)
         } else {
             let chosen_idx = csd_idx

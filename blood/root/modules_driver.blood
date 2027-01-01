@@ -1,0 +1,125 @@
+// Module export topic driver and table-loading helpers.
+namespace pypoe_blood.root
+
+// ------------------------- module export driver -----------------------------
+
+pub fn m_empty_table() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+}
+
+
+pub fn m_load_one(mut cache: TableCache, root: str, build: str, lang: str, game_id: i64, name: str, optional: bool) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    let loaded = try { cs_cache_load_req(mut cache, name)? } catch {
+        RootError.Failure { message } => {
+            if optional { return m_empty_table() }
+            fail RootError.Failure { message: message.clone() }
+        },
+        RootError.Usage { message, .. } => {
+            if optional { return m_empty_table() }
+            fail RootError.Failure { message: message.clone() }
+        },
+    }
+    loaded
+}
+
+
+pub fn m_load_tables(mut cache: TableCache, root: str, build: str, lang: str, game_id: i64, names: Vec<str>, required: i64) -> Vec<pypoe_blood.game.Table> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    let loaded: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    let idx: i64 = 0i64
+    for name in names {
+        let optional = idx >= required
+        loaded.push(m_load_one(mut cache, root, build, lang, game_id, name, optional)?)
+        idx += 1i64
+    }
+    loaded
+}
+
+
+pub fn m_text_names(value: str) -> Vec<str> {
+    let names: Vec<str> = Vec.new<str>()
+    for part in value.split(",") { names.push(part.clone()) }
+    names
+}
+
+
+pub fn module_export_pages(root: str, build: str, lang: str, game_id: i64, topic: str) -> (Vec<ModulePage>, i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    let cache = cs_cache_new(root, build, lang, game_id)
+    module_export_pages_cached(root, build, lang, game_id, topic, mut cache)?
+}
+
+pub fn module_export_pages_cached(root: str, build: str, lang: str, game_id: i64, topic: str, mut cache: TableCache) -> (Vec<ModulePage>, i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    let mut_pages: Vec<ModulePage> = Vec.new<ModulePage>()
+    if topic == "tags" || topic == "gemtags" || topic == "keywords" {
+        let name = if topic == "tags" { "Tags" } else if topic == "gemtags" { "GemTags" } else { "KeywordPopups" }
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, [name.clone()], 1i64)?
+        if topic == "keywords" { return (keyword_pages_count(tables[0u64])?) }
+        return (tag_module(tables[0u64], topic == "gemtags")?, 0i64)
+    }
+    if topic == "synthesis" {
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, ["SynthesisAreas", "SynthesisGlobalMods", "Mods"], 3i64)?
+        return (synthesis_module(tables)?, 0i64)
+    }
+    if topic == "harvest" {
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, ["HarvestCraftOptions", "BaseItemTypes", "Words", "ItemClassCategories"], 4i64)?
+        return (harvest_module(tables)?, 0i64)
+    }
+    if topic == "blight" {
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, ["BlightCraftingRecipes", "BlightCraftingResults", "BlightCraftingTypes", "BlightCraftingItems", "BaseItemTypes", "Mods", "PassiveSkills", "BlightTowers", "BlightTowersPerLevel"], 9i64)?
+        return (blight_module(tables)?, 0i64)
+    }
+    if topic == "delve" {
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, ["DelveLevelScaling", "DelveResourcePerLevel", "DelveUpgrades", "DelveCraftingModifiers", "Stats", "BaseItemTypes", "Mods", "DelveCraftingTags", "Tags"], 9i64)?
+        return (delve_module(tables)?, 0i64)
+    }
+    if topic == "crafting-bench" {
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, ["CraftingBenchOptions", "HideoutNPCs", "NPCs", "NPCMaster", "Mods", "ItemClasses", "RecipeUnlockDisplay", "WorldAreas", "CraftingItemClassCategories", "CraftingBenchSortCategories", "BaseItemTypes"], 11i64)?
+        return (bench_modules(tables)?, 0i64)
+    }
+    if topic == "minimap" {
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, ["MinimapIcons"], 1i64)?
+        let pair = minimap_pages(tables[0u64], game_id == 1i64)?
+        mut_pages.push(pair.0.clone())
+        mut_pages.push(pair.1)
+        return (mut_pages, 0i64)
+    }
+    if topic == "monster" {
+        let names = m_text_names("DefaultMonsterStats,MonsterTypes,MonsterResistances,MonsterMapDifficulty,MonsterMapBossDifficulty,MagicMonsterLifeScalingPerLevel,RareMonsterLifeScalingPerLevel")
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, names, 5i64)?
+        return (monster_pages(tables, game_id == 1i64)?, 0i64)
+    }
+    if topic == "bestiary" && game_id == 1i64 {
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, ["BestiaryRecipes", "BestiaryRecipeComponent", "BestiaryRecipeCategories", "BestiaryFamilies", "BestiaryGroups", "BestiaryGenus", "Mods", "BestiaryCapturableMonsters", "Rarity", "MonsterVarieties"], 3i64)?
+        return (bestiary_pages(tables)?, 0i64)
+    }
+    if topic == "packs" {
+        if game_id == 1i64 {
+            let tables = m_load_tables(mut cache, root, build, lang, game_id, ["MonsterPacks", "MonsterPackEntries", "MonsterVarieties", "WorldAreas", "NecropolisPacks", "CorpseTypeTags", "Tags", "Mods", "ItemisedNecropolisPacks", "BaseItemTypes"], 10i64)?
+            return (legacy_packs(tables)?, 0i64)
+        }
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, ["MonsterPacks", "MonsterPackEntries", "MonsterVarieties", "WorldAreas"], 4i64)?
+        return (modern_packs(tables)?)
+    }
+    if topic == "heist" || topic == "pantheon" || (topic == "mercenaries" && game_id == 1i64) {
+        let names = if topic == "heist" {
+            m_text_names("HeistAreas,WorldAreas,HeistJobs,BaseItemTypes,HeistNPCs,MonsterVarieties,HeistNPCStats,Stats")
+        } else if topic == "pantheon" {
+            m_text_names("PantheonPanelLayout,PantheonSouls,WorldAreas,MonsterVarieties,BaseItemTypes,Stats")
+        } else {
+            m_text_names("MercenaryClasses,MercenaryAttributes,MercenaryBuilds,MercenarySkills,Tags,MercenaryWieldableTypes,ItemClasses,MercenaryBuildExtraStats,Stats,MercenaryBuildStatsCategories,GrantedEffects,MercenarySupportCounts,MercenarySupports,MercenarySkillFamilies,MercenarySupportFamilies")
+        }
+        let tables = m_load_tables(mut cache, root, build, lang, game_id, names, names.len().to_i64())?
+        return (translated_module_pages(tables, topic)?, 0i64)
+    }
+    if topic == "ot" {
+        let pages = object_stats_pages(root, build, lang, game_id)?
+        return (pages, 0i64)
+    }
+    fail RootError.Failure { message: "Unsupported PoE ${game_id} Lua module: ${topic}" }
+}
+
+struct MPackMembers {
+    count: i64 = 0
+    body: str = ""
+}
+
+

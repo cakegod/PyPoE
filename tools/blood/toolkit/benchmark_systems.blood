@@ -16,7 +16,13 @@ priv fn clear_caches(root: str, impl: str) needs { std.sys.Fs, std.sys.Env } {
 }
 
 priv fn systems_env_args(root: str, impl: str) -> Vec<str> needs { std.sys.Env, std.sys.Fs } {
-    let out = env_args(root, impl)
+    let base = env_args(root, impl)
+    let out: Vec<str> = Vec.new<str>()
+    for entry in base {
+        let skip = entry.starts_with("GOOSE_HOME=") || entry.starts_with("TMPDIR=") || entry.starts_with("XDG_CACHE_HOME=")
+        if impl == "goose" && skip { continue }
+        out.push(entry.clone())
+    }
     if impl == "goose" {
         let sys = "${root}/.cache/goose-toolchain/sysroot"
         out.push("CPATH=${sys}/usr/include:${sys}/usr/include/x86_64-linux-gnu")
@@ -163,8 +169,8 @@ priv fn measure_systems(root: str, goose_timeout: f64) -> bool needs { std.sys.F
     let r = timed_system(root, "goose_test", timeout_ns, "tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4 --out .cache/benchmark/goose_suites.json", "goose")
     let suite = goose_suite_summary(root)
     if r.1 != 0i64 { ok = false }
-    g2 = if suite.0 { suite.1 } else { r.0 }
-    gr2 = if suite.0 { suite.2 } else if r.1 == 0i64 { "ok (rc 0); ${last_line(r.2)}" } else { "failed (rc ${r.1}); ${last_line(r.2)}" }
+    g2 = if suite.0 && r.1 == 0i64 { suite.1 } else { r.0 }
+    gr2 = if suite.0 && r.1 == 0i64 { suite.2 } else if r.1 == 0i64 { "ok (rc 0); ${last_line(r.2)}" } else { "failed (rc ${r.1}); ${last_line(r.2)}" }
     let bjson = "{\"blood_seconds\":${b},\"goose_seconds\":${g},\"blood_command\":${blood_tools.common.json_quote("rm -f blood/pypoe_blood; cd blood && ../tools/blood/blood build --release")},\"goose_command\":${blood_tools.common.json_quote("rm -rf .cache/goose/home/build .cache/goose/pypoe; tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe")},\"blood_result\":${blood_tools.common.json_quote(br)},\"goose_result\":${blood_tools.common.json_quote(gr)}}"
     let cjson = "{\"blood_seconds\":${b1},\"goose_seconds\":${g1},\"blood_command\":${blood_tools.common.json_quote("cd blood && ../tools/blood/blood check --all-errors")},\"goose_command\":${blood_tools.common.json_quote("tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis")},\"blood_result\":${blood_tools.common.json_quote(br1)},\"goose_result\":${blood_tools.common.json_quote(gr1)}}"
     let tjson = "{\"blood_seconds\":${b2},\"goose_seconds\":${g2},\"blood_command\":${blood_tools.common.json_quote("cd blood && ../tools/blood/blood test")},\"goose_command\":${blood_tools.common.json_quote("tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4")},\"blood_result\":${blood_tools.common.json_quote(br2)},\"goose_result\":${blood_tools.common.json_quote(gr2)}}"

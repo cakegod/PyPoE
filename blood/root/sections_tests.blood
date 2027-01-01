@@ -40,3 +40,13 @@ test "action levels report absent intermediate levels as gaps" {
     assert gaps.len() == 1u64
     assert gaps[0u64].level == 2i64 && gaps[0u64].owner == 7i64
 }
+
+test "section body expands line breaks and containment matches whole lines" {
+    let body = pypoe_blood.gems.section_body("  one<br>two  \n three ")
+    assert body == "one\ntwo\nthree"
+    assert pypoe_blood.gems.section_contains(body, "two")
+    assert pypoe_blood.gems.section_contains(body, "two\nthree")
+    assert !pypoe_blood.gems.section_contains(body, "wo")
+    assert !pypoe_blood.gems.section_contains(body, "one\ntw")
+    assert !pypoe_blood.gems.section_contains(body, "")
+}

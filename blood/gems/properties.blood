@@ -112,6 +112,73 @@ pub fn skill_property_time(s: SkillData, cast: i64, kinds: SkillKinds, mut out: 
     }
 }
 
+pub fn skill_attack(s: SkillData, low: i64, high: i64, first: i64, last: i64, mut out: str) {
+    if low >= 0i64 && high >= 0i64 {
+        let a = gem_table_int(s.timing, low, "AttackTime")
+        let b = gem_table_int(s.timing, high, "AttackTime")
+        if a != 0i64 || b != 0i64 {
+            skill_property(s, "AttackTimeOverride",
+                skill_fill(gem_client_string(s.client, "ItemDisplaySkillGemCastTimeValue"), skill_span_scaled(a, b, 1000), ""), mut out)
+        }
+        let x = gem_table_int(s.timing, low, "AttackSpeedMultiplier")
+        let y = gem_table_int(s.timing, high, "AttackSpeedMultiplier")
+        if x != 0i64 || y != 0i64 {
+            skill_property(s, "AttackSpeedMultiplier",
+                skill_fill(gem_client_string(s.client, "PercentageOfBase"), skill_span(x + 100i64, y + 100i64), ""), mut out)
+        }
+    }
+    let a = gem_table_int(s.rows, first, "BaseMultiplier")
+    let b = gem_table_int(s.rows, last, "BaseMultiplier")
+    if a != 0i64 || b != 0i64 {
+        skill_property(s, "AttackDamageEffectiveness",
+            skill_fill(gem_client_string(s.client, "PercentageOfBase"), skill_span_scaled(a + 10000i64, b + 10000i64, 100), ""), mut out)
+    }
+}
+
+pub fn effect_properties(s: SkillData, effect: i64, rows: Vec<i64>, err: str, parent: i64, mut out: str) {
+    let command = false
+    let copied = false
+    let mut_first: i64 = -1i64
+    let mut_last: i64 = -1i64
+    for row in rows {
+        if row < 0i64 { continue }
+        if mut_first < 0i64 { mut_first = row }
+        mut_last = row
+    }
+    if mut_first < 0i64 { return }
+    let a = gem_table_int(s.rows, mut_first, "GemLevel")
+    let b = gem_table_int(s.rows, mut_last, "GemLevel")
+    let timing = GemAxis {}
+    if !gem_axis_collect(mut timing, s.timing, effect, "GrantedEffect", "Level", err) { return }
+    let low = gem_axis_get(timing, a)
+    let high = gem_axis_get(timing, b)
+    if copied {
+        let label = gem_client_string(s.client, "Level")
+        if label.len() > 0u64 { gem_line(mut out, "${label}: ${skill_span(a, b)}") }
+        gem_line(mut out, gem_client_string(s.client, "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent"))
+    }
+    effect_costs(s, effect, low, high, command, mut out)
+    if command { return }
+    let active = gem_table_ref(s.effects, effect, "ActiveSkill")
+    if active >= 0i64 {
+        let kinds = skill_kinds(s, active)
+        if kinds.attack { skill_attack(s, low, high, mut_first, mut_last, mut out) }
+        if !kinds.spell && !kinds.warcry && parent >= 0i64 { kinds = skill_kinds(s, parent) }
+        skill_property_time(s, gem_table_int(s.effects, effect, "CastTime"), kinds, mut out)
+        let keys: Vec<str> = ["SpellCritChance", "AttackCritChance"]
+        for key in keys {
+            let x = gem_table_int(s.rows, mut_first, key)
+            let y = gem_table_int(s.rows, mut_last, key)
+            if x != 0i64 || y != 0i64 {
+                skill_property(s, "CriticalStrikeChance", "${skill_span_scaled(x, y, 100)}%", mut out)
+                break
+            }
+        }
+    }
+    let line = projectile_speed_line(s, effect)
+    if line.len() > 0u64 { gem_line(mut out, line) }
+}
+
 /// English projectile speed line from the indexed Projectiles lookup.
 pub fn projectile_speed_line(s: SkillData, effect: i64) -> str {
     if s.client.lang != "English" { return "" }

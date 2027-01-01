@@ -111,7 +111,7 @@ pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
 
 fn gr_project_variant(mut batch: GemBatch, data: pypoe_blood.gems.SkillData, pick: pypoe_blood.gems.GemChoice,
     resources: pypoe_blood.gems.GemResources,
-    mut page: pypoe_blood.gems.SkillPage) -> GemRecord needs { pypoe_blood.storage.StorageCodec } {
+    mut page: pypoe_blood.gems.SkillPage) -> GemRecord needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let levels = pypoe_blood.gems.GemLevels { timing: pypoe_blood.gems.gem_axis_new(),
         primary: pypoe_blood.gems.gem_axis_new(), requirements: pypoe_blood.gems.gem_axis_new() }
     let audit = pypoe_blood.gems.GemAudit {}

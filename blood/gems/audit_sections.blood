@@ -17,19 +17,12 @@ pub fn section_body(text: str) -> str {
 }
 
 pub fn section_contains(body: str, text: str) -> bool {
-    let needle = section_body(text)
-    needle.len() > 0u64 && body.contains(needle)
-}
-
-pub fn check_repeated_sections(blocks: Vec<SectionBlock>, err: str) -> bool {
-    for i in 1u64..blocks.len() {
-        for j in 0u64..i {
-            if section_contains(blocks[j].text, blocks[i].text) {
-                return false
-            }
-        }
+    if text.len() == 0u64 { return false }
+    for i in 0u64..body.len() {
+        if i > 0u64 && body.byte(i - 1u64) != 10u8 { continue }
+        if body[i..].starts_with(text) && (i + text.len() == body.len() || body.byte(i + text.len()) == 10u8) { return true }
     }
-    true
+    false
 }
 
 pub fn control_only(s: SkillData, owner: i64, primary: bool) -> bool {

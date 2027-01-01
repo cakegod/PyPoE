@@ -277,15 +277,6 @@ pub fn GemAudit.check_tooltip(mut a: GemAudit, page: SkillPage, s: SkillData, pi
     }
 }
 
-fn audit_section_contains(body: str, text: str) -> bool {
-    if text.len() == 0u64 { return false }
-    for i in 0u64..body.len() {
-        if i > 0u64 && body.byte(i - 1u64) != 10u8 { continue }
-        if body[i..].starts_with(text) && (i + text.len() == body.len() || body.byte(i + text.len()) == 10u8) { return true }
-    }
-    false
-}
-
 pub fn GemAudit.check_sections(mut a: GemAudit, s: SkillData, pick: GemChoice, page: SkillPage, primary: i64) {
     let owners: Vec<i64> = Vec.new<i64>()
     let extra = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
@@ -325,7 +316,7 @@ pub fn GemAudit.check_sections(mut a: GemAudit, s: SkillData, pick: GemChoice, p
             if source.text.len() == 0u64 { mut_found = control_only(s, owner, owner == primary) }
             else {
                 for section in sections {
-                    if audit_section_contains(section.text, source.text) { mut_found = true; break }
+                    if section_contains(section.text, source.text) { mut_found = true; break }
                 }
             }
             if mut_found { break }

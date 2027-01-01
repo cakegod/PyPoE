@@ -1,10 +1,12 @@
 # Updating PoE2Wiki
 
-These live comparison, approval and publishing workflows use the shipped
-Python CLI/TUI. The [native offline maintainer](maintainer-agent.md) reviews
-captured sources but cannot publish.
+These live comparison, approval and publishing workflows are historical
+workflows from the former Python CLI/TUI. In this native build, live wiki
+routes return the native-build unavailable error. The [native offline
+maintainer](maintainer-agent.md) still reviews captured sources but cannot
+publish. Commands below use the native `blood/pypoe_blood` binary.
 
-Start with **Wiki → Compare pages** in `pypoe tui`. Pick the topic and check
+Start with **Wiki → Compare pages** in `blood/pypoe_blood tui`. Pick the topic and check
 the build. Comparing saves a local report. Publishing requires a separate
 decision about exactly which changes to send.
 
@@ -56,10 +58,10 @@ the client build. Replace `RUN` with the comparison folder printed by PyPoE.
 Quote paths and titles containing spaces.
 
 ```sh
-pypoe wiki compare --live --patch BUILD --topic item --page "Crude Bow"
-pypoe wiki review RUN
-pypoe wiki review RUN --page "Crude Bow"
-pypoe wiki review RUN --approve "Crude Bow"
+blood/pypoe_blood wiki compare --live --patch BUILD --topic item --page "Crude Bow"
+blood/pypoe_blood wiki review RUN
+blood/pypoe_blood wiki review RUN --page "Crude Bow"
+blood/pypoe_blood wiki review RUN --approve "Crude Bow"
 ```
 
 Repeat `--page` to compare several titles. On an existing item, use
@@ -74,7 +76,7 @@ Approving only creates a local file. Offline comparisons cannot be approved.
 
 ### Publish a reviewed selection
 
-Run the exact **`pypoe wiki publish APPROVAL --sha256 HASH`** line printed by
+Run the exact **`blood/pypoe_blood wiki publish APPROVAL --sha256 HASH`** line printed by
 review. This is the only CLI command that writes to the site. Keep the
 comparison, approval and build together. The approval pins the site, build,
 scope, source digest, titles, identities, revisions, text and PNG hashes.
@@ -101,7 +103,7 @@ If an item shows “Modifier(s) could not be found in the database”, select
 Include new pages. The equivalent read-only comparison is
 
 ```sh
-pypoe wiki compare --live --patch BUILD --topic implicit --create
+blood/pypoe_blood wiki compare --live --patch BUILD --topic implicit --create
 ```
 
 Only missing modifiers referenced by exportable base items can be created.
@@ -142,7 +144,7 @@ Incomplete outcome data holds the draft for review.
 
 PoE 2 changed several numeric modifier domains in 1.0. Keep old articles
 readable by installing the small display change for `Module:Mod` before
-a full rollout. Run `pypoe site export --live --output-dir readers`. Compare
+a full rollout. Run `blood/pypoe_blood site export --live --output-dir readers`. Compare
 `Mod.lua.diff` with the live revision recorded in `site.json`. This is a
 manual merge for a site admin. No Cargo columns change.
 
@@ -179,9 +181,9 @@ counts the image checks reused from disk.
 To check files separately, choose **Wiki → Artwork**, or use
 
 ```sh
-pypoe wiki compare --live --topic artwork --page "Ice Nova"
-pypoe wiki compare --live --topic artwork --draft drafts/ --allow-download
-pypoe wiki compare --live --topic artwork --mapping icons.json --check-existing
+blood/pypoe_blood wiki compare --live --topic artwork --page "Ice Nova"
+blood/pypoe_blood wiki compare --live --topic artwork --draft drafts/ --allow-download
+blood/pypoe_blood wiki compare --live --topic artwork --mapping icons.json --check-existing
 ```
 
 Use a draft file or a resource's `--output-dir` folder from the same game
@@ -191,15 +193,15 @@ It skips files marked ` - review`, Lua and unrelated text files. You can
 also pass unheld JSONL with inline draft text for the selected build.
 Keep `gems.json` or `manifest.json` beside exported gems. Artwork checks
 use the pinned PoE 2 build and skip held variants, even if renamed.
-Regenerate older packages without review status using `pypoe gem package`.
+Regenerate older packages without review status using `blood/pypoe_blood gem package`.
 Don't use a `batch export` folder, its numbered files or its index:
 the files omit review flags and the index doesn't identify the build.
 
 For example, to check PoE 1 masteries from one build:
 
 ```sh
-pypoe mastery export --all --patch BUILD --output-dir masteries
-pypoe wiki compare --game 1 --live --patch BUILD --topic artwork --draft masteries
+blood/pypoe_blood mastery export --all --patch BUILD --output-dir masteries
+blood/pypoe_blood wiki compare --game 1 --live --patch BUILD --topic artwork --draft masteries
 ```
 
 A mapping is a JSON object such as
@@ -219,8 +221,8 @@ ambiguous texture or changed image cannot be uploaded automatically.
 ## Compare against a saved wiki
 
 ```sh
-pypoe wiki audit --live --output-dir audit
-pypoe wiki compare --offline --patch BUILD --data-dir CLIENT_DIR --wiki-snapshot audit/pages.jsonl.gz --topic item
+blood/pypoe_blood wiki audit --live --output-dir audit
+blood/pypoe_blood wiki compare --offline --patch BUILD --data-dir CLIENT_DIR --wiki-snapshot audit/pages.jsonl.gz --topic item
 ```
 
 Keep `report.json` beside `pages.jsonl.gz`. Only a complete live audit with
@@ -255,8 +257,8 @@ actual selected edit targets. Cargo alone cannot establish page absence.
 Use a Bot Password generated under
 [Special:BotPasswords](https://www.poe2wiki.net/wiki/Special:BotPasswords).
 Give it edit rights, plus creation and upload rights when needed.
-Run `pypoe wiki login` to store a verified CLI publishing login in the OS
-keyring. Remove it with `pypoe wiki login --forget`. For unattended runs,
+Run `blood/pypoe_blood wiki login` to store a verified CLI publishing login in the OS
+keyring. Remove it with `blood/pypoe_blood wiki login --forget`. For unattended runs,
 use a secret manager to supply `PYPOE_BOT_USER` and `PYPOE_BOT_PASSWORD`
 and add `--no-input` to the printed publish command.
 
@@ -270,7 +272,7 @@ directory, SQLite baseline and build's `edits.jsonl` journal. To check the
 attempted writes again, use the *publishing* run folder in
 
 ```sh
-pypoe wiki verify RUN
+blood/pypoe_blood wiki verify RUN
 ```
 
 If the last journal line was cut short, stop other writers and run `wiki verify`

@@ -32,7 +32,7 @@ in tab or internal-reference findings. Prioritize captures of:
 Reproduce the table investigation with:
 
 ```sh
-pypoe table export --patch 1.0.0.2.8 --objects -o display.json \
+blood/pypoe_blood table export --patch 1.0.0.2.8 --objects -o display.json \
   GemEffects GrantedEffects GrantedEffectStatSets GrantedEffectDisplayInfoRegrouping \
   ClientStrings CharacterSkillDisplayMods SkillGemInfo SkillMorphDisplay
 ```
@@ -64,22 +64,24 @@ capture:
 ```
 
 ```sh
-pypoe gem check --offline --patch 1.0.0.2.8 --format json -o audit.json
-python -m tools.client_tooltips audit.json captures.json
+blood/pypoe_blood gem check --offline --patch 1.0.0.2.8 --format json -o audit.json
 ```
 
+The former capture comparator (`tools.client_tooltips`) was removed with the
+Python tree; that comparator step is historical.
+
 `observed` accepts ordered `tabs`, `tags`, `properties` (full `Label: value`
-lines including requirements), and a `description` string. Omitted fields are
-not scored. The tool compares exact text against the TUI projection at the
-selected level, returning 1 for differences and 2 for invalid inputs. `source`
-is a provenance label, not a file the tool reads. Per-tab modifiers and quality
+lines including requirements), and a `description` string. Omitted fields were
+not scored by the removed comparator, which compared exact text against the
+export at the selected level. `source` is a provenance label, not a file
+the comparator read. Per-tab modifiers and quality
 are still exported as ranges, not comparable to a single-level observation.
 Do not use equipped skills, preview ranges or website data as live captures.
 
 ## Historical website baseline
 
 Baseline: English build `1.0.0.2.8`, 2026-12-13, including the Acidic Concoction changes.
-`pypoe gem check --offline --patch 1.0.0.2.8 --format json -o audit.json` produced
+`blood/pypoe_blood gem check --offline --patch 1.0.0.2.8 --format json -o audit.json` produced
 1,441 records. Of 1,340 public skills, 1,269 matched a unique PoE2DB tooltip;
 68 variants were ambiguous and Companion, Soul Crystal and Spectre unmatched.
 The comparison used visible English skill, spirit and support tooltip rows, normalized
@@ -149,7 +151,7 @@ review the 38 numeric differences and compare per-section modifiers. The compari
 counts additional descriptions even if the same text appears in a section; it also
 flags client wording (e.g. "uses" vs "Times", level-copy hints) and may count
 these as unmatched local modifiers. Do not equate every flag with missing data.
-Regression coverage lives under `tests/unit/wiki/poe2/` and `tests/unit/tui/`.
+Regression coverage now lives in the native Blood test suite.
 
 ## Second implementation pass (baseline `de340e11`)
 
@@ -160,21 +162,22 @@ The original, two-way comparison now reports 1,638 rows on 486 gems (previously
 
 ### Repeat the section-aware check
 
-From the repository root with the TUI dependencies installed, choose a new output
-path for the audit. The second command reads an existing local reference snapshot;
-it does not fetch or publish any information.
+From the repository root after building the Blood CLI, choose a new output
+path for the audit. The former section-aware checker (`tools.gem_parity`) was
+removed with the Python tree; this comparison step is historical and read an
+existing local reference snapshot without fetching or publishing.
 
 ```sh
-pypoe gem check --offline --patch 1.0.0.2.8 --format json -o audit.json
-python -m tools.gem_parity audit.json .cache/parity/refs.json review.tsv
+blood/pypoe_blood gem check --offline --patch 1.0.0.2.8 --format json -o audit.json
 ```
 
-`refs.json` is a JSON object keyed by reference identifier. Each value has a
+`refs.json` was a JSON object keyed by reference identifier. Each value had a
 `title`, a `tags` array and ordered `parts` pairs such as `["hybridHeader", "Blast"]`
-and `["explicitMod", "Deals 10 damage"]`. The snapshot is local, not bundled.
-The TSV includes clean matches, unresolved names and each finding with its tab.
-This check is one-way: extra client information is not penalized. It normalizes
-units, decimal precision and equivalent copy-level hints, not different numbers.
+and `["explicitMod", "Deals 10 damage"]`. The snapshot was local, not bundled.
+The removed checker wrote a TSV of clean matches, unresolved names and each
+finding with its tab. It was one-way: extra client information was not
+penalized, and it normalized units, decimal precision and copy-level hints,
+not different numbers.
 
 Using the same checker and TUI projection for both export snapshots:
 

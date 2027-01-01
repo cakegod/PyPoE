@@ -11,16 +11,15 @@ limits and output contracts.
 | Find a skill, item, wiki template, CSS class or dependency | `query` or `query-batch`, exact typed IDs and `\| intent` | `context` or `investigate` with saved revisions |
 | Compare game builds and prioritize wiki review | `patch-triage`, then `project-drafts`/`patch-triage-bound` for missing gem variants | `investigate`, exact-source `field-edits`; `field-lineage` where supported |
 | Investigate template/Lua/Cargo or layout changes | `wiki-impact`, `query` with `code`, `cargo` or `style` | `coverage-verified`, captured `observe`/`cargo-observed`; static source is not executed |
-| Refresh saved sources | `generation-base`, `recent-changes`, `recent-changes-generation`, `tools.wiki_refresh`, `generation-apply` | `index-generation`; inspect held changes, use active generation only |
+| Refresh saved sources | `generation-base`, `recent-changes`, `recent-changes-generation`, `generation-apply` | `index-generation`; inspect held changes, use active generation only |
 | Replace a handwritten table with reusable row rendering | [maintenance-task](maintainer-task.md) with declared keys, columns and pinned source adapters | `table-review` and actual render comparison; preserve authored values unless reviewed |
 | Check precise client/official artifact fields | `official-tree`, `passive-topology`, `world-lineage`, `quest-lineage`, `crafting-lineage` | Exact sidecar columns and pinned raw artifact/locator replay |
 
 ## 1. Answer a question from source
 
 1. Keep the game facts, wiki facts and seven-column evidence separate. Pin
-   each supplied artifact. For saved Python audit archives, use
-   `python -m tools.wiki_archive AUDIT_DIR FRESH_DIR` for verified compressed
-   SHA/count and byte-preserving JSONL shards; then
+   each supplied artifact. The former Python archive helper was removed with
+   the Python tree; saved archive conversion is historical. Then
    `maintainer index-source wiki FRESH_DIR/source-spec.json`. For large
    JSONL collections build `maintainer source-locator local FRESH_DIR/source-spec.json`
    once. API snapshots use `index`; the locator is JSONL-only.
@@ -81,11 +80,11 @@ limits and output contracts.
    current revision, source digest/span, prior value and supported transform;
    no name-only matching or user-visible publication by this tool.
 3. Keep refresh evidence immutable. The detailed guide shows the initial
-   `generation-base`/`recent-changes`/`generation-apply` sequence. Between
-   discovery and apply use `python -m tools.wiki_refresh PLAN FRESH_DIR
-   --replay CAPTURE_MANIFEST` to replay exact response bytes (or explicitly
-   authorized anonymous `--live` read). A stale/ahead/held/moved revision
-   fails the refresh; replan, don't remap or suppress. Index current active
+   `generation-base`/`recent-changes`/`generation-apply` sequence. The former
+   Python refresh helper was removed with the Python tree; replay exact
+   captured responses, or use an explicitly authorized anonymous `--live`
+   read, during the native maintainer sequence. A stale/ahead/held/moved
+   revision fails the refresh; replan, don't remap or suppress. Index current active
    rows with `index-generation`, never the union of historical raw shards.
    For subsequent changes use `recent-changes-generation RC_SPEC MANIFEST
    SOURCE_SPEC LIMIT BYTE_LIMIT`; it reopens the sealed active selection

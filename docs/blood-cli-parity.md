@@ -1,24 +1,27 @@
 # Blood CLI route parity evidence
 
-Compared the Blood CLI (`blood/pypoe_blood`), the real Goose CLI
-(`.cache/goose/pypoe`) and the Python oracle on the checked-in fixtures and on
+Compared the Blood CLI (`blood/pypoe_blood`) built with Blood `0.0.29` against
+the real Goose CLI (`.cache/goose/pypoe`) on the checked-in fixtures and on
 temporary working directories, away from the repository root.
 
 ## Verified matches
 
-- `blood check --all-errors`: `ok: check`; `blood test`: **638 passed**, 0 failed, 0
-  refused; `blood lint --format=compact`: exit 0 with **0 findings**; release
-  build succeeds.
-- `tools/blood/parity.py`: `RESULT PASS` (9 table export option sets, 4 table
-  find cases, `--help`; the `/missing` case compares Blood against Goose
-  directly and records the Python error-wording difference).
-- `tools/blood/compare-goose.py --write docs/blood-goose-parity.md`:
+- `blood check --all-errors` on `0.0.29`: `ok: check`; `blood test`: **642
+  passed**, 0 failed, 0 refused; `blood lint --format=compact`: exit 0 with **0
+  findings**; release build succeeds.
+- `tools/blood/blood run tools/blood/mapping.blood -- --check`: **148/148**
+  Goose test suites mapped to Blood tests, 0 missing.
+- `tools/blood/blood run tools/blood/parity.blood`: `RESULT PASS` (9 table
+  export option sets, 4 table find cases, `--help`; the `/missing` case
+  compares Blood against Goose directly and matches).
+- `tools/blood/blood run tools/blood/compare-goose.blood -- --write docs/blood-goose-parity.md`:
   PASS on all export and find cases.
-- `tools/blood/differential.py --write docs/blood-differential.md`: **41
-  cases, Blood = Goose on 39, Blood != Goose on 2** (both Goose CLI parser
-  bugs, details below and in `docs/blood-differential.md`).
-- `tools/blood/differential_real.py`: **17 real-data cases, Blood = Goose
-  17/17, all three agree 13/17** (`docs/blood-real-differential.md`).
+- `tools/blood/blood run tools/blood/differential.blood -- --write docs/blood-differential.md`:
+  **41 cases, Blood = Goose on 39, Blood != Goose on 2** (both Goose CLI
+  parser bugs, details below and in `docs/blood-differential.md`).
+- `tools/blood/blood run tools/blood/differential_real.blood`:
+  **17 real-data cases, Blood = Goose 17/17, 0 differences**
+  (`docs/blood-real-differential.md`).
 - CLI from a temporary cwd: `--version`, `--help`, `config show/get/set/unset`,
   `unique find`, `unique export` (wikitext and lua), `--completion bash`,
   `tui`, `tui table`, `build verify` and option-argument rejections match Goose
@@ -35,7 +38,7 @@ temporary working directories, away from the repository root.
 - `unique export` conflict checks leave existing files untouched and exit 1
   when any target, directory or snapshot path would be overwritten.
 - `site export --offline --output-dir DIR`: writes the eight packaged assets
-  and `site.json` matching Python's packaged kit. This is a deliberate
+  and `site.json` matching the packaged site kit. This is a deliberate
   difference from the Goose native binary, which reports `site export is
   unavailable in this native build`; Blood implements the local offline form.
 - `gem check --baseline FILE -o OUT`: loads and validates the v2 baseline before
@@ -85,12 +88,11 @@ These are recorded in full in `docs/blood-differential.md`:
 
 | Cases | Cause |
 |---|---|
-| `skill export` | Blood and Python accept documented `--data-dir`/`--patch`; Goose's parser rejects them (`unrecognized arguments: --data-dir`). Goose itself disagrees with the Python oracle here. |
-| `incursion export` | Same Goose parser bug; Blood and Python accept the options, Goose rejects them. Written reason in `docs/blood-differential.md` Notes. |
+| `skill export` | Blood accepts the documented `--data-dir`/`--patch`; Goose's parser rejects them (`unrecognized arguments: --data-dir`). |
+| `incursion export` | Same Goose parser bug; Blood accepts the options, Goose rejects them. Written reason in `docs/blood-differential.md` Notes. |
 
-All other 39 cases match Goose byte-for-byte (including files); 30 of those
-also match Python, and 9 are Blood = Goose with only Python differing. The
-real game-data run matches Goose on all 17 cases.
+All other 39 cases match Goose byte-for-byte (including files). The real
+game-data run matches Goose on all 17 cases.
 
 ## Known gaps (honest)
 

@@ -38,26 +38,15 @@ explicit site contract and tests.
 
 ## Shared table layouts and translation records
 
-`pypoe schema generate` produces a standalone candidate. For a bundled update,
-generate both games from the same upstream JSON into a fresh directory:
+`blood/pypoe_blood schema generate schema.json` produces a standalone
+candidate. The former Python helper that generated the bundled game modules
+into a fresh directory was removed with the Python tree; bundled schema
+updates now edit the native schema data directly.
 
-```sh
-python - <<'PY'
-from pathlib import Path
-from pypoe.game.schemas.generator.import_schema import bundled_modules
-
-out = Path('candidate')
-out.mkdir()
-for name, text in bundled_modules('schema.json').items():
-    (out / name).write_text(text, encoding='utf-8')
-PY
-ruff check --fix candidate && ruff format candidate
-```
-
-Review and install the three files together in `pypoe/game/schemas`. The
-shared factory creates independent objects for each game. A group is
-`(type, name, ..., optional_metadata)` in disk order. Only consecutive columns
-with identical metadata can be grouped. `bundled_modules()` regenerates the
+Review and install the schema data together under the Blood package. A group
+is `(type, name, ..., optional_metadata)` in disk order. Only consecutive
+columns with identical metadata can be grouped. The native generator
+regenerates the
 installed schemas offline. With a JSON source it replaces the current layouts
 and derives historical differences from the installed versions. Never
 hand-edit generated offsets. Verify all ordered schema digests and run the
@@ -99,13 +88,13 @@ Readers share immutable offsets, native unpack formats and alias targets.
 Rows, file buffers and indexes belong to individual readers. Parquet takes
 its column types from the same casts, including pointer targets and padding.
 
-Run the offline wire-format checks with
-`pytest -m "slow or not slow" tests/unit/game/formats/test_dat_{layouts,properties}.py`.
-The layout test encodes rows per installed layout independently of the
-decoder and exercises both pointer widths and reader modes. Hypothesis varies
-list lengths, null markers and out-of-bounds counts. These tests establish
-agreement with the declared types. They cannot detect an incorrect
-interpretation shared by the schema and the reader.
+Run the offline wire-format checks with `tools/blood/ci.sh test` (or
+`cd blood && ../tools/blood/blood test`). The layout tests encode rows per
+installed layout independently of the decoder and exercise both pointer
+widths and reader modes, including varied list lengths, null markers and
+out-of-bounds counts. These tests establish agreement with the declared
+types. They cannot detect an incorrect interpretation shared by the schema
+and the reader.
 
 The cache trades initial work and memory for reuse. Dropping the schema
 releases the plans. The package uses the standard library's native `struct`
@@ -113,20 +102,17 @@ unpacking and needs no additional build tooling.
 
 ## Cross-game wiki exports
 
-`pypoe/wiki/model.py` defines `POE1` and `POE2`. Each client's `BaseParser`
-binds one adapter to the shared `WikiParser` session. Use the adapter for
-native column names and the client modules for joins, visibility rules and
-translations. Put selection and export loops in `pypoe/wiki`, not in a second
-client implementation.
+The former Python cross-game wiki parser architecture was removed with the
+Python tree. The native Blood port and the offline maintainer now own the
+cross-game joining, visibility rules, translations and export selection for
+`POE1` and `POE2`.
 
-- Template builders produce `Record` objects. `key` identifies the source;
+- Template builders produce record objects. `key` identifies the source;
   `title` names an article. Set `file_label` only when the local name differs
-  (for example, maps omit the series from the filename). Data namespaces and
-  filename stems belong to `export/catalog.py`. Review issues and local-only
-  reasons travel with the record, not with the translated title.
-- Lua table builders project native rows before `schema.lua` writes a module.
-  They share the recursive writer, not the template argument encoder: table
-  numbers and booleans must retain their types. Both paths produce `Draft`s.
-- Run `pytest -q tests/unit/wiki/test_domain_model.py` when adding a paired
-  resource. It checks the catalog dispatch for both clients, equivalent area
-  rows and the distinction between exact and bulk skill failures.
+  (for example, maps omit the series from the filename). Review issues and
+  local-only reasons travel with the record, not with the translated title.
+- Lua table builders project native rows before the native writer emits a
+  module. Table numbers and booleans must retain their types.
+- Run `tools/blood/ci.sh test` when adding a paired resource. The native tests
+  check the catalog dispatch for both clients, equivalent area rows and the
+  distinction between exact and bulk skill failures.

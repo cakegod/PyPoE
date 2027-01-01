@@ -101,6 +101,10 @@ fn ct_mod_tables() -> CmpModTables {
         keywords: ct_empty(),
         extra: ct_empty(),
         sell_prices: ct_empty(),
+        character_skill_display_mods: ct_empty(),
+        mod_granted_skills: ct_empty(),
+        skill_gems: ct_empty(),
+        gem_effects: ct_empty(),
     }
 }
 
@@ -187,6 +191,8 @@ test "passive export emits passive pages and alternate fields" {
             graphs: ct_empty(),
             stats: ct_empty(),
             alternate_trees: ct_empty(),
+            ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
+            granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
         }
         let out = CmpDrafts {}
         let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
@@ -219,6 +225,8 @@ test "passive export emits passive pages and alternate fields" {
             graphs: ct_empty(),
             stats: ct_empty(),
             alternate_trees: ct_empty(),
+            ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
+            granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
         }
         let alt_out = CmpDrafts {}
         let alt_error = passive_export_tables("", false, alt_request, CmpRows { alternate: true }, alt_tables, mut alt_out)
@@ -243,6 +251,8 @@ test "passive and mastery exports collect artwork when images are enabled" {
         request.images_dir = "/tmp/blood-passive-art"
         let tables = CmpPassiveTables {
             passives: passives, alternate: ct_empty(), graphs: ct_empty(), stats: ct_empty(), alternate_trees: ct_empty(),
+            ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
+            granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
         }
         let out = CmpDrafts {}
         let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)

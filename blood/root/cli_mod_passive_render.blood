@@ -253,6 +253,10 @@ pub fn mod_export_tables_at(
         }
         if labels.len() > 0u64 { cmp_put(mut mut_b, "tags", labels) }
         if first { cmp_put(mut mut_b, "game_mode", "${cs_table_int(tables.mods, row, "GameMode")}") }
+        if !first && domain >= 29i64 && mut_domains.len() == 40u64 {
+            let dn_kind = if domain >= 1i64 && domain <= mut_domains.len().to_i64() { mut_domains[(domain - 1i64).to_u64()].clone() } else { "" }
+            cmp_put(mut mut_b, "domain_name", pypoe_blood.modifiers.mod_title(dn_kind))
+        }
         // Granted buffs: one field pair for the first valid template.
         let buff_main = cs_table_ref(tables.mods, row, if first { "BuffTemplate1" } else { "BuffTemplate" })
         let buff_other = tables.mods.list(row, buff_other_col)
@@ -305,7 +309,7 @@ pub fn mod_export_tables_at(
                         if j.to_i64() != existing { next_values.push(values[j].clone()) }
                     }
                     values = next_values
-                    if !conflicts.contains(stat.id.clone()) { conflicts.push(stat.id.clone()) }
+                    if !conflicts.contains(stat.id) { conflicts.push(stat.id.clone()) }
                 }
                 continue
             }
@@ -317,20 +321,54 @@ pub fn mod_export_tables_at(
             inputs.push(if reversed { pypoe_blood.modifiers.inverted(stat) } else { stat.clone() })
         }
         let kind_name = if domain >= 1i64 && domain <= mut_domains.len().to_i64() { mut_domains[(domain - 1i64).to_u64()].clone() } else { "" }
-        if !first && domain >= 29i64 && mut_domains.len() == 40u64 { cmp_put(mut mut_b, "domain_name", pypoe_blood.modifiers.mod_title(kind_name)) }
         let csd_name = pypoe_blood.game.mod_csd_public(first, kind_name, generation)
-        let csd_idx = match mod_renderer.ctx.book.sources.lookup(csd_path(first, csd_name.clone())) {
-            .Some(v) => v,
-            .None => match mod_renderer.ctx.book.sources.lookup("Data/StatDescriptions/${csd_name}") {
-                .Some(v) => v,
-                .None => match mod_renderer.ctx.book.sources.lookup("Metadata/StatDescriptions/${csd_name}") {
-                    .Some(v) => v,
-                    .None => mod_renderer.file,
-                },
-            },
+        let csd_idx = cmp_book_file(mod_renderer.ctx.book, first, csd_name.clone(), mod_renderer.file)
+        let rendered_text = ""
+        if !first && kind_name == "heist_area" {
+            let heist_idx = cmp_book_file(mod_renderer.ctx.book, first, "heist_equipment_stat_descriptions.csd", -1i64)
+            let normal_inputs: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+            let contract_inputs: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+            for stat in inputs.clone() {
+                let special = stat.id == "heist_contract_alert_level_+%_final" || stat.id == "heist_contract_lockdown_timer_+%"
+                if special && !cmp_book_has(mod_renderer.ctx.book, csd_idx, stat.id) && cmp_book_has(mod_renderer.ctx.book, heist_idx, stat.id) {
+                    contract_inputs.push(stat.clone())
+                } else { normal_inputs.push(stat.clone()) }
+            }
+            let r1 = stat_renderer_lines_at(mod_renderer, csd_idx, normal_inputs, false)
+            append_stat(mut rendered_text, r1.0)
+            if contract_inputs.len() > 0u64 {
+                let r2 = stat_renderer_lines_at(mod_renderer, heist_idx, contract_inputs, false)
+                append_stat(mut rendered_text, r2.0)
+                }
+        } else if !first && kind_name == "monster" {
+            let fallback_idx = cmp_book_file(mod_renderer.ctx.book, first, "stat_descriptions.csd", -1i64)
+            let main_inputs: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+            let other_inputs: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+            for stat in inputs.clone() {
+                if cmp_book_has(mod_renderer.ctx.book, csd_idx, stat.id) { main_inputs.push(stat.clone()) }
+                else { other_inputs.push(stat.clone()) }
+            }
+            let r1 = stat_renderer_lines_at(mod_renderer, csd_idx, main_inputs, false)
+            append_stat(mut rendered_text, r1.0)
+            if other_inputs.len() > 0u64 {
+                let r2 = stat_renderer_lines_at(mod_renderer, fallback_idx, other_inputs, false)
+                append_stat(mut rendered_text, r2.0)
+                }
+        } else {
+            let chosen_idx = csd_idx
+            if !first && kind_name == "area" && build.len() > 0u64 {
+                let endgame_idx = cmp_book_file(mod_renderer.ctx.book, first, "endgame_map_stat_descriptions.csd", -1i64)
+                for stat in inputs.clone() {
+                    if !cmp_book_has(mod_renderer.ctx.book, chosen_idx, stat.id) && cmp_book_has(mod_renderer.ctx.book, endgame_idx, stat.id) {
+                        chosen_idx = endgame_idx
+                        break
+                    }
+                }
+            }
+            let rr = stat_renderer_lines_at(mod_renderer, chosen_idx, inputs, false)
+            rendered_text = rr.0
         }
-        let rendered = stat_renderer_lines_at(mod_renderer, csd_idx, inputs, false)
-        cmp_put(mut mut_b, "stat_text", rendered.0)
+        cmp_put(mut mut_b, "stat_text", rendered_text)
         if !first {
             let sorted: Vec<str> = Vec.new<str>()
             let used: Vec<str> = Vec.new<str>()
@@ -345,7 +383,7 @@ pub fn mod_export_tables_at(
                 used.push(best)
             }
             for c in sorted.clone() { mut_hold = cmp_issue(mut_hold, "Conflicting ranges for ${c}; translation omitted") }
-            if rendered.0.trim().len() == 0u64 && (values.len() > 0u64 || conflicts.len() > 0u64) {
+            if rendered_text.trim().len() == 0u64 && (values.len() > 0u64 || conflicts.len() > 0u64) {
                 mut_hold = cmp_issue(mut_hold, "No modifier description for the client effect")
             }
         }
@@ -406,6 +444,47 @@ pub fn mod_export_tables_at(
 /// loading and stat-slot layout follow Goose; tree links use the typed graph
 /// helpers in passives/. CSD rendering is represented by the stat values when
 /// no external description book is supplied.
+fn cmp_string_map(t: pypoe_blood.game.Table) -> Map<str, str> {
+    let map: Map<str, str> = Map.new<str, str>()
+    if t.count == 0i64 { return map }
+    let id_col = t.column("Id")
+    let text_col = t.column("Text")
+    if id_col.size == 0i64 || text_col.size == 0i64 { return map }
+    for row in 0i64..t.count {
+        let id_pair = t.text(row, id_col)
+        if !id_pair.1 || id_pair.0.len() == 0u64 { continue }
+        let text_pair = t.text(row, text_col)
+        if text_pair.1 { map.insert(id_pair.0.clone(), text_pair.0) }
+    }
+    map
+}
+
+fn cmp_string_get(map: Map<str, str>, key: str) -> str {
+    let got = map.lookup_str(key.clone())
+    if got.is_some() { got.unwrap_or("") } else { "" }
+}
+
+fn cmp_book_has(book: pypoe_blood.game.Descriptions, file: i64, id: str) -> bool {
+    if file < 0i64 { return false }
+    let hits: Vec<i64> = Vec.new<i64>()
+    let _ = book.lookup_groups(file, id, false, mut hits)
+    hits.len() > 0u64
+}
+
+fn cmp_book_file(book: pypoe_blood.game.Descriptions, first: bool, name: str, fallback: i64) -> i64 {
+    let paths: Vec<str> = [csd_path(first, name), "Data/StatDescriptions/${name}", "Metadata/StatDescriptions/${name}"]
+    for path in paths {
+        let hit = book.sources.lookup(path)
+        if hit.is_some() { return hit.unwrap_or(fallback) }
+    }
+    fallback
+}
+
+fn cmp_area_visible(name: str) -> bool {
+    name.len() > 0u64 && !name.starts_with("[DNT") && !name.starts_with("[UNUSED")
+}
+
+
 pub fn passive_export_tables(
     root: str,
     first: bool,
@@ -442,8 +521,16 @@ pub fn passive_export_tables_lang(
     let mut_starts: Vec<i64> = Vec.new<i64>()
     let mut_order: Vec<i64> = Vec.new<i64>()
     let mut_genesis = false
-    let passive_csd_names: Vec<str> = ["passive_skill_stat_descriptions.csd", "stat_descriptions.csd"]
+    let passive_csd_names: Vec<str> = ["passive_skill_stat_descriptions.csd", "atlas_stat_descriptions.csd",
+        "passive_skill_variant_stat_descriptions.csd", "atlas_variant_stat_descriptions.csd",
+        "passive_skill_aura_stat_descriptions.csd", "stat_descriptions.csd"]
     let passive_renderer = stat_renderer_new(first, root, lang, passive_csd_names)
+    let normal_file = cmp_book_file(passive_renderer.ctx.book, first, "passive_skill_stat_descriptions.csd", passive_renderer.file)
+    let atlas_file = cmp_book_file(passive_renderer.ctx.book, first, "atlas_stat_descriptions.csd", normal_file)
+    let variant_file = cmp_book_file(passive_renderer.ctx.book, first, "passive_skill_variant_stat_descriptions.csd", normal_file)
+    let region_file = cmp_book_file(passive_renderer.ctx.book, first, "atlas_variant_stat_descriptions.csd", atlas_file)
+    let aura_file = cmp_book_file(passive_renderer.ctx.book, first, "passive_skill_aura_stat_descriptions.csd", normal_file)
+    let string_map = cmp_string_map(tables.client_strings)
     if !alternate && tables.graphs.count > 0i64 && root.len() > 0u64 {
         let graph = try {
             pypoe_blood.passives.passive_graph_index(root, tables.passives, tables.graphs, true)?
@@ -459,6 +546,7 @@ pub fn passive_export_tables_lang(
         let mut_name = cs_table_text(source_table, row, "Name")
         if mut_id.len() == 0u64 || mut_name.len() == 0u64 { continue }
         if mut_name.starts_with("[DNT") || mut_name.starts_with("[UNUSED") { continue }
+        if alternate && (mut_id.starts_with("vaal_") || mut_id.starts_with("karui_") || mut_id.starts_with("maraketh_") || mut_id.starts_with("templar_") || mut_id.starts_with("eternal_")) { continue }
         let box_width = if first { 27i64 } else { 35i64 }
         let mut_b = cmp_box("Passive skill", box_width, r.lua, false)
         let mut_hold = ""
@@ -466,17 +554,14 @@ pub fn passive_export_tables_lang(
         let linked_name = if !first { mut_links.keywords(mut_name, pypoe_blood.game.KeywordFlags { strip: true }) } else { mut_name.clone() }
         cmp_put(mut mut_b, "name", linked_name)
         let raw_flavour = cs_table_text(source_table, row, "FlavourText")
-        let mut_flavour = ""
-        for line in raw_flavour.replace("\r", "").split("\n") {
-            if mut_flavour.len() > 0u64 { mut_flavour.push("<br>") }
-            mut_flavour.push(line.trim())
-        }
+        let mut_flavour = "${raw_flavour.replace("\r", "").replace("\n", "<br>")}"
         let mut_unfinished = mut_flavour.contains("[DNT") || mut_flavour.contains("[UNUSED")
         if !mut_unfinished && mut_flavour.len() > 0u64 {
             cmp_put(mut mut_b, "flavour_text", mut_flavour)
         }
         let icon_raw = if alternate { cs_table_text(source_table, row, "DDSIcon") } else { cs_table_text(source_table, row, "Icon_DDSFile") }
         let icon_name = cmp_icon_name(icon_raw)
+        let mut_grant_prefix = ""
         if alternate {
             let tree = cs_table_ref(source_table, row, "AlternateTreeVersion")
             if tree >= 0i64 && tree < tables.alternate_trees.count {
@@ -484,11 +569,69 @@ pub fn passive_export_tables_lang(
             }
             cmp_put(mut mut_b, "random_stats_min", "${cs_table_int(source_table, row, "RandomMin")}")
             cmp_put(mut mut_b, "random_stats_max", "${cs_table_int(source_table, row, "RandomMax")}")
+            let ptypes = cs_table_list(source_table, row, "PassiveType")
+            let mut_seen_key = false
+            let mut_seen_notable = false
+            for j in 0i64..ptypes.count {
+                if ptypes.integer(j) == 4i64 && !mut_seen_key { cmp_put(mut mut_b, "is_keystone", "True"); mut_seen_key = true }
+                if ptypes.integer(j) == 3i64 && !mut_seen_notable { cmp_put(mut mut_b, "is_notable", "True"); mut_seen_notable = true }
+            }
         } else {
             let mut_ascend = cs_table_ref(source_table, row, "Ascendancy")
-            if mut_ascend >= 0i64 && mut_ascend < tables.alternate.count && tables.alternate.count > 0i64 {
-                // AlternatePassiveSkills is not the ascendancy table; the
-                // caller leaves that slot empty when the schema is absent.
+            if mut_ascend >= 0i64 && !first && tables.ascendancies.count > 0i64 {
+                let label = cs_table_text(tables.ascendancies, mut_ascend, "Name")
+                if !cmp_area_visible(label) { mut_hold = cmp_issue(mut_hold, "The passive belongs to an unnamed or disabled ascendancy") }
+                if label.len() > 0u64 { cmp_put(mut mut_b, "ascendancy_class", label) }
+            }
+            if !first && icon_raw.len() == 0u64 { mut_hold = cmp_issue(mut_hold, "No passive icon in the client") }
+            if !first {
+                let sub = cs_table_ref(source_table, row, "AtlasSubTree")
+                if sub >= 0i64 && tables.atlas_subtrees.count > 0i64 {
+                    let sub_id = cs_table_text(tables.atlas_subtrees, sub, "Id")
+                    if sub_id.len() > 0u64 { cmp_put(mut mut_b, "atlas_sub_tree", sub_id) }
+                }
+                let buffs = cs_table_list(source_table, row, "PassiveSkillBuffs")
+                let buff_ids = ""
+                if buffs.count > 0i64 {
+                    for j in 0i64..buffs.count {
+                        if j > 0i64 { buff_ids.push(",") }
+                        let buff_row = buffs.integer(j)
+                        let def = cs_table_ref(tables.buff_templates, buff_row, "BuffDefinition")
+                        if def >= 0i64 && def < tables.buff_definitions.count {
+                            buff_ids.push(cs_table_text(tables.buff_definitions, def, "Id"))
+                        }
+                    }
+                }
+                if buff_ids.len() > 0u64 { cmp_put(mut mut_b, "buff_id", buff_ids) }
+                let skill = cs_table_ref(source_table, row, "GrantedSkill")
+                if skill >= 0i64 && tables.skill_gems.count > 0i64 {
+                    let base = cs_table_ref(tables.skill_gems, skill, "BaseItemType")
+                    let label = if base >= 0i64 && base < tables.base_item_types.count { cs_table_text(tables.base_item_types, base, "Name") } else { "" }
+                    if cmp_area_visible(label) { mut_grant_prefix = "Grants Skill: [[${label}]]" }
+                    else { mut_hold = cmp_issue(mut_hold, "Granted skill has no visible client name") }
+                    let effects = cs_table_list(tables.skill_gems, skill, "GemEffects")
+                    if effects.count > 0i64 {
+                        let ge = cs_table_ref(tables.gem_effects, effects.integer(0i64), "GrantedEffect")
+                        if ge >= 0i64 && ge < tables.granted_effects.count {
+                            let ge_id = cs_table_text(tables.granted_effects, ge, "Id")
+                            if ge_id.len() > 0u64 { cmp_put(mut mut_b, "granted_skill", ge_id) }
+                        }
+                    }
+                }
+                let point_amounts = [cs_table_int(source_table, row, "SkillPointsGranted"), cs_table_int(source_table, row, "WeaponPointsGranted")]
+                let point_suffixes = ["Passive", "Specialisation"]
+                for k in 0u64..2u64 {
+                    let amount = point_amounts[k]
+                    if amount <= 0i64 { continue }
+                    let unit = if amount == 1i64 { "Point" } else { "Points" }
+                    let template = cmp_string_get(string_map, "PassiveNodeGrants${point_suffixes[k]}${unit}")
+                    if template.len() == 0u64 { continue }
+                    let message = "${template.replace("{0}", "${amount}")}"
+                    if mut_grant_prefix.len() > 0u64 { mut_grant_prefix.push("<br>") }
+                    mut_grant_prefix.push(mut_links.keywords(message, pypoe_blood.game.KeywordFlags {}))
+                }
+                if point_amounts[0u64] > 0i64 { cmp_put(mut mut_b, "skill_points", "${point_amounts[0u64]}") }
+                if point_amounts[1u64] > 0i64 { cmp_put(mut mut_b, "weapon_points_granted", "${point_amounts[1u64]}") }
             }
             let flags = ["IsKeystone", "IsNotable", "IsJustIcon", "IsJewelSocket", "IsAscendancyStartingNode", "IsMultipleChoice", "IsMultipleChoiceOption", "IsFree"]
             let keys = ["is_keystone", "is_notable", "is_icon_only", "is_jewel_socket", "is_ascendancy_starting_node", "is_multiple_choice", "is_multiple_choice_option", "is_free"]
@@ -513,6 +656,7 @@ pub fn passive_export_tables_lang(
         let slots = if stat_fields.count > 0i64 { stat_fields.count } else { if alternate { 6i64 } else { 7i64 } }
         let mut_stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
         let mut_has_stat = false
+        let aura_text = ""
         for i in 0i64..slots {
             let mut_key = ""
             if stat_fields.count > i {
@@ -547,11 +691,65 @@ pub fn passive_export_tables_lang(
             mut_stats.push(pypoe_blood.game.Stat { id: mut_key.clone(), low: low, high: high })
             mut_has_stat = true
         }
+        if !alternate && !first {
+            if !alternate && !first {
+                let buffs = cs_table_list(source_table, row, "PassiveSkillBuffs")
+                let mut_n = slots
+                if buffs.count > 0i64 {
+                    for j in 0i64..buffs.count {
+                        let buff_row = buffs.integer(j)
+                        let def = cs_table_ref(tables.buff_templates, buff_row, "BuffDefinition")
+                        if def < 0i64 || def >= tables.buff_definitions.count { continue }
+                        let ids = cs_table_list(tables.buff_definitions, def, "Stats")
+                        let values = cs_table_list(tables.buff_templates, buff_row, "Buff_StatValues")
+                        if ids.count == 0i64 || values.count == 0i64 { continue }
+                        let count = std.num.min(ids.count, values.count)
+                        for k in 0i64..count {
+                            let stat_row = ids.integer(k)
+                            if stat_row < 0i64 || stat_row >= tables.stats.count { continue }
+                            let key = cs_table_text(tables.stats, stat_row, "Id")
+                            let amount = values.integer(k)
+                            mut_n += 1i64
+                            cmp_put(mut mut_b, "stat${mut_n}_id", key)
+                            cmp_put(mut mut_b, "stat${mut_n}_value", "${amount}")
+                            let fake_stats: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: key.clone(), low: amount, high: amount }]
+                            let rendered = stat_renderer_lines_at(passive_renderer, aura_file, fake_stats, false)
+                            for issue in rendered.1.clone() { mut_hold = cmp_issue(mut_hold, issue) }
+                            if rendered.0.len() > 0u64 {
+                                if aura_text.len() > 0u64 { aura_text.push("\n") }
+                                aura_text.push(rendered.0)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         let mut_grant = ""
-        if mut_has_stat {
-            let rendered = stat_renderer_lines(passive_renderer, mut_stats, false)
+        if mut_has_stat || !alternate {
+            let skill_type = cs_table_int(source_table, row, "SkillType")
+            let map_passive = !alternate && skill_type == 1i64
+            let file = if map_passive { atlas_file } else { normal_file }
+            if !alternate {
+                let base_file = if map_passive { atlas_file } else { normal_file }
+                let extra_file = if map_passive { region_file } else { variant_file }
+                let mut_need_extra = for stat in mut_stats.clone() {
+                    if !cmp_book_has(passive_renderer.ctx.book, base_file, stat.id) {
+                        if cmp_book_has(passive_renderer.ctx.book, extra_file, stat.id) { break true }
+                    }
+                } else { false }
+                if mut_need_extra { file = extra_file }
+            }
+            let rendered = stat_renderer_lines_at(passive_renderer, file, mut_stats, false)
             mut_grant = rendered.0
             for issue in rendered.1.clone() { mut_hold = cmp_issue(mut_hold, issue) }
+        }
+        if mut_grant_prefix.len() > 0u64 {
+            if mut_grant.len() > 0u64 { mut_grant = "${mut_grant_prefix}<br>${mut_grant}" }
+            else { mut_grant = mut_grant_prefix }
+        }
+        if aura_text.len() > 0u64 {
+            if mut_grant.len() > 0u64 { mut_grant.push("\n") }
+            mut_grant.push(aura_text)
         }
         if !alternate || mut_grant.len() > 0u64 { cmp_put(mut mut_b, "stat_text", mut_grant) }
         if !alternate && mut_starts.len() > 0u64 && row + 1i64 < mut_starts.len().to_i64() && row >= 0i64 {

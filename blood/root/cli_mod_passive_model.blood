@@ -237,7 +237,12 @@ pub fn cmp_load_mod_tables(root: str, build: str, lang: str, game_id: i64) -> Cm
     let extra_name = if first { "BaseItemTypes" } else { "SkillGems" }
     let extra = cs_bulk_optional(root, build, lang, game_id, extra_name)
     let sell_prices = if first { cs_bulk_optional(root, build, lang, game_id, "ModSellPriceTypes") } else { cs_empty_table() }
-    CmpModTables { mods, stats, types, families, tags, levels, effects, buff_templates, buff_definitions, strings, keywords, extra, sell_prices }
+    let character_skill_display_mods = if first { cs_empty_table() } else { cs_bulk_optional(root, build, lang, game_id, "CharacterSkillDisplayMods") }
+    let mod_granted_skills = if first { cs_empty_table() } else { cs_bulk_optional(root, build, lang, game_id, "ModGrantedSkills") }
+    let skill_gems = if first { cs_empty_table() } else { cs_bulk_optional(root, build, lang, game_id, "SkillGems") }
+    let gem_effects = if first { cs_empty_table() } else { cs_bulk_optional(root, build, lang, game_id, "GemEffects") }
+    CmpModTables { mods, stats, types, families, tags, levels, effects, buff_templates, buff_definitions, strings, keywords, extra, sell_prices,
+        character_skill_display_mods, mod_granted_skills, skill_gems, gem_effects }
 }
 
 
@@ -248,6 +253,15 @@ pub fn cmp_load_passive_tables(root: str, build: str, lang: str, first: bool) ->
     let graphs = try { cmp_required_table(root, build, lang, game_id, "PassiveSkillTrees")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
     let stats = cs_bulk_optional(root, build, lang, game_id, "Stats")
     let alternate_trees = if first { cs_empty_table() } else { cs_bulk_optional(root, build, lang, game_id, "AlternateTreeVersions") }
-    CmpPassiveTables { passives, alternate, graphs, stats, alternate_trees }
+    let ascendancies = cs_bulk_optional(root, build, lang, game_id, "Ascendancy")
+    let atlas_subtrees = cs_bulk_optional(root, build, lang, game_id, "AtlasPassiveSkillSubTrees")
+    let skill_gems = cs_bulk_optional(root, build, lang, game_id, "SkillGems")
+    let gem_effects = cs_bulk_optional(root, build, lang, game_id, "GemEffects")
+    let granted_effects = cs_bulk_optional(root, build, lang, game_id, "GrantedEffects")
+    let buff_templates = cs_bulk_optional(root, build, lang, game_id, "BuffTemplates")
+    let buff_definitions = cs_bulk_optional(root, build, lang, game_id, "BuffDefinitions")
+    let client_strings = cs_bulk_optional(root, build, lang, game_id, "ClientStrings")
+    let base_item_types = cs_bulk_optional(root, build, lang, game_id, "BaseItemTypes")
+    CmpPassiveTables { passives, alternate, graphs, stats, alternate_trees, ascendancies, atlas_subtrees, skill_gems, gem_effects, granted_effects, buff_templates, buff_definitions, client_strings, base_item_types }
 }
 

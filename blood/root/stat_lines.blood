@@ -249,14 +249,15 @@ priv fn sl_stat_line(
     if rule.modifiers.len() > 0u64 {
         let parts = sl_words(rule.modifiers)
         for part in parts.clone() {
-            if part == "custom_hidden" { let _ = part }
+            if part == "custom_hidden" { hidden = true }
         }
-        let has_lookup = false
-        for part in parts.clone() {
-            if ctx.lookups.rules.lookup(part.clone()).is_some() { let _ = has_lookup }
+        let has_lookup = for part in parts.clone() {
+            if ctx.lookups.rules.lookup(part.clone()).is_some() { break true }
+        } else { false }
+        if has_lookup {
+            let lookup_err = sl_lookup_slots(ctx.lookups, rule.modifiers, low, high, mut labels, mut bytes, mut numeric)
+            if lookup_err.len() > 0u64 { return "" }
         }
-        let lookup_err = sl_lookup_slots(ctx.lookups, rule.modifiers, low, high, mut labels, mut bytes, mut numeric)
-        if lookup_err.len() > 0u64 { return "" }
     }
     let final_mods = if labels.len() > 0u64 { numeric.clone() } else { rule.modifiers.clone() }
     let rendered = pypoe_blood.game.render_stat_public(

@@ -69,6 +69,10 @@ pub struct CmpModTables {
     pub keywords: pypoe_blood.game.Table
     pub extra: pypoe_blood.game.Table
     pub sell_prices: pypoe_blood.game.Table
+    pub character_skill_display_mods: pypoe_blood.game.Table
+    pub mod_granted_skills: pypoe_blood.game.Table
+    pub skill_gems: pypoe_blood.game.Table
+    pub gem_effects: pypoe_blood.game.Table
 }
 
 pub struct CmpPassiveTables {
@@ -77,6 +81,15 @@ pub struct CmpPassiveTables {
     pub graphs: pypoe_blood.game.Table
     pub stats: pypoe_blood.game.Table
     pub alternate_trees: pypoe_blood.game.Table
+    pub ascendancies: pypoe_blood.game.Table
+    pub atlas_subtrees: pypoe_blood.game.Table
+    pub skill_gems: pypoe_blood.game.Table
+    pub gem_effects: pypoe_blood.game.Table
+    pub granted_effects: pypoe_blood.game.Table
+    pub buff_templates: pypoe_blood.game.Table
+    pub buff_definitions: pypoe_blood.game.Table
+    pub client_strings: pypoe_blood.game.Table
+    pub base_item_types: pypoe_blood.game.Table
 }
 
 priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {

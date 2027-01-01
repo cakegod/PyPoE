@@ -267,10 +267,15 @@ fn bf_mods(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache
     let extra_name = if game_id == 1i64 { "BaseItemTypes" } else { "SkillGems" }
     let extra = bf_load_opt(mut cache, root, build, lang, game_id, extra_name)
     let sell_prices = if game_id == 1i64 { bf_load_opt(mut cache, root, build, lang, game_id, "ModSellPriceTypes") } else { cs_empty_table() }
+    let csdm = if game_id == 1i64 { bf_empty() } else { bf_load_opt(mut cache, root, build, lang, game_id, "CharacterSkillDisplayMods") }
+    let mgs = if game_id == 1i64 { bf_empty() } else { bf_load_opt(mut cache, root, build, lang, game_id, "ModGrantedSkills") }
+    let skill_gems = if game_id == 1i64 { bf_empty() } else { bf_load_opt(mut cache, root, build, lang, game_id, "SkillGems") }
+    let gem_effects = if game_id == 1i64 { bf_empty() } else { bf_load_opt(mut cache, root, build, lang, game_id, "GemEffects") }
     let tables = CmpModTables {
         mods: mods, stats: stats, types: types, families: families, tags: tags,
         levels: levels, effects: effects, buff_templates: templates, buff_definitions: defs,
         strings: strings, keywords: keywords, extra: extra, sell_prices: sell_prices,
+        character_skill_display_mods: csdm, mod_granted_skills: mgs, skill_gems: skill_gems, gem_effects: gem_effects,
     }
     let request = CmpRequest { game_id: game_id, every: true }
     let out = CmpDrafts {}
@@ -294,6 +299,15 @@ fn bf_passives(root: str, build: str, lang: str, game_id: i64, alternate: bool, 
     let trees = if first { bf_empty() } else { bf_load_opt(mut cache, root, build, lang, game_id, "AlternateTreeVersions") }
     let tables = CmpPassiveTables {
         passives: passives, alternate: alt_table, graphs: graphs, stats: stats, alternate_trees: trees,
+        ascendancies: bf_load_opt(mut cache, root, build, lang, game_id, "Ascendancy"),
+        atlas_subtrees: bf_load_opt(mut cache, root, build, lang, game_id, "AtlasPassiveSkillSubTrees"),
+        skill_gems: bf_load_opt(mut cache, root, build, lang, game_id, "SkillGems"),
+        gem_effects: bf_load_opt(mut cache, root, build, lang, game_id, "GemEffects"),
+        granted_effects: bf_load_opt(mut cache, root, build, lang, game_id, "GrantedEffects"),
+        buff_templates: bf_load_opt(mut cache, root, build, lang, game_id, "BuffTemplates"),
+        buff_definitions: bf_load_opt(mut cache, root, build, lang, game_id, "BuffDefinitions"),
+        client_strings: bf_load_opt(mut cache, root, build, lang, game_id, "ClientStrings"),
+        base_item_types: bf_load_opt(mut cache, root, build, lang, game_id, "BaseItemTypes"),
     }
     let request = CmpRequest { game_id: game_id, every: true, alternate: alternate }
     let rows = CmpRows { alternate: alternate }

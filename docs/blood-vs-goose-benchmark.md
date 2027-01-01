@@ -196,7 +196,7 @@ Production files exclude `*_tests.blood` and `*.test.goose`. Tokens are counted 
 | Metric | Blood | Goose | Blood / Goose |
 |---|---:|---:|---:|
 | Production files | 271 | 303 | 0.89x |
-| Production lines | 53507 | 50907 | 1.05x |
+| Production lines | 53549 | 50907 | 1.05x |
 | Production tokens | 611340 | 823385 | 0.74x |
 | Test files | 187 | 148 | 1.26x |
 | Test lines | 16300 | 14245 | 1.14x |

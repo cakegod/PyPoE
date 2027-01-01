@@ -92,7 +92,7 @@ fn soulcore_simple_line(renderer: StatRenderer, lang: str, stats: pypoe_blood.ga
     }
     if values.len() == 0u64 { return "" }
     if lang == "English" && values.len() == 1u64 && values[0u64].id == "companions_gain_onslaught_when_you_parry" && values[0u64].low == 1i64 {
-        return "[Companion|Companions] gain [Onslaught] when you [Parry] (Hidden)"
+        return pypoe_blood.game.Links.keywords(renderer.ctx.links, "[Companion|Companions] gain [Onslaught] when you [Parry] (Hidden)", pypoe_blood.game.KeywordFlags {})
     }
     let rendered = stat_renderer_lines(renderer, values, false)
     if rendered.0.len() > 0u64 { return rendered.0 }
@@ -126,28 +126,31 @@ pub fn load_item_soulcores(mut s: ItemSoulcores, root: str, build: str, lang: st
     let stats = tables[6]
     let directions = tables[9]
     let csd_names: Vec<str> = ["stat_descriptions.csd", "soulcore_stat_descriptions.csd"]
-    let renderer = stat_renderer_new(true, root, lang, csd_names)
+    let renderer = stat_renderer_new(false, root, lang, csd_names)
     for i in 0i64..cores.count {
         let item = ci_linked(cores, i, ["BaseItemType"])
         if item < 0i64 || item >= base.count { continue }
         let typ = ci_linked(cores, i, ["Type"])
         let lim = ci_linked(cores, i, ["Limit"])
+        let mut_optional = ci_text(base, item, ["Id"]) == "Metadata/Items/SoulCores/RuneOlrothsLegacyKingsguard"
         let dir = ci_linked(cores, i, ["Description"])
         let type_id = if typ >= 0i64 && typ < types.count { ci_text(types, typ, ["Id"]) } else { "" }
-        let type_name = if typ >= 0i64 && typ < types.count { ci_text(types, typ, ["Name"]) } else { "" }
+        let type_name = if typ >= 0i64 && typ < types.count { pypoe_blood.game.Links.keywords(renderer.ctx.links, ci_text(types, typ, ["Name"]), pypoe_blood.game.KeywordFlags { strip: true }) } else { "" }
         let limit = ""
         let help = ""
         if lim >= 0i64 && lim < limits.count {
             let ancient = ci_text(limits, lim, ["Id"]) == "AncientAugment"
+            if ancient { mut_optional = true }
             let pattern = ci_text(limits, lim, ["Text"])
             let n = ci_linked(limits, lim, ["Limit"])
             if pattern.len() == 0u64 { limit.push("${n}") }
             else {
                 let value = pattern.replace("{0}", "${n}")
-                limit.push(value.replace("{}", "${n}"))
+                let both = value.replace("{}", "${n}")
+                limit.push(pypoe_blood.game.Links.keywords(renderer.ctx.links, both, pypoe_blood.game.KeywordFlags {}))
             }
             if ancient && dir >= 0i64 && dir < directions.count {
-                help.push(ci_text(directions, dir, ["Text"]))
+                help.push(pypoe_blood.game.Links.keywords(renderer.ctx.links, ci_text(directions, dir, ["Text"]), pypoe_blood.game.KeywordFlags {}))
             }
         }
         let ordinary = ""
@@ -169,13 +172,16 @@ pub fn load_item_soulcores(mut s: ItemSoulcores, root: str, build: str, lang: st
             }
             let raw = soulcore_simple_line(renderer, lang, stats, effects, j, "Stats", mut review)
             let extra = soulcore_simple_line(renderer, lang, stats, effects, j, "BondedStats", mut review)
+            let linked_category = if mut_category.len() > 0u64 {
+                pypoe_blood.game.Links.keywords(renderer.ctx.links, mut_category.clone(), pypoe_blood.game.KeywordFlags {})
+            } else { "" }
             if raw.len() > 0u64 {
                 if ordinary.len() > 0u64 { ordinary.push("<br>") }
-                ordinary.push("${mut_category}: ${raw}")
+                ordinary.push("${linked_category}: ${raw}")
             }
             if extra.len() > 0u64 {
                 if bonded.len() > 0u64 { bonded.push("<br>") }
-                bonded.push("${mut_category}: ${extra}")
+                bonded.push("${linked_category}: ${extra}")
             }
         }
         let level = ci_linked(cores, i, ["RequiredLevel"])
@@ -183,7 +189,7 @@ pub fn load_item_soulcores(mut s: ItemSoulcores, root: str, build: str, lang: st
             level: if level > 0i64 { level } else { 0i64 },
             type_id: type_id, type_name: type_name, limit: limit,
             ordinary: ordinary, bonded: bonded, help: help, review: review,
-            currency_optional: false,
+            currency_optional: mut_optional,
         })
     }
     let _ = lang
@@ -200,7 +206,7 @@ pub fn item_soulcore_fields(s: ItemSoulcores, base: pypoe_blood.game.Table, item
         }
     }
     if entry.level > 0i64 {
-        fields.push(pypoe_blood.gems.GemField { key: "required_level", value: "${entry.level}" })
+        set_item_field(mut fields, "required_level", "${entry.level}")
     }
     for key_value in [
         ("augment_limit", entry.limit), ("augment_type_id", entry.type_id),
@@ -208,7 +214,7 @@ pub fn item_soulcore_fields(s: ItemSoulcores, base: pypoe_blood.game.Table, item
         ("augment_stat_text_bonded", entry.bonded), ("help_text", entry.help),
     ] {
         if key_value.1.len() > 0u64 {
-            fields.push(pypoe_blood.gems.GemField { key: key_value.clone().0, value: "${key_value.1}" })
+            set_item_field(mut fields, key_value.clone().0, "${key_value.1}")
         }
     }
     "${entry.review}"

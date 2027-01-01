@@ -276,6 +276,12 @@ priv fn sl_stat_line(
     ctx.links.english(ctx.links.keywords(markup, pypoe_blood.game.KeywordFlags { first: true }))
 }
 
+@derive(Copy)
+pub struct StatLineModes {
+    pub standalone: bool = false
+    pub strip: bool = false
+}
+
 pub fn stats_text(
     ctx: StatContext,
     file: i64,
@@ -283,6 +289,18 @@ pub fn stats_text(
     standalone: bool,
     mut issues: Vec<str>,
 ) -> str {
+    stats_text_mode(ctx, file, stats, mut issues, StatLineModes { standalone: standalone })
+}
+
+pub fn stats_text_mode(
+    ctx: StatContext,
+    file: i64,
+    stats: Vec<pypoe_blood.game.Stat>,
+    mut issues: Vec<str>,
+    modes: StatLineModes,
+) -> str {
+    let standalone = modes.standalone
+    let strip_keywords = modes.strip
     let hits: Vec<i64> = Vec.new<i64>()
     let missing: Vec<str> = Vec.new<str>()
     for stat in stats.clone() {
@@ -312,7 +330,7 @@ pub fn stats_text(
         let value = sl_stat_line(ctx, hit, stats.view_of(), standalone, false, false)
         append_stat(mut out, value)
     }
-    if ctx.first { out } else { ctx.links.keywords(clean_runes(out), pypoe_blood.game.KeywordFlags {}) }
+    if ctx.first { out } else { ctx.links.keywords(clean_runes(out), pypoe_blood.game.KeywordFlags { strip: strip_keywords }) }
 }
 
 pub struct StatRenderer {
@@ -328,6 +346,8 @@ pub fn stat_renderer_new(first: bool, root: str, lang: str, csd_names: Vec<str>)
     let q_start = mut_ctx.lookups.clone()
     mut_ctx.lookups = register_stat_lookups(mut q_start, root, cs_build(root, "", game_id), lang, game_id)
     let _links = mut_ctx.links.init_links(first)
+    let keyword_table = ci_load(root, game_id, cs_build(root, "", game_id), lang, "KeywordPopups")
+    if keyword_table.ok && keyword_table.table.count > 0i64 { mut_ctx.links.keyword_terms(keyword_table.table) }
     let custom = csd_custom(mut mut_ctx.book, first, lang.clone())
     let issues: Vec<str> = Vec.new<str>()
     if !custom.0 { issues.push(custom.1.clone()) }
@@ -348,10 +368,18 @@ pub fn stat_renderer_lines(r: StatRenderer, stats: Vec<pypoe_blood.game.Stat>, s
 }
 
 pub fn stat_renderer_lines_at(r: StatRenderer, file: i64, stats: Vec<pypoe_blood.game.Stat>, standalone: bool) -> (str, Vec<str>) {
+    stat_renderer_lines_at_mode(r, file, stats, StatLineModes { standalone: standalone })
+}
+
+pub fn stat_renderer_lines_mode(r: StatRenderer, stats: Vec<pypoe_blood.game.Stat>, modes: StatLineModes) -> (str, Vec<str>) {
+    stat_renderer_lines_at_mode(r, r.file, stats, modes)
+}
+
+fn stat_renderer_lines_at_mode(r: StatRenderer, file: i64, stats: Vec<pypoe_blood.game.Stat>, modes: StatLineModes) -> (str, Vec<str>) {
     let issues: Vec<str> = Vec.new<str>()
     for item in r.issues.clone() { issues.push(item.clone()) }
     if file < 0i64 { return ("", issues) }
-    let text = stats_text(r.ctx, file, stats, standalone, mut issues)
+    let text = stats_text_mode(r.ctx, file, stats, mut issues, modes)
     (text, issues)
 }
 

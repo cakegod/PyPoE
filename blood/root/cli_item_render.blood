@@ -30,8 +30,8 @@ pub fn ci_add_field(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value:
 
 
 pub fn ci_add_number(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: i64, scale: i64) {
-    if value < 0i64 { return }
-    if value == 0i64 && key != "movement_speed" && key != "block" { return }
+    if value < 0i64 && key != "movement_speed" && key != "block" { return }
+    if value == 0i64 && key != "block" && key != "critical_strike_chance" { return }
     ci_add_field(mut fields, key, ci_num(value, scale))
 }
 
@@ -44,6 +44,52 @@ pub fn ci_weapon_number(t: pypoe_blood.game.Table, row: i64, field: i64) -> i64 
     value
 }
 
+
+pub fn ci_wiki_argument(mut out: str, value: str) {
+    if !value.contains("|") { out.push("${value}"); return }
+    let closers: Vec<u8> = Vec.new<u8>()
+    let mut_i: u64 = 0u64
+    let mut_start: u64 = 0u64
+    while mut_i < value.len() {
+        let c = value.byte(mut_i)
+        if mut_i + 1u64 < value.len() && c == value.byte(mut_i + 1u64) {
+            if c == 91u8 || c == 123u8 {
+                if closers.len() == 0u64 {
+                    out.push("${value[mut_start..mut_i]}".replace("|", "{{!}}"))
+                    mut_start = mut_i
+                }
+                closers.push(if c == 91u8 { 93u8 } else { 125u8 })
+                mut_i += 2u64
+                continue
+            }
+            if closers.len() > 0u64 && c == closers[closers.len() - 1u64] {
+                closers.truncate(closers.len() - 1u64)
+                mut_i += 2u64
+                if closers.len() == 0u64 {
+                    out.push("${value[mut_start..mut_i]}")
+                    mut_start = mut_i
+                }
+                continue
+            }
+        }
+        mut_i += 1u64
+    }
+    out.push("${value[mut_start..]}".replace("|", "{{!}}"))
+}
+
+pub fn ci_format_equipment_fields(fields: Vec<pypoe_blood.gems.GemField>) -> str {
+    let sorted = pypoe_blood.gems.gem_sort_fields(fields)
+    let out = "{{Item\n"
+    for f in sorted {
+        out.push("|")
+        out.push(f.key)
+        out.push(" = ")
+        ci_wiki_argument(mut out, f.value)
+        out.push("\n")
+    }
+    out.push("}}")
+    out
+}
 
 pub fn ci_item_markup(raw: str, first: bool) -> str {
     let out = ""
@@ -127,13 +173,7 @@ priv fn ci_render_item(fields: Vec<pypoe_blood.gems.GemField>, first: bool, lua:
             }
         }
     } else {
-        // PoE 2 wikitext keeps the projection order without key padding.
-        for field in fields {
-            body.push("\n|")
-            body.push(field.key)
-            body.push(" = ")
-            body.push(field.value)
-        }
+        return ci_format_equipment_fields(fields)
     }
     if lua { body.push("}") } else { body.push("\n}}") }
     body

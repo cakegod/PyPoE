@@ -28,12 +28,12 @@ fn draft_bad_char(c: u8) -> bool {
 }
 
 pub fn filename(name: str) -> str {
-    let out = ""
+    let bytes: Vec<u8> = Vec.new<u8>()
     for i in 0u64..name.len() {
         let c = name.byte(i)
-        if draft_bad_char(c) { out.push("_") } else { std.text.push_scalar(mut out, c.to_u32()) }
+        if draft_bad_char(c) { bytes.push(95u8) } else { bytes.push(c) }
     }
-    out
+    std.text.from_utf8_lossy(bytes.view_of())
 }
 
 fn draft_push_byte(mut out: str, c: u8) {

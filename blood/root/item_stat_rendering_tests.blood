@@ -86,7 +86,7 @@ test "outcome mod rendering uses CSD descriptions and detects conflicting ranges
         )
         let issue = ""
         let text = outcome_render_mod(root, "English", mods, stats, 0i64, false, mut issue)
-        assert text == "15% increased [[Fire Damage]]"
+        assert text == "15% increased Fire Damage"
         assert issue == ""
         let inverted = isr_table(
             "Id:ref|string Stat1:int Stat1Min:int Stat1Max:int",
@@ -94,7 +94,7 @@ test "outcome mod rendering uses CSD descriptions and detects conflicting ranges
         )
         let inv_issue = ""
         let inv_text = outcome_render_mod(root, "English", inverted, stats, 0i64, false, mut inv_issue)
-        assert inv_text == "-15% increased [[Fire Damage]]"
+        assert inv_text == "-15% increased Fire Damage"
         let conflict = isr_table(
             "Id:ref|string Stat1:int Stat1Min:int Stat1Max:int Stat2:int Stat2Min:int Stat2Max:int",
             [[IsrValue.Str("ModDup"), IsrValue.Int(0i64), IsrValue.Int(5i64), IsrValue.Int(5i64), IsrValue.Int(0i64), IsrValue.Int(9i64), IsrValue.Int(9i64)]],

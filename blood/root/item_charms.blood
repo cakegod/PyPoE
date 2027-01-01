@@ -38,7 +38,7 @@ pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, fla
     let defs = tables[1]
     let stats = tables[2]
     let csd_names: Vec<str> = ["stat_descriptions.csd"]
-    let renderer = stat_renderer_new(true, root, lang, csd_names)
+    let renderer = stat_renderer_new(false, root, lang, csd_names)
     for row in 0i64..flasks.count {
         let entries = ci_list(flasks, row, ["UtilityBuff"])
         if !entries.1 || entries.0.count == 0i64 { continue }

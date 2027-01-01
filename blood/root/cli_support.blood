@@ -394,21 +394,19 @@ pub fn cs_publish_bulk(pages: Vec<CsBulkPage>, options: CsPublishOptions) -> i64
 // ------------------------- names, messages, labels -------------------------
 
 pub fn cs_filename_basic(value: str) -> str {
-    let out = ""
+    let bytes: Vec<u8> = Vec.new<u8>()
     for i in 0u64..value.len() {
         let c = value.byte(i)
         if c < 32u8 || c == 60u8 || c == 62u8 || c == 58u8 || c == 34u8 || c == 47u8
             || c == 92u8 || c == 124u8 || c == 63u8 || c == 42u8 {
-            out.push("_")
-        } else {
-            std.text.push_scalar(mut out, c.to_u32())
-        }
+            bytes.push(95u8)
+        } else { bytes.push(c) }
     }
-    out
+    std.text.from_utf8_lossy(bytes.view_of())
 }
 
 pub fn cs_filename_trim(value: str) -> str {
-    let raw = ""
+    let raw_bytes: Vec<u8> = Vec.new<u8>()
     let bad = "<>:\"/\\|?*"
     for i in 0u64..value.len() {
         let c = value.byte(i)
@@ -418,8 +416,9 @@ pub fn cs_filename_trim(value: str) -> str {
                 if bad.byte(j) == c { mut_replace = true; break }
             }
         }
-        if mut_replace { raw.push("_") } else { std.text.push_scalar(mut raw, c.to_u32()) }
+        if mut_replace { raw_bytes.push(95u8) } else { raw_bytes.push(c) }
     }
+    let raw = std.text.from_utf8_lossy(raw_bytes.view_of())
     let a: u64 = 0u64
     let b: u64 = raw.len()
     while a < b && (raw.byte(a) == 32u8 || raw.byte(a) == 46u8) { a += 1u64 }

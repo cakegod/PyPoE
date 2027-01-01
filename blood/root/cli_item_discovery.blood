@@ -18,14 +18,56 @@ pub fn ci_rules(file_name: str) -> Vec<CiRule> needs { std.sys.Fs } {
 }
 
 
+fn ci_alt_matches(alt: str, text: str) -> bool {
+    let anchor_start = alt.len() > 0u64 && alt.byte(0u64) == 94u8
+    let anchor_end = alt.len() > 0u64 && alt.byte(alt.len() - 1u64) == 36u8
+    let pattern = if anchor_start && anchor_end && alt.len() >= 2u64 { "${alt[1u64..alt.len() - 1u64]}" }
+        else if anchor_start { "${alt[1u64..]}" }
+        else if anchor_end { "${alt[0u64..alt.len() - 1u64]}" }
+        else { alt.clone() }
+    let starts: Vec<u64> = Vec.new<u64>()
+    if anchor_start { starts.push(0u64) }
+    else { for n in 0u64..text.len() + 1u64 { starts.push(n) } }
+    for start in starts {
+        let at = start
+        let mut_ok = true
+        let j: u64 = 0u64
+        while j < pattern.len() {
+            if pattern.byte(j) == 46u8 && j + 1u64 < pattern.len() && pattern.byte(j + 1u64) == 43u8 {
+                if at >= text.len() { mut_ok = false }
+                j = pattern.len()
+                continue
+            }
+            if pattern.byte(j) == 91u8 {
+                let close = j + 1u64
+                while close < pattern.len() && pattern.byte(close) != 93u8 { close += 1u64 }
+                if close >= pattern.len() { mut_ok = false; break }
+                let mut_neg = false
+                let mut_pos = j + 1u64
+                if mut_pos < close && pattern.byte(mut_pos) == 94u8 { mut_neg = true; mut_pos += 1u64 }
+                if at >= text.len() { mut_ok = false; break }
+                let ch = text.byte(at)
+                let mut_hit = false
+                for k in mut_pos..close { if pattern.byte(k) == ch { mut_hit = true } }
+                if mut_neg { mut_hit = !mut_hit }
+                if !mut_hit { mut_ok = false; break }
+                at += 1u64
+                j = close + 1u64
+                continue
+            }
+            if at >= text.len() || text.byte(at) != pattern.byte(j) { mut_ok = false; break }
+            at += 1u64
+            j += 1u64
+        }
+        if mut_ok && (!anchor_end || at == text.len()) { return true }
+    }
+    false
+}
+
 pub fn ci_pattern_matches(pattern: str, text: str) -> bool {
     for part in pattern.split("|") {
         if part.len() == 0u64 { continue }
-        let filter = try { item_filter(part, "--filter")? } catch {
-            RootError.Usage { .. } => continue,
-            RootError.Failure { .. } => continue,
-        }
-        if accepts(filter, text) { return true }
+        if ci_alt_matches(part, text) { return true }
     }
     false
 }

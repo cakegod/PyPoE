@@ -139,7 +139,7 @@ fn outcome_mod_stats(mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table
 fn outcome_render_mod(root: str, lang: str, mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table,
     row: i64, liquid: bool, mut issue: str) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let csd_names: Vec<str> = ["stat_descriptions.csd", "essence_stat_descriptions.csd"]
-    let renderer = stat_renderer_new(true, root, lang, csd_names)
+    let renderer = stat_renderer_new(false, root, lang, csd_names)
     outcome_render_mod_ctx(renderer, mods, stats, row, liquid, mut issue)
 }
 
@@ -147,7 +147,7 @@ fn outcome_render_mod_ctx(renderer: StatRenderer, mods: pypoe_blood.game.Table, 
     row: i64, liquid: bool, mut issue: str) -> str {
     let values = outcome_mod_stats(mods, stats, row, liquid, mut issue)
     if values.len() == 0u64 { return "" }
-    let rendered = stat_renderer_lines(renderer, values, false)
+    let rendered = stat_renderer_lines_mode(renderer, values, StatLineModes { standalone: false, strip: liquid })
     if rendered.0.len() > 0u64 { return rendered.0 }
     let text = ""
     for v in values {
@@ -178,17 +178,19 @@ pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: st
     let strings = s.tables[11]
     let liquid = s.tables[5]
     let csd_names: Vec<str> = ["stat_descriptions.csd", "essence_stat_descriptions.csd"]
-    let renderer = stat_renderer_new(true, root, lang, csd_names)
+    let renderer = stat_renderer_new(false, root, lang, csd_names)
     for row in 0i64..essence.count {
         let lines = ""
         let issue = ""
         for choice in 0i64..choices.count {
             if ci_linked(choices, choice, ["Essence"]) != row { continue }
             let tref = ci_linked(choices, choice, ["TargetItemCategory"])
-            let target = if tref >= 0i64 && tref < targets.count { ci_text(targets, tref, ["Text"]) } else { "" }
+            let target = if tref >= 0i64 && tref < targets.count {
+                pypoe_blood.game.Links.keywords(renderer.ctx.links, ci_text(targets, tref, ["Text"]), pypoe_blood.game.KeywordFlags {})
+            } else { "" }
             let explicit = ci_text(choices, choice, ["Text"])
             let mut_effect = ""
-            if explicit.len() > 0u64 { mut_effect = explicit.clone() }
+            if explicit.len() > 0u64 { mut_effect = pypoe_blood.game.Links.keywords(renderer.ctx.links, explicit.clone(), pypoe_blood.game.KeywordFlags {}) }
             else {
                 let m = ci_linked(choices, choice, ["Mod"])
                 if m < 0i64 { m = ci_linked(choices, choice, ["DisplayMod"]) }
@@ -222,8 +224,8 @@ pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: st
         for fractured in [false, true] {
             let lines = ""
             let problem = ""
-            let mut_shown = false
             for j in 0i64..groups {
+                let mut_shown = false
                 for a in 0i64..2i64 {
                     let idx = 2i64 * j + a
                     let n = if idx.to_u64() < mut_refs.len() { mut_refs[idx.to_u64()] } else { -1i64 }
@@ -263,9 +265,10 @@ pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: st
                     let slot_key = "UnifiedCraftingCategory${affixes[a.to_u64()]}"
                     let slot = outcome_client_text(strings, slot_key)
                     if slot.len() == 0u64 { slot = affixes[a.to_u64()].clone() }
+                    let plain = pypoe_blood.game.Links.keywords(renderer.ctx.links, rendered, pypoe_blood.game.KeywordFlags { strip: true })
                     if lines.len() > 0u64 { lines.push("<br>") }
                     lines.push("${label} ${slot}: ")
-                    if fractured { lines.push("{{c|fractured|${rendered}}}") } else { lines.push(rendered) }
+                    if fractured { lines.push("{{c|fractured|${plain}}}") } else { lines.push(plain) }
                     mut_shown = true
                 }
             }

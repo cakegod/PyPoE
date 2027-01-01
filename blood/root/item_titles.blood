@@ -106,11 +106,86 @@ fn titles_text(t: pypoe_blood.game.Table, row: i64, col_name: str) -> str {
     if ok { value } else { "" }
 }
 
+pub fn item_local_drafts(mut t: ItemTitles, root: str, patch: str, lang: str, base: pypoe_blood.game.Table, classes: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    if t.drafted { return }
+    t.drafted = true
+    let rules = ci_rules("item-rules.tsv")
+    let language = if lang.len() == 0u64 || lang == "English" { "english" } else { "local" }
+    let titles: Map<str, str> = Map.new<str, str>()
+    for rule in rules.clone() {
+        if rule.kind == language && !titles.contains(rule.a.clone()) { titles.insert(rule.a.clone(), rule.b.clone()) }
+    }
+    let sel = ci_selectable(root, 2i64, patch, lang, base.count, false)
+    let selectable: Vec<bool> = Vec.new<bool>()
+    let folded_names: Vec<str> = Vec.new<str>()
+    for row in 0i64..base.count {
+        let mut_ok = false
+        let mut_name = ""
+        let class_idx = ci_linked(base, row, ["ItemClass", "ItemClassesKey"])
+        if class_idx >= 0i64 && class_idx < classes.count {
+            let kind = titles_text(classes, class_idx, "Id")
+            let id = titles_text(base, row, "Id")
+            let name = titles_text(base, row, "Name")
+            let trimmed = name.trim()
+            let mut_sel = true
+            if kind == "QuestItem" && !sel.available[row.to_u64()] { mut_sel = false }
+            if mut_sel {
+                let equipment = ci_linked(base, row, ["ModDomain"]) == 1i64
+                if ci_excluded(rules, kind, id, equipment, false) { mut_sel = false }
+            }
+            if mut_sel && name.len() > 0u64 && !name.contains("[DNT") && !name.contains("[UNUSED") {
+                mut_ok = true
+                mut_name = folded(trimmed.clone(), 0i64)
+            }
+        }
+        selectable.push(mut_ok)
+        folded_names.push(mut_name)
+    }
+    let counts: Map<str, i64> = Map.new<str, i64>()
+    for row in 0i64..selectable.len().to_i64() {
+        if !selectable[row.to_u64()] { continue }
+        let key = folded_names[row.to_u64()].clone()
+        let cur = match counts.lookup_str(key.clone()) { .Some(v) => v, .None => 0i64 }
+        counts.insert(key, cur + 1i64)
+    }
+    for row in 0i64..base.count {
+        if !selectable[row.to_u64()] { continue }
+        let key = folded_names[row.to_u64()].clone()
+        let count = match counts.lookup_str(key.clone()) { .Some(v) => v, .None => 0i64 }
+        if count <= 1i64 { continue }
+        let id = titles_text(base, row, "Id")
+        let name = titles_text(base, row, "Name")
+        let trimmed = name.trim()
+        let class_idx = ci_linked(base, row, ["ItemClass", "ItemClassesKey"])
+        let kind = titles_text(classes, class_idx, "Id")
+        match titles.lookup_str(id.clone()) {
+            .Some(suffix) => { t.drafts.insert(row, "${trimmed}${suffix}") },
+            .None => {
+                let level = ci_linked(base, row, ["DropLevel"])
+                let mut_same_class = false
+                let mut_same_level = false
+                for other in 0i64..selectable.len().to_i64() {
+                    if other == row || !selectable[other.to_u64()] { continue }
+                    if folded_names[other.to_u64()] != key { continue }
+                    if ci_linked(base, other, ["ItemClass", "ItemClassesKey"]) == class_idx { mut_same_class = true }
+                    if ci_linked(base, other, ["DropLevel"]) == level { mut_same_level = true }
+                }
+                let unique_class = !mut_same_class
+                let unique_level = !mut_same_level
+                let suffix = if unique_class && kind == "QuestItem" { " (Quest Item)" }
+                    else if unique_level { " (drop level ${level})" }
+                    else { " (${id_label(if unique_class { kind } else { id })})" }
+                t.drafts.insert(row, "${trimmed}${suffix}")
+            }
+        }
+    }
+}
+
 /// A quest item and its stacked-currency twin share one visual identity.
 pub fn item_quest_pair(extra: ItemComponents, base: pypoe_blood.game.Table,
     classes: pypoe_blood.game.Table, a: i64, b: i64) -> bool {
-    let ka = titles_reference(classes, titles_reference(base, a, "ItemClass"), "Id")
-    let kb = titles_reference(classes, titles_reference(base, b, "ItemClass"), "Id")
+    let ka = titles_reference(base, a, "ItemClass")
+    let kb = titles_reference(base, b, "ItemClass")
     let qa = titles_text(classes, ka, "Id") == "QuestItem"
     let qb = titles_text(classes, kb, "Id") == "QuestItem"
     if qa == qb { return false }

@@ -470,7 +470,7 @@ recorded in the route table.
    records, references and diagnostics. `unique find` uses the single full
    `std.json` parser for the 504 KB embedded snapshot; a duplicate fast scanner
    was removed to keep one JSON grammar. The zero-copy `std.json.Cursor` loader
-   and pre-folded alias arrays make `unique find` faster than Goose (2.2x in the final run). Part C is at 271 production files / 53,542 lines; round 10 closed `table export fixture default` (0.93x -> 1.44x in the final run) by reusing the parsed catalogue instead of parsing it twice, while the remaining Goose-faster rows and RSS losers stay an accepted gap recorded with section 10 ratios.
+   and pre-folded alias arrays make `unique find` faster than Goose (1.58x in the final run). Part C is at 271 production files / 53,542 lines; round 10 closed `table export fixture default` (0.93x -> 1.44x in the final run) by reusing the parsed catalogue instead of parsing it twice, while the remaining Goose-faster rows and RSS losers stay an accepted gap recorded with section 10 ratios.
 
 ## 10. Benchmark: Blood vs Goose (same machine, release builds)
 

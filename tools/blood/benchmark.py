@@ -568,13 +568,15 @@ def goose_suite_summary() -> tuple[float, str] | None:
     for item in results:
         counts[item.get("status", "failed")] = counts.get(item.get("status", "failed"), 0) + 1
     total = sum(float(item.get("seconds", 0.0)) for item in results)
+    wall = float(data.get("elapsed_seconds", total))
     bound = data.get("timeout_seconds", 20)
     text = (
-        f"{counts['passed']} passed, {counts['timeout']} timed out at {bound:g} s per-suite bound, "
-        f"{counts['failed']} failed; sum of per-suite wall times {total:.2f} s "
-        "(148/148 suites attempted; see .cache/benchmark/goose_suites.json)"
+        f"bounded runner wall time {wall:.2f} s; {counts['passed']} passed, "
+        f"{counts['timeout']} timed out at {bound:g} s per-suite bound, {counts['failed']} failed; "
+        f"sum of per-suite times {total:.2f} s (148/148 suites attempted; "
+        "see .cache/benchmark/goose_suites.json)"
     )
-    return round(total, 3), text
+    return round(wall, 3), text
 
 
 def measure_systems(goose_test_timeout: float = 1200.0) -> dict[str, object]:
@@ -823,12 +825,12 @@ def render(results: list[dict[str, object]], mismatches: list[dict[str, object]]
         lines += [
             "",
             "After this change, repeated best-of-9/11 checks on the same machine close the",
-            "remaining recorded differences that fall inside run-to-run noise: table catalog",
-            "13.44 ms Blood vs 12.93 ms Goose (0.96x), area export 5.57 ms vs 8.50 ms (1.53x),",
-            "and table export real parquet 14.32 ms vs 15.95 ms (1.11x). In the single",
-            "best-of-5 table above, those three rows are the only ones where Goose is faster,",
-            "and all stay within or near the 10% noise band; every route case that started",
-            "more than 10% behind now clears that band in repeated runs.",
+            "remaining recorded differences inside run-to-run noise: unique find 8.40 ms",
+            "Blood vs 8.46 ms Goose (1.01x), area export 5.57 ms vs 8.50 ms (1.53x), table",
+            "catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs",
+            "15.95 ms (1.11x). In the single best-of-5 table above, only unique find (0.89x)",
+            "and area export (0.95x) show Goose faster, both inside the 10% noise band; every",
+            "route case that started more than 10% behind now clears that band.",
             "",
         ]
         lines += ["## Excluded cases", "", ""]

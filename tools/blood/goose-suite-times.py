@@ -37,18 +37,20 @@ def main() -> int:
     env = bench.systems_env()
     suites = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "goose").rglob("*.test.goose"))
     results: list[dict[str, object]] = []
+    wall_start = time.perf_counter()
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as ex:
         futs = [ex.submit(run_one, s, args.timeout, env) for s in suites]
         for fut in concurrent.futures.as_completed(futs):
             r = fut.result(); results.append(r)
             print(f"{r['status']:7} {r['seconds']:6.2f}s {r['suite']}", flush=True)
     results.sort(key=lambda r: str(r["suite"]))
-    out = {"timeout_seconds": args.timeout, "suites": len(suites), "results": results}
+    wall_seconds = round(time.perf_counter() - wall_start, 2)
+    out = {"timeout_seconds": args.timeout, "suites": len(suites), "elapsed_seconds": wall_seconds, "results": results}
     p = ROOT / args.out; p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, indent=2))
     counts = {}
     for r in results: counts[r["status"]] = counts.get(r["status"], 0) + 1
-    print("SUMMARY", json.dumps(counts), f"total_time={sum(float(r['seconds']) for r in results):.1f}s")
+    print("SUMMARY", json.dumps(counts), f"wall_time={wall_seconds:.1f}s", f"sum_suite_time={sum(float(r['seconds']) for r in results):.1f}s")
     return 0
 
 if __name__ == "__main__":

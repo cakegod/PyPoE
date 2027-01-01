@@ -110,8 +110,8 @@ pub fn cs_stage_artworks(root: str, images: Vec<CsArtwork>, options: CsArtworkOp
                 std.sys.IoError { .. } => { out.error = "Cannot read ${options.read_prefix}${image.path}"; cs_discard_artwork_stage(out.clone()); return out }
             }
             let digest = artwork_md5_bytes(original.view_of())
-            try { std.sys.Fs.write(dest, std.bytes.of_str(digest))? } catch {
-                std.sys.IoError { .. } => { out.error = "Cannot write artwork checksum: ${base}"; cs_discard_artwork_stage(out.clone()); return out }
+            if !cs_write_file(dest, digest) {
+                out.error = "Cannot write artwork checksum: ${base}"; cs_discard_artwork_stage(out.clone()); return out
             }
             continue
         }
@@ -133,8 +133,8 @@ pub fn cs_stage_artworks(root: str, images: Vec<CsArtwork>, options: CsArtworkOp
         }
         let raw = resolved.0
         if options.format == "dds" {
-            try { std.sys.Fs.write(dest, raw)? } catch {
-                std.sys.IoError { .. } => { out.error = "Cannot write DDS: ${base}"; cs_discard_artwork_stage(out.clone()); return out }
+            if !cs_write_bytes_direct(dest, raw) {
+                out.error = "Cannot write DDS: ${base}"; cs_discard_artwork_stage(out.clone()); return out
             }
             continue
         }

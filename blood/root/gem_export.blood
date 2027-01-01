@@ -252,13 +252,13 @@ pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, o
             let path = "${target}/${name}"
             let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
             if exists { return (1i64, "${path} already exists. Choose a new destination.") }
-            let wrote = try { std.sys.Fs.write(path, std.bytes.of_str(row.body))?; true } catch { std.sys.IoError { .. } => false }
+            let wrote = cs_write_file(path, row.body)
             if !wrote { return (1i64, "Cannot write ${path}") }
         }
         i += 1u64
     }
     let manifest = "${target}/gems.json"
-    let wrote_manifest = try { std.sys.Fs.write(manifest, std.bytes.of_str(mut_report))?; true } catch { std.sys.IoError { .. } => false }
+    let wrote_manifest = cs_write_file(manifest, mut_report)
     let _ = wrote_manifest
     let code: i64 = if batch_total(batch, "error") > 0i64 || jobs.len() == 0u64 { 1i64 } else { 0i64 }
     (code, mut_report)

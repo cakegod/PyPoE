@@ -210,12 +210,14 @@ pub fn k_text_file(path: str) -> Option<str> needs { std.sys.Fs } {
 }
 
 pub fn k_write_atomic(path: str, data: [u8]) -> bool needs { std.sys.Fs } {
-    try {
-        std.sys.Fs.write(path, data.to_vec())?
+    let fd = try { std.sys.Fs.open(path, std.sys.OpenHow.ReadWriteCreate)? } catch { std.sys.IoError { .. } => return false }
+    let wrote = try {
+        std.sys.Fs.truncate(fd, 0u64)?
+        std.sys.Fs.write_all(fd, data)?
         true
-    } catch {
-        std.sys.IoError { .. } => false
-    }
+    } catch { std.sys.IoError { .. } => false }
+    let closed = try { std.sys.Fs.close(fd)?; true } catch { std.sys.IoError { .. } => false }
+    wrote && closed
 }
 
 pub fn k_exists(path: str) -> bool needs { std.sys.Fs } {

@@ -237,8 +237,19 @@ pub fn cs_is_dir(path: str) -> bool needs { std.sys.Fs } {
     try { let _ = std.sys.Fs.list(path)?; true } catch { std.sys.IoError { .. } => false }
 }
 
+pub fn cs_write_bytes_direct(path: str, data: Vec<u8>) -> bool needs { std.sys.Fs } {
+    let fd = try { std.sys.Fs.open(path, std.sys.OpenHow.ReadWriteCreate)? } catch { std.sys.IoError { .. } => return false }
+    let wrote = try {
+        std.sys.Fs.truncate(fd, 0u64)?
+        std.sys.Fs.write_all(fd, data.view_of())?
+        true
+    } catch { std.sys.IoError { .. } => false }
+    let closed = try { std.sys.Fs.close(fd)?; true } catch { std.sys.IoError { .. } => false }
+    wrote && closed
+}
+
 pub fn cs_write_file(path: str, text: str) -> bool needs { std.sys.Fs } {
-    try { std.sys.Fs.write(path, std.bytes.of_str(text))?; true } catch { std.sys.IoError { .. } => false }
+    cs_write_bytes_direct(path, std.bytes.of_str(text))
 }
 
 pub fn cs_read_text_rel(rel: str) -> (str, bool) needs { std.sys.Fs } {
@@ -296,8 +307,8 @@ priv fn cs_publish_pages(
         }
         for page in pages.clone() {
             let path = "${target}/${page.label}"
-            try { std.sys.Fs.write(path, std.bytes.of_str(page.body))? } catch {
-                std.sys.IoError { .. } => return rl_failure("Export incomplete: $target")
+            if !cs_write_file(path, page.body) {
+                return rl_failure("Export incomplete: $target")
             }
         }
         if !quiet {
@@ -315,8 +326,8 @@ priv fn cs_publish_pages(
             }
         }
     }
-    try { std.sys.Fs.write(target, std.bytes.of_str(combined))? } catch {
-        std.sys.IoError { .. } => return rl_failure("Export incomplete: $target")
+    if !cs_write_file(target, combined) {
+        return rl_failure("Export incomplete: $target")
     }
     if !quiet { rl_write_err("Saved to ${target}") }
     0i64

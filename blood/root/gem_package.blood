@@ -188,7 +188,7 @@ fn pg_make_dir(path: str) -> bool needs { std.sys.Fs } {
 }
 
 fn pg_write_file(path: str, text: str) -> bool needs { std.sys.Fs } {
-    try { std.sys.Fs.write(path, std.bytes.of_str(text))?; true } catch { std.sys.IoError { .. } => false }
+    cs_write_file(path, text)
 }
 
 fn pg_json_nullable(mut out: str, value: str) {

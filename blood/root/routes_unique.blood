@@ -398,8 +398,8 @@ priv fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: bo
         }
         for i in 0u64..labels.len() {
             let path = "${target}/${labels[i]}"
-            try { std.sys.Fs.write(path, std.bytes.of_str(drafts[i].clone()))? } catch {
-                std.sys.IoError { .. } => return rl_failure("Export incomplete: $target")
+            if !cs_write_file(path, drafts[i].clone()) {
+                return rl_failure("Export incomplete: $target")
             }
         }
         if !quiet {
@@ -425,8 +425,8 @@ priv fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: bo
             if !parent_dir { return rl_failure("A parent is not a folder. Choose a different path.") }
         }
     }
-    try { std.sys.Fs.write(target, std.bytes.of_str(combined))? } catch {
-        std.sys.IoError { .. } => return rl_failure("Export incomplete: $target")
+    if !cs_write_file(target, combined) {
+        return rl_failure("Export incomplete: $target")
     }
     if !quiet { rl_write_err("Saved to ${target}") }
     0i64

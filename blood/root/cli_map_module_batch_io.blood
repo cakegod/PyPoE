@@ -369,14 +369,14 @@ pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
     if !complete { rl_out("Coverage incomplete. Check skipped, held, local-only and excluded records.\n") }
     if target.len() > 0u64 {
         let report = "{\"execution_complete\":${if failures > 0i64 { "false" } else { "true" }},\"coverage_complete\":${if complete { "true" } else { "false" }},\"excluded\":${if game_id == 2i64 { "[\"skill gems\"]" } else { "[]" }},\"jobs\":[${results}]}\n"
-        try { std.sys.Fs.write("${target}/pages.stream", all_stream)? } catch {
-            std.sys.IoError { .. } => return rl_failure("Cannot write batch stream.")
+        if !cs_write_bytes_direct("${target}/pages.stream", all_stream) {
+            return rl_failure("Cannot write batch stream.")
         }
-        try { std.sys.Fs.write("${target}/pages.jsonl", std.bytes.of_str(all_manifest))? } catch {
-            std.sys.IoError { .. } => return rl_failure("Cannot write batch manifest.")
+        if !cs_write_file("${target}/pages.jsonl", all_manifest) {
+            return rl_failure("Cannot write batch manifest.")
         }
-        try { std.sys.Fs.write("${target}/report.json", std.bytes.of_str(report))? } catch {
-            std.sys.IoError { .. } => return rl_failure("Cannot write batch report.")
+        if !cs_write_file("${target}/report.json", report) {
+            return rl_failure("Cannot write batch report.")
         }
         let digest = pypoe_blood.source.sha256_hex(all_stream.view_of())
         rl_out("${if failures > 0i64 { "INCOMPLETE" } else { "WROTE" }} ${worker.total_pages} pages STREAM_BYTES ${all_stream.len()} SHA256 $digest in $target\n")

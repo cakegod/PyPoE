@@ -679,10 +679,10 @@ lexer regex (`identifiers | integer literals | single non-space characters`), no
 
 | Metric | Blood | Goose | Ratio / note |
 |---|---:|---:|---|
-| release build (both compiler caches cold) | 21.58 s | 144.09 s | G/B 6.68x; Blood: ok (rc 0); Goose: ok (rc 0) |
-| check (both compiler caches cold) | 3.61 s | 15.12 s | G/B 4.19x; Blood: ok (rc 0); Goose: ok (rc 0); main package + format check; full 148-suite make check sweep not measured |
-| test suite (both compiler caches cold) | 47.09 s | 349.19 s | G/B 7.42x; Blood: ok listed=0 picked=642 executed=642 passed=642 failed=0 skipped=0 refused=0; Goose: bounded runner wall time 349.19 s; 106 passed, 29 timed out at 20 s per-suite bound, 13 failed; sum of per-suite times 1363.46 s (148/148 suites attempted; see .cache/benchmark/goose_suites.json) |
-| lint (both compiler caches cold) | 7.90 s | 8.91 s | G/B 1.13x; Blood: ok: 0 lint findings; Goose: ok (rc 0); linter build + lint run |
+| release build (both compiler caches cold) | 31.51 s | 171.22 s | G/B 5.43x; Blood: ok (rc 0); Goose: ok (rc 0) |
+| check (both compiler caches cold) | 5.00 s | 16.79 s | G/B 3.36x; Blood: ok (rc 0); Goose: ok (rc 0); main package + format check; full 148-suite make check sweep not measured |
+| test suite (both compiler caches cold) | 65.17 s | 349.19 s | G/B 5.36x; Blood: ok listed=0 picked=642 executed=642 passed=642 failed=0 skipped=0 refused=0; Goose: bounded runner wall time 349.19 s; 106 passed, 29 timed out at 20 s per-suite bound, 13 failed; sum of per-suite times 1363.46 s (148/148 suites attempted; see .cache/benchmark/goose_suites.json) |
+| lint (both compiler caches cold) | 6.36 s | 11.11 s | G/B 1.75x; Blood: ok: 0 lint findings; Goose: ok (rc 0); linter build + lint run |
 
 Command notes from the systems run:
 

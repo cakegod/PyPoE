@@ -286,6 +286,120 @@ fn cmp_passive_art_add(mut out: CmpDrafts, label: str, body: str) -> str {
 struct PassiveRowFlags {
     first: bool = false, alternate: bool = false, genesis: bool = false,
 }
+fn passive_render_stats(source_table: pypoe_blood.game.Table, row: i64, mode: PassiveRowFlags,
+    tables: CmpPassiveTables, passive_renderer: StatRenderer, normal_file: i64, atlas_file: i64,
+    variant_file: i64, region_file: i64, aura_file: i64, mut_grant_prefix: str,
+    mut mut_b: CmpBox, mut mut_hold: str) -> (str, str) {
+    let first = mode.first
+    let alternate = mode.alternate
+        let stat_fields = cs_table_list(source_table, row, "Stats")
+        let slots = stat_fields.count
+        let mut_stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+        let mut_has_stat = false
+        let aura_text = ""
+        for i in 0i64..slots {
+            let mut_key = ""
+            if stat_fields.count > i {
+                let stat_row = stat_fields.integer(i)
+                if stat_row >= 0i64 && stat_row < tables.stats.count {
+                    mut_key = cs_table_text(tables.stats, stat_row, "Id")
+                }
+            } else if !first && !alternate {
+                // PoE 2 columns may omit the Stats list; the stat ID still comes
+                // from the Stats table list when present.
+                mut_key = ""
+            }
+            if mut_key.len() == 0u64 { continue }
+            let low = if alternate {
+                cs_table_int(source_table, row, "Stat${i + 1i64}Min")
+            } else {
+                cs_table_int(source_table, row, "Stat${i + 1i64}Value")
+            }
+            let high = if alternate { cs_table_int(source_table, row, "Stat${i + 1i64}Max") } else { low }
+            let stem = "stat${i + 1i64}"
+            if first {
+                cmp_put(mut mut_b, "${stem}_id", mut_key)
+                cmp_put(mut mut_b, "${stem}_value", "${low}")
+            } else if alternate {
+                cmp_put(mut mut_b, "${stem}_id", mut_key)
+                cmp_put(mut mut_b, "${stem}_min", "${low}")
+                cmp_put(mut mut_b, "${stem}_max", "${high}")
+            } else {
+                cmp_put(mut mut_b, "${stem}_id", mut_key)
+                cmp_put(mut mut_b, "${stem}_value", "${low}")
+            }
+            mut_stats.push(pypoe_blood.game.Stat { id: mut_key.clone(), low: low, high: high })
+            mut_has_stat = true
+        }
+        if !alternate {
+            for i in slots..7i64 {
+                let key = "Stat${i + 1i64}Value"
+                let value = cs_table_int(source_table, row, key)
+                if value != 0i64 { mut_hold = cmp_issue(mut_hold, "${key} is ${value} but has no stat ID") }
+            }
+        }
+        if !alternate && !first {
+                let buffs = cs_table_list(source_table, row, "PassiveSkillBuffs")
+                let mut_n = slots
+                if buffs.count > 0i64 {
+                    for j in 0i64..buffs.count {
+                        let buff_row = buffs.integer(j)
+                        let def = cs_table_ref(tables.buff_templates, buff_row, "BuffDefinition")
+                        if def < 0i64 || def >= tables.buff_definitions.count { continue }
+                        let ids = cs_table_list(tables.buff_definitions, def, "Stats")
+                        let values = cs_table_list(tables.buff_templates, buff_row, "Buff_StatValues")
+                        if ids.count == 0i64 || values.count == 0i64 { continue }
+                        let count = std.num.min(ids.count, values.count)
+                        for k in 0i64..count {
+                            let stat_row = ids.integer(k)
+                            if stat_row < 0i64 || stat_row >= tables.stats.count { continue }
+                            let key = cs_table_text(tables.stats, stat_row, "Id")
+                            let amount = values.integer(k)
+                            mut_n += 1i64
+                            cmp_put(mut mut_b, "stat${mut_n}_id", key)
+                            cmp_put(mut mut_b, "stat${mut_n}_value", "${amount}")
+                            let fake_stats: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: key.clone(), low: amount, high: amount }]
+                            let rendered = stat_renderer_lines_at(passive_renderer, aura_file, fake_stats, false)
+                            for issue in rendered.1.clone() { mut_hold = cmp_issue(mut_hold, issue) }
+                            if rendered.0.len() > 0u64 {
+                                if aura_text.len() > 0u64 { aura_text.push("\n") }
+                                aura_text.push(rendered.0)
+                            }
+                        }
+                    }
+                }
+        }
+        let mut_grant = ""
+        if mut_has_stat || !alternate {
+            let skill_type = cs_table_int(source_table, row, "SkillType")
+            let map_passive = !alternate && skill_type == 1i64
+            let file = if map_passive { atlas_file } else { normal_file }
+            if !alternate {
+                let base_file = if map_passive { atlas_file } else { normal_file }
+                let extra_file = if map_passive { region_file } else { variant_file }
+                let mut_need_extra = for stat in mut_stats.clone() {
+                    if !cmp_book_has(passive_renderer.ctx.book, base_file, stat.id) {
+                        if cmp_book_has(passive_renderer.ctx.book, extra_file, stat.id) { break true }
+                    }
+                } else { false }
+                if mut_need_extra { file = extra_file }
+            }
+            let rendered = stat_renderer_lines_at(passive_renderer, file, mut_stats, false)
+            mut_grant = rendered.0.clone()
+            for issue in rendered.1.clone() { mut_hold = cmp_issue(mut_hold, issue) }
+        }
+        if mut_grant_prefix.len() > 0u64 {
+            if mut_grant.len() > 0u64 { mut_grant = "${mut_grant_prefix}<br>${mut_grant}" }
+            else { mut_grant = mut_grant_prefix.clone() }
+        }
+        if aura_text.len() > 0u64 {
+            if mut_grant.len() > 0u64 { mut_grant.push("\n") }
+            mut_grant.push(aura_text)
+        }
+        if first { if mut_grant.len() > 0u64 { cmp_put(mut mut_b, "stat_text", mut_grant) } }
+        else if !alternate || mut_grant.len() > 0u64 { cmp_put(mut mut_b, "stat_text", mut_grant) }
+    (mut_grant.clone(), mut_hold.clone())
+}
 fn passive_export_rows(mode: PassiveRowFlags, r: CmpRequest, tables: CmpPassiveTables,
     source_table: pypoe_blood.game.Table, selected_rows: Vec<i64>, mut_links: pypoe_blood.game.Links,
     passive_renderer: StatRenderer, normal_file: i64, atlas_file: i64, variant_file: i64,
@@ -419,112 +533,11 @@ fn passive_export_rows(mode: PassiveRowFlags, r: CmpRequest, tables: CmpPassiveT
         }
         // Stat slots: PoE 2 AlternatePassiveSkills use StatNMin/Max, regular
         // skills and PoE 1 use StatNValue.
-        let stat_fields = cs_table_list(source_table, row, "Stats")
-        let slots = stat_fields.count
-        let mut_stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
-        let mut_has_stat = false
-        let aura_text = ""
-        for i in 0i64..slots {
-            let mut_key = ""
-            if stat_fields.count > i {
-                let stat_row = stat_fields.integer(i)
-                if stat_row >= 0i64 && stat_row < tables.stats.count {
-                    mut_key = cs_table_text(tables.stats, stat_row, "Id")
-                }
-            } else if !first && !alternate {
-                // PoE 2 columns may omit the Stats list; the stat ID still comes
-                // from the Stats table list when present.
-                mut_key = ""
-            }
-            if mut_key.len() == 0u64 { continue }
-            let low = if alternate {
-                cs_table_int(source_table, row, "Stat${i + 1i64}Min")
-            } else {
-                cs_table_int(source_table, row, "Stat${i + 1i64}Value")
-            }
-            let high = if alternate { cs_table_int(source_table, row, "Stat${i + 1i64}Max") } else { low }
-            let stem = "stat${i + 1i64}"
-            if first {
-                cmp_put(mut mut_b, "${stem}_id", mut_key)
-                cmp_put(mut mut_b, "${stem}_value", "${low}")
-            } else if alternate {
-                cmp_put(mut mut_b, "${stem}_id", mut_key)
-                cmp_put(mut mut_b, "${stem}_min", "${low}")
-                cmp_put(mut mut_b, "${stem}_max", "${high}")
-            } else {
-                cmp_put(mut mut_b, "${stem}_id", mut_key)
-                cmp_put(mut mut_b, "${stem}_value", "${low}")
-            }
-            mut_stats.push(pypoe_blood.game.Stat { id: mut_key.clone(), low: low, high: high })
-            mut_has_stat = true
-        }
-        if !alternate {
-            for i in slots..7i64 {
-                let key = "Stat${i + 1i64}Value"
-                let value = cs_table_int(source_table, row, key)
-                if value != 0i64 { mut_hold = cmp_issue(mut_hold, "${key} is ${value} but has no stat ID") }
-            }
-        }
-        if !alternate && !first {
-                let buffs = cs_table_list(source_table, row, "PassiveSkillBuffs")
-                let mut_n = slots
-                if buffs.count > 0i64 {
-                    for j in 0i64..buffs.count {
-                        let buff_row = buffs.integer(j)
-                        let def = cs_table_ref(tables.buff_templates, buff_row, "BuffDefinition")
-                        if def < 0i64 || def >= tables.buff_definitions.count { continue }
-                        let ids = cs_table_list(tables.buff_definitions, def, "Stats")
-                        let values = cs_table_list(tables.buff_templates, buff_row, "Buff_StatValues")
-                        if ids.count == 0i64 || values.count == 0i64 { continue }
-                        let count = std.num.min(ids.count, values.count)
-                        for k in 0i64..count {
-                            let stat_row = ids.integer(k)
-                            if stat_row < 0i64 || stat_row >= tables.stats.count { continue }
-                            let key = cs_table_text(tables.stats, stat_row, "Id")
-                            let amount = values.integer(k)
-                            mut_n += 1i64
-                            cmp_put(mut mut_b, "stat${mut_n}_id", key)
-                            cmp_put(mut mut_b, "stat${mut_n}_value", "${amount}")
-                            let fake_stats: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: key.clone(), low: amount, high: amount }]
-                            let rendered = stat_renderer_lines_at(passive_renderer, aura_file, fake_stats, false)
-                            for issue in rendered.1.clone() { mut_hold = cmp_issue(mut_hold, issue) }
-                            if rendered.0.len() > 0u64 {
-                                if aura_text.len() > 0u64 { aura_text.push("\n") }
-                                aura_text.push(rendered.0)
-                            }
-                        }
-                    }
-                }
-        }
-        let mut_grant = ""
-        if mut_has_stat || !alternate {
-            let skill_type = cs_table_int(source_table, row, "SkillType")
-            let map_passive = !alternate && skill_type == 1i64
-            let file = if map_passive { atlas_file } else { normal_file }
-            if !alternate {
-                let base_file = if map_passive { atlas_file } else { normal_file }
-                let extra_file = if map_passive { region_file } else { variant_file }
-                let mut_need_extra = for stat in mut_stats.clone() {
-                    if !cmp_book_has(passive_renderer.ctx.book, base_file, stat.id) {
-                        if cmp_book_has(passive_renderer.ctx.book, extra_file, stat.id) { break true }
-                    }
-                } else { false }
-                if mut_need_extra { file = extra_file }
-            }
-            let rendered = stat_renderer_lines_at(passive_renderer, file, mut_stats, false)
-            mut_grant = rendered.0
-            for issue in rendered.1.clone() { mut_hold = cmp_issue(mut_hold, issue) }
-        }
-        if mut_grant_prefix.len() > 0u64 {
-            if mut_grant.len() > 0u64 { mut_grant = "${mut_grant_prefix}<br>${mut_grant}" }
-            else { mut_grant = mut_grant_prefix }
-        }
-        if aura_text.len() > 0u64 {
-            if mut_grant.len() > 0u64 { mut_grant.push("\n") }
-            mut_grant.push(aura_text)
-        }
-        if first { if mut_grant.len() > 0u64 { cmp_put(mut mut_b, "stat_text", mut_grant) } }
-        else if !alternate || mut_grant.len() > 0u64 { cmp_put(mut mut_b, "stat_text", mut_grant) }
+        let stats_res = passive_render_stats(source_table, row, mode, tables,
+            passive_renderer, normal_file, atlas_file, variant_file, region_file, aura_file,
+            mut_grant_prefix, mut mut_b, mut mut_hold)
+        mut_hold = stats_res.1
+        let mut_grant = stats_res.0
         if !alternate && mut_starts.len() > 0u64 && row + 1i64 < mut_starts.len().to_i64() && row >= 0i64 {
             let start_k = mut_starts[row.to_u64()].to_u64()
             let stop_k = mut_starts[row.to_u64() + 1u64].to_u64()
@@ -621,7 +634,6 @@ pub fn passive_export_tables_lang(
         p1_descendancy, p1_brequel, mut out, mut_edges, mut_starts, mut_order,
         mut_present, mut_replacements)
     if result.len() > 0u64 { return result }
-    if out.pages.len() == 0u64 { return "No matching drafts." }
     if out.pages.len() == 0u64 { return "No matching drafts." }
     ""
 }

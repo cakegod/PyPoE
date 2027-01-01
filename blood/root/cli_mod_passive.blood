@@ -15,6 +15,7 @@ pub struct CmpPage {
     pub body: str
     pub hold: str = ""
     pub name: str = ""
+    pub local: bool = false
 }
 
 pub struct CmpDrafts {
@@ -23,6 +24,7 @@ pub struct CmpDrafts {
     pub root: str = ""
     pub images_dir: str = ""
     pub image_format: str = "dds"
+    pub skipped: i64 = 0i64
 }
 
 pub struct CmpRows {
@@ -46,6 +48,7 @@ pub struct CmpRequest {
     pub images: bool = false
     pub images_dir: str = ""
     pub image_format: str = "dds"
+    pub skipped: i64 = 0i64
 }
 
 pub struct CmpBox {
@@ -91,6 +94,10 @@ pub struct CmpPassiveTables {
     pub client_strings: pypoe_blood.game.Table
     pub base_item_types: pypoe_blood.game.Table
     pub keywords: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 }
+    pub characters: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 }
+    pub class_overrides: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 }
+    pub ascendancy_overrides: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 }
+    pub variants: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 }
 }
 
 priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {

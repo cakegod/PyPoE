@@ -117,7 +117,7 @@ pub fn cmp_close_box(mut b: CmpBox) {
 
 pub fn cmp_finish(mut b: CmpBox, mut out: CmpDrafts, prefix: str, id: str, hold: str, unused: bool) {
     cmp_close_box(mut b)
-    let suffix = if unused { " - unused" } else { "" }
+    let suffix = ""
     let ext = if b.lua { "lua" } else { "txt" }
     let base = "${prefix}_${cmp_filename(id)}${suffix}.${ext}"
     out.pages.push(CmpPage {
@@ -125,6 +125,7 @@ pub fn cmp_finish(mut b: CmpBox, mut out: CmpDrafts, prefix: str, id: str, hold:
         body: b.body.clone(),
         hold: hold.clone(),
         name: "${prefix}_${id}${suffix}.txt",
+        local: unused,
     })
 }
 
@@ -495,8 +496,12 @@ pub fn mod_export_tables_at(
                 sorted.push(best.clone())
                 used.push(best)
             }
-            for c in sorted.clone() { mut_hold = cmp_issue(mut_hold, "Conflicting ranges for ${c}; translation omitted") }
-            if rendered_text.trim().len() == 0u64 && (values.len() > 0u64 || conflicts.len() > 0u64) {
+            for c in sorted.clone() {
+                if !mut_complete || c != "dummy_stat_display_nothing" {
+                    mut_hold = cmp_issue(mut_hold, "Conflicting ranges for ${c}; translation omitted")
+                }
+            }
+            if !mut_complete && rendered_text.trim().len() == 0u64 && (values.len() > 0u64 || conflicts.len() > 0u64) {
                 mut_hold = cmp_issue(mut_hold, "No modifier description for the client effect")
             }
         }
@@ -547,7 +552,13 @@ pub fn mod_export_tables_at(
                 }
             }
         }
-        cmp_finish(mut mut_b, mut out, "mod", id, mut_hold, false)
+        let mut_unused = mut_name.contains("[DNT-UNUSED]") || rendered_text.contains("[DNT-UNUSED]")
+        if !first {
+            if (!mut_complete && mut_name == "TBD") || (!mut_unused && (mut_name.contains("[DNT") || mut_name.contains("[UNUSED") || rendered_text.contains("[DNT") || rendered_text.contains("[UNUSED"))) {
+                mut_hold = cmp_issue(mut_hold, "Client marks the modifier as unfinished or unused")
+            }
+        }
+        cmp_finish(mut mut_b, mut out, "mod", id, mut_hold, mut_unused)
     }
     ""
 }
@@ -610,6 +621,44 @@ pub fn passive_export_tables(
 }
 
 
+
+fn cmp_passive_replacements(tables: CmpPassiveTables, present: Vec<bool>) -> Vec<bool> {
+    let anchors: Vec<bool> = Vec.new<bool>()
+    let result: Vec<bool> = Vec.new<bool>()
+    for i in 0u64..present.len() { anchors.push(false); result.push(false) }
+    let kinds: Vec<i64> = Vec.new<i64>()
+    for row in 0u64..present.len() {
+        if !present[row] { continue }
+        let id = cs_table_text(tables.passives, row.to_i64(), "Id")
+        let name = cs_table_text(tables.passives, row.to_i64(), "Name")
+        if !cmp_area_visible(name) || id.len() == 0u64 { continue }
+        anchors[row] = true
+        let kind = cs_table_ref(tables.passives, row.to_i64(), "VariantType")
+        if kind >= 0i64 && !kinds.contains(kind) { kinds.push(kind) }
+    }
+    for which in 0i64..2i64 {
+        let table = if which == 0i64 { tables.class_overrides.clone() } else { tables.ascendancy_overrides.clone() }
+        let owners = if which == 0i64 { tables.characters.clone() } else { tables.ascendancies.clone() }
+        let owner_key = if which == 0i64 { "CharacterToOverrideFor" } else { "AscendancyToOverrideFor" }
+        for row in 0i64..table.count {
+            let src = cs_table_ref(table, row, "SkillToOverride")
+            let dest = cs_table_ref(table, row, "Override")
+            let key = cs_table_ref(table, row, owner_key)
+            if src < 0i64 || src >= anchors.len().to_i64() || !anchors[src.to_u64()] || dest < 0i64 || dest >= result.len().to_i64() { continue }
+            if key < 0i64 || key >= owners.count { continue }
+            if cs_table_text(owners, key, "Id").len() == 0u64 { continue }
+            if which == 1i64 && cs_table_int(owners, key, "Disabled") != 0i64 { continue }
+            result[dest.to_u64()] = true
+        }
+    }
+    for row in 0i64..tables.variants.count {
+        let dest = cs_table_ref(tables.variants, row, "Variant")
+        let kind = cs_table_ref(tables.variants, row, "Type")
+        if dest >= 0i64 && dest < result.len().to_i64() && kinds.contains(kind) { result[dest.to_u64()] = true }
+    }
+    result
+}
+
 pub fn passive_export_tables_lang(
     root: str,
     lang: str,
@@ -648,6 +697,7 @@ pub fn passive_export_tables_lang(
     let region_file = cmp_book_file(passive_renderer.ctx.book, first, "atlas_variant_stat_descriptions.csd", atlas_file)
     let aura_file = cmp_book_file(passive_renderer.ctx.book, first, "passive_skill_aura_stat_descriptions.csd", normal_file)
     let string_map = cmp_string_map(tables.client_strings)
+    let mut_replacements: Vec<bool> = Vec.new<bool>()
     if !alternate && tables.graphs.count > 0i64 && root.len() > 0u64 {
         let graph = try {
             pypoe_blood.passives.passive_graph_index(root, tables.passives, tables.graphs, true)?
@@ -657,11 +707,12 @@ pub fn passive_export_tables_lang(
         mut_starts = graph.2
         mut_order = graph.3
         mut_genesis = graph.4
+        mut_replacements = cmp_passive_replacements(tables, mut_present.clone())
     }
     for row in selected.0.clone() {
         let mut_id = cs_table_text(source_table, row, "Id")
         let mut_name = cs_table_text(source_table, row, "Name")
-        if mut_id.len() == 0u64 || mut_name.len() == 0u64 { continue }
+        if mut_id.len() == 0u64 || mut_name.len() == 0u64 { out.skipped += 1i64; continue }
         if mut_name.starts_with("[DNT") || mut_name.starts_with("[UNUSED") { continue }
         if alternate && (mut_id.starts_with("vaal_") || mut_id.starts_with("karui_") || mut_id.starts_with("maraketh_") || mut_id.starts_with("templar_") || mut_id.starts_with("eternal_")) { continue }
         let box_width = if first { 27i64 } else { 35i64 }
@@ -765,12 +816,12 @@ pub fn passive_export_tables_lang(
             let art_label = "${icon_name} passive skill icon.dds"
             let exists = false
             for old in out.art.clone() { if old.label == art_label { exists = true } }
-            if !exists { out.art.push(CmpPage { label: art_label, body: icon_raw.clone(), hold: "", name: "" }) }
+            if !exists { out.art.push(CmpPage { label: art_label, body: icon_raw.clone(), hold: "", name: "" , local: false }) }
         }
         // Stat slots: PoE 2 AlternatePassiveSkills use StatNMin/Max, regular
         // skills and PoE 1 use StatNValue.
         let stat_fields = cs_table_list(source_table, row, "Stats")
-        let slots = if stat_fields.count > 0i64 { stat_fields.count } else { if alternate { 6i64 } else { 7i64 } }
+        let slots = stat_fields.count
         let mut_stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
         let mut_has_stat = false
         let aura_text = ""
@@ -807,6 +858,13 @@ pub fn passive_export_tables_lang(
             }
             mut_stats.push(pypoe_blood.game.Stat { id: mut_key.clone(), low: low, high: high })
             mut_has_stat = true
+        }
+        if !alternate {
+            for i in slots..7i64 {
+                let key = "Stat${i + 1i64}Value"
+                let value = cs_table_int(source_table, row, key.clone())
+                if value != 0i64 { mut_hold = cmp_issue(mut_hold, "${key} is ${value} but has no stat ID") }
+            }
         }
         if !alternate && !first {
             if !alternate && !first {
@@ -883,7 +941,7 @@ pub fn passive_export_tables_lang(
             }
         }
         if !first && !alternate {
-            if row >= mut_present.len().to_i64() || !mut_present[row.to_u64()] {
+            if row >= mut_present.len().to_i64() || (!mut_present[row.to_u64()] && (row >= mut_replacements.len().to_i64() || !mut_replacements[row.to_u64()])) {
                 mut_hold = cmp_issue(mut_hold, "Passive is absent from all available client graphs")
             }
             if cs_table_int(source_table, row, "SkillType") == 2i64 && !mut_genesis {

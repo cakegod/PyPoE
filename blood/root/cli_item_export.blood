@@ -8,6 +8,7 @@ pub struct CiItemResult {
     pub usage_route: str = ""
     pub usage_message: str = ""
     pub missing_data: bool = false
+    pub skipped: i64 = 0i64
 }
 
 pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
@@ -227,6 +228,7 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
     }
     let _ = charges_loaded.ok
     let drafts: Vec<CiDraft> = Vec.new<CiDraft>()
+    let mut_skipped: i64 = 0i64
     let found_terms: Vec<bool> = Vec.new<bool>()
     for _ in names.clone() { found_terms.push(false) }
     for i in 0i64..base.count {
@@ -235,7 +237,7 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
         if class_idx < 0i64 || class_idx >= classes.count { continue }
         if !allowed[class_idx.to_u64()] { continue }
         let name = ci_text(base, i, ["Name"])
-        if name.len() == 0u64 || name.contains("[DNT") || name.contains("[UNUSED") { continue }
+        if name.contains("[DNT") || name.contains("[UNUSED") { continue }
         let id = ci_text(base, i, ["Id"])
         if id.len() == 0u64 { continue }
         let kind = ci_text(classes, class_idx, ["Id"])
@@ -253,6 +255,7 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
         }
         if !accepts(name_filter, name) { continue }
         if !accepts(id_filter, id) { continue }
+        if name.len() == 0u64 { mut_skipped += 1i64; continue }
         if names.len() > 0u64 && ids.len() == 0u64 {
             let matched = names.clone().contains(name.clone())
             if !matched {
@@ -507,7 +510,7 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
                 components_ready = true
             }
         }
-        if quest_kind && extra.quest.lookup(i).is_none() { continue }
+        if quest_kind && extra.quest.lookup(i).is_none() { mut_skipped += 1i64; continue }
         if !first {
             let got_description = false
             let got_help = false
@@ -733,7 +736,7 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
         }
     }
     if drafts.len() == 0u64 { return CiItemResult { failure: "No matching drafts." } }
-    CiItemResult { drafts: drafts, artworks: artworks }
+    CiItemResult { drafts: drafts, artworks: artworks, skipped: mut_skipped }
 }
 
 pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {

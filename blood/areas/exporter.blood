@@ -380,7 +380,7 @@ fn ar_format_lines(text: str) -> str {
 }
 
 // Status: 2 means silent skip, 1 means skipped with a reason, 0 means export.
-fn area2_status(areas: pypoe_blood.game.Table, playable: Vec<bool>, row: i64) -> (i64, str, str) {
+pub fn area2_status(areas: pypoe_blood.game.Table, playable: Vec<bool>, row: i64) -> (i64, str, str) {
     let key_result = ar_text_opt(areas, row, "Id")
     let name_result = ar_text_opt(areas, row, "Name")
     let key = key_result.0

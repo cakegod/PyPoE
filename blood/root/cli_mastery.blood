@@ -177,7 +177,7 @@ pub fn mastery_export_tables_at(
                     let label = mm_icon_file(icon_name)
                     let exists = false
                     for old in out.art.clone() { if old.label == label { exists = true } }
-                    if !exists { out.art.push(CmpPage { label: label, body: path.clone(), hold: "", name: "" }) }
+                    if !exists { out.art.push(CmpPage { label: label, body: path.clone(), hold: "", name: "" , local: false }) }
                 }
             }
         }

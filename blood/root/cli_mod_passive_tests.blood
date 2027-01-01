@@ -289,8 +289,8 @@ test "mod/passive writer stages artwork and keeps drafts on blocked images" {
         assert wrote
         let images = td.join("images") ?? ""
         let out = CmpDrafts {
-            pages: [CmpPage { label: "passive_Lava.txt", body: "draft", hold: "", name: "Lava" }],
-            art: [CmpPage { label: "lavalash passive skill icon.dds", body: "Art/2DArt/SkillIcons/lavalash.dds", hold: "", name: "" }],
+            pages: [CmpPage { label: "passive_Lava.txt", body: "draft", hold: "", name: "Lava" , local: false }],
+            art: [CmpPage { label: "lavalash passive skill icon.dds", body: "Art/2DArt/SkillIcons/lavalash.dds", hold: "", name: "" , local: false }],
             root: root.clone(), images_dir: images.clone(), image_format: "md5sum",
         }
         let target = td.join("draft.txt") ?? ""
@@ -299,8 +299,8 @@ test "mod/passive writer stages artwork and keeps drafts on blocked images" {
         assert cs_exists(target)
         assert cs_exists("${images}/lavalash passive skill icon.md5sum")
         let out2 = CmpDrafts {
-            pages: [CmpPage { label: "passive_Lava.txt", body: "draft", hold: "", name: "Lava" }],
-            art: [CmpPage { label: "lavalash passive skill icon.dds", body: "Art/2DArt/SkillIcons/lavalash.dds", hold: "", name: "" }],
+            pages: [CmpPage { label: "passive_Lava.txt", body: "draft", hold: "", name: "Lava" , local: false }],
+            art: [CmpPage { label: "lavalash passive skill icon.dds", body: "Art/2DArt/SkillIcons/lavalash.dds", hold: "", name: "" , local: false }],
             root: root.clone(), images_dir: images.clone(), image_format: "md5sum",
         }
         let blocked = td.join("blocked.txt") ?? ""

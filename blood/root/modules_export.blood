@@ -136,7 +136,6 @@ pub fn keyword_rules(ids: Vec<(str, i64)>, t: pypoe_blood.game.Table) -> (Vec<(i
     for line in raw.split("\n") {
         if line.len() == 0u64 { continue }
         let split = m_split_once("${line}", "\t")
-        if !split.2 { skipped += 1i64; continue }
         let id = split.0
         let values = split.1
         let mut_row: i64 = -1i64

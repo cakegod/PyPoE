@@ -259,9 +259,18 @@ pub fn passive2_tree_links(
     }
     result.fields.push(("connections", first))
     if hidden.len() > 0u64 {
+        for i in 1u64..hidden.len() {
+            let j = i
+            while j > 0u64 && hidden[j].clone() < hidden[j - 1u64].clone() {
+                let tmp = hidden[j].clone()
+                hidden[j] = hidden[j - 1u64].clone()
+                hidden[j - 1u64] = tmp
+                j -= 1u64
+            }
+        }
         let names: str = ""
         for i in 0u64..hidden.len() {
-            if i > 0u64 { names.push(",") }
+            if i > 0u64 { names.push(", ") }
             names.push(hidden[i])
         }
         result.issue = "Linked to hidden passive ${names}"

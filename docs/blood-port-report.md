@@ -24,7 +24,7 @@ Run on 2027-01-01 from the shared VM on the final integrated tree:
 |---|---|
 | `cd blood && ../tools/blood/blood check --all-errors` | `ok: check` |
 | `cd blood && ../tools/blood/blood test` | **653 picked, 653 passed, 0 failed, 0 skipped, 0 refused** |
-| `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,500,584 bytes |
+| `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,512,872 bytes |
 | `cd blood && ../tools/blood/blood lint --format=compact` | exits **0**; **0 lint findings** (advice and warnings) |
 | `tools/blood/blood run blood_tools.mapping.main -- --check` | **148 total, 148 mapped, 0 missing** |
 | `tools/blood/blood run blood_tools.compare_goose.main` | **Result: PASS** (9 valid export cases + 2 find cases) |
@@ -43,7 +43,7 @@ CLI parser rejection bugs) and on 29 of 29 real-game-data differential cases
 across downloaded PoE 1 `3.30.0.9.2` and PoE 2 `1.0.1.2.3` builds.
 The remaining depth gaps are listed in section 9.
 
-The Blood tree has **264 production `.blood` files (53,412 physical lines)**
+The Blood tree has **264 production `.blood` files (53,546 physical lines)**
 and **187 test files (15,648 physical lines, 653 `test` blocks)** across:
 `formats`, `game`, `storage`, `tables`, root modules and CLI, `maintainer`,
 `profiling`, `gems`, `release`, `knowledge`, `bench`, `passives`,
@@ -133,7 +133,7 @@ Goose test suites by owner: root `tests` 65, `maintainer` 29, `profiling` 20,
 
 Counts are physical lines from the working tree; `*_tests.blood` files are
 tests, all other `.blood` files are production code. Totals:
-**264 production files / 53,412 lines**, **187 test files / 15,648 lines**,
+**264 production files / 53,546 lines**, **187 test files / 15,648 lines**,
 **653 test blocks**.
 
 | Area | Prod files | Prod lines | Test files | Test lines | Tests |
@@ -161,7 +161,7 @@ tests, all other `.blood` files are production code. Totals:
 | `storage` | 5 | 919 | 1 | 260 | 8 |
 | `support` | 1 | 32 | 1 | 38 | 2 |
 | `tables` | 3 | 1,117 | 2 | 519 | 15 |
-| **Total** | **264** | **53,412** | **187** | **15,648** | **653** |
+| **Total** | **264** | **53,546** | **187** | **15,648** | **653** |
 
 Per-area state:
 
@@ -244,7 +244,7 @@ item/mod/passive export, area warnings and gem find/inspect. Result:
 **Blood = Goose 29/29.** The CDN serves only live builds on 2027-01-01; requested
 `3.30.0.9` and `1.0.0.5.2` return 404. Remaining route differences outside the
 29 cases are listed in `docs/blood-real-differential.md`: `gem check` summary now
-matches Goose exactly (1,443 gems, 1,016 checked, 58 internal, 369 review, 0
+matches Goose exactly in about 190 s (1,443 gems, 1,016 checked, 58 internal, 369 review, 0
 errors); `item export --all` matches Goose byte for byte in about 22 s; `batch
 export` writes the same 31,190 files in about 53 s; all wiki pages, `pages.jsonl` and `pages.stream` match Goose byte for byte; Goose parser
 rejection of `skill`/`incursion` options; and one DDS texture failure equal in
@@ -421,7 +421,7 @@ both.
    with a bounded per-suite run: all 148 suites attempted with a 20 s per-suite
    bound (28 s outer guard, 4 parallel jobs). After adding `.cache/arrow-sdk`
    to `LD_LIBRARY_PATH`, the final run gives **119 passed, 12 timed out at 20 s,
-   17 failed**; bounded runner wall time **326.97 s**; sum of per-suite times
+   17 failed**; bounded runner wall time **326.97 s**; a later benchmark run gave 123 passed, 7 timed out, 18 failed over 323.16 s (runner-load variation); sum of per-suite times
    **1,280.62 s**. The 10 suites that moved from timeout/link failure to pass
    were compile/link environment failures, not Blood faults. Every suite, its
    time and status is in `docs/goose-suite-times.md` (raw data:

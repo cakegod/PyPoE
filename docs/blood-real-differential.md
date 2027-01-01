@@ -205,7 +205,7 @@ The downloaded builds are not committed to git.
 
 ## Remaining real-route differences
 
-- `gem check --data-dir <poe2> --format summary`: Blood and Goose summary now match: 1,443 gems, 1,016 checked, 58 internal, 369 review, 0 errors; common findings 269 partial translation inputs, 171 untranslated public stats, 7 fewer sections than stat sets. Per-record payloads are not separately byte-compared here.
+- `gem check --data-dir <poe2> --format summary`: Blood (about 190 s) and Goose summary now match: 1,443 gems, 1,016 checked, 58 internal, 369 review, 0 errors; common findings 269 partial translation inputs, 171 untranslated public stats, 7 fewer sections than stat sets. Per-record audit JSON is not byte-equal: some record fields (`support_gem_category`, `support_item_level`, uncut gem metadata) and untranslated stat ordering still differ; summary counters match.
 - `Metadata/Items/Gems/SkillGemBloodHunt` single gem export matches Goose byte for byte (`help_text`, `stat_text`, `gem_description`, `advanced_thaumaturgy_stat_text`, sections and keyword links).
 - `item export --data-dir <poe2> --all`: Blood exits 0 in about 22 s and matches Goose byte for byte (1,756 files; 0 differences).
 - `batch export --data-dir <poe2>`: Blood exits 0 in about 53 s (inside the 90 s bound) and writes 31,190 files. All 31,186 wiki pages, `pages.jsonl` and `pages.stream` match Goose byte for byte; `report.json` matches except the elapsed timing fields.

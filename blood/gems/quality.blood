@@ -195,6 +195,10 @@ fn bonus_lines(
             let local = skill_file(s, effect, book, i + 1i64)
             if local != file { quality_lines(mut page, book, local, bonus, companions, mut lines, standard) }
         }
+        if lines.rows.len() == 0u64 {
+            let fallback = book.sources.lookup("Data/StatDescriptions/gem_stat_descriptions.csd")
+            if fallback.is_some() { quality_lines(mut page, book, fallback.unwrap_or(-1i64), bonus, companions, mut lines, standard) }
+        }
     }
     if standard && lines.rows.len() == 0u64 {
         let fallback = quality_fallback(gem_table_text(s.effects, effect, "Id"), bonus, s.client.lang)

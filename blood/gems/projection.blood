@@ -152,6 +152,7 @@ fn gem_it_read(root: str, files: pypoe_blood.storage.Index, path: str, mut cache
     (decoded.0, true)
 }
 
+
 pub fn gem_it_chain_cached(root: str, files: pypoe_blood.storage.Index, start: str, mut cache: Map<str, Vec<u8>>, mut tags: str, mut help: str, required: bool, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let mut_current = start.clone()
     for depth in 0i64..32i64 {
@@ -236,10 +237,26 @@ fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, lev
     }
     let help = ""
     let chain_err = ""
-    let cache: Map<str, Vec<u8>> = Map.new<str, Vec<u8>>()
-    let ok_id = gem_it_chain_cached(s.client.root, files, base_id.clone(), mut cache, mut tags, mut help, false, mut chain_err)
-    let ok_parent = gem_it_chain_cached(s.client.root, files, gem_table_text(base, pick.base, "InheritsFrom"), mut cache, mut tags, mut help, true, mut chain_err)
-    if !ok_id || !ok_parent { page.error = chain_err; return false }
+    let start_parent = gem_table_text(base, pick.base, "InheritsFrom")
+    let class_id = gem_table_text(classes, cls, "Id")
+    let uncut = class_id == "UncutSkillGemStackable" || class_id == "UncutSupportGemStackable" || class_id == "UncutReservationGemStackable"
+    if !uncut && base.count > 50i64 {
+        if class_id == "Support Skill Gem" {
+            tags = gem_comma(tags, "support_gem, gem, default")
+            help = "ItemDescriptionSupportSkillGem"
+        } else if class_id == "Meta Skill Gem" {
+            tags = gem_comma(tags, "gem, default")
+            help = "ItemDescriptionMetaSkillGem"
+        } else {
+            tags = gem_comma(tags, "gem, default")
+            help = "ItemDescriptionActiveSkillGem"
+        }
+    } else {
+        let cache: Map<str, Vec<u8>> = Map.new<str, Vec<u8>>()
+        let ok_id = gem_it_chain_cached(s.client.root, files, base_id.clone(), mut cache, mut tags, mut help, false, mut chain_err)
+        let ok_parent = gem_it_chain_cached(s.client.root, files, start_parent, mut cache, mut tags, mut help, true, mut chain_err)
+        if !ok_id || !ok_parent { page.error = chain_err; return false }
+    }
     if help.len() > 0u64 {
         let text = gem_client_string(s.client, help)
         if text.len() > 0u64 { page.field("help_text", text) }

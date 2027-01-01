@@ -24,7 +24,7 @@ Run on 2027-01-01 from the shared VM on the final integrated tree:
 |---|---|
 | `cd blood && ../tools/blood/blood check --all-errors` | `ok: check` |
 | `cd blood && ../tools/blood/blood test` | **677 picked, 677 passed, 0 failed, 0 skipped, 0 refused** |
-| `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3570216 bytes |
+| `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,578,408 bytes |
 | `cd blood && ../tools/blood/blood lint --format=compact` | exits **0**; **0 lint findings** (advice and warnings) |
 | `tools/blood/blood run blood_tools.mapping.main -- --check` | **148 total, 148 mapped, 0 missing** |
 | `tools/blood/blood run blood_tools.compare_goose.main` | **Result: PASS** (9 valid export cases + 2 find cases) |
@@ -43,7 +43,7 @@ CLI parser rejection bugs) and on 29 of 29 real-game-data differential cases
 across downloaded PoE 1 `3.30.0.9.2` and PoE 2 `1.0.1.2.3` builds.
 The remaining depth gaps are listed in section 9.
 
-The Blood tree has **271 production `.blood` files (53,533 physical lines)**
+The Blood tree has **271 production `.blood` files (53,549 physical lines)**
 and **187 test files (16,300 physical lines, 677 `test` blocks)** across:
 `formats`, `game`, `storage`, `tables`, root modules and CLI, `maintainer`,
 `profiling`, `gems`, `release`, `knowledge`, `bench`, `passives`,
@@ -133,7 +133,7 @@ Goose test suites by owner: root `tests` 65, `maintainer` 29, `profiling` 20,
 
 Counts are physical lines from the working tree; `*_tests.blood` files are
 tests, all other `.blood` files are production code. Totals:
-**271 production files / 53,533 lines**, **187 test files / 16,300 lines**,
+**271 production files / 53,549 lines**, **187 test files / 16,300 lines**,
 **677 test blocks**.
 
 | Area | Prod files | Prod lines | Test files | Test lines | Tests |
@@ -161,7 +161,7 @@ tests, all other `.blood` files are production code. Totals:
 | `storage` | 5 | 919 | 1 | 260 | 8 |
 | `support` | 1 | 32 | 1 | 38 | 2 |
 | `tables` | 3 | 1,117 | 2 | 519 | 15 |
-| **Total** | **271** | **53,533** | **187** | **16,300** | **677** |
+| **Total** | **271** | **53,549** | **187** | **16,300** | **677** |
 
 Per-area state:
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run pinned Blood 0.0.28 with the workspace Clang wrapper and unpacked FFI libs.
+# Run pinned Blood 0.0.29 with the workspace Clang wrapper and unpacked FFI libs.
 root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
 d="$root/.cache/blood-toolchain"
 export BLOOD_CC="$root/tools/blood/clang"

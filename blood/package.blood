@@ -20,4 +20,5 @@ Package {
             lib_dirs: ["ffi/lib"]
         }
     }
+    toolchain: "0.0.29"
 }

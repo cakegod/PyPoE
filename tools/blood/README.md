@@ -8,6 +8,7 @@ Run these from the repository root.
 | `tools/blood/build-ffi.sh` | Builds `blood/ffi/lib/libpypoe_codec.a`, `libpypoe_tables.a`, `pypoe_parquet.so` and its private `arrow/` runtime from source; rebuilds stale outputs (`--force` rebuilds all) and compile-checks `dds_codec.c`/`texture_codec.c`. |
 | `tools/blood/check.sh` | Runs `blood check`, `blood test`, `blood lint` and `blood build --release` in `blood/`. Pass a subcommand to run only that step. |
 | `tools/blood/ci.sh` | Blood CI gate: `check`, `test`, `lint`, `build`, `mapping`, `parity` or `all` (mirrors the Goose CI entry points). |
+| `tools/blood/toolkit/` | Shared Blood tools package (`blood_tools`): common helpers, schema fixture builder, per-tool modules and split benchmark modules. `tools/blood/*.blood` are wrappers for these entries. |
 | `tools/blood/parity.blood` | Compares Blood and Goose on `table export`/`table find` bytes, exit codes and errors. |
 | `tools/blood/compare-goose.blood` | Compares Blood and the built Goose CLI on the same fixture; writes `docs/blood-goose-parity.md`. |
 | `tools/blood/differential.blood` | Builds synthetic DAT fixtures from `blood/data/schema.tsv` and runs 41 Blood/Goose CLI differential cases; writes `docs/blood-differential.md` (39/41 Blood=Goose, 2 Goose parser bugs). `-- --build-benchmark-fixtures DIR` builds the benchmark fixture tree. |
@@ -18,6 +19,26 @@ Run these from the repository root.
 | `tools/goose-toolchain/setup-toolchain.sh` | Unpacks the prebuilt Goose v2026.6 compiler, Ubuntu dev headers and Kraken codec sources for direct Goose builds and tests. |
 | `docs/blood-goose-matrix.md` | Full 148-suite Goose test matrix for the built Goose binary (133 passed, 7 failed, 8 compile/link failed) with setup commands and failure classification. |
 | `docs/blood-tools-parity.md` | Inventory of every Goose tool, script and doc with its Blood disposition (shared, replaced or remaining gap). |
+
+## Shared Blood tools package
+
+The tool logic lives in `tools/blood/toolkit/`, declared as a member of the root
+`workspace.blood` (Blood `0.0.29`). `common.blood` holds shared process, path,
+JSON/string, hashing and formatting helpers; `fixture.blood` builds the
+schema-driven DAT/bundle/artwork fixtures for differential and benchmark runs.
+Each tool has its own module with a `pub fn main()` entry, and the benchmark is
+split into orchestration (`benchmark.blood`), measurement
+(`benchmark_measure.blood`), systems (`benchmark_systems.blood`) and report
+rendering (`benchmark_report.blood`).
+
+The `tools/blood/*.blood` files at the command paths are thin wrappers that run
+the matching package entry. Either form works from the repository root:
+
+```sh
+tools/blood/blood run tools/blood/benchmark.blood -- --verify-only
+tools/blood/blood run blood_tools.benchmark.main -- --verify-only
+cd blood && ../tools/blood/blood check
+```
 
 ## FFI build and relocatable runtime
 

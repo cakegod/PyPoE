@@ -14,6 +14,7 @@ case "$step" in
 esac
 
 run_check() {
+    tools/blood/blood check --all-errors
     (cd blood && ../tools/blood/blood check --all-errors)
 }
 run_test() {

@@ -1,34 +1,28 @@
 namespace pypoe_blood.areas
-
 pub enum AreaError {
     NoMatchingExport { message: str }
     InvalidRequest { message: str }
     PartialExport { message: str }
 }
-
 pub struct AreaSkip {
     pub label: str
     pub reason: str
 }
-
 pub struct AreaPage {
     pub id: str
     pub body: str
     pub hold: str
     pub lua: bool
 }
-
 pub struct AreaExport {
     pub pages: Vec<AreaPage> = Vec.new<AreaPage>()
     pub skipped: Vec<AreaSkip> = Vec.new<AreaSkip>()
     pub skips: i64 = 0i64
 }
-
 pub struct AreaDrafts {
     pub labels: Vec<str> = Vec.new<str>()
     pub bodies: Vec<str> = Vec.new<str>()
 }
-
 pub struct AreaBatch {
     pub directory: str
     pub offset: i64
@@ -38,7 +32,6 @@ pub struct AreaBatch {
     pub stream: str = ""
     pub manifest: str = ""
 }
-
 pub struct AreaRequest {
     pub game_id: i64 = 1i64
     pub ids: Vec<str> = Vec.new<str>()
@@ -48,17 +41,14 @@ pub struct AreaRequest {
     pub stop: i64 = 0i64
     pub every: bool = false
 }
-
 pub struct AreaFlavour {
     pub bytes: Vec<u8> = Vec.new<u8>()
     pub first: Map<i64, str> = Map.new<i64, str>()
     pub conflict: Map<i64, bool> = Map.new<i64, bool>()
 }
-
 const AREA2_SCENES: str = "NULL TN_WorldMap CharacterSelect G_login GallowsLoginFilming BlackTest Design Design_Lite Programming Programming_Lite CurrentTown G1_WorldMap G2_WorldMap G3_WorldMap G4_WorldMap G5_WorldMap G6_WorldMap"
 const AREA2_UNRELEASED: str = "G1_10 G2_3s G2_8a G2_11 G3_15 G4_6 G4_9_ G4_12 G4_14"
 const AREA1_SKIP: str = "NULL AncestralTrialTest AnyAfflictionEndgameArea AnyCorruptedSideArea AnyUberTabTrial BetrayalTest BlackTest CharacterSelect Delve_Empty Design DGRMulti GuildHideout__ HideoutTencentApocalypse HideoutYaochi InvasionBoss Kitavafilming PersonalHideout PetFlats Programming Programming_Lite TGRMulti VFXTest"
-
 fn ar_words_has(list: str, value: str) -> bool {
     for word in list.split(" ") {
         if word == value { return true }
@@ -197,7 +187,6 @@ fn ar_py_repr(mut out: str, value: str) {
     ar_push_byte(mut out, quote)
 }
 
-// Byte-wise page filename normalization matching page_filename().
 pub fn area_add_draft(mut out: AreaDrafts, id: str, body: str, hold: str, lua: bool) {
     let name = area_filename(id)
     let label = "area_${name}${if lua { ".lua" } else { ".txt" }}"
@@ -227,7 +216,6 @@ fn ar_title(id: str) -> str {
     out
 }
 
-// Batch page contract: a held page uses the wiki title with ~ for _, a
 // zero-padded sequence file name, and one JSON manifest line per page.
 pub fn area_add_batch_page(mut job: AreaBatch, id: str, body: str, hold: str, lua: bool) {
     job.pages += 1i64

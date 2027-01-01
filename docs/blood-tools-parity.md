@@ -36,7 +36,7 @@ uses. It closes the open scope question in `docs/blood-port-report.md` sections 
 | `tools/blood/parity.blood` | Blood vs Goose table export/find parity cases and diagnostics; `RESULT PASS`. |
 | `tools/blood/compare-goose.blood` | Blood vs Goose fixture output comparison; writes `docs/blood-goose-parity.md`. |
 | `tools/blood/differential.blood` | 41-case Blood vs Goose synthetic differential runner; builds DAT fixtures from `blood/data/schema.tsv` into `.cache/blood-differential/`, writes `docs/blood-differential.md` (39/41 Blood=Goose, 2 Goose parser bugs); `-- --build-benchmark-fixtures DIR` builds the benchmark fixture tree. |
-| `tools/blood/differential_real.blood` | 17-case real-game-data differential runner on PoE 1 `ItemClasses.datc64`; writes `docs/blood-real-differential.md` (17/17 Blood=Goose). |
+| `tools/blood/differential_real.blood` | 29-case real-game-data differential runner (17 repository fixture cases plus 12 live-build PoE 1/PoE 2 cases); writes `docs/blood-real-differential.md` (29/29 Blood=Goose). |
 | `tools/blood/benchmark.blood` | Blood vs Goose release benchmark with equal-output checks, per-case wall/RSS measurement, systems timings and Markdown output; builds its fixture via `differential.blood -- --build-benchmark-fixtures .cache/benchmark/fixture` and writes `docs/blood-vs-goose-benchmark.md`. |
 | `tools/blood/goose-suite-times.blood` | Runs all 148 Goose test suites with a per-suite timeout and records bounded per-suite and wall times; `-- --write PATH` writes the Markdown table, and `-- --from-json PATH --write PATH` re-renders it from an existing JSON run. |
 | `tools/blood/toolkit/` | Shared Blood package for all seven tools (`common_io.blood`, `common_format.blood`, `fixture.blood`, JSON case tables, per-tool modules, split benchmark modules); declared in root `workspace.blood`. Canonical commands run package entries; `tools/blood/*.blood` are compatibility shims. |
@@ -61,7 +61,7 @@ uses. It closes the open scope question in `docs/blood-port-report.md` sections 
 | `docs/blood-goose-matrix.md` | Blood-specific | Goose self-matrix (Goose suites against Goose), not Blood differential parity. |
 | `docs/blood-goose-parity.md` | Blood-specific | Generated Blood vs Goose table parity evidence. |
 | `docs/blood-port-report.md` | Blood-specific | Main Blood port report and verification block. |
-| `docs/blood-real-differential.md` | Blood-specific | Generated 17-case real game-data differential evidence on PoE 1 ItemClasses.datc64. |
+| `docs/blood-real-differential.md` | Blood-specific | Generated 29-case real game-data differential evidence (17 repository fixture cases plus 12 live-build PoE 1/PoE 2 cases). |
 | `docs/blood-test-mapping.md` | Blood-specific | Generated 148-row Goose-suite to Blood-test mapping. |
 | `docs/blood-tools-parity.md` | Blood-specific | This inventory. |
 | `docs/guides/*` | Shared inherited docs | Inherited Goose user and maintainer guides and image assets; not rewritten for Blood internals. |

@@ -20,7 +20,7 @@ temporary working directories, away from the repository root.
   **41 cases, Blood = Goose on 39, Blood != Goose on 2** (both Goose CLI
   parser bugs, details below and in `docs/blood-differential.md`).
 - `tools/blood/blood run blood_tools.differential_real.main`:
-  **17 real-data cases, Blood = Goose 17/17, 0 differences**
+  **29 real-data cases, Blood = Goose 29/29, 0 differences**
   (`docs/blood-real-differential.md`).
 - CLI from a temporary cwd: `--version`, `--help`, `config show/get/set/unset`,
   `unique find`, `unique export` (wikitext and lua), `--completion bash`,

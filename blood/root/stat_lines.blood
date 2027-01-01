@@ -392,7 +392,7 @@ pub fn stats_text_monster(
     }
     if !standalone {
         let omitted: Vec<str> = Vec.new<str>()
-        sl_collect_omitted(ctx.book, hits.clone(), stats.view_of(), mut omitted)
+        sl_collect_omitted(ctx.book, hits, stats.view_of(), mut omitted)
         if monster >= 0i64 {
             let base_defaults: Vec<i64> = Vec.new<i64>()
             pypoe_blood.game.match_groups_public(ctx.book, monster, stats.view_of(), false, mut base_defaults)

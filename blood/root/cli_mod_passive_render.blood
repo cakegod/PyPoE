@@ -707,7 +707,7 @@ pub fn passive_export_tables_lang(
         mut_starts = graph.2
         mut_order = graph.3
         mut_genesis = graph.4
-        mut_replacements = cmp_passive_replacements(tables, mut_present.clone())
+        mut_replacements = cmp_passive_replacements(tables, mut_present)
     }
     for row in selected.0.clone() {
         let mut_id = cs_table_text(source_table, row, "Id")
@@ -862,7 +862,7 @@ pub fn passive_export_tables_lang(
         if !alternate {
             for i in slots..7i64 {
                 let key = "Stat${i + 1i64}Value"
-                let value = cs_table_int(source_table, row, key.clone())
+                let value = cs_table_int(source_table, row, key)
                 if value != 0i64 { mut_hold = cmp_issue(mut_hold, "${key} is ${value} but has no stat ID") }
             }
         }

@@ -22,7 +22,7 @@ are stripped before hashing). Only equal-output cases are timed.
 ## Method
 
 - Warm best-of-5 wall time: one verification/warmup run, then five fresh workdir runs; the minimum wall time is reported in milliseconds.
-- Startup: warm best-of-5 wall time for `--version`; Blood **2.14 ms**, Goose **6.90 ms**.
+- Startup: warm best-of-5 wall time for `--version`; Blood **2.28 ms**, Goose **8.19 ms**.
   The same measured startup baseline applies to every CLI case (the two columns repeat it so each row is self-contained).
 - Fresh work directory per run; output directories never pre-exist. Placeholders `{OUT}`, `{OUTFILE}`, `{OUTIMG}`, `{CFG}`, `{TMPCACHE}` and `{SCHEMA}` are per-implementation work paths and normalized before hashing stdout/stderr.
 - Fixture provenance: synthetic tree generated on demand from `blood/data/schema.tsv` into `.cache/benchmark/fixture` by `differential.blood -- --build-benchmark-fixtures`, plus item, passive and mastery DDS artwork with an alias file and a Brotli-compressed DDS payload. Real-data table cases use `tests/fixtures/minimal_data/Data/ItemClasses.datc64` (22,081 bytes, build 3.30.0.6, SHA-256 `aa63d34e...b0038`).
@@ -33,125 +33,125 @@ are stripped before hashing). Only equal-output cases are timed.
 
 | Group | Case | Blood ms | Goose ms | Ratio (G/B) | Blood RSS MiB | Goose RSS MiB | Blood startup ms | Goose startup ms | Equal hash |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| cli | version | 2.40 | 6.69 | 2.78 | 5.88 | 12.21 | 2.14 | 6.90 | yes |
-| cli | help | 2.02 | 6.57 | 3.26 | 5.73 | 11.43 | 2.14 | 6.90 | yes |
-| cli | config show | 2.31 | 6.85 | 2.96 | 5.87 | 12.71 | 2.14 | 6.90 | yes |
-| cli | config get language | 2.21 | 7.77 | 3.52 | 5.90 | 12.69 | 2.14 | 6.90 | yes |
-| cli | config set | 11.41 | 10.65 | 0.93 | 6.16 | 12.77 | 2.14 | 6.90 | yes |
-| cli | config unset | 2.24 | 8.82 | 3.94 | 6.08 | 12.66 | 2.14 | 6.90 | yes |
-| unique | unique find | 5.63 | 8.92 | 1.58 | 7.13 | 16.96 | 2.14 | 6.90 | yes |
-| unique | unique export lua | 4.83 | 12.36 | 2.56 | 6.93 | 15.50 | 2.14 | 6.90 | yes |
-| unique | unique export wikitext | 5.31 | 8.90 | 1.68 | 7.25 | 15.40 | 2.14 | 6.90 | yes |
-| table | table find real | 4.48 | 8.81 | 1.97 | 6.25 | 13.25 | 2.14 | 6.90 | yes |
-| table | table find all real | 4.15 | 8.83 | 2.13 | 6.57 | 12.85 | 2.14 | 6.90 | yes |
-| table | table find missing | 4.41 | 8.34 | 1.89 | 6.25 | 13.08 | 2.14 | 6.90 | yes |
-| table | table export real default | 5.81 | 8.12 | 1.40 | 8.15 | 14.58 | 2.14 | 6.90 | yes |
-| table | table export real compact | 4.96 | 8.10 | 1.63 | 8.41 | 15.80 | 2.14 | 6.90 | yes |
-| table | table export real objects | 5.20 | 8.22 | 1.58 | 8.35 | 14.70 | 2.14 | 6.90 | yes |
-| table | table export real ascii | 5.17 | 8.29 | 1.61 | 8.22 | 14.57 | 2.14 | 6.90 | yes |
-| table | table export real record-length | 5.05 | 7.74 | 1.53 | 8.43 | 14.73 | 2.14 | 6.90 | yes |
-| table | table export real virtual-fields | 5.01 | 7.95 | 1.59 | 8.35 | 14.65 | 2.14 | 6.90 | yes |
-| table | table export real objects+compact+ascii | 5.14 | 9.75 | 1.90 | 8.47 | 15.84 | 2.14 | 6.90 | yes |
-| table | table export real output file | 4.90 | 7.98 | 1.63 | 8.48 | 15.15 | 2.14 | 6.90 | yes |
-| table | table export real output dir | 1.72 | 7.30 | 4.25 | 5.03 | 11.83 | 2.14 | 6.90 | yes |
-| table | table export real parquet | 14.66 | 17.59 | 1.20 | 41.04 | 30.72 | 2.14 | 6.90 | yes |
-| table | table export fixture default | 6.39 | 9.22 | 1.44 | 8.41 | 15.45 | 2.14 | 6.90 | yes |
-| table | table catalog | 15.27 | 14.65 | 0.96 | 8.87 | 17.58 | 2.14 | 6.90 | yes |
-| schema | schema generate | 10.54 | 7.11 | 0.67 | 6.49 | 14.34 | 2.14 | 6.90 | yes |
-| build | build verify | 2.07 | 6.81 | 3.28 | 5.82 | 11.86 | 2.14 | 6.90 | yes |
-| build | build download offline | 2.20 | 6.67 | 3.03 | 5.43 | 11.68 | 2.14 | 6.90 | yes |
-| start | start | 2.31 | 8.01 | 3.46 | 5.90 | 13.88 | 2.14 | 6.90 | yes |
-| item | item find | 3.30 | 11.22 | 3.40 | 7.09 | 14.45 | 2.14 | 6.90 | yes |
-| item | item export wikitext | 6.51 | 15.30 | 2.35 | 7.87 | 15.32 | 2.14 | 6.90 | yes |
-| item | item export lua | 5.59 | 13.96 | 2.50 | 7.56 | 15.28 | 2.14 | 6.90 | yes |
-| item | item export png item+flask composition | 10.34 | 23.56 | 2.28 | 14.33 | 22.39 | 2.14 | 6.90 | yes |
-| item | item export dds | 6.81 | 15.78 | 2.32 | 7.76 | 15.73 | 2.14 | 6.90 | yes |
-| item | item export md5sum | 5.95 | 19.37 | 3.25 | 7.71 | 18.36 | 2.14 | 6.90 | yes |
-| mod | mod export fixture | 9.98 | 11.73 | 1.18 | 7.65 | 15.56 | 2.14 | 6.90 | yes |
-| mod | mod export lua | 9.79 | 11.28 | 1.15 | 7.55 | 15.57 | 2.14 | 6.90 | yes |
-| passive | passive export fixture | 12.08 | 14.21 | 1.18 | 7.46 | 15.52 | 2.14 | 6.90 | yes |
-| passive | passive export png alias+brotli | 25.84 | 20.65 | 0.80 | 14.07 | 22.13 | 2.14 | 6.90 | yes |
-| mastery | mastery export fixture | 7.23 | 9.45 | 1.31 | 7.46 | 15.21 | 2.14 | 6.90 | yes |
-| mastery | mastery export png alias+brotli | 9.31 | 13.58 | 1.46 | 14.07 | 21.39 | 2.14 | 6.90 | yes |
-| ascendancy | ascendancy export | 3.09 | 7.42 | 2.40 | 7.08 | 14.94 | 2.14 | 6.90 | yes |
-| area | area export | 7.12 | 9.03 | 1.27 | 7.53 | 17.38 | 2.14 | 6.90 | yes |
-| monster | monster export | 6.64 | 8.61 | 1.30 | 7.61 | 14.40 | 2.14 | 6.90 | yes |
-| map | map export series | 2.34 | 6.61 | 2.82 | 5.90 | 10.77 | 2.14 | 6.90 | yes |
-| module | module export tags | 5.66 | 7.65 | 1.35 | 7.22 | 14.26 | 2.14 | 6.90 | yes |
-| batch | batch export fixture | 48.54 | 78.54 | 1.62 | 10.99 | 15.15 | 2.14 | 6.90 | yes |
-| gem | gem find | 3.95 | 7.68 | 1.94 | 7.64 | 14.36 | 2.14 | 6.90 | yes |
-| gem | gem check | 4.60 | 7.64 | 1.66 | 7.80 | 16.24 | 2.14 | 6.90 | yes |
-| gem | gem export projection | 4.71 | 11.45 | 2.43 | 7.75 | 16.24 | 2.14 | 6.90 | yes |
-| gem | gem inspect | 7.67 | 12.89 | 1.68 | 7.74 | 16.80 | 2.14 | 6.90 | yes |
-| gem | gem package | 5.94 | 9.37 | 1.58 | 8.38 | 15.41 | 2.14 | 6.90 | yes |
-| wiki | wiki compare native error | 2.16 | 6.69 | 3.10 | 5.80 | 10.66 | 2.14 | 6.90 | yes |
-| wiki | wiki audit native error | 2.21 | 6.85 | 3.10 | 5.75 | 11.66 | 2.14 | 6.90 | yes |
-| cli | reject repeated option | 2.26 | 6.62 | 2.93 | 5.69 | 10.74 | 2.14 | 6.90 | yes |
-| route help | route help: start | 2.14 | 6.84 | 3.20 | 5.83 | 12.16 | 2.14 | 6.90 | yes |
-| route help | route help: tui table | 2.00 | 6.72 | 3.36 | 5.53 | 11.37 | 2.14 | 6.90 | yes |
-| route help | route help: config show | 2.03 | 6.62 | 3.27 | 5.82 | 11.53 | 2.14 | 6.90 | yes |
-| route help | route help: config get | 2.25 | 6.62 | 2.95 | 5.96 | 11.21 | 2.14 | 6.90 | yes |
-| route help | route help: config set | 1.98 | 6.75 | 3.42 | 5.74 | 11.28 | 2.14 | 6.90 | yes |
-| route help | route help: config unset | 2.08 | 6.69 | 3.22 | 5.75 | 11.14 | 2.14 | 6.90 | yes |
-| route help | route help: unique find | 2.04 | 6.83 | 3.34 | 5.63 | 11.48 | 2.14 | 6.90 | yes |
-| route help | route help: unique export | 2.05 | 6.83 | 3.34 | 5.98 | 11.27 | 2.14 | 6.90 | yes |
-| route help | route help: item find | 1.94 | 6.65 | 3.43 | 5.54 | 11.50 | 2.14 | 6.90 | yes |
-| route help | route help: item export | 2.11 | 6.74 | 3.19 | 5.95 | 11.31 | 2.14 | 6.90 | yes |
-| route help | route help: mod export | 2.02 | 6.64 | 3.28 | 5.78 | 11.52 | 2.14 | 6.90 | yes |
-| route help | route help: passive export | 1.90 | 6.91 | 3.64 | 5.61 | 11.39 | 2.14 | 6.90 | yes |
-| route help | route help: area export | 2.06 | 6.81 | 3.30 | 5.79 | 11.30 | 2.14 | 6.90 | yes |
-| route help | route help: ascendancy export | 2.09 | 6.83 | 3.27 | 5.72 | 11.42 | 2.14 | 6.90 | yes |
-| route help | route help: skill export | 2.18 | 6.79 | 3.11 | 5.46 | 11.36 | 2.14 | 6.90 | yes |
-| route help | route help: monster export | 2.04 | 6.48 | 3.17 | 6.13 | 11.36 | 2.14 | 6.90 | yes |
-| route help | route help: mastery export | 1.98 | 6.62 | 3.34 | 5.83 | 11.18 | 2.14 | 6.90 | yes |
-| route help | route help: incursion export | 2.20 | 6.77 | 3.08 | 5.84 | 11.25 | 2.14 | 6.90 | yes |
-| route help | route help: table find | 2.16 | 6.94 | 3.22 | 5.89 | 12.35 | 2.14 | 6.90 | yes |
-| route help | route help: table export | 2.35 | 6.83 | 2.90 | 5.65 | 12.40 | 2.14 | 6.90 | yes |
-| route help | route help: table catalog | 2.36 | 7.23 | 3.06 | 5.73 | 12.57 | 2.14 | 6.90 | yes |
-| route help | route help: map export | 2.24 | 6.87 | 3.07 | 5.91 | 12.36 | 2.14 | 6.90 | yes |
-| route help | route help: module export | 2.34 | 6.85 | 2.93 | 6.02 | 11.47 | 2.14 | 6.90 | yes |
-| route help | route help: batch export | 2.25 | 6.94 | 3.08 | 5.42 | 11.23 | 2.14 | 6.90 | yes |
-| route help | route help: gem find | 2.24 | 6.82 | 3.04 | 5.67 | 11.56 | 2.14 | 6.90 | yes |
-| route help | route help: gem check | 2.14 | 6.66 | 3.11 | 5.56 | 11.65 | 2.14 | 6.90 | yes |
-| route help | route help: gem inspect | 2.03 | 6.60 | 3.25 | 5.85 | 11.45 | 2.14 | 6.90 | yes |
-| route help | route help: gem export | 1.87 | 6.91 | 3.69 | 6.11 | 11.69 | 2.14 | 6.90 | yes |
-| route help | route help: gem package | 2.30 | 6.60 | 2.87 | 5.75 | 11.75 | 2.14 | 6.90 | yes |
-| route help | route help: build download | 3.40 | 6.68 | 1.97 | 5.74 | 11.43 | 2.14 | 6.90 | yes |
-| route help | route help: build verify | 1.90 | 6.85 | 3.60 | 6.00 | 11.42 | 2.14 | 6.90 | yes |
-| route help | route help: schema generate | 1.95 | 6.81 | 3.50 | 5.70 | 11.29 | 2.14 | 6.90 | yes |
-| route help | route help: wiki compare | 2.88 | 6.64 | 2.31 | 5.56 | 11.41 | 2.14 | 6.90 | yes |
-| route help | route help: wiki review | 2.67 | 8.27 | 3.09 | 6.13 | 11.37 | 2.14 | 6.90 | yes |
-| route help | route help: wiki publish | 2.62 | 6.84 | 2.61 | 5.95 | 11.41 | 2.14 | 6.90 | yes |
-| route help | route help: wiki verify | 2.41 | 6.96 | 2.89 | 5.73 | 11.30 | 2.14 | 6.90 | yes |
-| route help | route help: wiki login | 1.91 | 6.57 | 3.45 | 5.74 | 11.44 | 2.14 | 6.90 | yes |
-| route help | route help: wiki audit | 2.31 | 6.51 | 2.82 | 5.74 | 11.29 | 2.14 | 6.90 | yes |
-| route help | route help: site export | 2.21 | 7.20 | 3.26 | 5.81 | 11.30 | 2.14 | 6.90 | yes |
-| real | real poe1 table export virtual-fields | 92.36 | 83.96 | 0.91 | 28.13 | 25.36 | 2.14 | 6.90 | yes |
-| real | real poe1 table export objects compact ascii | 106.81 | 94.10 | 0.88 | 27.03 | 27.03 | 2.14 | 6.90 | yes |
-| real | real poe1 item export Fireball | 2109.43 | 386.53 | 0.18 | 182.25 | 123.71 | 2.14 | 6.90 | yes |
-| real | real poe1 mod export Strength1 | 7001.44 | 360.39 | 0.05 | 208.96 | 158.70 | 2.14 | 6.90 | yes |
-| real | real poe1 passive export lava_lash1 | 9035.83 | 593.52 | 0.07 | 170.60 | 89.43 | 2.14 | 6.90 | yes |
-| real | real poe2 table catalog | 30168.92 | 5768.59 | 0.19 | 221.83 | 469.18 | 2.14 | 6.90 | yes |
-| real | real poe2 mod export Strength1 | 6960.83 | 490.50 | 0.07 | 181.17 | 117.57 | 2.14 | 6.90 | yes |
-| real | real poe2 passive export attributes1 | 8637.02 | 570.34 | 0.07 | 173.76 | 100.77 | 2.14 | 6.90 | yes |
-| real | real poe2 gem find Fire | 216.02 | 75.69 | 0.35 | 28.55 | 27.16 | 2.14 | 6.90 | yes |
-| real | real poe2 gem inspect Fireball | 5354.03 | 774.92 | 0.14 | 201.06 | 230.46 | 2.14 | 6.90 | yes |
-| cli | completion bash | 2.07 | 5.73 | 2.77 | 27.16 | 27.16 | 2.14 | 6.90 | yes |
-| cli | completion zsh | 1.82 | 6.70 | 3.69 | 27.16 | 27.16 | 2.14 | 6.90 | yes |
-| cli | completion fish | 2.07 | 6.70 | 3.23 | 27.16 | 27.16 | 2.14 | 6.90 | yes |
-| cli | completion powershell | 2.22 | 6.56 | 2.95 | 27.16 | 27.16 | 2.14 | 6.90 | yes |
+| cli | version | 2.71 | 7.09 | 2.62 | 5.70 | 11.32 | 2.28 | 8.19 | yes |
+| cli | help | 2.31 | 6.66 | 2.88 | 5.72 | 11.26 | 2.28 | 8.19 | yes |
+| cli | config show | 2.30 | 6.93 | 3.01 | 5.92 | 11.79 | 2.28 | 8.19 | yes |
+| cli | config get language | 2.38 | 6.80 | 2.86 | 5.94 | 12.01 | 2.28 | 8.19 | yes |
+| cli | config set | 6.77 | 8.95 | 1.32 | 5.90 | 11.98 | 2.28 | 8.19 | yes |
+| cli | config unset | 2.04 | 6.28 | 3.08 | 5.80 | 11.84 | 2.28 | 8.19 | yes |
+| unique | unique find | 5.82 | 8.13 | 1.40 | 6.94 | 14.55 | 2.28 | 8.19 | yes |
+| unique | unique export lua | 5.60 | 8.96 | 1.60 | 7.02 | 14.41 | 2.28 | 8.19 | yes |
+| unique | unique export wikitext | 4.96 | 8.23 | 1.66 | 7.19 | 14.44 | 2.28 | 8.19 | yes |
+| table | table find real | 4.33 | 7.68 | 1.77 | 6.50 | 12.75 | 2.28 | 8.19 | yes |
+| table | table find all real | 3.94 | 12.11 | 3.07 | 6.52 | 12.57 | 2.28 | 8.19 | yes |
+| table | table find missing | 4.71 | 9.96 | 2.11 | 6.25 | 12.61 | 2.28 | 8.19 | yes |
+| table | table export real default | 7.73 | 9.03 | 1.17 | 8.25 | 14.00 | 2.28 | 8.19 | yes |
+| table | table export real compact | 9.05 | 10.73 | 1.19 | 8.38 | 14.08 | 2.28 | 8.19 | yes |
+| table | table export real objects | 5.89 | 10.55 | 1.79 | 8.41 | 14.00 | 2.28 | 8.19 | yes |
+| table | table export real ascii | 5.54 | 10.59 | 1.91 | 8.38 | 13.96 | 2.28 | 8.19 | yes |
+| table | table export real record-length | 10.01 | 9.88 | 0.99 | 8.23 | 13.95 | 2.28 | 8.19 | yes |
+| table | table export real virtual-fields | 6.16 | 10.27 | 1.67 | 8.47 | 13.80 | 2.28 | 8.19 | yes |
+| table | table export real objects+compact+ascii | 6.15 | 9.25 | 1.50 | 8.11 | 13.90 | 2.28 | 8.19 | yes |
+| table | table export real output file | 6.24 | 9.44 | 1.51 | 8.48 | 13.94 | 2.28 | 8.19 | yes |
+| table | table export real output dir | 1.92 | 6.85 | 3.57 | 5.27 | 11.13 | 2.28 | 8.19 | yes |
+| table | table export real parquet | 15.10 | 19.07 | 1.26 | 41.13 | 29.95 | 2.28 | 8.19 | yes |
+| table | table export fixture default | 6.83 | 9.37 | 1.37 | 8.54 | 14.32 | 2.28 | 8.19 | yes |
+| table | table catalog | 16.93 | 13.71 | 0.81 | 9.20 | 16.53 | 2.28 | 8.19 | yes |
+| schema | schema generate | 6.66 | 7.91 | 1.19 | 6.69 | 12.52 | 2.28 | 8.19 | yes |
+| build | build verify | 1.90 | 7.03 | 3.69 | 6.00 | 11.01 | 2.28 | 8.19 | yes |
+| build | build download offline | 2.55 | 6.83 | 2.68 | 5.79 | 10.85 | 2.28 | 8.19 | yes |
+| start | start | 2.20 | 8.36 | 3.80 | 5.48 | 13.06 | 2.28 | 8.19 | yes |
+| item | item find | 3.39 | 18.53 | 5.47 | 7.42 | 14.02 | 2.28 | 8.19 | yes |
+| item | item export wikitext | 5.94 | 14.74 | 2.48 | 7.57 | 14.43 | 2.28 | 8.19 | yes |
+| item | item export lua | 5.98 | 17.57 | 2.94 | 7.64 | 14.64 | 2.28 | 8.19 | yes |
+| item | item export png item+flask composition | 10.60 | 26.38 | 2.49 | 14.60 | 21.57 | 2.28 | 8.19 | yes |
+| item | item export dds | 5.65 | 15.84 | 2.80 | 7.29 | 14.81 | 2.28 | 8.19 | yes |
+| item | item export md5sum | 10.47 | 25.14 | 2.40 | 7.76 | 16.65 | 2.28 | 8.19 | yes |
+| mod | mod export fixture | 11.66 | 20.68 | 1.77 | 7.56 | 14.41 | 2.28 | 8.19 | yes |
+| mod | mod export lua | 13.57 | 20.36 | 1.50 | 7.37 | 13.95 | 2.28 | 8.19 | yes |
+| passive | passive export fixture | 13.26 | 15.53 | 1.17 | 7.52 | 14.08 | 2.28 | 8.19 | yes |
+| passive | passive export png alias+brotli | 16.28 | 19.64 | 1.21 | 14.26 | 21.21 | 2.28 | 8.19 | yes |
+| mastery | mastery export fixture | 5.26 | 9.19 | 1.75 | 7.46 | 13.61 | 2.28 | 8.19 | yes |
+| mastery | mastery export png alias+brotli | 11.63 | 14.02 | 1.21 | 14.04 | 20.45 | 2.28 | 8.19 | yes |
+| ascendancy | ascendancy export | 2.55 | 7.73 | 3.03 | 6.96 | 13.39 | 2.28 | 8.19 | yes |
+| area | area export | 7.24 | 9.40 | 1.30 | 7.59 | 13.74 | 2.28 | 8.19 | yes |
+| monster | monster export | 6.22 | 11.93 | 1.92 | 7.23 | 13.57 | 2.28 | 8.19 | yes |
+| map | map export series | 3.81 | 9.20 | 2.41 | 5.64 | 10.88 | 2.28 | 8.19 | yes |
+| module | module export tags | 5.87 | 6.52 | 1.11 | 7.33 | 13.49 | 2.28 | 8.19 | yes |
+| batch | batch export fixture | 47.50 | 97.62 | 2.06 | 11.18 | 14.64 | 2.28 | 8.19 | yes |
+| gem | gem find | 6.36 | 9.75 | 1.53 | 7.62 | 13.63 | 2.28 | 8.19 | yes |
+| gem | gem check | 5.50 | 13.34 | 2.43 | 7.52 | 15.01 | 2.28 | 8.19 | yes |
+| gem | gem export projection | 6.45 | 9.42 | 1.46 | 7.78 | 14.74 | 2.28 | 8.19 | yes |
+| gem | gem inspect | 5.86 | 11.80 | 2.01 | 7.42 | 16.02 | 2.28 | 8.19 | yes |
+| gem | gem package | 7.64 | 14.84 | 1.94 | 8.37 | 14.91 | 2.28 | 8.19 | yes |
+| wiki | wiki compare native error | 2.54 | 11.15 | 4.40 | 5.93 | 10.57 | 2.28 | 8.19 | yes |
+| wiki | wiki audit native error | 4.71 | 9.95 | 2.11 | 5.66 | 10.69 | 2.28 | 8.19 | yes |
+| cli | reject repeated option | 2.34 | 7.29 | 3.12 | 5.80 | 10.71 | 2.28 | 8.19 | yes |
+| route help | route help: start | 3.37 | 7.02 | 2.09 | 5.98 | 11.36 | 2.28 | 8.19 | yes |
+| route help | route help: tui table | 2.30 | 7.14 | 3.10 | 6.01 | 11.37 | 2.28 | 8.19 | yes |
+| route help | route help: config show | 2.27 | 7.01 | 3.09 | 5.90 | 11.18 | 2.28 | 8.19 | yes |
+| route help | route help: config get | 2.47 | 7.70 | 3.12 | 6.00 | 11.37 | 2.28 | 8.19 | yes |
+| route help | route help: config set | 2.31 | 7.74 | 3.36 | 5.82 | 11.38 | 2.28 | 8.19 | yes |
+| route help | route help: config unset | 2.59 | 7.86 | 3.04 | 5.93 | 11.18 | 2.28 | 8.19 | yes |
+| route help | route help: unique find | 2.10 | 7.62 | 3.63 | 5.99 | 11.15 | 2.28 | 8.19 | yes |
+| route help | route help: unique export | 2.39 | 7.87 | 3.29 | 5.75 | 11.29 | 2.28 | 8.19 | yes |
+| route help | route help: item find | 2.51 | 7.34 | 2.93 | 5.67 | 11.12 | 2.28 | 8.19 | yes |
+| route help | route help: item export | 2.43 | 10.01 | 4.13 | 5.97 | 11.39 | 2.28 | 8.19 | yes |
+| route help | route help: mod export | 3.84 | 11.02 | 2.87 | 5.78 | 11.38 | 2.28 | 8.19 | yes |
+| route help | route help: passive export | 2.59 | 11.07 | 4.28 | 5.88 | 11.32 | 2.28 | 8.19 | yes |
+| route help | route help: area export | 4.48 | 13.39 | 2.99 | 5.96 | 11.45 | 2.28 | 8.19 | yes |
+| route help | route help: ascendancy export | 2.06 | 6.95 | 3.37 | 5.87 | 11.32 | 2.28 | 8.19 | yes |
+| route help | route help: skill export | 2.15 | 7.37 | 3.43 | 5.85 | 11.26 | 2.28 | 8.19 | yes |
+| route help | route help: monster export | 2.26 | 6.54 | 2.90 | 5.80 | 10.99 | 2.28 | 8.19 | yes |
+| route help | route help: mastery export | 1.96 | 6.68 | 3.41 | 5.86 | 11.49 | 2.28 | 8.19 | yes |
+| route help | route help: incursion export | 1.92 | 6.29 | 3.28 | 5.80 | 11.48 | 2.28 | 8.19 | yes |
+| route help | route help: table find | 1.80 | 6.10 | 3.38 | 5.84 | 11.39 | 2.28 | 8.19 | yes |
+| route help | route help: table export | 2.02 | 7.10 | 3.51 | 5.41 | 11.31 | 2.28 | 8.19 | yes |
+| route help | route help: table catalog | 2.22 | 6.30 | 2.84 | 6.02 | 11.57 | 2.28 | 8.19 | yes |
+| route help | route help: map export | 1.95 | 6.84 | 3.50 | 6.02 | 11.63 | 2.28 | 8.19 | yes |
+| route help | route help: module export | 2.56 | 8.68 | 3.38 | 5.97 | 11.58 | 2.28 | 8.19 | yes |
+| route help | route help: batch export | 3.41 | 7.71 | 2.26 | 5.67 | 11.29 | 2.28 | 8.19 | yes |
+| route help | route help: gem find | 2.06 | 6.50 | 3.15 | 5.94 | 11.27 | 2.28 | 8.19 | yes |
+| route help | route help: gem check | 2.18 | 7.66 | 3.52 | 5.81 | 11.60 | 2.28 | 8.19 | yes |
+| route help | route help: gem inspect | 2.32 | 8.00 | 3.45 | 5.95 | 11.52 | 2.28 | 8.19 | yes |
+| route help | route help: gem export | 3.56 | 8.31 | 2.33 | 6.00 | 11.20 | 2.28 | 8.19 | yes |
+| route help | route help: gem package | 2.38 | 7.36 | 3.10 | 5.93 | 11.47 | 2.28 | 8.19 | yes |
+| route help | route help: build download | 2.24 | 7.51 | 3.35 | 5.53 | 11.48 | 2.28 | 8.19 | yes |
+| route help | route help: build verify | 2.47 | 6.76 | 2.74 | 5.81 | 11.43 | 2.28 | 8.19 | yes |
+| route help | route help: schema generate | 2.13 | 7.25 | 3.41 | 5.88 | 11.34 | 2.28 | 8.19 | yes |
+| route help | route help: wiki compare | 2.07 | 7.31 | 3.53 | 5.76 | 11.39 | 2.28 | 8.19 | yes |
+| route help | route help: wiki review | 1.95 | 7.24 | 3.71 | 5.77 | 11.32 | 2.28 | 8.19 | yes |
+| route help | route help: wiki publish | 2.25 | 6.74 | 2.99 | 5.80 | 11.30 | 2.28 | 8.19 | yes |
+| route help | route help: wiki verify | 2.20 | 6.96 | 3.16 | 5.70 | 11.31 | 2.28 | 8.19 | yes |
+| route help | route help: wiki login | 1.92 | 6.58 | 3.43 | 6.00 | 11.32 | 2.28 | 8.19 | yes |
+| route help | route help: wiki audit | 1.89 | 6.13 | 3.24 | 5.75 | 11.26 | 2.28 | 8.19 | yes |
+| route help | route help: site export | 1.92 | 6.75 | 3.52 | 5.80 | 11.18 | 2.28 | 8.19 | yes |
+| real | real poe1 table export virtual-fields | 92.80 | 95.10 | 1.02 | 28.17 | 24.72 | 2.28 | 8.19 | yes |
+| real | real poe1 table export objects compact ascii | 113.05 | 122.17 | 1.08 | 25.46 | 24.70 | 2.28 | 8.19 | yes |
+| real | real poe1 item export Fireball | 2105.56 | 396.70 | 0.19 | 181.93 | 123.09 | 2.28 | 8.19 | yes |
+| real | real poe1 mod export Strength1 | 5978.49 | 356.46 | 0.06 | 209.01 | 157.10 | 2.28 | 8.19 | yes |
+| real | real poe1 passive export lava_lash1 | 6913.04 | 539.08 | 0.08 | 170.60 | 88.04 | 2.28 | 8.19 | yes |
+| real | real poe2 table catalog | 22531.70 | 5567.88 | 0.25 | 222.19 | 468.39 | 2.28 | 8.19 | yes |
+| real | real poe2 mod export Strength1 | 7143.30 | 403.80 | 0.06 | 181.19 | 117.17 | 2.28 | 8.19 | yes |
+| real | real poe2 passive export attributes1 | 9718.03 | 579.28 | 0.06 | 173.81 | 99.07 | 2.28 | 8.19 | yes |
+| real | real poe2 gem find Fire | 216.69 | 75.13 | 0.35 | 28.36 | 27.04 | 2.28 | 8.19 | yes |
+| real | real poe2 gem inspect Fireball | 5784.23 | 799.34 | 0.14 | 201.26 | 229.32 | 2.28 | 8.19 | yes |
+| cli | completion bash | 2.46 | 7.23 | 2.94 | 27.04 | 27.04 | 2.28 | 8.19 | yes |
+| cli | completion zsh | 2.35 | 7.19 | 3.06 | 27.04 | 27.04 | 2.28 | 8.19 | yes |
+| cli | completion fish | 2.37 | 6.87 | 2.89 | 27.04 | 27.04 | 2.28 | 8.19 | yes |
+| cli | completion powershell | 2.64 | 6.96 | 2.64 | 27.04 | 27.04 | 2.28 | 8.19 | yes |
 
 Timed equal-output cases: **107**.
 
 ### Verdict
 
-Blood is faster in **93/107** equal-output cases and Goose is faster in **14/107**.
-The median Goose/Blood ratio is **2.78x** and the geometric mean is **1.86x**;
-excluding startup-dominated `route help` cases the geometric mean is **1.38x**.
-Sub-1.00 cases in this run: config set (0.93x), table catalog (0.96x), schema generate (0.67x), passive export png alias+brotli (0.80x), real poe1 table export virtual-fields (0.91x), real poe1 table export objects compact ascii (0.88x), real poe1 item export Fireball (0.18x), real poe1 mod export Strength1 (0.05x), real poe1 passive export lava_lash1 (0.07x), real poe2 table catalog (0.19x), real poe2 mod export Strength1 (0.07x), real poe2 passive export attributes1 (0.07x), real poe2 gem find Fire (0.35x), real poe2 gem inspect Fireball (0.14x).
+Blood is faster in **97/107** equal-output cases and Goose is faster in **10/107**.
+The median Goose/Blood ratio is **2.68x** and the geometric mean is **1.90x**;
+excluding startup-dominated `route help` cases the geometric mean is **1.41x**.
+Sub-1.00 cases in this run: table export real record-length (0.99x), table catalog (0.81x), real poe1 item export Fireball (0.19x), real poe1 mod export Strength1 (0.06x), real poe1 passive export lava_lash1 (0.08x), real poe2 table catalog (0.25x), real poe2 mod export Strength1 (0.06x), real poe2 passive export attributes1 (0.06x), real poe2 gem find Fire (0.35x), real poe2 gem inspect Fireball (0.14x).
 
-Biggest Blood wins: table export real output dir (4.25x), config unset (3.94x), completion zsh (3.69x).
-Biggest Goose wins: real poe1 mod export Strength1 (0.05x), real poe1 passive export lava_lash1 (0.07x), real poe2 passive export attributes1 (0.07x).
+Biggest Blood wins: item find (5.47x), wiki compare native error (4.40x), route help: passive export (4.28x).
+Biggest Goose wins: real poe2 mod export Strength1 (0.06x), real poe2 passive export attributes1 (0.06x), real poe1 mod export Strength1 (0.06x).
 
 ## Excluded cases
 
@@ -169,19 +169,19 @@ Production files exclude `*_tests.blood` and `*.test.goose`. Tokens are counted 
 | Metric | Blood | Goose | Blood / Goose |
 |---|---:|---:|---:|
 | Production files | 271 | 303 | 0.89x |
-| Production lines | 53542 | 50907 | 1.05x |
-| Production tokens | 613526 | 823385 | 0.75x |
+| Production lines | 53548 | 50907 | 1.05x |
+| Production tokens | 613862 | 823385 | 0.75x |
 | Test files | 187 | 148 | 1.26x |
-| Test lines | 16314 | 14245 | 1.15x |
+| Test lines | 16331 | 14245 | 1.15x |
 
 ## Build, check, test and lint
 
 | Metric | Blood | Goose | Ratio / note |
 |---|---:|---:|---|
-| release build (both compiler caches cold) | 22.06 s | 184.43 s | G/B 8.36x; Blood: ok (rc 0); Goose: ok (rc 0) |
-| check (both compiler caches cold) | 3.32 s | 20.05 s | G/B 6.04x; Blood: ok (rc 0); Goose: ok (rc 0); main package + format check; full 148-suite make check sweep not measured |
-| test suite (both compiler caches cold) | 60.08 s | 385.24 s | G/B 6.41x; Blood: ok listed=0 picked=678 executed=678 passed=678 failed=0 skipped=0 refused=0; Goose: bounded runner wall time 385.24 s; 112 passed, 19 timed out at 20.0 s per-suite bound, 17 failed; sum of per-suite times 1517.55 s (148/148 suites attempted; see .cache/benchmark/goose_suites.json) |
-| lint (both compiler caches cold) | 6.96 s | 12.02 s | G/B 1.73x; Blood: ok: 0 lint findings; Goose: ok (rc 0); linter build + lint run |
+| release build (both compiler caches cold) | 25.24 s | 187.01 s | G/B 7.41x; Blood: ok (rc 0); Goose: ok (rc 0) |
+| check (both compiler caches cold) | 3.08 s | 24.00 s | G/B 7.80x; Blood: ok (rc 0); Goose: ok (rc 0); main package + format check; full 148-suite make check sweep not measured |
+| test suite (both compiler caches cold) | 43.90 s | 421.13 s | G/B 9.59x; Blood: ok listed=0 picked=680 executed=680 passed=680 failed=0 skipped=0 refused=0; Goose: bounded runner wall time 421.13 s; 106 passed, 28 timed out at 20.0 s per-suite bound, 14 failed; sum of per-suite times 1659.08 s (148/148 suites attempted; see .cache/benchmark/goose_suites.json) |
+| lint (both compiler caches cold) | 3.17 s | 14.28 s | G/B 4.51x; Blood: ok: 0 lint findings; Goose: ok (rc 0); linter build + lint run |
 
 Command notes from the systems run:
 

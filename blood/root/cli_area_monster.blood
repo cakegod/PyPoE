@@ -149,16 +149,17 @@ fn cam_area_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdi
         ["WorldAreas", "MapPins", "EndgameMaps", "Tags", "Mods", "MonsterVarieties", "QuestFlags"]
     }
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    let cache = cs_cache_new(root, build, language, game_id)
     for i in 0u64..names.len() {
         let required = (game_id == 1i64 && i < 3u64) || (game_id != 1i64 && i < 3u64)
         if required {
-            let loaded = try { cs_load_table(root, build, language, game_id, names[i].clone())? } catch {
+            let loaded = try { cs_cache_load_req(mut cache, names[i].clone())? } catch {
                 RootError.Failure { message } => return rl_failure(message),
                 RootError.Usage { message, .. } => return rl_usage(route, message),
             }
             tables.push(loaded)
         } else {
-            tables.push(cs_load_optional(root, build, language, game_id, names[i].clone()))
+            tables.push(cs_cache_load(mut cache, names[i].clone()).0.clone())
         }
     }
     let (start, stop) = cs_rows(inv)
@@ -264,15 +265,16 @@ fn cam_monster_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         ["MonsterVarieties", "MonsterTypes", "Tags", "GrantedEffects", "MonsterCategories"]
     }
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    let cache = cs_cache_new(root, build, language, game_id)
     for i in 0u64..names.len() {
         if i == 0u64 {
-            let loaded = try { cs_load_table(root, build, language, game_id, names[i].clone())? } catch {
+            let loaded = try { cs_cache_load_req(mut cache, names[i].clone())? } catch {
                 RootError.Failure { message } => return rl_failure(message),
                 RootError.Usage { message, .. } => return rl_usage(route, message),
             }
             tables.push(loaded)
         } else {
-            tables.push(cs_load_optional(root, build, language, game_id, names[i].clone()))
+            tables.push(cs_cache_load(mut cache, names[i].clone()).0.clone())
         }
     }
     let (start, stop) = cs_rows(inv)
@@ -388,8 +390,9 @@ fn cam_incursion_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
     let build = cs_build(root, cs_opt(inv, "--patch"), 1i64)
     let names = ["IncursionRooms", "Mods", "IncursionArchitect", "MonsterVarieties"]
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    let cache = cs_cache_new(root, build, language, 1i64)
     for i in 0u64..names.len() {
-        let loaded = try { cs_load_table(root, build, language, 1i64, names[i].clone())? } catch {
+        let loaded = try { cs_cache_load_req(mut cache, names[i].clone())? } catch {
             RootError.Failure { message } => return rl_failure(message),
             RootError.Usage { message, .. } => return rl_usage(route, message),
         }

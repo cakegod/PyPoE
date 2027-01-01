@@ -14,16 +14,13 @@ fn bf_empty() -> pypoe_blood.game.Table {
     pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
 }
 
-fn bf_load_opt(root: str, build: str, lang: str, game_id: i64, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let loaded = try { cmb_load_table(root, build, lang, game_id, name)? } catch {
-        RootError.Failure { .. } => bf_empty(),
-        RootError.Usage { .. } => bf_empty(),
-    }
-    loaded
+fn bf_load_opt(mut cache: TableCache, root: str, build: str, lang: str, game_id: i64, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let loaded = cs_cache_load(mut cache, name)
+    if loaded.1 { loaded.0 } else { bf_empty() }
 }
 
-fn bf_load_req(root: str, build: str, lang: str, game_id: i64, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
-    cmb_load_table(root, build, lang, game_id, name)?
+fn bf_load_req(mut cache: TableCache, root: str, build: str, lang: str, game_id: i64, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    cs_cache_load_req(mut cache, name)?
 }
 
 fn bf_text(t: pypoe_blood.game.Table, row: i64, key: str) -> str {
@@ -187,11 +184,11 @@ fn bf_item_body(base: pypoe_blood.game.Table, row: i64, classes: pypoe_blood.gam
     body
 }
 
-fn bf_items(root: str, build: str, lang: str, game_id: i64) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+fn bf_items(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
-    let base = bf_load_req(root, build, lang, game_id, "BaseItemTypes")?
-    let classes = bf_load_opt(root, build, lang, game_id, "ItemClasses")
-    let tags = bf_load_opt(root, build, lang, game_id, "Tags")
+    let base = bf_load_req(mut cache, root, build, lang, game_id, "BaseItemTypes")?
+    let classes = bf_load_opt(mut cache, root, build, lang, game_id, "ItemClasses")
+    let tags = bf_load_opt(mut cache, root, build, lang, game_id, "Tags")
     for row in 0i64..base.count {
         let id = bf_text(base, row, "Id")
         let name = bf_text(base, row, "Name")
@@ -203,11 +200,11 @@ fn bf_items(root: str, build: str, lang: str, game_id: i64) -> Vec<BatchDraft> n
     drafts
 }
 
-fn bf_map_pages(root: str, build: str, lang: str) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_map_pages(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
-    let base = bf_load_opt(root, build, lang, 1i64, "BaseItemTypes")
-    let classes = bf_load_opt(root, build, lang, 1i64, "ItemClasses")
-    let tags = bf_load_opt(root, build, lang, 1i64, "Tags")
+    let base = bf_load_opt(mut cache, root, build, lang, 1i64, "BaseItemTypes")
+    let classes = bf_load_opt(mut cache, root, build, lang, 1i64, "ItemClasses")
+    let tags = bf_load_opt(mut cache, root, build, lang, 1i64, "Tags")
     if base.count == 0i64 || classes.count == 0i64 { return drafts }
     for row in 0i64..base.count {
         let class_ref = bf_int(base, row, "ItemClass")
@@ -224,11 +221,11 @@ fn bf_map_pages(root: str, build: str, lang: str) -> Vec<BatchDraft> needs { std
     drafts
 }
 
-fn bf_skills(root: str, build: str, lang: str) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_skills(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
     let names = skill1_tables()
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
-    for name in names { tables.push(bf_load_opt(root, build, lang, 1i64, name)) }
+    for name in names { tables.push(bf_load_opt(mut cache, root, build, lang, 1i64, name)) }
     if tables.len() == 0u64 || tables[0u64].count == 0i64 { return drafts }
     let rows: Vec<i64> = Vec.new<i64>()
     for row in 0i64..tables[0u64].count { rows.push(row) }
@@ -250,22 +247,22 @@ fn bf_cmp_pages(pages: Vec<CmpPage>, prefix: str, title_prefix: str) -> Vec<Batc
     drafts
 }
 
-fn bf_mods(root: str, build: str, lang: str, game_id: i64) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_mods(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
-    let mods = bf_load_opt(root, build, lang, game_id, "Mods")
+    let mods = bf_load_opt(mut cache, root, build, lang, game_id, "Mods")
     if mods.count == 0i64 { return drafts }
-    let stats = bf_load_opt(root, build, lang, game_id, "Stats")
-    let types = bf_load_opt(root, build, lang, game_id, "ModType")
-    let families = bf_load_opt(root, build, lang, game_id, "ModFamily")
-    let tags = bf_load_opt(root, build, lang, game_id, "Tags")
-    let levels = bf_load_opt(root, build, lang, game_id, "GrantedEffectsPerLevel")
-    let effects = bf_load_opt(root, build, lang, game_id, "GrantedEffects")
-    let templates = bf_load_opt(root, build, lang, game_id, "BuffTemplates")
-    let defs = bf_load_opt(root, build, lang, game_id, "BuffDefinitions")
-    let strings = bf_load_opt(root, build, lang, game_id, "ClientStrings")
-    let keywords = bf_load_opt(root, build, lang, game_id, "KeywordPopups")
+    let stats = bf_load_opt(mut cache, root, build, lang, game_id, "Stats")
+    let types = bf_load_opt(mut cache, root, build, lang, game_id, "ModType")
+    let families = bf_load_opt(mut cache, root, build, lang, game_id, "ModFamily")
+    let tags = bf_load_opt(mut cache, root, build, lang, game_id, "Tags")
+    let levels = bf_load_opt(mut cache, root, build, lang, game_id, "GrantedEffectsPerLevel")
+    let effects = bf_load_opt(mut cache, root, build, lang, game_id, "GrantedEffects")
+    let templates = bf_load_opt(mut cache, root, build, lang, game_id, "BuffTemplates")
+    let defs = bf_load_opt(mut cache, root, build, lang, game_id, "BuffDefinitions")
+    let strings = bf_load_opt(mut cache, root, build, lang, game_id, "ClientStrings")
+    let keywords = bf_load_opt(mut cache, root, build, lang, game_id, "KeywordPopups")
     let extra_name = if game_id == 1i64 { "BaseItemTypes" } else { "SkillGems" }
-    let extra = bf_load_opt(root, build, lang, game_id, extra_name)
+    let extra = bf_load_opt(mut cache, root, build, lang, game_id, extra_name)
     let tables = CmpModTables {
         mods: mods, stats: stats, types: types, families: families, tags: tags,
         levels: levels, effects: effects, buff_templates: templates, buff_definitions: defs,
@@ -278,19 +275,19 @@ fn bf_mods(root: str, build: str, lang: str, game_id: i64) -> Vec<BatchDraft> ne
     bf_cmp_pages(out.pages, "mod_", "Modifier:")
 }
 
-fn bf_passives(root: str, build: str, lang: str, game_id: i64, alternate: bool) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_passives(root: str, build: str, lang: str, game_id: i64, alternate: bool, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
     let first = game_id == 1i64
-    let passives = bf_load_opt(root, build, lang, game_id, "PassiveSkills")
+    let passives = bf_load_opt(mut cache, root, build, lang, game_id, "PassiveSkills")
     if passives.count == 0i64 { return drafts }
-    let alt_table = if first { bf_empty() } else { bf_load_opt(root, build, lang, game_id, "AlternatePassiveSkills") }
+    let alt_table = if first { bf_empty() } else { bf_load_opt(mut cache, root, build, lang, game_id, "AlternatePassiveSkills") }
     let graphs = if first {
-        bf_load_opt(root, build, lang, game_id, "PassiveSkillGraphs")
+        bf_load_opt(mut cache, root, build, lang, game_id, "PassiveSkillGraphs")
     } else {
-        bf_load_opt(root, build, lang, game_id, "PassiveSkillTrees")
+        bf_load_opt(mut cache, root, build, lang, game_id, "PassiveSkillTrees")
     }
-    let stats = bf_load_opt(root, build, lang, game_id, "Stats")
-    let trees = if first { bf_empty() } else { bf_load_opt(root, build, lang, game_id, "AlternateTreeVersions") }
+    let stats = bf_load_opt(mut cache, root, build, lang, game_id, "Stats")
+    let trees = if first { bf_empty() } else { bf_load_opt(mut cache, root, build, lang, game_id, "AlternateTreeVersions") }
     let tables = CmpPassiveTables {
         passives: passives, alternate: alt_table, graphs: graphs, stats: stats, alternate_trees: trees,
     }
@@ -302,7 +299,7 @@ fn bf_passives(root: str, build: str, lang: str, game_id: i64, alternate: bool) 
     bf_cmp_pages(out.pages, "passive_skill_", "Passive Skill:")
 }
 
-fn bf_masteries(root: str, build: str, lang: str) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_masteries(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
     let request = CmpRequest { game_id: 1i64, every: true }
     let out = CmpDrafts {}
@@ -311,12 +308,12 @@ fn bf_masteries(root: str, build: str, lang: str) -> Vec<BatchDraft> needs { std
     bf_cmp_pages(out.pages, "mastery_", "Mastery:")
 }
 
-fn bf_areas(root: str, build: str, lang: str, game_id: i64) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_areas(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
     if game_id == 1i64 {
         let names = ["WorldAreas", "AtlasNode", "MapPins", "FlavourText", "Tags", "Mods", "MonsterVarieties", "NPCs", "NPCTextAudio"]
-        for name in names { tables.push(bf_load_opt(root, build, lang, 1i64, name)) }
+        for name in names { tables.push(bf_load_opt(mut cache, root, build, lang, 1i64, name)) }
         if tables[0u64].count == 0i64 { return drafts }
         for row in 0i64..tables[0u64].count {
             let id = bf_text(tables[0u64].clone(), row, "Id")
@@ -331,7 +328,7 @@ fn bf_areas(root: str, build: str, lang: str, game_id: i64) -> Vec<BatchDraft> n
         return drafts
     }
     let names = ["WorldAreas", "MapPins", "EndgameMaps", "Tags", "Mods", "MonsterVarieties", "QuestFlags"]
-    for name in names { tables.push(bf_load_opt(root, build, lang, 2i64, name)) }
+    for name in names { tables.push(bf_load_opt(mut cache, root, build, lang, 2i64, name)) }
     if tables[0u64].count == 0i64 { return drafts }
     let playable: Vec<bool> = Vec.new<bool>()
     for row in 0i64..tables[0u64].count { playable.push(pypoe_blood.areas.area2_playable(tables[0u64].clone(), tables[6u64].clone(), row)) }
@@ -348,11 +345,11 @@ fn bf_areas(root: str, build: str, lang: str, game_id: i64) -> Vec<BatchDraft> n
     drafts
 }
 
-fn bf_monsters(root: str, build: str, lang: str, game_id: i64) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_monsters(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
     let names = ["MonsterVarieties", "MonsterTypes", "Tags", "GrantedEffects", if game_id == 1i64 { "Mods" } else { "MonsterCategories" }]
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
-    for name in names { tables.push(bf_load_opt(root, build, lang, game_id, name)) }
+    for name in names { tables.push(bf_load_opt(mut cache, root, build, lang, game_id, name)) }
     if tables[0u64].count == 0i64 { return drafts }
     for row in 0i64..tables[0u64].count {
         let id = bf_text(tables[0u64].clone(), row, "Id")
@@ -373,12 +370,12 @@ fn bf_monsters(root: str, build: str, lang: str, game_id: i64) -> Vec<BatchDraft
     drafts
 }
 
-fn bf_incursion(root: str, build: str, lang: str) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_incursion(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
-    let rooms = bf_load_opt(root, build, lang, 1i64, "IncursionRooms")
-    let mods = bf_load_opt(root, build, lang, 1i64, "Mods")
-    let architects = bf_load_opt(root, build, lang, 1i64, "IncursionArchitect")
-    let monsters = bf_load_opt(root, build, lang, 1i64, "MonsterVarieties")
+    let rooms = bf_load_opt(mut cache, root, build, lang, 1i64, "IncursionRooms")
+    let mods = bf_load_opt(mut cache, root, build, lang, 1i64, "Mods")
+    let architects = bf_load_opt(mut cache, root, build, lang, 1i64, "IncursionArchitect")
+    let monsters = bf_load_opt(mut cache, root, build, lang, 1i64, "MonsterVarieties")
     if rooms.count == 0i64 { return drafts }
     let pages = cam_incursion_pages(rooms, mods, architects, monsters, false, lang, Vec.new<str>(), Vec.new<str>(), 0i64, 0i64, true)
     if pages.1.len() > 0u64 { return drafts }
@@ -397,9 +394,9 @@ fn bf_incursion(root: str, build: str, lang: str) -> Vec<BatchDraft> needs { std
     drafts
 }
 
-fn bf_ascendancy(root: str, build: str, lang: str) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_ascendancy(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
-    let table = bf_load_opt(root, build, lang, 2i64, "Ascendancy")
+    let table = bf_load_opt(mut cache, root, build, lang, 2i64, "Ascendancy")
     for row in 0i64..table.count {
         if bf_int(table, row, "Disabled") == 1i64 { continue }
         let id = bf_text(table, row, "Id")
@@ -432,9 +429,21 @@ pub fn batch_family_projection(
     game_id: i64,
     name: str,
 ) -> (Vec<BatchDraft>, i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    let cache = cs_cache_new(root, build, lang, game_id)
+    batch_family_projection_cached(root, build, lang, game_id, name, mut cache)?
+}
+
+pub fn batch_family_projection_cached(
+    root: str,
+    build: str,
+    lang: str,
+    game_id: i64,
+    name: str,
+    mut cache: TableCache,
+) -> (Vec<BatchDraft>, i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
     if name.starts_with("lua-") || name.starts_with("lua ") {
         let topic = "${name[4u64..]}"
-        let exported = module_export_pages(root, build, lang, game_id, topic)?
+        let exported = module_export_pages_cached(root, build, lang, game_id, topic, mut cache)?
         let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
         for page in exported.0 {
             let title = if page.route.len() > 0u64 {
@@ -445,17 +454,17 @@ pub fn batch_family_projection(
         return (drafts, exported.1)
     }
     if name == "uniques" { return (bf_unique_drafts(), 0i64) }
-    if name == "items" { return (bf_items(root, build, lang, game_id)?, 0i64) }
-    if name == "maps" { return (bf_map_pages(root, build, lang), 0i64) }
-    if name == "skills" { return (bf_skills(root, build, lang), 0i64) }
-    if name == "mods" { return (bf_mods(root, build, lang, game_id), 0i64) }
-    if name == "passives" || name == "alt-passives" { return (bf_passives(root, build, lang, 1i64, name == "alt-passives"), 0i64) }
-    if name == "passive" || name == "alternate passive" { return (bf_passives(root, build, lang, 2i64, name == "alternate passive"), 0i64) }
-    if name == "masteries" { return (bf_masteries(root, build, lang), 0i64) }
-    if name == "areas" || name == "area" { return (bf_areas(root, build, lang, game_id), 0i64) }
-    if name == "monsters" { return (bf_monsters(root, build, lang, game_id), 0i64) }
-    if name == "incursion" { return (bf_incursion(root, build, lang), 0i64) }
-    if name == "ascendancy" { return (bf_ascendancy(root, build, lang), 0i64) }
+    if name == "items" { return (bf_items(root, build, lang, game_id, mut cache)?, 0i64) }
+    if name == "maps" { return (bf_map_pages(root, build, lang, mut cache), 0i64) }
+    if name == "skills" { return (bf_skills(root, build, lang, mut cache), 0i64) }
+    if name == "mods" { return (bf_mods(root, build, lang, game_id, mut cache), 0i64) }
+    if name == "passives" || name == "alt-passives" { return (bf_passives(root, build, lang, 1i64, name == "alt-passives", mut cache), 0i64) }
+    if name == "passive" || name == "alternate passive" { return (bf_passives(root, build, lang, 2i64, name == "alternate passive", mut cache), 0i64) }
+    if name == "masteries" { return (bf_masteries(root, build, lang, mut cache), 0i64) }
+    if name == "areas" || name == "area" { return (bf_areas(root, build, lang, game_id, mut cache), 0i64) }
+    if name == "monsters" { return (bf_monsters(root, build, lang, game_id, mut cache), 0i64) }
+    if name == "incursion" { return (bf_incursion(root, build, lang, mut cache), 0i64) }
+    if name == "ascendancy" { return (bf_ascendancy(root, build, lang, mut cache), 0i64) }
     (Vec.new<BatchDraft>(), 0i64)
 }
 

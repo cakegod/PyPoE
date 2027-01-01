@@ -187,14 +187,28 @@ pub fn layout(description: str, word: i64, table: str) -> Vec<Column> fails { Ga
 
 priv fn at_least(patch: str, version: str) -> bool {
     if version.len() == 0 { return true }
-    let actual = patch.split(".")
-    let parts = version.split(".")
-    for i in 0..parts.len() {
-        if i >= actual.len() { return false }
-        let a = parse_i(actual[i])
-        let b = parse_i(parts[i])
+    let mut_ai: u64 = 0u64
+    let mut_vi: u64 = 0u64
+    let done = false
+    while !done {
+        if mut_ai >= patch.len() { return false }
+        let a_end = {
+            let mut_e = mut_ai
+            while mut_e < patch.len() && patch.byte(mut_e) != 46u8 { mut_e += 1u64 }
+            mut_e
+        }
+        let v_end = {
+            let mut_e = mut_vi
+            while mut_e < version.len() && version.byte(mut_e) != 46u8 { mut_e += 1u64 }
+            mut_e
+        }
+        let a = parse_i(patch[mut_ai..a_end])
+        let b = parse_i(version[mut_vi..v_end])
         if !a.1 || !b.1 || a.0 < b.0 { return false }
         if a.0 > b.0 { return true }
+        if v_end >= version.len() { return true }
+        mut_ai = a_end + 1u64
+        mut_vi = v_end + 1u64
     }
     true
 }

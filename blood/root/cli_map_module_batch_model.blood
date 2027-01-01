@@ -145,6 +145,13 @@ pub fn cmb_batch_add(
 }
 
 
+priv fn cmb_write_new(path: str, body: str) -> bool needs { std.sys.Fs } {
+    let fd = try { std.sys.Fs.open(path, std.sys.OpenHow.CreateNew)? } catch { std.sys.IoError { .. } => return false }
+    let wrote = try { std.sys.Fs.write_all(fd, std.bytes.of_str(body).view_of())?; true } catch { std.sys.IoError { .. } => false }
+    let closed = try { std.sys.Fs.close(fd)?; true } catch { std.sys.IoError { .. } => false }
+    wrote && closed
+}
+
 priv fn cmb_batch_add_full(
     mut job: CmbBatch,
     game_id: i64,
@@ -167,9 +174,7 @@ priv fn cmb_batch_add_full(
     if job.directory.len() > 0u64 {
         let file = batch_filename(job.offset + job.pages, title)
         let path = "${job.directory}/${file}"
-        try { std.sys.Fs.write(path, std.bytes.of_str(body))? } catch {
-            std.sys.IoError { .. } => fail cmb_fail("Cannot write $file")
-        }
+        if !cmb_write_new(path, body) { fail cmb_fail("Cannot write $file") }
         let line = if local {
             "{\"title\": null, \"file\": \"$file\", \"text_bytes\": ${body.len()}, \"draft_name\": ${cmb_json_quote(title)}${if hold.len() > 0u64 { ", \"review\": ${cmb_json_quote(hold)}" } else { "" }}}\n"
         } else {

@@ -45,6 +45,49 @@ fn cs_candidate_blobs(root: str, candidates: Vec<str>) -> (bool, Vec<str>, Vec<V
     (true, paths, blobs)
 }
 
+// Per-command table cache. Batch export and module export load the same
+// tables from many families; each table is decoded once per command instead
+// of re-reading the catalogue and schema for every family.
+pub struct TableCache {
+    pub root: str = ""
+    pub build: str = ""
+    pub lang: str = ""
+    pub game_id: i64 = 2i64
+    pub specs: Vec<pypoe_blood.game.TableSpec> = Vec.new<pypoe_blood.game.TableSpec>()
+    pub specs_ready: bool = false
+    pub rows: Map<str, pypoe_blood.game.Table> = Map.new<str, pypoe_blood.game.Table>()
+}
+
+pub fn cs_cache_new(root: str, build: str, lang: str, game_id: i64) -> TableCache {
+    TableCache { root: root.clone(), build: build.clone(), lang: lang.clone(), game_id: game_id, specs: Vec.new<pypoe_blood.game.TableSpec>(), specs_ready: false, rows: Map.new<str, pypoe_blood.game.Table>() }
+}
+
+pub fn cs_cache_load_req(mut cache: TableCache, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    match cache.rows.lookup(name.clone()) {
+        .Some(t) => return t,
+        .None => (),
+    }
+    if !cache.specs_ready {
+        cache.specs = try { pypoe_blood.game.catalog(cache.game_id, cache.build)? } catch {
+            pypoe_blood.game.GameError.Failure { message } => fail cs_load_fail(message),
+            std.sys.IoError { .. } => fail cs_load_fail("Cannot read table catalogue."),
+            std.Malformed { .. } => fail cs_load_fail("Cannot read table catalogue."),
+        }
+        cache.specs_ready = true
+    }
+    let loaded = cs_load_table_with(cache.root, cache.build, cache.lang, cache.game_id, name, cache.specs)?
+    cache.rows.insert(name.clone(), loaded.clone())
+    loaded
+}
+
+pub fn cs_cache_load(mut cache: TableCache, name: str) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let loaded = try { cs_cache_load_req(mut cache, name)? } catch {
+        RootError.Failure { .. } => return (cs_empty_table(), false),
+        RootError.Usage { .. } => return (cs_empty_table(), false),
+    }
+    (loaded, true)
+}
+
 pub fn cs_load_table(
     root: str,
     build: str,
@@ -57,6 +100,17 @@ pub fn cs_load_table(
         std.sys.IoError { .. } => fail cs_load_fail("Cannot read table catalogue."),
         std.Malformed { .. } => fail cs_load_fail("Cannot read table catalogue."),
     }
+    cs_load_table_with(root, build, lang, game_id, name, specs)?
+}
+
+fn cs_load_table_with(
+    root: str,
+    build: str,
+    lang: str,
+    game_id: i64,
+    name: str,
+    specs: Vec<pypoe_blood.game.TableSpec>,
+) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
     let picked = cs_spec_for(specs, name)
     if !picked.0 { fail cs_load_fail("Unknown table: $name") }
     let spec = picked.1

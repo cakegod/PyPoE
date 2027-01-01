@@ -28,43 +28,143 @@ priv fn each_layout(game_id: i64, patch: str) -> Vec<(str, str)> needs { std.sys
 }
 
 pub fn schema(game_id: i64, patch: str, name: str, word: i64) -> Vec<Column> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, GameError } {
+    // Scan schema.tsv once for the requested table instead of building a
+    // vector of every layout. Large routes load many tables in sequence.
+    let source = read_data("schema.tsv")?
+    let prefix = row_prefix(game_id)
     let selected: str = ""
-    for pair in each_layout(game_id, patch)? {
-        if pair.0 == name { selected = pair.1.clone() }
+    let n = source.len()
+    let mut_at: u64 = 0u64
+    while mut_at < n {
+        let end = {
+            let hit = source[mut_at..].find("\n") catch { std.NotFound { .. } => n - mut_at }
+            mut_at + hit
+        }
+        let line = source[mut_at..end]
+        if line.len() >= 3u64 && line.starts_with(prefix) {
+            let p1 = 2u64
+            let t1 = line[p1..].find("\t") catch { std.NotFound { .. } => u64.MAX }
+            if t1 != u64.MAX {
+                let version = line[p1..p1 + t1]
+                let p2 = p1 + t1 + 1u64
+                let t2 = line[p2..].find("\t") catch { std.NotFound { .. } => u64.MAX }
+                if t2 != u64.MAX {
+                    let table = line[p2..p2 + t2]
+                    if table == name && at_least(patch, version) {
+                        selected = line[p2 + t2 + 1u64..].clone()
+                    }
+                }
+            }
+        }
+        if end >= n { break }
+        mut_at = end + 1u64
+    }
+    layout(selected, word, name)?
+}
+
+pub struct SchemaCache {
+    pub game_id: i64 = -1i64
+    pub patch: str = ""
+    pub ready: bool = false
+    pub layouts: Map<str, str> = Map.new<str, str>()
+}
+
+pub fn schema_cached(mut cache: SchemaCache, game_id: i64, patch: str, name: str, word: i64) -> Vec<Column> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, GameError } {
+    if !cache.ready || cache.game_id != game_id || cache.patch != patch {
+        cache.layouts = Map.new<str, str>()
+        for pair in each_layout(game_id, patch)? { cache.layouts.insert(pair.0.clone(), pair.1.clone()) }
+        cache.game_id = game_id
+        cache.patch = patch.clone()
+        cache.ready = true
+    }
+    let selected = match cache.layouts.lookup(name.clone()) {
+        .Some(v) => v,
+        .None => "",
     }
     layout(selected, word, name)?
 }
 
 pub fn catalog(game_id: i64, patch: str) -> Vec<TableSpec> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, GameError } {
+    // Scan the catalogue files without allocating a vector for every line.
     let source = read_data("tables.tsv")?
-    let lines = source.split("\n")
     let prefix = row_prefix(game_id)
     let latest: str = ""
-    for line in lines {
-        if line.len() < 3 || !line.starts_with(prefix) { continue }
-        let first = split_tab_once(line[2u64..].clone())
-        if !first.2 { continue }
-        if at_least(patch, first.0) { latest = first.0.clone() }
+    let n = source.len()
+    let mut_at: u64 = 0u64
+    while mut_at < n {
+        let end = {
+            let hit = source[mut_at..].find("\n") catch { std.NotFound { .. } => n - mut_at }
+            mut_at + hit
+        }
+        let line = source[mut_at..end]
+        if line.len() >= 3u64 && line.starts_with(prefix) {
+            let p1 = 2u64
+            let t1 = line[p1..].find("\t") catch { std.NotFound { .. } => u64.MAX }
+            if t1 != u64.MAX {
+                let version = line[p1..p1 + t1]
+                if at_least(patch, version) { latest = version.clone() }
+            }
+        }
+        if end >= n { break }
+        mut_at = end + 1u64
     }
     let layouts: Map<str, str> = Map.new<str, str>()
-    for pair in each_layout(game_id, patch)? {
-        layouts.insert(pair.0.clone(), pair.1.clone())
+    let schema_source = read_data("schema.tsv")?
+    let sn = schema_source.len()
+    let mut_sat: u64 = 0u64
+    while mut_sat < sn {
+        let end = {
+            let hit = schema_source[mut_sat..].find("\n") catch { std.NotFound { .. } => sn - mut_sat }
+            mut_sat + hit
+        }
+        let line = schema_source[mut_sat..end]
+        if line.len() >= 3u64 && line.starts_with(prefix) {
+            let p1 = 2u64
+            let t1 = line[p1..].find("\t") catch { std.NotFound { .. } => u64.MAX }
+            if t1 != u64.MAX {
+                let version = line[p1..p1 + t1]
+                let p2 = p1 + t1 + 1u64
+                let t2 = line[p2..].find("\t") catch { std.NotFound { .. } => u64.MAX }
+                if t2 != u64.MAX && at_least(patch, version) {
+                    layouts.insert(line[p2..p2 + t2].clone(), line[p2 + t2 + 1u64..].clone())
+                }
+            }
+        }
+        if end >= sn { break }
+        mut_sat = end + 1u64
     }
     let result: Vec<TableSpec> = []
-    for line in lines {
-        if line.len() < 3 || !line.starts_with(prefix) { continue }
-        let first = split_tab_once(line[2u64..].clone())
-        if !first.2 || first.0 != latest { continue }
-        let second = split_tab_once(first.1)
-        if !second.2 { continue }
-        let name = second.0
-        let index = parse_i(second.1)
-        if name.len() < 4 { fail GameError.Failure { message: name.clone() } }
-        let key = name[0..name.len() - 4u64].clone()
-        let description = layouts.lookup(key)
-        if description.is_none() { fail GameError.Failure { message: name.clone() } }
-        if !index.1 { fail GameError.Failure { message: "Invalid schema catalogue." } }
-        result.push(TableSpec { name: name.clone(), header: index.0, description: description.unwrap_or("") })
+    let mut_tat: u64 = 0u64
+    while mut_tat < n {
+        let end = {
+            let hit = source[mut_tat..].find("\n") catch { std.NotFound { .. } => n - mut_tat }
+            mut_tat + hit
+        }
+        let line = source[mut_tat..end]
+        if line.len() >= 3u64 && line.starts_with(prefix) {
+            let p1 = 2u64
+            let t1 = line[p1..].find("\t") catch { std.NotFound { .. } => u64.MAX }
+            if t1 != u64.MAX {
+                let version = line[p1..p1 + t1]
+                let p2 = p1 + t1 + 1u64
+                let t2 = line[p2..].find("\t") catch { std.NotFound { .. } => u64.MAX }
+                if t2 != u64.MAX && version == latest {
+                    let name = line[p2..p2 + t2]
+                    let index = parse_i(line[p2 + t2 + 1u64..])
+                    if name.len() < 4u64 { fail GameError.Failure { message: name.clone() } }
+                    let key = name[0..name.len() - 4u64]
+                    let description = match layouts.lookup(key.clone()) {
+                        .Some(v) => v,
+                        .None => "",
+                    }
+                    if layouts.lookup(key).is_none() { fail GameError.Failure { message: name.clone() } }
+                    if !index.1 { fail GameError.Failure { message: "Invalid schema catalogue." } }
+                    result.push(TableSpec { name: name.clone(), header: index.0, description: description })
+                }
+            }
+        }
+        if end >= n { break }
+        mut_tat = end + 1u64
     }
     result
 }

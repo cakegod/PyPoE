@@ -201,7 +201,7 @@ fn gem_load_table(plan: GemTablePlan, mut d: GemData, i: i64, required: bool, mu
         d.tables.insert(table.name.clone(), gem_table_empty())
         return true
     }
-    let cols = try { pypoe_blood.game.schema(2i64, d.build, table.name, 8i64)? } catch {
+    let cols = try { pypoe_blood.game.schema_cached(mut d.schemas, 2i64, d.build, table.name, 8i64)? } catch {
         std.sys.IoError { .. } => {
             err.push("Unexpected DAT layout for ${table.name}. Check --patch and the local game files.")
             return false

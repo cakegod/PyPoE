@@ -43,6 +43,7 @@ pub struct GemData {
     pub fields: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
     pub tables: Map<str, pypoe_blood.game.Table> = Map.new<str, pypoe_blood.game.Table>()
     pub strings: Map<str, str> = Map.new<str, str>()
+    pub schemas: pypoe_blood.game.SchemaCache = pypoe_blood.game.SchemaCache {}
 }
 
 pub struct SkillData {

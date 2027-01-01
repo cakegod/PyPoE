@@ -61,7 +61,7 @@ pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
     let root_exists = try { std.sys.Fs.exists(root)? } catch { std.sys.IoError { .. } => false }
     if !root_exists { return ci_failure("Cannot read data directory: $root") }
     let patch_req = ci_opt(inv, "--patch")
-    let patch = if patch_req.len() > 0u64 { patch_req.clone() } else { ci_default_patch(2i64) }
+    let patch = cs_build(root, patch_req.clone(), 2i64)
     let lang_req = ci_opt(inv, "--language")
     let lang = if lang_req.len() > 0u64 { language_name(lang_req) } else { "English" }
     let loaded = ci_load(root, 2i64, patch, lang, "Ascendancy")

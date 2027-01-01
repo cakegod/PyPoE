@@ -158,15 +158,27 @@ pub fn passive_graph_index(
     passives: pypoe_blood.game.Table,
     graphs: pypoe_blood.game.Table,
     allow_missing_league: bool,
-) -> (Vec<bool>, Vec<PassiveEdge>, Vec<i64>, Vec<i64>, bool) needs { std.sys.Fs } fails { PassiveError } {
+) -> (Vec<bool>, Vec<PassiveEdge>, Vec<i64>, Vec<i64>, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { PassiveError } {
     let present: Vec<bool> = Vec.new<bool>()
     for _i in 0i64..passives.count { present.push(false) }
     let edges: Vec<PassiveEdge> = Vec.new<PassiveEdge>()
     let owners: Vec<i64> = Vec.new<i64>()
     let mut_genesis = false
+    let files: Vec<str> = Vec.new<str>()
+    for j in 0i64..graphs.count { files.push("${pv_text(graphs, j, "PassiveSkillGraph")}.psg") }
+    let idx = pypoe_blood.storage.Index {}
+    let indexed = pypoe_blood.storage.index_present(root)
+    if indexed && !pypoe_blood.storage.index_data(root, files.view_of(), mut idx, -1i64) {
+        fail PassiveError.Failure { message: "Cannot read passive skill graphs." }
+    }
     for j in 0i64..graphs.count {
-        let file = "${pv_text(graphs, j, "PassiveSkillGraph")}.psg"
-        let loaded = pv_read_file("${root}/${file}")
+        let file = files[j.to_u64()].clone()
+        let loaded: Option<Vec<u8>> = if indexed {
+            let got = pypoe_blood.storage.load(root, file, idx)
+            if got.1 { Option.Some<Vec<u8>>(got.0) } else { Option.None }
+        } else {
+            pv_read_file("${root}/${file}")
+        }
         if loaded.is_none() {
             if allow_missing_league && file.contains("LeagueSkillGraphs") { continue }
             fail PassiveError.Failure { message: file }

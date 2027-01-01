@@ -100,6 +100,7 @@ fn ct_mod_tables() -> CmpModTables {
         strings: ct_empty(),
         keywords: ct_empty(),
         extra: ct_empty(),
+        sell_prices: ct_empty(),
     }
 }
 

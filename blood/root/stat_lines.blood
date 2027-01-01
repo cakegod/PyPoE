@@ -155,15 +155,24 @@ fn csd_resolve(root: str, path: str) -> str needs { std.sys.Fs } {
     ""
 }
 
-pub fn csd_load(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, optional: bool) -> (i64, str) needs { std.sys.Fs } {
+pub fn csd_load(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, optional: bool) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let saved = book.sources.lookup(path.clone())
     if saved.is_some() { return (saved.unwrap_or(-1i64), "") }
-    let chosen = csd_resolve(root, path)
-    if chosen.len() == 0u64 {
-        if optional { return (-1i64, "") }
-        return (-1i64, "Cannot read ${path}")
+    let raw = if pypoe_blood.storage.index_present(root) {
+        let loaded = pypoe_blood.storage.read_path(root, path)
+        if !loaded.1 {
+            if optional && !loaded.2 { return (-1i64, "") }
+            return (-1i64, "Cannot read ${path}")
+        }
+        loaded.0
+    } else {
+        let chosen = csd_resolve(root, path)
+        if chosen.len() == 0u64 {
+            if optional { return (-1i64, "") }
+            return (-1i64, "Cannot read ${path}")
+        }
+        csd_read_file(chosen) ?? Vec.new<u8>()
     }
-    let raw = csd_read_file(chosen) ?? Vec.new<u8>()
     let added = csd_add(mut book, path, lang, raw)
     if !added.0 { return (-1i64, added.1) }
     let file = book.sources.lookup(path.clone())
@@ -319,7 +328,7 @@ priv fn render_csd_stats(
     let mut_ctx = StatContext { first: first, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
     let game_id = if first { 1i64 } else { 2i64 }
     let q_start = mut_ctx.lookups.clone()
-    mut_ctx.lookups = register_stat_lookups(mut q_start, root, ci_default_patch(game_id), lang, game_id)
+    mut_ctx.lookups = register_stat_lookups(mut q_start, root, cs_build(root, "", game_id), lang, game_id)
     let _links = mut_ctx.links.init_links(first)
     let custom = csd_custom(mut mut_ctx.book, first, lang.clone())
     let issues: Vec<str> = Vec.new<str>()
@@ -357,7 +366,7 @@ pub fn quality_stats_fields(
     let mut_ctx = StatContext { first: true, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
     let game_id = if first { 1i64 } else { 2i64 }
     let q_start = mut_ctx.lookups.clone()
-    mut_ctx.lookups = register_stat_lookups(mut q_start, root, ci_default_patch(game_id), lang, game_id)
+    mut_ctx.lookups = register_stat_lookups(mut q_start, root, cs_build(root, "", game_id), lang, game_id)
     let _links = mut_ctx.links.init_links(first)
     let custom = csd_custom(mut mut_ctx.book, first, lang.clone())
     if !custom.0 { issues.push(custom.1.clone()) }

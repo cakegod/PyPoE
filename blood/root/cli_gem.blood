@@ -102,7 +102,7 @@ fn cg_check(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypo
     }
     let language = cg_language(inv)
     if language.starts_with("Invalid language") { return rl_failure(language) }
-    let build = if patch.len() > 0u64 { patch.clone() } else { cs_default_build(2i64) }
+    let build = cs_build(root, patch.clone(), 2i64)
     let client = GemBuild { root: root.clone(), build: build.clone(), lang: language.clone(), digest: cg_digest(root) }
     let old = GemBaseline {}
     let language_for_load = language.clone()
@@ -180,7 +180,7 @@ fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, st
         return rl_failure("Gem output already exists: ${target}")
     }
     let quiet = inv.quiet || cs_has(inv, "--quiet")
-    let build = if patch.len() > 0u64 { patch.clone() } else { cs_default_build(2i64) }
+    let build = cs_build(root, patch.clone(), 2i64)
     let language = cg_language(inv)
     if language.starts_with("Invalid language") { return rl_failure(language) }
     let client = GemBuild { root: root.clone(), build: build.clone(), lang: language.clone(), digest: cg_digest(root) }

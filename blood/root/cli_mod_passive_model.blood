@@ -236,7 +236,8 @@ pub fn cmp_load_mod_tables(root: str, build: str, lang: str, game_id: i64) -> Cm
     let keywords = cs_bulk_optional(root, build, lang, game_id, "KeywordPopups")
     let extra_name = if first { "BaseItemTypes" } else { "SkillGems" }
     let extra = cs_bulk_optional(root, build, lang, game_id, extra_name)
-    CmpModTables { mods, stats, types, families, tags, levels, effects, buff_templates, buff_definitions, strings, keywords, extra }
+    let sell_prices = if first { cs_bulk_optional(root, build, lang, game_id, "ModSellPriceTypes") } else { cs_empty_table() }
+    CmpModTables { mods, stats, types, families, tags, levels, effects, buff_templates, buff_definitions, strings, keywords, extra, sell_prices }
 }
 
 
@@ -244,7 +245,7 @@ pub fn cmp_load_passive_tables(root: str, build: str, lang: str, first: bool) ->
     let game_id = if first { 1i64 } else { 2i64 }
     let passives = try { cmp_required_table(root, build, lang, game_id, "PassiveSkills")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
     let alternate = if first { cs_empty_table() } else { cs_bulk_optional(root, build, lang, game_id, "AlternatePassiveSkills") }
-    let graphs = if first { try { cmp_required_table(root, build, lang, game_id, "PassiveSkillGraphs")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } } } else { cs_bulk_optional(root, build, lang, game_id, "PassiveSkillTrees") }
+    let graphs = try { cmp_required_table(root, build, lang, game_id, "PassiveSkillTrees")? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
     let stats = cs_bulk_optional(root, build, lang, game_id, "Stats")
     let alternate_trees = if first { cs_empty_table() } else { cs_bulk_optional(root, build, lang, game_id, "AlternateTreeVersions") }
     CmpPassiveTables { passives, alternate, graphs, stats, alternate_trees }

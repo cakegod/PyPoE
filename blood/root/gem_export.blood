@@ -103,12 +103,11 @@ pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
 }
 
 fn gr_project_variant(mut batch: GemBatch, data: pypoe_blood.gems.SkillData, pick: pypoe_blood.gems.GemChoice,
-    mut page: pypoe_blood.gems.SkillPage) -> GemRecord needs { std.sys.Fs } {
+    resources: pypoe_blood.gems.GemResources,
+    mut page: pypoe_blood.gems.SkillPage) -> GemRecord needs { pypoe_blood.storage.StorageCodec } {
     let levels = pypoe_blood.gems.GemLevels { timing: pypoe_blood.gems.gem_axis_new(),
         primary: pypoe_blood.gems.gem_axis_new(), requirements: pypoe_blood.gems.gem_axis_new() }
     let audit = pypoe_blood.gems.GemAudit {}
-    let prepared = pypoe_blood.gems.gem_resources_for(data, pick, data.client.root, data.client.lang, false)
-    let resources = prepared.0
     let ok = pypoe_blood.gems.project_gem(data, pick, resources, mut page, mut levels, mut audit)
     let _ = ok
     let fields = pypoe_blood.gems.decoded_gem_fields(page)
@@ -147,6 +146,7 @@ priv fn project_catalogue(mut batch: GemBatch, client: GemBuild, keep_drafts: bo
     if !pypoe_blood.gems.prepare_command_skills(mut skills, choices, mut command_err) {
         return command_err.clone()
     }
+    let resources = pypoe_blood.gems.gem_resources_prepare(skills, choices, client.root, client.lang)
     let mut_index: i64 = 0i64
     while mut_index < choices.len().to_i64() {
         let choice = choices[mut_index.to_u64()].clone()
@@ -163,7 +163,8 @@ priv fn project_catalogue(mut batch: GemBatch, client: GemBuild, keep_drafts: bo
             batch.records.push(record)
         } else {
             let page = pypoe_blood.gems.SkillPage {}
-            let _record = gr_project_variant(mut batch, skills, choice, mut page)
+            let _add_err = pypoe_blood.gems.gem_resources_add(mut resources, skills, choice, client.root, client.lang)
+            let _record = gr_project_variant(mut batch, skills, choice, resources, mut page)
         }
         mut_index += 1i64
     }
@@ -279,7 +280,8 @@ pub fn gem_export(client: GemBuild, query: str, effect: str, quiet: bool) -> (i6
     if !pypoe_blood.gems.prepare_command_skills(mut skills, choices, mut command_err) {
         return (1i64, command_err.clone())
     }
-    let record = gr_project_variant(mut mut_batch, skills, choices[0].clone(), mut page)
+    let prepared = pypoe_blood.gems.gem_resources_for(skills, choices[0].clone(), client.root, client.lang, false)
+    let record = gr_project_variant(mut mut_batch, skills, choices[0].clone(), prepared.0, mut page)
     if record.status == "error" { return (1i64, record.reasons.clone()) }
     if !quiet && record.reasons.len() > 0u64 {
         std.sys.Stdio.eprintln("Review ${record.name} (${record.variant}) · ${record.reasons}")

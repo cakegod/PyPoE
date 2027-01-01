@@ -131,7 +131,7 @@ fn pl_write_graphs() needs { std.sys.Fs } fails { std.sys.IoError } {
 }
 
 test "tree links use visible row and skip trees without targets" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.MemFs, pypoe_blood.storage.StorageCodec } {
         let ok = try { pl_write_graphs()?; true } catch { std.sys.IoError { .. } => false }
         assert ok
         let built = pl_build_graphs()?
@@ -155,7 +155,7 @@ test "tree links use visible row and skip trees without targets" {
 }
 
 test "missing tree graphs fail and empty edge sets emit an empty connection field" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.MemFs, pypoe_blood.storage.StorageCodec } {
         let built = pl_build_graphs()?
         let failed = try {
             passive_graph_index("/no-such-graph-root", built.0, built.1, false)?

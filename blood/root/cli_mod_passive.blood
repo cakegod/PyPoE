@@ -68,6 +68,7 @@ pub struct CmpModTables {
     pub strings: pypoe_blood.game.Table
     pub keywords: pypoe_blood.game.Table
     pub extra: pypoe_blood.game.Table
+    pub sell_prices: pypoe_blood.game.Table
 }
 
 pub struct CmpPassiveTables {

@@ -255,6 +255,10 @@ pub fn area_add_batch_page(mut job: AreaBatch, id: str, body: str, hold: str, lu
     job.stream.push("${title}\t${file}\t${body.len()}\n")
 }
 
+pub fn ar_text_opt_pub(t: pypoe_blood.game.Table, row: i64, name: str) -> (str, bool) {
+    ar_text_opt(t, row, name)
+}
+
 fn ar_text_opt(t: pypoe_blood.game.Table, row: i64, name: str) -> (str, bool) {
     if row < 0i64 || row >= t.count { return ("", false) }
     let col = t.column(name)

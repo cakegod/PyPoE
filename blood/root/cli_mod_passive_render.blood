@@ -133,6 +133,8 @@ pub fn mod_export_tables_at(
     let spawn_col = if first { "SpawnWeight_TagsKeys" } else { "SpawnWeight_Tags" }
     let gen_tags_col = if first { "GenerationWeight_TagsKeys" } else { "GenerationWeight_Tags" }
     let gen_values_col = if first { "GenerationWeight_Values" } else { "GenerationWeightValues" }
+    let prices = pypoe_blood.modifiers.ModPrices {}
+    let currency = pypoe_blood.modifiers.CurrencyIndex {}
     for row in selected.0.clone() {
         let id = cs_table_text(tables.mods, row, "Id")
         let mut_hold = ""
@@ -297,6 +299,19 @@ pub fn mod_export_tables_at(
                 cmp_put(mut mut_b, "generation_weight${j + 1i64}_tag", tag_label)
                 cmp_put(mut mut_b, "generation_weight${j + 1i64}_value", "${gen_values.integer(j)}")
             }
+            if type_key >= 0i64 && mut_type != "SellPriceIsWisdomFragment" {
+                let sell_ids = cs_table_list(tables.types, type_key, "ModSellPriceTypesKeys")
+                for j in 0i64..sell_ids.count {
+                    let resolved = prices.resolve(tables.sell_prices, tables.extra, mut currency, sell_ids.integer(j))
+                    if resolved.1.len() > 0u64 { return resolved.1 }
+                    for at in resolved.0.start..resolved.0.stop {
+                        let slot = at - resolved.0.start + 1i64
+                        let price = prices.items[at.to_u64()]
+                        cmp_put(mut mut_b, "sell_price${slot}_name", price.name)
+                        cmp_put(mut mut_b, "sell_price${slot}_amount", price.amount)
+                    }
+                }
+            }
         }
         cmp_finish(mut mut_b, mut out, "mod", id, mut_hold, false)
     }
@@ -344,7 +359,7 @@ pub fn passive_export_tables_lang(
     let mut_starts: Vec<i64> = Vec.new<i64>()
     let mut_order: Vec<i64> = Vec.new<i64>()
     let mut_genesis = false
-    if !first && !alternate && tables.graphs.count > 0i64 && root.len() > 0u64 {
+    if !alternate && tables.graphs.count > 0i64 && root.len() > 0u64 {
         let graph = try {
             pypoe_blood.passives.passive_graph_index(root, tables.passives, tables.graphs, true)?
         } catch { pypoe_blood.passives.PassiveError.Failure { .. } => return "Cannot read passive skill graphs." }
@@ -359,7 +374,8 @@ pub fn passive_export_tables_lang(
         let mut_name = cs_table_text(source_table, row, "Name")
         if mut_id.len() == 0u64 || mut_name.len() == 0u64 { continue }
         if mut_name.starts_with("[DNT") || mut_name.starts_with("[UNUSED") { continue }
-        let mut_b = cmp_box("Passive skill", 35i64, r.lua, false)
+        let box_width = if first { 27i64 } else { 35i64 }
+        let mut_b = cmp_box("Passive skill", box_width, r.lua, false)
         let mut_hold = ""
         cmp_put(mut mut_b, "id", mut_id)
         let linked_name = if !first { mut_links.keywords(mut_name, pypoe_blood.game.KeywordFlags { strip: true }) } else { mut_name.clone() }
@@ -376,13 +392,6 @@ pub fn passive_export_tables_lang(
         }
         let icon_raw = if alternate { cs_table_text(source_table, row, "DDSIcon") } else { cs_table_text(source_table, row, "Icon_DDSFile") }
         let icon_name = cmp_icon_name(icon_raw)
-        if icon_name.len() > 0u64 { cmp_put(mut mut_b, "icon", icon_name) }
-        if r.images && icon_raw.len() > 0u64 && icon_name.len() > 0u64 {
-            let art_label = "${icon_name} passive skill icon.dds"
-            let exists = false
-            for old in out.art.clone() { if old.label == art_label { exists = true } }
-            if !exists { out.art.push(CmpPage { label: art_label, body: icon_raw.clone(), hold: "", name: "" }) }
-        }
         if alternate {
             let tree = cs_table_ref(source_table, row, "AlternateTreeVersion")
             if tree >= 0i64 && tree < tables.alternate_trees.count {
@@ -399,12 +408,19 @@ pub fn passive_export_tables_lang(
             let flags = ["IsKeystone", "IsNotable", "IsJustIcon", "IsJewelSocket", "IsAscendancyStartingNode", "IsMultipleChoice", "IsMultipleChoiceOption", "IsFree"]
             let keys = ["is_keystone", "is_notable", "is_icon_only", "is_jewel_socket", "is_ascendancy_starting_node", "is_multiple_choice", "is_multiple_choice_option", "is_free"]
             for j in 0u64..flags.len() {
-                if cs_table_int(source_table, row, flags[j].clone()) != 0i64 {
+                if cs_table_bool(source_table, row, flags[j].clone()) {
                     cmp_put(mut mut_b, keys[j].clone(), "True")
                 }
             }
             if cs_table_int(source_table, row, "SkillType") == 1i64 { cmp_put(mut mut_b, "is_atlas_passive", "True") }
-            if cs_table_int(source_table, row, "IsAttribute") != 0i64 { cmp_put(mut mut_b, "is_attribute", "True") }
+            if cs_table_bool(source_table, row, "IsAttribute") { cmp_put(mut mut_b, "is_attribute", "True") }
+        }
+        if icon_name.len() > 0u64 { cmp_put(mut mut_b, "icon", icon_name) }
+        if r.images && icon_raw.len() > 0u64 && icon_name.len() > 0u64 {
+            let art_label = "${icon_name} passive skill icon.dds"
+            let exists = false
+            for old in out.art.clone() { if old.label == art_label { exists = true } }
+            if !exists { out.art.push(CmpPage { label: art_label, body: icon_raw.clone(), hold: "", name: "" }) }
         }
         // Stat slots: PoE 2 AlternatePassiveSkills use StatNMin/Max, regular
         // skills and PoE 1 use StatNValue.
@@ -456,7 +472,7 @@ pub fn passive_export_tables_lang(
             for issue in rendered.1.clone() { mut_hold = cmp_issue(mut_hold, issue) }
         }
         if !alternate || mut_grant.len() > 0u64 { cmp_put(mut mut_b, "stat_text", mut_grant) }
-        if !first && !alternate && mut_starts.len() > 0u64 && row + 1i64 < mut_starts.len().to_i64() && row >= 0i64 {
+        if !alternate && mut_starts.len() > 0u64 && row + 1i64 < mut_starts.len().to_i64() && row >= 0i64 {
             let start_k = mut_starts[row.to_u64()].to_u64()
             let stop_k = mut_starts[row.to_u64() + 1u64].to_u64()
             if start_k <= stop_k && stop_k <= mut_order.len() {
@@ -478,12 +494,12 @@ pub fn passive_export_tables_lang(
             }
         }
         if mut_unfinished { mut_hold = cmp_issue(mut_hold, "Client marks passive flavour_text as unfinished or unused") }
-        let mut_structural = !alternate && (cs_table_int(source_table, row, "IsJustIcon") != 0i64
-            || cs_table_int(source_table, row, "IsJewelSocket") != 0i64
-            || cs_table_int(source_table, row, "IsAscendancyStartingNode") != 0i64
-            || cs_table_int(source_table, row, "IsMultipleChoice") != 0i64
-            || cs_table_int(source_table, row, "IsMultipleChoiceOption") != 0i64
-            || cs_table_int(source_table, row, "IsFree") != 0i64)
+        let mut_structural = !alternate && (cs_table_bool(source_table, row, "IsJustIcon")
+            || cs_table_bool(source_table, row, "IsJewelSocket")
+            || cs_table_bool(source_table, row, "IsAscendancyStartingNode")
+            || cs_table_bool(source_table, row, "IsMultipleChoice")
+            || cs_table_bool(source_table, row, "IsMultipleChoiceOption")
+            || cs_table_bool(source_table, row, "IsFree"))
         if !first && !mut_structural && mut_grant.len() == 0u64 {
             mut_hold = cmp_issue(mut_hold, "No passive description in the client")
         }

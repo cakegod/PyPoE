@@ -12,7 +12,7 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
     let game = if ci_opt(inv, "--game") == "1" { 1i64 } else { 2i64 }
     let first = game == 1i64
     let patch_req = ci_opt(inv, "--patch")
-    let patch = if patch_req.len() > 0u64 { patch_req.clone() } else { ci_default_patch(game) }
+    let patch = cs_build(root, patch_req.clone(), game)
     let lang_req = ci_opt(inv, "--language")
     let lang = if lang_req.len() > 0u64 { language_name(lang_req) } else { "English" }
     let fmt = ci_opt(inv, "--format")
@@ -38,9 +38,46 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         RootError.Usage { .. } => false,
     }
     let _ = rules_loaded
+    let rules = ci_rules(if first { "poe1-excluded.tsv" } else { "item-rules.tsv" })
+    let tags_loaded = ci_load(root, game, patch, lang, "Tags")
+    let hidden_tag_row: i64 = -1i64
+    let scarab_tag: i64 = -1i64
+    if tags_loaded.ok {
+        for t in 0i64..tags_loaded.table.count {
+            let tid = ci_text(tags_loaded.table, t, ["Id"])
+            if tid == "hidden" { hidden_tag_row = t }
+            if tid == "scarab" { scarab_tag = t }
+        }
+    }
     for row in 0i64..base.count {
         let name = ci_text(base, row, ["Name"])
-        if name.len() > 0u64 { sibling(mut titles, name, row) }
+        if name.len() > 0u64 {
+            let class_idx = ci_linked(base, row, ["ItemClass", "ItemClassesKey"])
+            let skip = class_idx < 0i64 || class_idx >= classes.count
+            if !skip {
+                let kind = ci_text(classes, class_idx, ["Id"])
+                let rid = ci_text(base, row, ["Id"])
+                let equipment = ci_linked(base, row, ["ModDomain"]) == 1i64
+                if ci_excluded(rules.clone(), kind.clone(), rid.clone(), equipment && !first, first) { skip = true }
+                if !skip && equipment && hidden_tag_row >= 0i64 {
+                    let refs = ci_list(base, row, if first { ["TagsKeys"] } else { ["Tags"] })
+                    if refs.1 {
+                        for k in 0i64..refs.0.count {
+                            if !refs.0.missing(k) && refs.0.integer(k) == hidden_tag_row { skip = true }
+                        }
+                    }
+                }
+                if !skip && first && kind == "MapFragment" && scarab_tag >= 0i64 {
+                    let refs = ci_list(base, row, ["TagsKeys"])
+                    if refs.1 {
+                        for k in 0i64..refs.0.count {
+                            if !refs.0.missing(k) && refs.0.integer(k) == scarab_tag { skip = true }
+                        }
+                    }
+                }
+            }
+            if !skip { sibling(mut titles, name, row) }
+        }
     }
     let defs = Definitions { entries: [] }
     let item_links = pypoe_blood.game.Links {}
@@ -72,7 +109,6 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
     let flasks_loaded = ci_load(root, game, patch, lang, "Flasks")
     let charges_loaded = ci_load(root, game, patch, lang, "ComponentCharges")
     let flavour_loaded = ci_load(root, game, patch, lang, "FlavourText")
-    let tags_loaded = ci_load(root, game, patch, lang, "Tags")
     let visual_loaded = ci_load(root, game, patch, lang, "ItemVisualIdentity")
     let mods_loaded = ci_load(root, game, patch, "English", "Mods")
     let client_loaded = ci_load(root, game, patch, lang, "ClientStrings")
@@ -94,8 +130,6 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         RootError.Usage { route: r, message } => return ci_usage(r, message),
         RootError.Failure { message } => return ci_failure(message),
     }
-    let rules = ci_rules(if first { "poe1-excluded.tsv" } else { "item-rules.tsv" })
-
     let allowed: Vec<bool> = Vec.new<bool>()
     let by_class = class_terms.len() + class_ids.len() > 0u64
     for _ in 0i64..classes.count { allowed.push(!by_class) }
@@ -278,6 +312,14 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         if first || lua {
             ci_add_field(mut fields, "tags", labels)
             ci_add_field(mut fields, "metadata_id", id)
+            if function_key.len() > 0u64 && client_loaded.ok {
+                let value = ci_client_value(client_loaded.table, function_key, first)
+                if value.len() > 0u64 { ci_add_field(mut fields, "description", value) }
+            }
+            if help_key.len() > 0u64 && client_loaded.ok {
+                let value = ci_client_value(client_loaded.table, help_key, first)
+                if value.len() > 0u64 { ci_add_field(mut fields, "help_text", value) }
+            }
         }
         let req_row = match req_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
         if req_row >= 0i64 && req_loaded.ok {

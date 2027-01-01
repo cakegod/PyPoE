@@ -187,6 +187,15 @@ pub fn cs_table_int(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
     cell.integer(0i64)
 }
 
+pub fn cs_table_bool(t: pypoe_blood.game.Table, row: i64, field: str) -> bool {
+    if row < 0i64 || row >= t.count { return false }
+    let col = t.column(field)
+    if col.size == 0i64 { return false }
+    let cell = t.cells(row, col)
+    if cell.count == 0i64 || cell.missing(0i64) { return false }
+    cell.integer(0i64) != 0i64
+}
+
 pub fn cs_table_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
     if row < 0i64 || row >= t.count { return -1i64 }
     let col = t.column(field)

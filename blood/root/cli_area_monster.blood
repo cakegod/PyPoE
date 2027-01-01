@@ -173,6 +173,32 @@ fn cam_area_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdi
         stop: stop,
         every: lua,
     }
+    let by_id = request.ids.len() > 0u64
+    let terms = if by_id { request.ids.clone() } else { request.names.clone() }
+    if !inv.quiet && terms.len() > 0u64 && tables.len() > 0u64 {
+        let missing: Vec<str> = Vec.new<str>()
+        let mut_matched_total: i64 = 0i64
+        for term in terms.clone() {
+            let mut_found: i64 = 0i64
+            for row in 0i64..tables[0u64].count {
+                let value = pypoe_blood.areas.ar_text_opt_pub(tables[0u64], row, if by_id { "Id" } else { "Name" })
+                if value.1 && value.0 == term { mut_found += 1i64; if by_id { break } }
+            }
+            if mut_found == 0i64 {
+                missing.push(term.clone())
+            } else { mut_matched_total += mut_found }
+        }
+        if game_id == 1i64 && missing.len() > 0u64 && mut_matched_total == 0i64 {
+            let joined = ""
+            for term in missing.clone() {
+                if joined.len() > 0u64 { joined.push(", ") }
+                joined.push(term)
+            }
+            rl_write_err("Warning: No match for ${joined}.")
+        } else if game_id != 1i64 {
+            for term in missing.clone() { rl_write_err("Warning: No match for ${term}.") }
+        }
+    }
     let exported = try { cam_area_export_tables(game_id, tables, request)? } catch {
         pypoe_blood.areas.AreaError.NoMatchingExport { message } => return rl_failure(message),
         pypoe_blood.areas.AreaError.PartialExport { message } => return rl_failure(message),

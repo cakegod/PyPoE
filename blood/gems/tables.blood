@@ -283,6 +283,21 @@ fn gem_row_available(skills: pypoe_blood.game.Table, effects: pypoe_blood.game.T
     false
 }
 
+fn gem_catalogue_offer(mut row_keys: Vec<str>, mut counts: Map<str, i64>,
+    mut item_rows: Vec<i64>, mut item_names: Vec<str>, mut item_keys: Vec<str>,
+    row: i64, text: str) {
+    let label = gem_name(text)
+    if label.len() == 0u64 { return }
+    let key = gem_fold(label, 0i64)
+    if row_keys.contains(key.clone()) { return }
+    row_keys.push(key.clone())
+    let current = match counts.lookup_str(key.clone()) { .Some(v) => v, .None => 0i64 }
+    counts.insert(key.clone(), current + 1i64)
+    item_rows.push(row)
+    item_names.push(label)
+    item_keys.push(key)
+}
+
 /// Catalogue names offered by `gem find`: gem-class base items and effect aliases.
 pub fn gem_catalogue_names(d: GemData) -> Vec<str> {
     let base = gem_table(d, "BaseItemTypes")
@@ -299,32 +314,67 @@ pub fn gem_catalogue_names(d: GemData) -> Vec<str> {
             kinds.push(2i64)
         } else { kinds.push(0i64) }
     }
-    let out: Vec<str> = Vec.new<str>()
-    let seen: Vec<str> = Vec.new<str>()
+    let counts: Map<str, i64> = Map.new<str, i64>()
+    let item_rows: Vec<i64> = Vec.new<i64>()
+    let item_names: Vec<str> = Vec.new<str>()
+    let item_keys: Vec<str> = Vec.new<str>()
     for i in 0i64..base.count {
         let cls = gem_table_int(base, i, "ItemClass")
         let kind = if cls < 0i64 || cls >= classes.count { 0i64 } else { kinds[cls.to_u64()] }
         if kind == 0i64 { continue }
-        if kind == 2i64 && !gem_row_available(skills, effects, granted, i) { continue }
         let raw = gem_table_text(base, i, "Name")
         if raw.len() == 0u64 || raw.contains("[DNT") || raw.contains("[UNUSED") { continue }
-        let display = gem_name(raw)
-        if display.len() == 0u64 { continue }
-        let key = gem_fold(display, 0i64)
-        if seen.contains(key.clone()) { continue }
-        seen.push(key)
-        out.push(display)
+        let aliases: Vec<str> = Vec.new<str>()
+        let available = false
+        if kind == 2i64 {
+            for g in 0i64..skills.count {
+                if gem_table_ref(skills, g, "BaseItemType") != i { continue }
+                let ids = gem_table_list(skills, g, "GemEffects")
+                if !ids.1 { continue }
+                let is_vaal = gem_table_int(skills, g, "IsVaalVariant") == 1i64
+                for j in 0i64..ids.0.count {
+                    if ids.0.missing(j) { continue }
+                    let v = ids.0.integer(j)
+                    if v < 0i64 || v >= effects.count { continue }
+                    let gr = gem_table_ref(effects, v, "GrantedEffect")
+                    if gr < 0i64 || gr >= granted.count { continue }
+                    if is_vaal && gem_table_int(effects, v, "ItemColor") != 3i64 { continue }
+                    let raw_name = gem_table_text(effects, v, "Name")
+                    if raw_name.contains("[DNT") { continue }
+                    available = true
+                    if raw_name.len() > 0u64 { aliases.push(raw_name.clone()) }
+                }
+            }
+            if !available { continue }
+        }
+        let row_keys: Vec<str> = Vec.new<str>()
+        gem_catalogue_offer(mut row_keys, mut counts, mut item_rows, mut item_names, mut item_keys, i, raw.clone())
+        for alias in aliases.clone() {
+            gem_catalogue_offer(mut row_keys, mut counts, mut item_rows, mut item_names, mut item_keys, i, alias)
+        }
     }
-    for v in 0i64..effects.count {
-        let gr = gem_table_ref(effects, v, "GrantedEffect")
-        if gr < 0i64 || gr >= granted.count { continue }
-        let raw = gem_table_text(effects, v, "Name")
-        if raw.len() == 0u64 || raw.contains("[DNT") || raw.contains("[UNUSED") { continue }
-        let display = gem_name(raw)
-        if display.len() == 0u64 { continue }
-        let key = gem_fold(display, 0i64)
-        if seen.contains(key.clone()) { continue }
-        seen.push(key)
+    let out: Vec<str> = Vec.new<str>()
+    let seen: Vec<str> = Vec.new<str>()
+    for j in 0u64..item_rows.len() {
+        let name = item_names[j].clone()
+        let key = item_keys[j].clone()
+        let count = match counts.lookup_str(key) { .Some(v) => v, .None => 0i64 }
+        let display = name.clone()
+        if count > 1i64 {
+            let base_id = gem_table_text(base, item_rows[j], "Id")
+            let label = gem_id_words(base_id)
+            let suffix = label.clone()
+            let fname = gem_fold(name, 0i64)
+            let flabel = gem_fold(label, 0i64)
+            if flabel.len() > fname.len() && flabel.ends_with(" ${fname}") {
+                suffix = "${label[0u64..label.len() - name.len() - 1u64]}"
+            }
+            let tail = if suffix.starts_with("Skill Gem ") { "${suffix[10u64..]}" } else { suffix.clone() }
+            display = "${name} (${tail})"
+        }
+        let skey = gem_fold(display, 0i64)
+        if seen.contains(skey.clone()) { continue }
+        seen.push(skey)
         out.push(display)
     }
     out

@@ -81,7 +81,7 @@ test "invalid item filters return a typed usage error" {
 }
 
 test "definition inheritance handles missing bases and cycles" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let root = "/nonexistent-pypoe-root"
         let defs = Definitions { entries: [] }
         let tags1 = ""
@@ -146,4 +146,12 @@ test "item filter accepts the exact item name property" {
         assert !accepts(filter, other)
         true
     }
+}
+
+test "item filter is UTF-8 safe and exclusion patterns split alternatives" {
+    let filter = item_filter("Fire", "--filter-id")?
+    assert accepts(filter, "ÉSkillGemFireball")
+    assert !accepts(filter, "ÉSkillGemIceball")
+    assert ci_pattern_matches("graftgem|royale", "skillgemfireballroyale")
+    assert !ci_pattern_matches("graftgem|royale", "skillgemfireball")
 }

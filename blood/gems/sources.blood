@@ -40,18 +40,27 @@ fn gem_csd_resolve(root: str, path: str) -> str needs { std.sys.Fs } {
 }
 
 /// Load one CSD file and its includes into the description book.
-pub fn gem_csd_load(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, optional: bool) -> (i64, str) needs { std.sys.Fs } {
+pub fn gem_csd_load(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, optional: bool) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let saved = book.sources.lookup(path.clone())
     if saved.is_some() { return (saved.unwrap_or(-1i64), "") }
-    let chosen = gem_csd_resolve(root, path)
-    if chosen.len() == 0u64 {
-        if optional { return (-1i64, "") }
-        return (-1i64, "Cannot read ${path}")
-    }
-    let raw = try { std.sys.Fs.read(chosen)? } catch {
-        std.sys.IoError { .. } => {
+    let raw = if pypoe_blood.storage.index_present(root) {
+        let loaded = pypoe_blood.storage.read_path(root, path)
+        if !loaded.1 {
+            if optional && !loaded.2 { return (-1i64, "") }
+            return (-1i64, "Cannot read ${path}")
+        }
+        loaded.0
+    } else {
+        let chosen = gem_csd_resolve(root, path)
+        if chosen.len() == 0u64 {
             if optional { return (-1i64, "") }
             return (-1i64, "Cannot read ${path}")
+        }
+        try { std.sys.Fs.read(chosen)? } catch {
+            std.sys.IoError { .. } => {
+                if optional { return (-1i64, "") }
+                return (-1i64, "Cannot read ${path}")
+            }
         }
     }
     if !book.index_utf16(path, raw.view_of(), lang) {
@@ -74,8 +83,138 @@ pub fn gem_csd_load(mut book: pypoe_blood.game.Descriptions, root: str, path: st
     (idx, "")
 }
 
+/// Load one CSD through a prebuilt bundle index.
+pub fn gem_csd_load_idx(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, optional: bool, files: pypoe_blood.storage.Index) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let saved = book.sources.lookup(path.clone())
+    if saved.is_some() { return (saved.unwrap_or(-1i64), "") }
+    let raw = pypoe_blood.storage.load(root, path, files)
+    if raw.1 {
+        return gem_csd_index_raw(mut book, root, path, lang, raw.0, optional, files)
+    }
+    let loaded = pypoe_blood.storage.read_path(root, path)
+    if loaded.1 {
+        return gem_csd_index_raw(mut book, root, path, lang, loaded.0, optional, files)
+    }
+    if optional && !raw.2 && !loaded.2 { return (-1i64, "") }
+    if optional { return (-1i64, "") }
+    (-1i64, "Cannot read ${path}")
+}
+
+fn gem_csd_index_raw(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, raw: Vec<u8>, optional: bool, files: pypoe_blood.storage.Index) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    if !book.index_utf16(path, raw.view_of(), lang) {
+        return (-1i64, "${path}: invalid UTF-16 stat description near ${book.error}")
+    }
+    let hit = book.sources.lookup(path.clone())
+    if hit.is_none() { return (-1i64, "Cannot index ${path}") }
+    let idx = hit.unwrap_or(-1i64)
+    let includes = book.files[idx.to_u64()].includes.clone()
+    let dir = pypoe_blood.source.parent_path(path)
+    for parent in includes {
+        let direct = gem_csd_load_idx(mut book, root, parent, lang, false, files)
+        if direct.0 >= 0i64 { continue }
+        if dir.len() > 0u64 {
+            let nested = gem_csd_load_idx(mut book, root, "${dir}/${parent}", lang, false, files)
+            if nested.0 >= 0i64 { continue }
+        }
+        return (-1i64, direct.1)
+    }
+    (idx, "")
+}
+
+/// Build shared resources and one bundle index for a catalogue projection.
+pub fn gem_resources_prepare(s: SkillData, choices: Vec<GemChoice>, root: str, lang: str) -> GemResources needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let r = GemResources { index: s.index.clone(), book: pypoe_blood.game.Descriptions {},
+        links: pypoe_blood.game.Links {}, files: pypoe_blood.storage.Index {} }
+    let _ = r.links.init_links(false)
+    let terms = gem_table(s.client, "KeywordPopups")
+    if terms.count > 0i64 { r.links.keyword_terms(terms) }
+    if pypoe_blood.storage.index_present(root) {
+        let base = gem_table(s.client, "BaseItemTypes")
+        let paths: Vec<str> = Vec.new<str>()
+        for pick in choices.clone() {
+            gem_paths(mut paths, base, pick.base)
+            if pick.effect < 0i64 { continue }
+            let p = skill_path(s, pick.effect)
+            if !paths.contains(p.clone()) { paths.push(p) }
+            let more = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
+            if more.1 {
+                for j in 0i64..more.0.count {
+                    if more.0.missing(j) { continue }
+                    let ep = skill_path(s, more.0.integer(j))
+                    if !paths.contains(ep.clone()) { paths.push(ep) }
+                }
+            }
+            if is_command(s, pick.effect) {
+                let target = command_target(s, pick.effect)
+                if target >= 0i64 {
+                    let tp = skill_path(s, target)
+                    if !paths.contains(tp.clone()) { paths.push(tp) }
+                }
+            }
+        }
+        for action in s.index.cleric.clone() {
+            let ap = skill_path(s, action)
+            if !paths.contains(ap.clone()) { paths.push(ap) }
+        }
+        let fallbacks = [
+            "Data/StatDescriptions/gem_stat_descriptions.csd",
+            "Data/StatDescriptions/meta_gem_stat_descriptions.csd",
+            "Data/StatDescriptions/stat_descriptions.csd",
+            "Data/StatDescriptions/skill_stat_descriptions.csd",
+            "Data/StatDescriptions/active_skill_gem_stat_descriptions.csd",
+        ]
+        for p in fallbacks { if !paths.contains(p) { paths.push(p.clone()) } }
+        let idx = pypoe_blood.storage.Index {}
+        if pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, -1i64) {
+            r.files = idx
+        }
+    }
+    r
+}
+
+fn gem_load_one(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, files: pypoe_blood.storage.Index) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let loaded = gem_csd_load_idx(mut book, root, path, lang, true, files)
+    if loaded.1.len() > 0u64 { return loaded.1 }
+    ""
+}
+
+/// Load the CSD files needed by one variant into shared resources.
+pub fn gem_resources_add(mut r: GemResources, s: SkillData, pick: GemChoice, root: str, lang: str) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let mut_err = ""
+    if pick.effect < 0i64 { return mut_err }
+    let path = skill_path(s, pick.effect)
+    let e1 = gem_load_one(mut r.book, root, path.clone(), lang, r.files)
+    if e1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = e1 }
+    let extra = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
+    if extra.1 {
+        for i in 0i64..extra.0.count {
+            if extra.0.missing(i) { continue }
+            let e = extra.0.integer(i)
+            let ep = skill_path(s, e)
+            let l2 = gem_load_one(mut r.book, root, ep, lang, r.files)
+            if l2.len() > 0u64 && mut_err.len() == 0u64 { mut_err = l2.clone() }
+        }
+    }
+    if is_command(s, pick.effect) {
+        let target = command_target(s, pick.effect)
+        if target >= 0i64 {
+            let p2 = skill_path(s, target)
+            let l3 = gem_load_one(mut r.book, root, p2, lang, r.files)
+            if l3.len() > 0u64 && mut_err.len() == 0u64 { mut_err = l3.clone() }
+        }
+    }
+    for action in s.index.cleric.clone() {
+        let ap = skill_path(s, action)
+        let l4 = gem_load_one(mut r.book, root, ap, lang, r.files)
+        if l4.len() > 0u64 && mut_err.len() == 0u64 { mut_err = l4.clone() }
+    }
+    let _ = gem_load_one(mut r.book, root, "Data/StatDescriptions/gem_stat_descriptions.csd", lang, r.files)
+    let _ = gem_load_one(mut r.book, root, "Data/StatDescriptions/meta_gem_stat_descriptions.csd", lang, r.files)
+    mut_err
+}
+
 /// Prepare CSD descriptions and keyword links for one gem projection.
-pub fn gem_resources_for(s: SkillData, pick: GemChoice, root: str, lang: str, first: bool) -> (GemResources, str) needs { std.sys.Fs } {
+pub fn gem_resources_for(s: SkillData, pick: GemChoice, root: str, lang: str, first: bool) -> (GemResources, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let book = pypoe_blood.game.Descriptions {}
     let links = pypoe_blood.game.Links {}
     let _ = links.init_links(first)

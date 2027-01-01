@@ -263,10 +263,11 @@ fn bf_mods(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache
     let keywords = bf_load_opt(mut cache, root, build, lang, game_id, "KeywordPopups")
     let extra_name = if game_id == 1i64 { "BaseItemTypes" } else { "SkillGems" }
     let extra = bf_load_opt(mut cache, root, build, lang, game_id, extra_name)
+    let sell_prices = if game_id == 1i64 { bf_load_opt(mut cache, root, build, lang, game_id, "ModSellPriceTypes") } else { cs_empty_table() }
     let tables = CmpModTables {
         mods: mods, stats: stats, types: types, families: families, tags: tags,
         levels: levels, effects: effects, buff_templates: templates, buff_definitions: defs,
-        strings: strings, keywords: keywords, extra: extra,
+        strings: strings, keywords: keywords, extra: extra, sell_prices: sell_prices,
     }
     let request = CmpRequest { game_id: game_id, every: true }
     let out = CmpDrafts {}

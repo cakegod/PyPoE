@@ -19,11 +19,15 @@ pub fn ci_rules(file_name: str) -> Vec<CiRule> needs { std.sys.Fs } {
 
 
 pub fn ci_pattern_matches(pattern: str, text: str) -> bool {
-    let filter = try { item_filter(pattern, "--filter")? } catch {
-        RootError.Usage { .. } => return false,
-        RootError.Failure { .. } => return false,
+    for part in pattern.split("|") {
+        if part.len() == 0u64 { continue }
+        let filter = try { item_filter(part, "--filter")? } catch {
+            RootError.Usage { .. } => continue,
+            RootError.Failure { .. } => continue,
+        }
+        if accepts(filter, text) { return true }
     }
-    accepts(filter, text)
+    false
 }
 
 
@@ -181,7 +185,7 @@ pub fn ci_gem_find(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdi
     let root_exists = try { std.sys.Fs.exists(root)? } catch { std.sys.IoError { .. } => false }
     if !root_exists { return ci_failure("Cannot read data directory: $root") }
     let patch_opt = ci_opt(inv, "--patch")
-    let patch = if patch_opt.len() > 0u64 { patch_opt.clone() } else { ci_default_patch(2i64) }
+    let patch = cs_build(root, patch_opt.clone(), 2i64)
     let lang_req = ci_opt(inv, "--language")
     let cfg = ci_opt(inv, "--config")
     let raw_lang = if lang_req.len() > 0u64 { lang_req.clone() } else if cfg.len() > 0u64 {
@@ -226,7 +230,7 @@ pub fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { std.s
     if !root_exists { return ci_failure("Cannot read data directory: $root") }
     let requested_patch = ci_opt(inv, "--patch")
     let game = if requested_patch.len() > 0u64 && !requested_patch.contains("1") { 2i64 } else { 2i64 }
-    let patch = if requested_patch.len() > 0u64 { requested_patch.clone() } else { ci_default_patch(game) }
+    let patch = cs_build(root, requested_patch.clone(), game)
     let lang_req = ci_opt(inv, "--language")
     let lang = if lang_req.len() > 0u64 { language_name(lang_req) } else { "English" }
     let classes_loaded = ci_load(root, 2i64, patch, lang, "ItemClasses")

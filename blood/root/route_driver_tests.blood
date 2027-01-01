@@ -267,6 +267,8 @@ test "export route drivers emit drafts from synthetic tables" {
             ("Icon_DDSFile", RdValue.Str("Art/2DArt/SkillIcons/passives/fire.dds")),
         ]]
         assert rd_put_table(root, "PassiveSkills", rd_safe(2i64, g2, "PassiveSkills", passives))
+        let trees: Vec<Vec<(str, RdValue)>> = []
+        assert rd_put_table(root, "PassiveSkillTrees", rd_safe(2i64, g2, "PassiveSkillTrees", trees))
         let pass_out = td.join("passives") ?? ""
         let rc_pass = run_routes(["pypoe", "passive", "export", "--data-dir", root.clone(), "--id", "passive_fire", "--output-dir", pass_out.clone()])
         assert rc_pass == 0i64
@@ -366,6 +368,8 @@ test "export route drivers emit drafts from synthetic tables" {
         let meffects: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("EffectFire"))]]
         assert rd_put_table(root, "PassiveSkillMasteryGroups", rd_safe(1i64, g1, "PassiveSkillMasteryGroups", mgroups))
         assert rd_put_table(root, "PassiveSkills", rd_safe(1i64, g1, "PassiveSkills", mpassives))
+        let mtrees: Vec<Vec<(str, RdValue)>> = []
+        assert rd_put_table(root, "PassiveSkillTrees", rd_safe(1i64, g1, "PassiveSkillTrees", mtrees))
         assert rd_put_table(root, "PassiveSkillMasteryArt", rd_safe(1i64, g1, "PassiveSkillMasteryArt", marts))
         assert rd_put_table(root, "PassiveSkillMasteryEffects", rd_safe(1i64, g1, "PassiveSkillMasteryEffects", meffects))
         let mfile = td.join("mastery.txt") ?? ""

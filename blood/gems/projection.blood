@@ -49,6 +49,7 @@ pub struct GemResources {
     pub index: SkillIndex = SkillIndex {}
     pub book: pypoe_blood.game.Descriptions = pypoe_blood.game.Descriptions {}
     pub links: pypoe_blood.game.Links = pypoe_blood.game.Links {}
+    pub files: pypoe_blood.storage.Index = pypoe_blood.storage.Index {}
 }
 
 fn gem_projection_uncut(mut page: SkillPage, s: SkillData, pick: GemChoice) -> bool {

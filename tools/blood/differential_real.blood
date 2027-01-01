@@ -1,0 +1,360 @@
+// Blood vs Goose differential evidence over the real extracted PoE 1 table.
+// Run from the repository root: tools/blood/blood run tools/blood/differential_real.blood [--write PATH]
+
+struct Case {
+    name: str = ""
+    args: Vec<str> = Vec.new<str>()
+    watch: Vec<str> = Vec.new<str>()
+}
+
+struct Res {
+    rc: i64 = 0i64
+    out: Vec<u8> = Vec.new<u8>()
+    err: Vec<u8> = Vec.new<u8>()
+    files: Vec<(str, str)> = Vec.new<(str, str)>()
+}
+
+struct Opts {
+    write: str = ""
+    blood: str = "blood/pypoe_blood"
+    goose: str = ".cache/goose/pypoe"
+}
+
+fn real_path() -> str { "tests/fixtures/minimal_data" }
+fn real_file() -> str { "tests/fixtures/minimal_data/Data/ItemClasses.datc64" }
+fn work_root() -> str { ".cache/real-differential" }
+
+fn opt_value(opts: Opts, flag: str, fallback: str) -> str {
+    if opts.write.len() > 0u64 && flag == "--write" { return opts.write.clone() }
+    if flag == "--blood" { return opts.blood.clone() }
+    if flag == "--goose" { return opts.goose.clone() }
+    fallback
+}
+
+fn parse_opts(args: Vec<str>) -> Opts {
+    let o = Opts { write: "", blood: "blood/pypoe_blood", goose: ".cache/goose/pypoe" }
+    let i = 0u64
+    while i < args.len() {
+        let a = args[i].clone()
+        if a == "--write" && i + 1u64 < args.len() { o.write = args[i + 1u64].clone(); i += 2u64; continue }
+        if a == "--blood" && i + 1u64 < args.len() { o.blood = args[i + 1u64].clone(); i += 2u64; continue }
+        if a == "--goose" && i + 1u64 < args.len() { o.goose = args[i + 1u64].clone(); i += 2u64; continue }
+        i += 1u64
+    }
+    o
+}
+
+fn exists(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+}
+
+fn is_dir(path: str) -> bool needs { std.sys.Fs } {
+    try { let _ = std.sys.Fs.list(path)?; true } catch { std.sys.IoError { .. } => false }
+}
+
+fn read_all(path: str) -> Vec<u8> needs { std.sys.Fs } {
+    try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
+}
+
+fn read_text(path: str) -> str needs { std.sys.Fs } {
+    try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => ""
+        std.Malformed { .. } => ""
+    }
+}
+
+fn remove_tree(path: str) needs { std.sys.Fs } {
+    try { std.sys.Fs.remove_tree(path)? } catch { std.sys.IoError { .. } => () }
+}
+
+fn make_dirs(path: str) needs { std.sys.Fs } {
+    try { std.sys.Fs.make_dir_all(path)? } catch { std.sys.IoError { .. } => () }
+}
+
+fn write_bytes(path: str, data: Vec<u8>) needs { std.sys.Fs } {
+    try { std.sys.Fs.write(path, data)? } catch { std.sys.IoError { .. } => () }
+}
+
+fn write_text(path: str, text: str) needs { std.sys.Fs } {
+    write_bytes(path, std.bytes.of_str(text))
+}
+
+fn code_of(exit: std.sys.Exit) -> i64 {
+    match exit {
+        .Code { code } => code.to_i64(),
+        .Signal { number } => 128i64 + number.to_i64(),
+        .Unknown => 1i64,
+    }
+}
+
+fn run_capture(base: str, argv: Vec<str>, envs: Vec<str>, timeout_ns: u64) -> (i64, Vec<u8>, Vec<u8>) needs { std.sys.Process } {
+    let cmd = std.sys.command("/usr/bin/env")
+    for e in envs.clone() { std.sys.arg(mut cmd, e.clone()) }
+    std.sys.arg(mut cmd, base.clone())
+    for a in argv.clone() { std.sys.arg(mut cmd, a.clone()) }
+    std.sys.timeout(mut cmd, timeout_ns)
+    let res = try { std.sys.run_bytes(cmd, 64u64 * 1024u64 * 1024u64)? } catch {
+        std.sys.IoError { .. } => return (124i64, Vec.new<u8>(), std.bytes.of_str("[timeout]"))
+    }
+    let rc = if res.timed_out { 124i64 } else { code_of(res.status) }
+    (rc, res.stdout.clone(), res.stderr.clone())
+}
+
+fn env_override() -> Vec<str> {
+    let vals: Vec<str> = Vec.new<str>()
+    vals.push("LANG=C.UTF-8")
+    vals.push("LD_LIBRARY_PATH=.cache/arrow-sdk:.cache/goose-toolchain/sysroot/usr/lib/x86_64-linux-gnu")
+    vals
+}
+
+fn sha256_hex_bytes(data: [u8]) -> str needs { std.sys.Process } {
+    // Use sha256sum over a temporary file to avoid a second SHA-256 implementation.
+    let tmp = ".cache/real-differential/.sha-tmp"
+    write_bytes(tmp, data.to_vec())
+    let cmd = std.sys.command("/usr/bin/sha256sum")
+    std.sys.arg(mut cmd, tmp.clone())
+    let out = try { std.sys.run_bytes(cmd, 4096u64)? } catch { std.sys.IoError { .. } => return "" }
+    let text = std.text.from_utf8_lossy(out.stdout.view_of())
+    let sp = text.find(" ") catch { std.NotFound { .. } => return "" }
+    text[0u64..sp].clone()
+}
+
+fn sha256_file(path: str) -> str needs { std.sys.Process } {
+    let cmd = std.sys.command("/usr/bin/sha256sum")
+    std.sys.arg(mut cmd, path.clone())
+    let out = try { std.sys.run_bytes(cmd, 4096u64)? } catch { std.sys.IoError { .. } => return "" }
+    let text = std.text.from_utf8_lossy(out.stdout.view_of())
+    let sp = text.find(" ") catch { std.NotFound { .. } => return "" }
+    text[0u64..sp].clone()
+}
+
+fn real_digest() -> str needs { std.sys.Process } {
+    sha256_file(real_file())
+}
+
+fn walk_files(dir: str, base: str, mut out: Vec<str>) needs { std.sys.Fs } {
+    let entries = try { std.sys.Fs.list(dir)? } catch { std.sys.IoError { .. } => return }
+    for e in entries {
+        let child = "${dir}/${e.name}"
+        let rel = if base.len() > 0u64 { "${base}/${e.name}" } else { e.name.clone() }
+        if e.kind is std.sys.FileKind.Dir {
+            walk_files(child, rel, mut out)
+        } else {
+            out.push(rel)
+        }
+    }
+}
+
+fn collect_watch(pattern: str, workdir: str, mut out: Vec<(str, str)>) needs { std.sys.Fs, std.sys.Process } {
+    let target = "${workdir}/${pattern}"
+    if is_dir(target) {
+        let files: Vec<str> = Vec.new<str>()
+        walk_files(target, pattern.clone(), mut files)
+        files.sort()
+        for rel in files { out.push((rel.clone(), sha256_file("${workdir}/${rel}"))) }
+    } else if exists(target) {
+        out.push((pattern.clone(), sha256_file(target)))
+    }
+}
+
+fn run_case(base: str, case_args: Vec<str>, workdir: str, watch: Vec<str>) -> Res needs { std.sys.Fs, std.sys.Process } {
+    remove_tree(workdir)
+    make_dirs(workdir)
+    let resolved: Vec<str> = Vec.new<str>()
+    for a in case_args.clone() { resolved.push(a.replace("{WORK}", workdir.clone())) }
+    let (rc, out, err) = run_capture(base, resolved, env_override(), 120000000000u64)
+    let marker = workdir.clone()
+    let marker_bytes = std.bytes.of_str(marker)
+    let out_norm = normalize_bytes(out, marker_bytes.view_of())
+    let err_norm = normalize_bytes(err, marker_bytes.view_of())
+    let files: Vec<(str, str)> = Vec.new<(str, str)>()
+    for w in watch.clone() { collect_watch(w, workdir.clone(), mut files) }
+    files.sort_by { a, b => std.text.cmp(a.0.clone(), b.0.clone()) }
+    Res { rc: rc, out: out_norm, err: err_norm, files: files }
+}
+
+fn normalize_bytes(data: Vec<u8>, needle: [u8]) -> Vec<u8> {
+    if needle.len() == 0u64 { return data.clone() }
+    let out = Vec.new<u8>()
+    let i = 0u64
+    while i < data.len() {
+        if i + needle.len() <= data.len() {
+            let hit = true
+            for j in 0u64..needle.len() {
+                if data[i + j] != needle[j] { hit = false; break }
+            }
+            if hit {
+                for c in std.bytes.of_str("{WORK}").view_of() { out.push(c) }
+                i += needle.len()
+                continue
+            }
+        }
+        out.push(data[i])
+        i += 1u64
+    }
+    out
+}
+
+fn vec_eq(a: Vec<u8>, b: Vec<u8>) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0u64..a.len() { if a[i] != b[i] { return false } }
+    true
+}
+
+fn res_equal(a: Res, b: Res) -> bool {
+    a.rc == b.rc && vec_eq(a.out, b.out) && vec_eq(a.err, b.err) && pairs_eq(a.files, b.files)
+}
+
+fn pairs_eq(a: Vec<(str, str)>, b: Vec<(str, str)>) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0u64..a.len() {
+        if a[i].0 != b[i].0 || a[i].1 != b[i].1 { return false }
+    }
+    true
+}
+
+fn shorten(data: Vec<u8>, limit: u64) -> str {
+    let text = std.text.from_utf8_lossy(data.view_of()).replace("\n", "\\n")
+    if text.len() <= limit { return text }
+    // keep valid UTF-8 boundary
+    let at = std.text.floor_char_boundary(text.clone(), limit)
+    "${text[0u64..at]}…"
+}
+
+fn describe(r: Res) -> str {
+    "rc=${r.rc}, stdout=${r.out.len()} bytes `${shorten(r.out.clone(), 80u64)}`, stderr=${r.err.len()} bytes `${shorten(r.err.clone(), 160u64)}`, files=${r.files.len()}"
+}
+
+fn cases() -> Vec<Case> {
+    let data = real_path()
+    let out: Vec<Case> = Vec.new<Case>()
+    out.push(Case { name: "table find all g1", args: ["table", "find", "--game", "1"] })
+    out.push(Case { name: "table find ItemClasses g1", args: ["table", "find", "ItemClasses", "--game", "1"] })
+    out.push(Case { name: "table find class g1", args: ["table", "find", "class", "--game", "1"] })
+    out.push(Case { name: "table find missing g1", args: ["table", "find", "NoSuchTable", "--game", "1"] })
+    out.push(Case { name: "table find default game", args: ["table", "find", "ItemClasses"] })
+    out.push(Case { name: "table export real default", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "ItemClasses"] })
+    out.push(Case { name: "table export real compact", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "ItemClasses", "--compact"] })
+    out.push(Case { name: "table export real objects", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "ItemClasses", "--objects"] })
+    out.push(Case { name: "table export real ascii", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "ItemClasses", "--ascii"] })
+    out.push(Case { name: "table export real record length", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "ItemClasses", "--record-length"] })
+    out.push(Case { name: "table export real virtual fields", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "ItemClasses", "--virtual-fields"] })
+    out.push(Case { name: "table export real objects compact ascii", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "ItemClasses", "--objects", "--compact", "--ascii"] })
+    out.push(Case { name: "table export real output file", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "ItemClasses", "-o", "{WORK}/out.json"], watch: ["out.json"] })
+    out.push(Case { name: "table export real output dir", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "ItemClasses", "--output-dir", "{WORK}/out"], watch: ["out"] })
+    out.push(Case { name: "table export real parquet", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "ItemClasses", "--format", "parquet", "--output-dir", "{WORK}/out"], watch: ["out"] })
+    out.push(Case { name: "table export real unknown table", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", data.clone(), "NoSuchTable"] })
+    out.push(Case { name: "table export real missing data dir", args: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{WORK}/missing", "ItemClasses"] })
+    out
+}
+
+fn commas(n: u64) -> str {
+    let s = "${n}"
+    let out = ""
+    for i in 0u64..s.len() {
+        if i > 0u64 && (s.len() - i) % 3u64 == 0u64 { out.push(",") }
+        out.push_scalar(s.byte(i).to_u32())
+    }
+    out
+}
+
+fn render_md(cases: Vec<Case>, results: Vec<(str, Res, Res)>, bg_matches: i64, bg_diffs: i64) -> str needs { std.sys.Fs, std.sys.Process } {
+    let lines = Vec.new<str>()
+    lines.push("# Blood vs Goose differential evidence on real game data")
+    lines.push("")
+    lines.push("Generated by `blood run tools/blood/differential_real.blood -- --write docs/blood-real-differential.md`.")
+    lines.push("")
+    let size = read_all(real_file()).len()
+    lines.push("Real input: `tests/fixtures/minimal_data/Data/ItemClasses.datc64`")
+    lines.push("(${commas(size)} bytes, SHA-256 `${real_digest()}`), the")
+    lines.push("largest and only real extracted game-data table in the repository.")
+    lines.push("No DAT bytes are generated by this runner; the replay fixture and bundle fixtures are synthetic and")
+    lines.push("are not counted as real game data.")
+    lines.push("")
+    lines.push("- Cases: **${cases.len()}**")
+    lines.push("- Blood = Goose: **${bg_matches}** (differences: **${bg_diffs}**)")
+    lines.push("")
+    lines.push("| Case | Blood = Goose | Blood rc | Goose rc |")
+    lines.push("|---|---|---:|---:|")
+    for item in results.clone() {
+        let same = res_equal(item.1.clone(), item.2.clone())
+        lines.push("| ${item.0} | ${if same { "yes" } else { "NO" }} | ${item.1.rc} | ${item.2.rc} |")
+    }
+    lines.push("")
+    lines.push("## Details")
+    lines.push("")
+    for item in results.clone() {
+        lines.push("### ${item.0}")
+        lines.push("")
+        lines.push("- **Blood**: ${describe(item.1.clone())}")
+        lines.push("- **Goose**: ${describe(item.2.clone())}")
+        lines.push("")
+    }
+    lines.push("## Scope and data limit")
+    lines.push("")
+    lines.push("This is the largest real extracted game-data set in the repository.")
+    lines.push("It proves full-table parsing, schema handling, JSON/Parquet serialization")
+    lines.push("and CLI behavior on one real PoE 1 table. It is not a full client run:")
+    lines.push("the repository has no complete game installation, no PoE 2 `Bundles2/_.index.bin`")
+    lines.push("with bundles, and no multi-table real build for route exports.")
+    lines.push("")
+    lines.push("To run full real-data parity for every route, provide either a complete")
+    lines.push("extracted PoE 1 build (`Data/*.datc64` for the selected patch) or a PoE 2")
+    lines.push("download folder containing `Bundles2/_.index.bin`, its `.bundle.bin` files")
+    lines.push("and the matching patch version. The Goose replay fixture (`goose/tests/fixtures/replay/files.b64`)")
+    lines.push("is explicitly documented as synthetic, so it is not real game data.")
+    let out = std.text.join(lines, "\n")
+    out.push("\n")
+    out
+}
+
+fn render_text(cases: Vec<Case>, results: Vec<(str, Res, Res)>, bg_matches: i64, bg_diffs: i64) -> str {
+    let lines = Vec.new<str>()
+    lines.push("cases=${cases.len()} blood_goose=${bg_matches}/${cases.len()} differences=${bg_diffs}")
+    for item in results.clone() {
+        if !res_equal(item.1.clone(), item.2.clone()) {
+            lines.push("DIFF ${item.0}: blood=(${describe(item.1.clone())}) goose=(${describe(item.2.clone())})")
+        }
+    }
+    let out = std.text.join(lines, "\n")
+    out.push("\n")
+    out
+}
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process } fails { std.sys.IoError } {
+    let opts = parse_opts(std.os.args())
+    if !exists(opts.blood.clone()) {
+        std.sys.Stdio.eprintln("missing input: ${opts.blood}")
+        return 2u8
+    }
+    if !exists(opts.goose.clone()) {
+        std.sys.Stdio.eprintln("missing input: ${opts.goose}")
+        return 2u8
+    }
+    if !exists(real_file()) {
+        std.sys.Stdio.eprintln("missing input: ${real_file()}")
+        return 2u8
+    }
+    remove_tree(work_root())
+    make_dirs(work_root())
+    let cases = cases()
+    let results: Vec<(str, Res, Res)> = Vec.new<(str, Res, Res)>()
+    let bg_matches = 0i64
+    let bg_diffs = 0i64
+    for case in cases.clone() {
+        let stem = case.name.replace(" ", "_")
+        let wb = "${work_root()}/${stem}/blood"
+        let wg = "${work_root()}/${stem}/goose"
+        let rb = run_case(opts.blood.clone(), case.args.clone(), wb, case.watch.clone())
+        let rg = run_case(opts.goose.clone(), case.args.clone(), wg, case.watch.clone())
+        if res_equal(rb.clone(), rg.clone()) { bg_matches += 1i64 } else { bg_diffs += 1i64 }
+        results.push((case.name.clone(), rb, rg))
+    }
+    let md = render_md(cases.clone(), results.clone(), bg_matches, bg_diffs)
+    if opts.write.len() > 0u64 {
+        write_text(opts.write.clone(), md)
+        std.sys.Stdio.eprintln("wrote ${opts.write}")
+    }
+    std.sys.Stdio.write_out(std.bytes.of_str(render_text(cases.clone(), results.clone(), bg_matches, bg_diffs)).view_of())?
+    if bg_diffs == 0i64 { 0u8 } else { 1u8 }
+}

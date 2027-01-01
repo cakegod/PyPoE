@@ -1,0 +1,213 @@
+// Compare Blood and the Goose CLI on table export/find cases.
+/// Usage: blood run tools/blood/compare-goose.blood -- [--write docs/blood-goose-parity.md]
+namespace blood_compare_goose
+
+struct Proc {
+    rc: i64 = 0i64
+    stdout: Vec<u8> = Vec.new<u8>()
+    stderr: Vec<u8> = Vec.new<u8>()
+}
+
+fn status_code(st: std.sys.Exit) -> i64 {
+    match st {
+        .Code { code } => code.to_i64(),
+        .Signal { number } => -number.to_i64(),
+        .Unknown => -1i64,
+    }
+}
+
+fn same_bytes(a: [u8], b: [u8]) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() { if a[i] != b[i] { return false } }
+    true
+}
+
+fn concat(a: Vec<str>, b: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for x in a.clone() { out.push(x.clone()) }
+    for x in b.clone() { out.push(x.clone()) }
+    out
+}
+
+fn base_env() -> Vec<str> needs { std.sys.Env } {
+    let out: Vec<str> = Vec.new<str>()
+    for pair in std.sys.Env.vars() { out.push("${pair.0}=${pair.1}") }
+    out
+}
+
+fn goose_env(root: str) -> Vec<str> needs { std.sys.Env, std.sys.Fs } {
+    let out: Vec<str> = Vec.new<str>()
+    let lib = "${root}/.cache/goose-toolchain/sysroot/usr/lib/x86_64-linux-gnu"
+    let old_lib = std.sys.Env.var_non_empty("LD_LIBRARY_PATH")
+    let ld = match old_lib {
+        .Some(v) => "${lib}:${v}",
+        .None => lib.clone(),
+    }
+    for pair in std.sys.Env.vars() {
+        if pair.0 == "LD_LIBRARY_PATH" || pair.0 == "GOOSE_HOME" || pair.0 == "TMPDIR" || pair.0 == "XDG_CACHE_HOME" { continue }
+        out.push("${pair.0}=${pair.1}")
+    }
+    out.push("LD_LIBRARY_PATH=${ld}")
+    for entry in [("GOOSE_HOME", "home"), ("TMPDIR", "tmp"), ("XDG_CACHE_HOME", "xdg")] {
+        let path = "${root}/.cache/goose/${entry.1}"
+        std.sys.Fs.make_dir_all(path) catch { std.sys.IoError { .. } => () }
+        out.push("${entry.0}=${path}")
+    }
+    out
+}
+
+fn run_cmd(argv: Vec<str>, root: str, env: Vec<str>, apply_env: bool) -> Proc needs { std.sys.Process } {
+    let p = Proc {}
+    if argv.len() == 0u64 { p.rc = 127i64; return p }
+    let cmd = std.sys.command(argv[0].clone())
+    for i in 1..argv.len() { std.sys.arg(mut cmd, argv[i].clone()) }
+    std.sys.in_dir(mut cmd, root)
+    if apply_env { cmd.env = .Some(env.clone()) }
+    let out = std.sys.run_bytes(cmd, 0u64) catch { std.sys.IoError { .. } => { p.rc = 127i64; return p } }
+    p.rc = status_code(out.status)
+    p.stdout = out.stdout.clone()
+    p.stderr = out.stderr.clone()
+    p
+}
+
+fn pad_right(s: str, width: u64) -> str {
+    let out = s.clone()
+    while out.len() < width { out.push(" ") }
+    out
+}
+
+fn pad_left(s: str, width: u64) -> str {
+    let out = ""
+    let pad = if s.len() < width { width - s.len() } else { 0u64 }
+    for _ in 0..pad { out.push(" ") }
+    out.push(s)
+    out
+}
+
+fn comma_u64(n: u64) -> str {
+    let digits = "${n}"
+    let out = ""
+    for i in 0..digits.len() {
+        if i > 0u64 && (digits.len() - i) % 3u64 == 0u64 { out.push(",") }
+        out.push(digits[i..i + 1u64].clone())
+    }
+    out
+}
+
+fn hex_of(data: Vec<u8>) -> str { std.enc.hex_32(std.crypto.sha256(data.view_of())) }
+
+fn trimmed(v: Vec<u8>) -> str {
+    std.text.from_utf8_lossy(v.view_of()).trim().clone()
+}
+
+fn bytes_repr(data: Vec<u8>) -> str {
+    let out = "b'"
+    for b in data.clone() {
+        if b == 39u8 || b == 92u8 { out.push("\\"); out.push_scalar(b.to_u32()) }
+        else if b == 10u8 { out.push("\\n") }
+        else if b == 13u8 { out.push("\\r") }
+        else if b == 9u8 { out.push("\\t") }
+        else if b >= 32u8 && b < 127u8 { out.push_scalar(b.to_u32()) }
+        else {
+            let hi = b / 16u8
+            let lo = b % 16u8
+            out.push("\\x")
+            out.push_scalar((if hi < 10u8 { 48u8 + hi } else { 87u8 + hi }).to_u32())
+            out.push_scalar((if lo < 10u8 { 48u8 + lo } else { 87u8 + lo }).to_u32())
+        }
+    }
+    out.push("'")
+    out
+}
+
+fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process } {
+    let args = std.os.args()
+    let write_target = ""
+    let i = 0u64
+    while i < args.len() {
+        if args[i] == "--write" {
+            if i + 1u64 >= args.len() {
+                std.sys.Stdio.write_err_bytes(std.bytes.of_str("error: --write expects a path\n").view_of()) ?? ()
+                return 2u8
+            }
+            write_target = args[i + 1u64].clone()
+            i += 2u64
+        } else {
+            std.sys.Stdio.write_err_bytes(std.bytes.of_str("usage: compare-goose.blood [--write PATH]\n").view_of()) ?? ()
+            return 2u8
+        }
+    }
+    let root = std.path.resolve(".") catch { std.sys.IoError { .. } => "." }
+    let blood = "${root}/blood/pypoe_blood"
+    let blood_exists = std.sys.Fs.exists(blood) catch { std.sys.IoError { .. } => false }
+    if !blood_exists { blood = "${root}/.cache/pypoe-blood" }
+    let goose = "${root}/.cache/goose/pypoe"
+    let blood_exists2 = std.sys.Fs.exists(blood) catch { std.sys.IoError { .. } => false }
+    if !blood_exists2 {
+        std.sys.Stdio.write_err_bytes(std.bytes.of_str("missing blood binary: ${blood}\n").view_of()) ?? ()
+        return 2u8
+    }
+    let goose_exists = std.sys.Fs.exists(goose) catch { std.sys.IoError { .. } => false }
+    if !goose_exists {
+        std.sys.Stdio.write_err_bytes(std.bytes.of_str("missing goose binary: ${goose}\n").view_of()) ?? ()
+        return 2u8
+    }
+    let benv = base_env()
+    let genv = goose_env(root)
+    let base: Vec<str> = ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "tests/fixtures/minimal_data", "ItemClasses"]
+    let cases: Vec<(str, Vec<str>)> = Vec.new<(str, Vec<str>)>()
+    cases.push(("default", []))
+    cases.push(("compact", ["--compact"]))
+    cases.push(("virtual", ["--virtual-fields"]))
+    cases.push(("ascii", ["--ascii"]))
+    cases.push(("objects+lengths", ["--objects", "--record-length"]))
+    cases.push(("objects+compact", ["--objects", "--compact"]))
+    cases.push(("objects+lengths+compact", ["--objects", "--record-length", "--compact"]))
+    cases.push(("objects+ascii", ["--objects", "--ascii"]))
+    cases.push(("all flags", ["--objects", "--record-length", "--virtual-fields", "--ascii", "--compact"]))
+    let failures = 0i64
+    let out = "# Blood output parity evidence (Blood, Goose)\n\nGenerated by `tools/blood/compare-goose.blood`.\n\n| Case | Bytes | SHA-256 | Blood=Goose |\n|---|---:|---|---|\n"
+    for entry in cases.clone() {
+        let full = concat(base.clone(), entry.1.clone())
+        let b = run_cmd(concat([blood.clone()], full.clone()), root, benv.clone(), false)
+        let g = run_cmd(concat([goose.clone()], full.clone()), root, genv.clone(), true)
+        let same = b.rc == g.rc && b.rc == 0i64 && same_bytes(b.stdout.view_of(), g.stdout.view_of())
+        let digest = hex_of(b.stdout.clone())
+        out.push("| ${entry.0} | ${comma_u64(b.stdout.len())} | `${digest}` | ${if same { "yes" } else { "NO" }} |\n")
+        let line = "${pad_right(entry.0.clone(), 28u64)} ${pad_left("${b.stdout.len()}", 7u64)} bytes  sha256=${digest[0..16u64]}  ${if same { "OK" } else { "MISMATCH" }}\n"
+        std.sys.Stdio.write_out(line) ?? ()
+        if !same {
+            failures += 1i64
+            let l1 = "  blood rc=${b.rc} out=${b.stdout.len()} err=${bytes_repr(b.stderr)}\n"
+            let l2 = "  goose rc=${g.rc} out=${g.stdout.len()} err=${bytes_repr(g.stderr)}\n"
+            std.sys.Stdio.write_out(l1) ?? ()
+            std.sys.Stdio.write_out(l2) ?? ()
+        }
+    }
+    let find_cases: Vec<(str, Vec<str>)> = [
+        ("find ItemClasses", ["table", "find", "ItemClasses", "--game", "1"]),
+        ("find missing", ["table", "find", "IndexableMonsterMods", "--patch", "0.5.5.10"]),
+    ]
+    out.push("\n| Case | Blood | Goose | Result |\n|---|---|---|---|\n")
+    for entry in find_cases.clone() {
+        let b = run_cmd(concat([blood.clone()], entry.1.clone()), root, benv.clone(), false)
+        let g = run_cmd(concat([goose.clone()], entry.1.clone()), root, genv.clone(), true)
+        let identical = b.rc == g.rc && same_bytes(b.stdout.view_of(), g.stdout.view_of())
+        out.push("| ${entry.0} | rc=${b.rc} `${trimmed(b.stdout.clone())}` | rc=${g.rc} `${trimmed(g.stdout.clone())}` | ${if identical { "same" } else { "differs" }} |\n")
+        let line = "${pad_right(entry.0.clone(), 28u64)} ${if identical { "OK" } else { "DIFFERS" }} (blood=${b.rc}, goose=${g.rc})\n"
+        std.sys.Stdio.write_out(line) ?? ()
+        if !identical { failures += 1i64 }
+    }
+    out.push("\nResult: ${if failures == 0i64 { "PASS" } else { "FAIL (${failures})" }}.\n")
+    let text = out.clone()
+    if write_target.len() > 0u64 {
+        let target = if write_target.starts_with("/") { write_target.clone() } else { "${root}/${write_target}" }
+        let parent = std.path.parent(target) catch { std.NotFound { .. } => "" }
+        if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => () } }
+        std.sys.write_text(target, text) catch { std.sys.IoError { .. } => return 1u8 }
+        std.sys.Stdio.write_out("wrote ${target}\n") ?? ()
+    } else {
+        std.sys.Stdio.write_out("${text}\n") ?? ()
+    }
+    if failures == 0i64 { 0u8 } else { 1u8 }
+}

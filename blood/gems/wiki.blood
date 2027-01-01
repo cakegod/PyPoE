@@ -7,7 +7,7 @@ pub fn wiki_item(fields: Vec<GemField>) -> str {
         out.push("|${f.key}")
         for _ in f.key.len()..40u64 { out.push(" ") }
         out.push("= ")
-        out.push(gem_wiki_escape(f.value))
+        out.push(game_wiki_argument(f.value))
         out.push("\n")
     }
     out.push("}}")

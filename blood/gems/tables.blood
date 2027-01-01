@@ -122,7 +122,30 @@ pub fn gem_item_tags(base: pypoe_blood.game.Table, tags_table: pypoe_blood.game.
 pub fn gem_client_string(d: GemData, key: str) -> str {
     let cached = d.strings.lookup(key)
     if cached.is_some() { return cached.unwrap_or("") }
+    let cs = gem_table(d, "ClientStrings")
+    let id_col = cs.column("Id")
+    let text_col = cs.column("Text")
+    for i in 0i64..cs.count {
+        let id = cs.text(i, id_col)
+        if !id.1 || id.0 != key { continue }
+        let value = cs.text(i, text_col)
+        if value.1 { return value.0 }
+        return ""
+    }
     ""
+}
+
+pub fn gem_load_strings(mut d: GemData) {
+    let cs = gem_table(d, "ClientStrings")
+    let id_col = cs.column("Id")
+    let text_col = cs.column("Text")
+    for i in 0i64..cs.count {
+        let id = cs.text(i, id_col)
+        let value = cs.text(i, text_col)
+        if id.1 && value.1 && !d.strings.contains(id.0) {
+            d.strings.insert(id.0.clone(), value.0.clone())
+        }
+    }
 }
 
 /// Build the per-table candidate path requests for the gem catalogue.
@@ -389,6 +412,7 @@ pub fn gem_load_inspect(root: str, build: str, lang: str, mut err: str) -> (GemD
     for use in [GemUse.Catalogue, GemUse.Skill, GemUse.Support, GemUse.Command, GemUse.Keywords] {
         if !gem_load_tables(plan, mut d, use, mut err) { return (d, false) }
     }
+    gem_load_strings(mut d)
     (d, err.len() == 0u64)
 }
 
@@ -402,6 +426,8 @@ pub fn gem_load_client(root: str, build: str, lang: str, mut err: str, inspect: 
         if !gem_load_tables(plan, mut d, GemUse.Skill, mut err) { return (d, false) }
         if !gem_load_tables(plan, mut d, GemUse.Support, mut err) { return (d, false) }
         if !gem_load_tables(plan, mut d, GemUse.Command, mut err) { return (d, false) }
+        if !gem_load_tables(plan, mut d, GemUse.Keywords, mut err) { return (d, false) }
     }
+    gem_load_strings(mut d)
     (d, err.len() == 0u64)
 }

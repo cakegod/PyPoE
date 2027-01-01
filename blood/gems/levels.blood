@@ -69,7 +69,7 @@ pub struct SkillData {
     pub stats: Vec<str> = []
 }
 
-pub fn gem_skill_data(d: GemData, idx: SkillIndex) -> SkillData {
+pub fn gem_skill_data(d: GemData, idx: SkillIndex) -> SkillData needs { std.sys.Fs } {
     let chosen = if idx.stats.len() == 0u64 { gem_build_index(d) } else { idx }
     SkillData { client: d.clone(), index: chosen.clone(),
         summons: gem_table(d, "MinionType"),

@@ -33,6 +33,7 @@ pub fn SkillPage.note_stat(mut page: SkillPage, mut target: Vec<str>, id: str) {
 }
 
 pub fn SkillPage.section_gap(mut page: SkillPage, owner: i64, level: i64) {
+    for g in page.gaps.clone() { if g.owner == owner && g.level == level { return } }
     page.gaps.push(SectionGap { owner: owner, level: level })
 }
 
@@ -241,7 +242,7 @@ fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, lev
     }
     page.field("gem_tags", links.keywords(gem_tags, pypoe_blood.game.KeywordFlags { first: false, strip: true }))
     let tier = gem_header_tier(s.skills, pick.gem)
-    if tier > 0i64 { page.field("gem_tier", "${tier}") }
+    page.field("gem_tier", "${tier}")
     if levels.first > 1i64 { page.field("gem_min_level", "${levels.first}") }
     let weights = [gem_table_int(s.skills, pick.gem, "StrengthRequirementPercent"),
         gem_table_int(s.skills, pick.gem, "DexterityRequirementPercent"),
@@ -272,6 +273,7 @@ fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, lev
     let speed = s.index.projectiles.lookup(id.clone())
     if speed.is_some() { let value = speed.unwrap_or(0i64); if value != 0i64 { page.field("projectile_speed", scaled_gem_number(value, 100i64)) } }
     let description = gem_table_text(s.active, display, "Description")
+    if description.len() == 0u64 && levels.support { description = gem_table_text(s.variants, pick.variant, "SupportText") }
     if description.len() > 0u64 { page.field("gem_description", links.keywords(description.trim_end(), pypoe_blood.game.KeywordFlags {})) }
     gem_skill_equipment(mut page, s, active, links)
     true

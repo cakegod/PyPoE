@@ -135,9 +135,15 @@ pub fn skill_attack(s: SkillData, low: i64, high: i64, first: i64, last: i64, mu
     }
 }
 
-pub fn effect_properties(s: SkillData, effect: i64, rows: Vec<i64>, err: str, parent: i64, mut out: str) {
-    let command = false
-    let copied = false
+@derive(Copy)
+pub struct EffectPropertyFlags {
+    pub command: bool = false,
+    pub copied: bool = false,
+}
+
+pub fn effect_properties(s: SkillData, effect: i64, rows: Vec<i64>, err: str, parent: i64, flags: EffectPropertyFlags, mut out: str) {
+    let command = flags.command
+    let copied = flags.copied
     let mut_first: i64 = -1i64
     let mut_last: i64 = -1i64
     for row in rows {
@@ -148,7 +154,7 @@ pub fn effect_properties(s: SkillData, effect: i64, rows: Vec<i64>, err: str, pa
     if mut_first < 0i64 { return }
     let a = gem_table_int(s.rows, mut_first, "GemLevel")
     let b = gem_table_int(s.rows, mut_last, "GemLevel")
-    let timing = GemAxis {}
+    let timing = gem_axis_new()
     if !gem_axis_collect(mut timing, s.timing, effect, "GrantedEffect", "Level", err) { return }
     let low = gem_axis_get(timing, a)
     let high = gem_axis_get(timing, b)

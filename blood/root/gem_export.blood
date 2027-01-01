@@ -19,7 +19,7 @@ fn gr_empty_gem_data(client: GemBuild) -> pypoe_blood.gems.GemData {
         lang: client.lang.clone(), strings: Map.new<str, str>() }
 }
 
-fn gr_empty_skill_data(client: GemBuild) -> pypoe_blood.gems.SkillData {
+fn gr_empty_skill_data(client: GemBuild) -> pypoe_blood.gems.SkillData needs { std.sys.Fs } {
     pypoe_blood.gems.gem_skill_data(gr_empty_gem_data(client), pypoe_blood.gems.SkillIndex {})
 }
 

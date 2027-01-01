@@ -134,6 +134,13 @@ fn quality_lines(
             if !restricted && covered.contains(id.clone()) { continue }
             let hits: Vec<i64> = []
             let _ = book.lookup_groups(file, id, restricted, mut hits)
+            if hits.len() == 0u64 && id != "base_skill_effect_duration" {
+                for fi in 0i64..book.files.len().to_i64() {
+                    if fi == file { continue }
+                    let _ = book.lookup_groups(fi, id, restricted, mut hits)
+                    if hits.len() > 0u64 { break }
+                }
+            }
             for hit in hits {
                 if mut_used.contains(hit) { continue }
                 mut_used.push(hit)
@@ -193,7 +200,7 @@ fn bonus_lines(
             let labels = gem_table(s.client, "GrantedEffectLabels")
             if hidden_set(labels, s, owner) { continue }
             let local = skill_file(s, effect, book, i + 1i64)
-            if local != file { quality_lines(mut page, book, local, bonus, companions, mut lines.clone(), standard) }
+            if local != file { quality_lines(mut page, book, local, bonus, companions, mut lines, standard) }
         }
     }
     if standard && lines.rows.len() == 0u64 {
@@ -288,36 +295,30 @@ pub fn skill_quality(
 ) -> bool {
     let lines = SkillLines {}
     let thaum = SkillLines {}
-    effect_quality(mut page, s, pick.effect, book, visible, true, mut lines.clone(), mut thaum.clone())
+    effect_quality(mut page, s, pick.effect, book, visible, true, mut lines, mut thaum)
     let additional = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
     if !additional.1 {
         if page.error.len() == 0u64 { page.error.push("Invalid additional effects.") }
         return false
     }
     let actions: Vec<i64> = []
-    let all_lines = lines.clone()
-    let all_thaum = thaum.clone()
     for i in 0i64..additional.0.count + 1i64 {
         if i > 0i64 && additional.0.missing(i - 1i64) { continue }
         let effect = if i == 0i64 { pick.effect } else { additional.0.integer(i - 1i64) }
         if i > 0i64 {
             let empty: Vec<Vec<pypoe_blood.game.Stat>> = []
-            effect_quality(mut page, s, effect, book, empty, false, mut all_lines.clone(), mut all_thaum.clone())
+            effect_quality(mut page, s, effect, book, empty, false, mut lines, mut thaum)
         }
         let target = command_target(s, effect)
         if target >= 0i64 { actions.push(target) }
     }
     for target in actions.clone() {
         let empty: Vec<Vec<pypoe_blood.game.Stat>> = []
-        effect_quality(mut page, s, target, book, empty, false, mut all_lines.clone(), mut all_thaum.clone())
+        effect_quality(mut page, s, target, book, empty, false, mut lines, mut thaum)
     }
     if page.error.len() > 0u64 { return false }
-    // Recompute lines/thaum cleanly: effect_quality clones markers, so use a
-    // helper pass that mutates local line holders through the same functions.
-    let lns = collect_quality_lines(s, pick, book, visible, false)
-    let thm = collect_quality_lines(s, pick, book, Vec.new<Vec<pypoe_blood.game.Stat>>(), true)
-    emit_quality_fields(mut page, links, lns, "quality_type1_stat_text")
-    emit_quality_fields(mut page, links, thm, "advanced_thaumaturgy_stat_text")
+    emit_quality_fields(mut page, links, lines.rows, "quality_type1_stat_text")
+    emit_quality_fields(mut page, links, thaum.rows, "advanced_thaumaturgy_stat_text")
     page.error.len() == 0u64
 }
 

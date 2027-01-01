@@ -173,7 +173,7 @@ pub fn prepare_command_skills(mut s: SkillData, choices: Vec<GemChoice>, mut err
 }
 
 /// Build the skill index used by projection from the loaded gem tables.
-pub fn gem_build_index(d: GemData) -> SkillIndex {
+pub fn gem_build_index(d: GemData) -> SkillIndex needs { std.sys.Fs } {
     let idx = SkillIndex {}
     let types = gem_table(d, "ActiveSkillType")
     for i in 0i64..types.count {
@@ -181,6 +181,22 @@ pub fn gem_build_index(d: GemData) -> SkillIndex {
         if id == "Attack" { idx.attack = i }
         if id == "Spell" { idx.spell = i }
         if id == "Warcry" { idx.warcry = i }
+    }
+    let projectiles = gem_table(d, "Projectiles")
+    if projectiles.count > 0i64 {
+        let shots = pypoe_blood.game.RowIndex {}
+        if pypoe_blood.game.row_index_build(mut shots, projectiles, projectiles.column("Id")) {
+            let lines = try { pypoe_blood.game.read_data("projectiles.tsv")? } catch {
+                std.sys.IoError { .. } => " "
+                std.Malformed { .. } => " "
+            }
+            for line in lines.split("\n") {
+                let parts = line.split("\t")
+                if parts.len() < 2u64 { continue }
+                let row = pypoe_blood.game.row_index_lookup_name(shots, parts[1u64].clone())
+                if row >= 0i64 { idx.projectiles.insert(parts[0u64].clone(), gem_table_int(projectiles, row, "ProjectileSpeed")) }
+            }
+        }
     }
     let stats = gem_table(d, "Stats")
     let visible_col = stats.column("IsPublic")

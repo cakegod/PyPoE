@@ -363,7 +363,7 @@ pub fn gem_format_fields(fields: Vec<GemField>) -> str {
         let text = if part.len() > 0u64 { part } else { f.value.clone() }
         out.push("|${f.key} =")
         if !text.starts_with("\n") { out.push(" ") }
-        out.push(game_wiki_argument(text))
+        out.push(gem_wiki_escape(text))
         out.push("\n")
     }
     out.push("}}")
@@ -405,8 +405,38 @@ fn gem_align(f: GemField) -> str {
     out
 }
 
-fn game_wiki_argument(text: str) -> str {
-    if text.contains("|") || text.contains("=") { "${text.replace("|", "{{!}}").replace("=", "{{=}}")}" } else { text }
+pub fn game_wiki_argument(text: str) -> str {
+    if !text.contains("|") && !text.contains("=") { return text.clone() }
+    let out = ""
+    let closers: Vec<u8> = Vec.new<u8>()
+    let mut_i: u64 = 0u64
+    let mut_start: u64 = 0u64
+    while mut_i < text.len() {
+        let c = text.byte(mut_i)
+        if mut_i + 1u64 < text.len() && c == text.byte(mut_i + 1u64) {
+            if c == 91u8 || c == 123u8 {
+                if closers.len() == 0u64 {
+                    out.push("${text[mut_start..mut_i]}".replace("|", "{{!}}").replace("=", "{{=}}"))
+                    mut_start = mut_i
+                }
+                closers.push(if c == 91u8 { 93u8 } else { 125u8 })
+                mut_i += 2u64
+                continue
+            }
+            if closers.len() > 0u64 && c == closers[closers.len() - 1u64] {
+                closers.truncate(closers.len() - 1u64)
+                mut_i += 2u64
+                if closers.len() == 0u64 {
+                    out.push("${text[mut_start..mut_i]}")
+                    mut_start = mut_i
+                }
+                continue
+            }
+        }
+        mut_i += 1u64
+    }
+    out.push("${text[mut_start..]}".replace("|", "{{!}}").replace("=", "{{=}}"))
+    out
 }
 
 /// Port of Goose's command-cell escape for wiki template arguments.

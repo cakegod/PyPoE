@@ -47,7 +47,6 @@ pub fn SkillPage.sources_contains(page: SkillPage, owner: i64, text: str) -> boo
 }
 
 pub struct GemResources {
-    pub resolve_it: bool = true
     pub index: SkillIndex = SkillIndex {}
     pub book: pypoe_blood.game.Descriptions = pypoe_blood.game.Descriptions {}
     pub links: pypoe_blood.game.Links = pypoe_blood.game.Links {}
@@ -131,27 +130,40 @@ fn gem_skill_equipment(mut page: SkillPage, s: SkillData, active: i64, links: py
     page.field("equipment_requirement", links.keywords(text, pypoe_blood.game.KeywordFlags {}))
 }
 
-fn gem_it_chain(root: str, files: pypoe_blood.storage.Index, start: str, mut tags: str, mut help: str, required: bool, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn gem_it_read(root: str, files: pypoe_blood.storage.Index, path: str, mut cache: Map<str, Vec<u8>>) -> (str, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let cached = cache.lookup_str(path.clone())
+    if cached.is_some() {
+        let raw = cached.unwrap_or(Vec.new<u8>())
+        let decoded = pypoe_blood.game.stat_text(raw.view_of(), false)
+        return (decoded.0, decoded.1)
+    }
+    let loaded = pypoe_blood.storage.load(root, path, files)
+    let mut_raw: Vec<u8> = []
+    let mut_found = false
+    if loaded.1 { mut_raw = loaded.0; mut_found = true }
+    if !mut_found {
+        let fallback = pypoe_blood.storage.read_path(root, path)
+        if fallback.1 { mut_raw = fallback.0; mut_found = true }
+    }
+    if !mut_found { return ("", false) }
+    let decoded = pypoe_blood.game.stat_text(mut_raw.view_of(), false)
+    if !decoded.1 { return ("", false) }
+    cache.insert(path.clone(), mut_raw.clone())
+    (decoded.0, true)
+}
+
+pub fn gem_it_chain_cached(root: str, files: pypoe_blood.storage.Index, start: str, mut cache: Map<str, Vec<u8>>, mut tags: str, mut help: str, required: bool, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let mut_current = start.clone()
     for depth in 0i64..32i64 {
         if mut_current.len() == 0u64 || mut_current == "nothing" { return true }
         let path = "${mut_current}.it"
-        let loaded = pypoe_blood.storage.load(root, path, files)
-        let mut_raw: Vec<u8> = []
-        let mut_found = false
-        if loaded.1 { mut_raw = loaded.0; mut_found = true }
-        if !mut_found {
-            let fallback = pypoe_blood.storage.read_path(root, path)
-            if fallback.1 { mut_raw = fallback.0; mut_found = true }
-        }
-        if !mut_found {
+        let loaded = gem_it_read(root, files, path, mut cache)
+        if !loaded.1 {
             if depth == 0i64 && required { err = "Cannot read ${path}" }
             return err.len() == 0u64
         }
-        let decoded = pypoe_blood.game.stat_text(mut_raw.view_of(), false)
-        if !decoded.1 { err = "Invalid item definition: ${path}"; return false }
         mut_current = ""
-        for line in decoded.0.split("\n") {
+        for line in loaded.0.split("\n") {
             if line.trim() == "client" { break }
             let at = line.find("\"") catch { std.NotFound { .. } => u64.MAX }
             if at == u64.MAX { continue }
@@ -169,7 +181,7 @@ fn gem_it_chain(root: str, files: pypoe_blood.storage.Index, start: str, mut tag
     false
 }
 
-fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, levels: GemLevels, links: pypoe_blood.game.Links, files: pypoe_blood.storage.Index, resolve_it: bool) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, levels: GemLevels, links: pypoe_blood.game.Links, files: pypoe_blood.storage.Index) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let base = gem_table(s.client, "BaseItemTypes")
     let classes = gem_table(s.client, "ItemClasses")
     let cls = gem_table_ref(base, pick.base, "ItemClass")
@@ -224,13 +236,27 @@ fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, lev
     }
     let help = ""
     let chain_err = ""
-    if resolve_it {
-        let ok_id = gem_it_chain(s.client.root, files, gem_table_text(base, pick.base, "Id"), mut tags, mut help, false, mut chain_err)
-        let ok_parent = gem_it_chain(s.client.root, files, gem_table_text(base, pick.base, "InheritsFrom"), mut tags, mut help, true, mut chain_err)
+    let class_id = gem_table_text(classes, cls, "Id")
+    if class_id == "UncutSkillGemStackable" || class_id == "UncutSupportGemStackable" || class_id == "UncutReservationGemStackable" {
+        let cache: Map<str, Vec<u8>> = Map.new<str, Vec<u8>>()
+        let ok_id = gem_it_chain_cached(s.client.root, files, base_id.clone(), mut cache, mut tags, mut help, false, mut chain_err)
+        let ok_parent = gem_it_chain_cached(s.client.root, files, gem_table_text(base, pick.base, "InheritsFrom"), mut cache, mut tags, mut help, true, mut chain_err)
         if !ok_id || !ok_parent { page.error = chain_err; return false }
+    } else if class_id == "Support Skill Gem" {
+        tags = gem_comma(tags, "support_gem, gem, default")
+        help = "ItemDescriptionSupportSkillGem"
+    } else if class_id == "Meta Skill Gem" {
+        tags = gem_comma(tags, "gem, default")
+        help = "ItemDescriptionMetaSkillGem"
+    } else {
+        tags = gem_comma(tags, "gem, default")
+        help = "ItemDescriptionActiveSkillGem"
+    }
+    if help.len() > 0u64 {
+        let text = gem_client_string(s.client, help)
+        if text.len() > 0u64 { page.field("help_text", text) }
     }
     page.field_raw("tags", tags)
-    if help.len() > 0u64 { page.field("help_text", gem_client_string(s.client, help)) }
     let gem_tags_table = gem_table(s.client, "GemTags")
     let gem_tags = ""
     for i in 0i64..refs.0.count {
@@ -283,7 +309,7 @@ pub fn project_gem(s: SkillData, pick: GemChoice, resources: GemResources,
     mut page: SkillPage, mut levels: GemLevels, mut audit: GemAudit) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if pick.gem < 0i64 { return gem_projection_uncut(mut page, s, pick) }
     if !gem_join_levels(mut levels, s, pick, page.error) { return false }
-    if !gem_projection_header(mut page, s, pick, levels, resources.links, resources.files, resources.resolve_it) { return false }
+    if !gem_projection_header(mut page, s, pick, levels, resources.links, resources.files) { return false }
     let file = skill_file(s, pick.effect, resources.book, 0i64)
     if file < 0i64 {
         if page.error.len() == 0u64 { page.error.push("Missing description file for ${gem_table_text(s.effects, pick.effect, "Id")}") }

@@ -312,7 +312,12 @@ pub fn skill_groups(book: pypoe_blood.game.Descriptions, file: i64, rows: Vec<Ve
                 let ids = book.groups[hit.to_u64()].ids.clone()
                 if ids.len() == 0u64 { continue }
                 let order = skill_order(book, layers, hit)
-                groups.items.push(SkillGroup { entry: hit, key: ids[0u64].clone(), ids: ids, order: order, changing: false })
+                let key = ""
+                for j in 0u64..ids.len() {
+                    if j > 0u64 { key.push("__") }
+                    key.push(ids[j].clone())
+                }
+                groups.items.push(SkillGroup { entry: hit, key: key, ids: ids, order: order, changing: false })
             }
         }
     }
@@ -432,7 +437,7 @@ pub fn primary_stats(
                 let line = gem_stat_line(book, group.entry, inputs, mut page.error, false, true, 0u64, false)
                 gem_line(mut page.summary, line)
             } else {
-                let msg = "${gem_value(page.fields, "name")}: no minimum or maximum level value for '${group.key.clone()}'."
+                let msg = "${gem_value(page.fields, "name")}: no minimum or maximum level value for \"${group.key.clone()}\"."
                 note_warning(mut page.warnings, msg)
             }
         } else {

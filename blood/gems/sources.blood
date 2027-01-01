@@ -153,7 +153,7 @@ fn gem_load_numbered(mut book: pypoe_blood.game.Descriptions, s: SkillData, effe
 
 /// Build shared resources and one bundle index for a catalogue projection.
 pub fn gem_resources_prepare(s: SkillData, choices: Vec<GemChoice>, root: str, lang: str) -> GemResources needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let r = GemResources { resolve_it: false, index: s.index.clone(), book: pypoe_blood.game.Descriptions {},
+    let r = GemResources { index: s.index.clone(), book: pypoe_blood.game.Descriptions {},
         links: pypoe_blood.game.Links {}, files: pypoe_blood.storage.Index {} }
     let _ = r.links.init_links(false)
     let terms = gem_table(s.client, "KeywordPopups")
@@ -161,6 +161,7 @@ pub fn gem_resources_prepare(s: SkillData, choices: Vec<GemChoice>, root: str, l
     if pypoe_blood.storage.index_present(root) {
         let base = gem_table(s.client, "BaseItemTypes")
         let paths: Vec<str> = Vec.new<str>()
+        gem_parents(mut paths)
         for pick in choices.clone() {
             gem_paths(mut paths, base, pick.base)
             if pick.effect < 0i64 { continue }
@@ -304,7 +305,9 @@ pub fn gem_resources_for(s: SkillData, pick: GemChoice, root: str, lang: str, fi
             }
         }
         let idx = pypoe_blood.storage.Index {}
-        if pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, -1i64) { files = idx }
+        if pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, -1i64) {
+            files = idx
+        }
     }
     if pick.effect >= 0i64 {
         let path = skill_path(s, pick.effect)
@@ -360,6 +363,6 @@ pub fn gem_resources_for(s: SkillData, pick: GemChoice, root: str, lang: str, fi
         let _ = gem_csd_load_idx(mut book, root, "Data/StatDescriptions/skill_stat_descriptions.csd", lang, true, files)
         let _ = gem_csd_load_idx(mut book, root, "Data/StatDescriptions/active_skill_gem_stat_descriptions.csd", lang, true, files)
     }
-    let resources = GemResources { resolve_it: true, index: s.index.clone(), book: book, links: links, files: files }
+    let resources = GemResources { index: s.index.clone(), book: book, links: links, files: files }
     (resources, mut_err)
 }

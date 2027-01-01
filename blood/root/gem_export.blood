@@ -130,7 +130,7 @@ fn gr_project_variant(mut batch: GemBatch, data: pypoe_blood.gems.SkillData, pic
     finding_json(mut findings, audit)
     let checks: Vec<str> = Vec.new<str>()
     for item in audit.items.clone() { checks.push(item.check.clone()) }
-    let body = if status != "internal" && status != "error" { pypoe_blood.gems.wiki_gem(page) } else { "" }
+    let body = if status != "error" { pypoe_blood.gems.wiki_gem(page) } else { "" }
     let record = GemRecord { name: name.clone(), metadata: id.clone(), effect: effect.clone(),
         variant: variant.clone(), kind: kind.clone(), fields: fields.clone(), findings: findings.clone(),
         checks: checks.clone(), missing: page.missing.clone(), internal: audit.internal.clone(),

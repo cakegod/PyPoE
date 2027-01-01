@@ -134,13 +134,6 @@ fn quality_lines(
             if !restricted && covered.contains(id.clone()) { continue }
             let hits: Vec<i64> = []
             let _ = book.lookup_groups(file, id, restricted, mut hits)
-            if hits.len() == 0u64 && id != "base_skill_effect_duration" {
-                for fi in 0i64..book.files.len().to_i64() {
-                    if fi == file { continue }
-                    let _ = book.lookup_groups(fi, id, restricted, mut hits)
-                    if hits.len() > 0u64 { break }
-                }
-            }
             for hit in hits {
                 if mut_used.contains(hit) { continue }
                 mut_used.push(hit)

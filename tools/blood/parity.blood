@@ -73,8 +73,6 @@ fn pad_left(s: str, width: u64) -> str {
     out
 }
 
-fn bytes_len(v: Vec<u8>) -> u64 { v.len() }
-
 fn hex_of(data: Vec<u8>) -> str {
     std.enc.hex_32(std.crypto.sha256(data.view_of()))
 }
@@ -119,8 +117,22 @@ fn slice_bytes(v: Vec<u8>, limit: u64) -> Vec<u8> {
 fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process } {
     let root = std.path.resolve(".") catch { std.sys.IoError { .. } => "." }
     let args = std.os.args()
+    let want_help = false
+    for a in args.clone() { if a == "--help" || a == "-h" { want_help = true } }
+    if want_help {
+        std.sys.Stdio.write_out("usage: parity.blood [BLOOD_BINARY]\n\nCompare the Blood table export/find slice with Goose.\n") ?? ()
+        return 0u8
+    }
+    if args.len() > 1u64 {
+        std.sys.Stdio.write_err_bytes(std.bytes.of_str("error: unexpected arguments\nusage: parity.blood [BLOOD_BINARY]\n").view_of()) ?? ()
+        return 2u8
+    }
     let blood = "${root}/blood/pypoe_blood"
     if args.len() > 0u64 {
+        if args[0].starts_with("-") {
+            std.sys.Stdio.write_err_bytes(std.bytes.of_str("error: unknown option ${args[0]}\nusage: parity.blood [BLOOD_BINARY]\n").view_of()) ?? ()
+            return 2u8
+        }
         blood = if args[0].starts_with("/") { args[0].clone() } else { "${root}/${args[0]}" }
     }
     let goose = "${root}/.cache/goose/pypoe"

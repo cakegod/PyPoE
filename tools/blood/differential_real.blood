@@ -18,28 +18,30 @@ struct Opts {
     write: str = ""
     blood: str = "blood/pypoe_blood"
     goose: str = ".cache/goose/pypoe"
+    help: bool = false
+    bad: str = ""
 }
 
 fn real_path() -> str { "tests/fixtures/minimal_data" }
 fn real_file() -> str { "tests/fixtures/minimal_data/Data/ItemClasses.datc64" }
 fn work_root() -> str { ".cache/real-differential" }
 
-fn opt_value(opts: Opts, flag: str, fallback: str) -> str {
-    if opts.write.len() > 0u64 && flag == "--write" { return opts.write.clone() }
-    if flag == "--blood" { return opts.blood.clone() }
-    if flag == "--goose" { return opts.goose.clone() }
-    fallback
-}
-
 fn parse_opts(args: Vec<str>) -> Opts {
-    let o = Opts { write: "", blood: "blood/pypoe_blood", goose: ".cache/goose/pypoe" }
+    let o = Opts { write: "", blood: "blood/pypoe_blood", goose: ".cache/goose/pypoe", help: false, bad: "" }
     let i = 0u64
     while i < args.len() {
         let a = args[i].clone()
-        if a == "--write" && i + 1u64 < args.len() { o.write = args[i + 1u64].clone(); i += 2u64; continue }
-        if a == "--blood" && i + 1u64 < args.len() { o.blood = args[i + 1u64].clone(); i += 2u64; continue }
-        if a == "--goose" && i + 1u64 < args.len() { o.goose = args[i + 1u64].clone(); i += 2u64; continue }
-        i += 1u64
+        if a == "--help" || a == "-h" { o.help = true; return o }
+        if a == "--write" || a == "--blood" || a == "--goose" {
+            if i + 1u64 >= args.len() { o.bad = "error: ${a} expects a value"; return o }
+            if a == "--write" { o.write = args[i + 1u64].clone() }
+            else if a == "--blood" { o.blood = args[i + 1u64].clone() }
+            else { o.goose = args[i + 1u64].clone() }
+            i += 2u64
+            continue
+        }
+        o.bad = "error: unknown option or argument ${a}"
+        return o
     }
     o
 }
@@ -105,18 +107,6 @@ fn env_override() -> Vec<str> {
     vals.push("LANG=C.UTF-8")
     vals.push("LD_LIBRARY_PATH=.cache/arrow-sdk:.cache/goose-toolchain/sysroot/usr/lib/x86_64-linux-gnu")
     vals
-}
-
-fn sha256_hex_bytes(data: [u8]) -> str needs { std.sys.Process } {
-    // Use sha256sum over a temporary file to avoid a second SHA-256 implementation.
-    let tmp = ".cache/real-differential/.sha-tmp"
-    write_bytes(tmp, data.to_vec())
-    let cmd = std.sys.command("/usr/bin/sha256sum")
-    std.sys.arg(mut cmd, tmp.clone())
-    let out = try { std.sys.run_bytes(cmd, 4096u64)? } catch { std.sys.IoError { .. } => return "" }
-    let text = std.text.from_utf8_lossy(out.stdout.view_of())
-    let sp = text.find(" ") catch { std.NotFound { .. } => return "" }
-    text[0u64..sp].clone()
 }
 
 fn sha256_file(path: str) -> str needs { std.sys.Process } {
@@ -323,6 +313,14 @@ fn render_text(cases: Vec<Case>, results: Vec<(str, Res, Res)>, bg_matches: i64,
 
 pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process } fails { std.sys.IoError } {
     let opts = parse_opts(std.os.args())
+    if opts.help {
+        std.sys.Stdio.write_out("usage: differential_real.blood [--write PATH] [--blood PATH] [--goose PATH]\n\nRun Blood vs Goose differential cases on the real ItemClasses fixture.\n") ?? ()
+        return 0u8
+    }
+    if opts.bad.len() > 0u64 {
+        std.sys.Stdio.write_err_bytes(std.bytes.of_str("${opts.bad}\nusage: differential_real.blood [--write PATH] [--blood PATH] [--goose PATH]\n").view_of()) ?? ()
+        return 2u8
+    }
     if !exists(opts.blood.clone()) {
         std.sys.Stdio.eprintln("missing input: ${opts.blood}")
         return 2u8

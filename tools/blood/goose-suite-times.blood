@@ -200,6 +200,23 @@ fn render_from_json(root: str, src: str, out_path: str, timeout_text: str, jobs_
     0u8
 }
 
+fn make_row(suite: str, o: std.sys.Output) -> Row {
+    let row = Row {}
+    row.suite = suite.clone()
+    if o.timed_out {
+        row.cs = (o.elapsed_ms + 5u64) / 10u64
+        row.rc = 124i64
+        row.status = "timeout"
+        row.tail = "killed after per-suite timeout"
+    } else {
+        row.cs = (o.elapsed_ms + 5u64) / 10u64
+        row.rc = status_code(o.status)
+        row.status = if row.rc == 0i64 { "passed" } else { "failed" }
+        row.tail = last_tail(o.stdout.clone(), o.stderr.clone())
+    }
+    row
+}
+
 fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process, std.sys.Clock } {
     let args = std.os.args()
     let timeout_text = "20.0"
@@ -209,6 +226,10 @@ fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process,
     let from_json = ""
     let i = 0u64
     while i < args.len() {
+        if args[i] == "--help" || args[i] == "-h" {
+            std.sys.Stdio.write_out("usage: goose-suite-times.blood [--timeout SEC] [--jobs N] [--out PATH] [--write PATH] [--from-json PATH]\n\nRun Goose test suites individually with bounded wall time.\n") ?? ()
+            return 0u8
+        }
         if args[i] == "--timeout" && i + 1u64 < args.len() { timeout_text = args[i + 1u64].clone(); i += 2u64 }
         else if args[i] == "--jobs" && i + 1u64 < args.len() { jobs_text = args[i + 1u64].clone(); i += 2u64 }
         else if args[i] == "--out" && i + 1u64 < args.len() { out_path = args[i + 1u64].clone(); i += 2u64 }
@@ -249,29 +270,23 @@ fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process,
         cmds.push(cmd)
     }
     let wall_ns = std.time.wall_ns()
-    let outs = std.sys.run_batch(cmds, jobs) catch { std.sys.IoError { .. } => return 1u8 }
+    let outs: Vec<std.sys.Output> = Vec.with_capacity<std.sys.Output>(suites.len())
+    let progress = std.sys.batch_progress()
+    let rows: Vec<Row> = Vec.with_capacity<Row>(suites.len())
+    let batch_err = std.sys.run_batch_each(cmds, jobs, mut outs, mut progress, { p, o =>
+        let row = make_row(suites[p.last_index].clone(), o)
+        let line = "${pad_right(row.status.clone(), 7u64)} ${pad_left(fixed2(row.cs), 6u64)}s ${row.suite.clone()}\n"
+        std.sys.Stdio.write_out(line) catch { std.sys.IoError { .. } => () }
+        rows.push(row)
+        true
+    })
+    match batch_err {
+        .None => (),
+        .Some { .. } => return 1u8,
+    }
     let wall_ms = (std.time.wall_ns() - wall_ns).to_u64() / 1_000_000u64
     let wall_cs = (wall_ms + 5u64) / 10u64
-    let rows: Vec<Row> = Vec.with_capacity<Row>(suites.len())
-    for idx in 0..suites.len() {
-        let o = outs[idx].clone()
-        let row = Row {}
-        row.suite = suites[idx].clone()
-        if o.timed_out {
-            row.cs = (o.elapsed_ms + 5u64) / 10u64
-            row.rc = 124i64
-            row.status = "timeout"
-            row.tail = "killed after per-suite timeout"
-        } else {
-            row.cs = (o.elapsed_ms + 5u64) / 10u64
-            row.rc = status_code(o.status)
-            row.status = if row.rc == 0i64 { "passed" } else { "failed" }
-            row.tail = last_tail(o.stdout.clone(), o.stderr.clone())
-        }
-        rows.push(row)
-        let line = "${pad_right(rows[rows.len() - 1u64].status.clone(), 7u64)} ${pad_left(fixed2(rows[rows.len() - 1u64].cs), 6u64)}s ${rows[rows.len() - 1u64].suite.clone()}\n"
-        std.sys.Stdio.write_out(line) ?? ()
-    }
+    rows.sort_by { a, b => std.text.cmp(a.suite.clone(), b.suite.clone()) }
     let passed = 0u64
     let timeout_count = 0u64
     let failed = 0u64

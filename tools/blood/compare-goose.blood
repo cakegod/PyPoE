@@ -125,6 +125,10 @@ fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process 
     let write_target = ""
     let i = 0u64
     while i < args.len() {
+        if args[i] == "--help" || args[i] == "-h" {
+            std.sys.Stdio.write_out("usage: compare-goose.blood [--write PATH]\n\nCompare Blood and Goose fixture outputs.\n") ?? ()
+            return 0u8
+        }
         if args[i] == "--write" {
             if i + 1u64 >= args.len() {
                 std.sys.Stdio.write_err_bytes(std.bytes.of_str("error: --write expects a path\n").view_of()) ?? ()
@@ -133,7 +137,7 @@ fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process 
             write_target = args[i + 1u64].clone()
             i += 2u64
         } else {
-            std.sys.Stdio.write_err_bytes(std.bytes.of_str("usage: compare-goose.blood [--write PATH]\n").view_of()) ?? ()
+            std.sys.Stdio.write_err_bytes(std.bytes.of_str("error: unknown option or argument ${args[i]}\nusage: compare-goose.blood [--write PATH]\n").view_of()) ?? ()
             return 2u8
         }
     }

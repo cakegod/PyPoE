@@ -57,6 +57,10 @@ fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     let write_target = ""
     let i = 0u64
     while i < args.len() {
+        if args[i] == "--help" || args[i] == "-h" {
+            std.sys.Stdio.write_out("usage: mapping.blood [--check] [--write PATH]\n\nMap Goose test suites to Blood test files.\n") ?? ()
+            return 0u8
+        }
         if args[i] == "--check" { check = true; i += 1u64 }
         else if args[i] == "--write" {
             if i + 1u64 >= args.len() {
@@ -66,7 +70,7 @@ fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
             write_target = args[i + 1u64].clone()
             i += 2u64
         } else {
-            std.sys.Stdio.write_err_bytes(std.bytes.of_str("usage: mapping.blood [--check] [--write PATH]\n").view_of()) ?? ()
+            std.sys.Stdio.write_err_bytes(std.bytes.of_str("error: unknown option or argument ${args[i]}\nusage: mapping.blood [--check] [--write PATH]\n").view_of()) ?? ()
             return 2u8
         }
     }

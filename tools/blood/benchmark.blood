@@ -26,6 +26,8 @@ struct Options {
     measure_systems: bool = false
     systems_only: bool = false
     goose_timeout: f64 = 1200.0
+    help: bool = false
+    bad: str = ""
 }
 
 fn wout(s: str) needs { std.sys.Stdio } {
@@ -90,10 +92,6 @@ fn expand_arg(a: str, work: str) -> str {
     let s = s.replace("{CFG}", "${work}/profile.conf")
     let s = s.replace("{TMPCACHE}", "${work}/cache")
     s.replace("{SCHEMA}", "${work}/schema.json")
-}
-
-fn arg_placeholder(a: str, key: str) -> bool {
-    a.contains(key)
 }
 
 fn watch_path(w: str, work: str) -> str {
@@ -288,27 +286,35 @@ fn measure(root: str, impl: str, case: Case, runs: i64) -> RunResult needs { std
 
 fn parse_args(args: Vec<str>) -> Options {
     let o = Options {}
-    loop (i: u64 = 0u64) {
-        if i >= args.len() { break }
-        let a = args[i]
-        if a == "--verify-only" { o.verify_only = true; continue(i + 1u64) }
-        if a == "--render-only" { o.render_only = true; continue(i + 1u64) }
-        if a == "--measure-systems" { o.measure_systems = true; continue(i + 1u64) }
-        if a == "--systems-only" { o.systems_only = true; continue(i + 1u64) }
-        if a == "--write" && i + 1u64 < args.len() { o.write_path = args[i + 1u64].clone(); continue(i + 2u64) }
-        if a == "--runs" && i + 1u64 < args.len() {
-            let n = 5i64
-            try { n = std.num.parse_i64(args[i + 1u64])? } catch { std.Malformed { .. } => (), std.Overflow { .. } => () }
-            o.runs = n
-            continue(i + 2u64)
+    let i = 0u64
+    while i < args.len() {
+        let a = args[i].clone()
+        if a == "--help" || a == "-h" { o.help = true; return o }
+        if a == "--verify-only" { o.verify_only = true; i += 1u64 }
+        else if a == "--render-only" { o.render_only = true; i += 1u64 }
+        else if a == "--measure-systems" { o.measure_systems = true; i += 1u64 }
+        else if a == "--systems-only" { o.systems_only = true; i += 1u64 }
+        else if a == "--write" || a == "--runs" || a == "--goose-test-timeout" {
+            if i + 1u64 >= args.len() { o.bad = "error: ${a} expects a value"; return o }
+            if a == "--write" { o.write_path = args[i + 1u64].clone() }
+            else if a == "--runs" {
+                let n = 0i64
+                let ok = true
+                try { n = std.num.parse_i64(args[i + 1u64])? } catch { std.Malformed { .. } => { ok = false }, std.Overflow { .. } => { ok = false } }
+                if !ok || n < 1i64 { o.bad = "error: --runs expects a positive integer"; return o }
+                o.runs = n
+            } else {
+                let n = 0.0
+                let ok = true
+                try { n = std.num.parse_f64(args[i + 1u64])? } catch { std.Malformed { .. } => { ok = false } }
+                if !ok || n <= 0.0 { o.bad = "error: --goose-test-timeout expects a positive number"; return o }
+                o.goose_timeout = n
+            }
+            i += 2u64
+        } else {
+            o.bad = "error: unknown option or argument ${a}"
+            return o
         }
-        if a == "--goose-test-timeout" && i + 1u64 < args.len() {
-            let n = 1200.0
-            try { n = std.num.parse_f64(args[i + 1u64])? } catch { std.Malformed { .. } => () }
-            o.goose_timeout = n
-            continue(i + 2u64)
-        }
-        continue(i + 1u64)
     }
     o
 }
@@ -426,31 +432,20 @@ fn make_cases(root: str) -> Vec<Case> {
     out
 }
 
-fn copy_tree(src: str, dst: str) needs { std.sys.Fs } {
-    try { std.sys.Fs.make_dir_all(dst)? } catch { std.sys.IoError { .. } => return }
-    let entries = try { std.sys.Fs.list(src)? } catch { std.sys.IoError { .. } => return }
-    for e in entries {
-        let from = "${src}/${e.name}"
-        let to = "${dst}/${e.name}"
-        let is_dir = try { std.sys.Fs.stat(from)?.kind is .Dir } catch { std.sys.IoError { .. } => false }
-        if is_dir {
-            copy_tree(from, to)
-        } else {
-            let raw = try { std.sys.Fs.read(from)? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
-            try { std.sys.Fs.write(to, raw)? } catch { std.sys.IoError { .. } => () }
-        }
-    }
-}
-
-fn ensure_fixtures(root: str) -> bool needs { std.sys.Fs } {
+fn ensure_fixtures(root: str) -> bool needs { std.sys.Fs, std.sys.Process } {
     let fix = "${root}/.cache/benchmark/fixture"
     if fexists("${fix}/schema-input.json") { return true }
-    let bundled = "${root}/tools/blood/benchmark-fixture"
-    if fexists("${bundled}/schema-input.json") {
-        try { std.sys.Fs.make_dir_all("${root}/.cache/benchmark")? } catch { std.sys.IoError { .. } => () }
-        copy_tree(bundled, fix)
-    }
-    fexists("${fix}/schema-input.json")
+    try { std.sys.Fs.make_dir_all("${root}/.cache/benchmark")? } catch { std.sys.IoError { .. } => () }
+    let cmd = std.sys.command("${root}/tools/blood/blood")
+    std.sys.arg(mut cmd, "run")
+    std.sys.arg(mut cmd, "tools/blood/differential.blood")
+    std.sys.arg(mut cmd, "--")
+    std.sys.arg(mut cmd, "--build-benchmark-fixtures")
+    std.sys.arg(mut cmd, fix.clone())
+    std.sys.in_dir(mut cmd, root)
+    let out = try { std.sys.run_bytes(cmd, 1024u64 * 1024u64)? } catch { std.sys.IoError { .. } => return false }
+    let ok = match out.status { .Code { code } => code == 0u8, _ => false }
+    ok && fexists("${fix}/schema-input.json")
 }
 
 fn clear_caches(root: str, impl: str) needs { std.sys.Fs, std.sys.Env } {
@@ -611,7 +606,7 @@ fn measure_systems(root: str, goose_timeout: f64) -> bool needs { std.sys.Fs, st
     gr2 = if suite.0 { suite.2 } else if r.1 == 0i64 { "ok (rc 0); ${last_line(r.2)}" } else { "failed (rc ${r.1}); ${last_line(r.2)}" }
     let bjson = "{\"blood_seconds\":${b},\"goose_seconds\":${g},\"blood_command\":${q("rm -f blood/pypoe_blood; cd blood && ../tools/blood/blood build --release")},\"goose_command\":${q("rm -rf .cache/goose/home/build .cache/goose/pypoe; tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe")},\"blood_result\":${q(br)},\"goose_result\":${q(gr)}}"
     let cjson = "{\"blood_seconds\":${b1},\"goose_seconds\":${g1},\"blood_command\":${q("cd blood && ../tools/blood/blood check --all-errors")},\"goose_command\":${q("tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis")},\"blood_result\":${q(br1)},\"goose_result\":${q(gr1)}}"
-    let tjson = "{\"blood_seconds\":${b2},\"goose_seconds\":${g2},\"blood_command\":${q("cd blood && ../tools/blood/blood test")},\"goose_command\":${q("blood run tools/blood/goose-suite-times.blood --timeout 20 --jobs 4")},\"blood_result\":${q(br2)},\"goose_result\":${q(gr2)}}"
+    let tjson = "{\"blood_seconds\":${b2},\"goose_seconds\":${g2},\"blood_command\":${q("cd blood && ../tools/blood/blood test")},\"goose_command\":${q("tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4")},\"blood_result\":${q(br2)},\"goose_result\":${q(gr2)}}"
     let ljson = "{\"blood_seconds\":${b3},\"goose_seconds\":${g3},\"blood_command\":${q("cd blood && ../tools/blood/blood lint --format=compact")},\"goose_command\":${q("tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint; .cache/goose/goose-lint --deny-warnings goose")},\"blood_result\":${q(br3)},\"goose_result\":${q(gr3)}}"
     let json = "{\"build\":${bjson},\"check\":${cjson},\"test\":${tjson},\"lint\":${ljson}}\n"
     wtext("${root}/.cache/benchmark/systems.json", json)
@@ -746,36 +741,6 @@ fn f1(x: f64) -> str {
     "${n / 10u64}.${n % 10u64}"
 }
 
-fn ln_f64(x: f64) -> f64 {
-    let v = x
-    let k = 0i64
-    while v > 2.0 { v = v / 2.0; k += 1i64 }
-    while v < 1.0 { v = v * 2.0; k -= 1i64 }
-    let z = (v - 1.0) / (v + 1.0)
-    let z2 = z * z
-    let term = z
-    let sum = z
-    for n in 1i64..18i64 {
-        term = term * z2
-        sum = sum + term / (2i64 * n + 1i64).to_f64()
-    }
-    2.0 * sum + k.to_f64() * 0.6931471805599453
-}
-
-fn exp_f64(x: f64) -> f64 {
-    let n = (x / 0.6931471805599453 + 0.5).to_i64()
-    let r = x - n.to_f64() * 0.6931471805599453
-    let sum = 1.0
-    let term = 1.0
-    for i in 1i64..22i64 {
-        term = term * r / i.to_f64()
-        sum = sum + term
-    }
-    if n > 0i64 { for _ in 0i64..n { sum = sum * 2.0 } }
-    if n < 0i64 { for _ in 0i64..-n { sum = sum / 2.0 } }
-    sum
-}
-
 fn max1(n: i64) -> f64 { if n < 1i64 { 1.0 } else { n.to_f64() } }
 
 fn read_systems_table(root: str) -> str needs { std.sys.Fs } {
@@ -825,7 +790,7 @@ fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, excluded: Ve
     lines.push("- Startup: warm best-of-5 wall time for `--version`; Blood **${f2(startup_b)} ms**, Goose **${f2(startup_g)} ms**.\n")
     lines.push("  The same measured startup baseline applies to every CLI case (the two columns repeat it so each row is self-contained).\n")
     lines.push("- Fresh work directory per run; output directories never pre-exist. Placeholders `{OUT}`, `{OUTFILE}`, `{OUTIMG}`, `{CFG}`, `{TMPCACHE}` and `{SCHEMA}` are per-implementation work paths and normalized before hashing stdout/stderr.\n")
-    lines.push("- Fixture provenance: checked-in synthetic tree `tools/blood/benchmark-fixture/` generated from `blood/data/schema.tsv`, plus item, passive and mastery DDS artwork with an alias file and a Brotli-compressed DDS payload. Real-data table cases use `tests/fixtures/minimal_data/Data/ItemClasses.datc64` (22,081 bytes, build 3.30.0.6, SHA-256 `aa63d34e...b0038`).\n")
+    lines.push("- Fixture provenance: synthetic tree generated on demand from `blood/data/schema.tsv` into `.cache/benchmark/fixture` by `differential.blood -- --build-benchmark-fixtures`, plus item, passive and mastery DDS artwork with an alias file and a Brotli-compressed DDS payload. Real-data table cases use `tests/fixtures/minimal_data/Data/ItemClasses.datc64` (22,081 bytes, build 3.30.0.6, SHA-256 `aa63d34e...b0038`).\n")
     lines.push("- Ratio = Goose wall ms / Blood wall ms. A ratio above 1.00 means Blood is faster; below 1.00 means Goose is faster.\n\n")
     lines.push("## Results\n\n")
     lines.push("| Group | Case | Blood ms | Goose ms | Ratio (G/B) | Blood RSS MiB | Goose RSS MiB | Blood startup ms | Goose startup ms | Equal hash |\n")
@@ -845,13 +810,13 @@ fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, excluded: Ve
         if r.blood_ms <= 0.0 { continue }
         let ratio = r.goose_ms / r.blood_ms
         if ratio > 1.0 { win += 1i64 } else if ratio < 1.0 { goose += 1i64 }
-        let lr = ln_f64(if ratio < 0.000000001 { 0.000000001 } else { ratio })
+        let lr = std.f64.ln(if ratio < 0.000000001 { 0.000000001 } else { ratio })
         total_ln += lr
         ratios.push(ratio)
         if r.group != "route help" { ops_ln += lr; ops_n += 1i64 }
     }
-    let geom = exp_f64(total_ln / rows.len().to_f64())
-    let ops_geom = if ops_n > 0i64 { exp_f64(ops_ln / ops_n.to_f64()) } else { 0.0 }
+    let geom = std.f64.exp(total_ln / rows.len().to_f64())
+    let ops_geom = if ops_n > 0i64 { std.f64.exp(ops_ln / ops_n.to_f64()) } else { 0.0 }
     for a in 1u64..ratios.len() {
         let key = ratios[a]
         let i = a
@@ -958,7 +923,7 @@ fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, excluded: Ve
         lines.push("Every row clears both compiler caches first: Blood removes `~/.cache/blood/objs`, `~/.cache/blood/v1/ws` and `plan.key`; Goose removes `.cache/goose/home/build`, `.cache/goose/xdg` and `.cache/goose/tmp`. Goose test times are the bounded per-suite Blood runner wall time (`tools/blood/goose-suite-times.blood`), because one whole-suite command exceeds the 1200 s systems bound; the row note also gives the per-suite sum and passed/timed-out/failed counts.\n\n")
         lines.push("- **build**: Blood `rm -f blood/pypoe_blood; cd blood && ../tools/blood/blood build --release`; Goose `rm -rf .cache/goose/home/build .cache/goose/pypoe; tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe`.\n")
         lines.push("- **check**: Blood `cd blood && ../tools/blood/blood check --all-errors`; Goose `tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis`.\n")
-        lines.push("- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `blood run tools/blood/goose-suite-times.blood --timeout 20 --jobs 4`.\n")
+        lines.push("- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4`.\n")
         lines.push("- **lint**: Blood `cd blood && ../tools/blood/blood lint --format=compact`; Goose `tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint; .cache/goose/goose-lint --deny-warnings goose`.\n\n")
     } else {
         lines.push("The systems measurement file `.cache/benchmark/systems.json` was not present when this report was generated.\n\n")
@@ -1052,6 +1017,14 @@ fn load_results(root: str) -> (Vec<Row>, Vec<str>, Vec<Case>, f64, f64) needs { 
 fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
     let args = std.os.args()
     let o = parse_args(args)
+    let usage_text = "usage: benchmark.blood [--verify-only] [--render-only] [--measure-systems] [--systems-only] [--write PATH] [--runs N] [--goose-test-timeout SEC]\n\nRun the Blood vs Goose release benchmark and render Markdown evidence.\n"
+    if o.help { wout(usage_text); return }
+    if o.bad.len() > 0u64 {
+        werr(o.bad)
+        werr(usage_text.trim())
+        std.sys.Process.exit(2u8)
+        return
+    }
     let root = try { std.sys.Fs.resolve(".")? } catch { std.sys.IoError { .. } => "." }
     if o.systems_only {
         let _ = measure_systems(root, o.goose_timeout)
@@ -1068,7 +1041,7 @@ fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
         return
     }
     if !ensure_fixtures(root) {
-        werr("missing benchmark fixtures: provide tools/blood/differential.blood fixture builder")
+        werr("failed to build benchmark fixtures with tools/blood/differential.blood -- --build-benchmark-fixtures")
         std.sys.Process.exit(2u8)
         return
     }

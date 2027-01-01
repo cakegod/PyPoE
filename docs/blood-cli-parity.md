@@ -6,7 +6,7 @@ temporary working directories, away from the repository root.
 
 ## Verified matches
 
-- `blood check --all-errors` on `0.0.30`: `ok: check`; `blood test`: **642
+- `blood check --all-errors` on `0.0.30`: `ok: check`; `blood test`: **677
   passed**, 0 failed, 0 refused; `blood lint --format=compact`: exit 0 with **0
   findings**; release build succeeds.
 - `tools/blood/blood run blood_tools.mapping.main -- --check`: **148/148**
@@ -20,7 +20,7 @@ temporary working directories, away from the repository root.
   **41 cases, Blood = Goose on 39, Blood != Goose on 2** (both Goose CLI
   parser bugs, details below and in `docs/blood-differential.md`).
 - `tools/blood/blood run blood_tools.differential_real.main`:
-  **29 real-data cases, Blood = Goose 29/29, 0 differences**
+  **33 real-data cases, Blood = Goose 33/33, 0 differences**
   (`docs/blood-real-differential.md`).
 - CLI from a temporary cwd: `--version`, `--help`, `config show/get/set/unset`,
   `unique find`, `unique export` (wikitext and lua), `--completion bash`,
@@ -92,7 +92,7 @@ These are recorded in full in `docs/blood-differential.md`:
 | `incursion export` | Same Goose parser bug; Blood accepts the options, Goose rejects them. Written reason in `docs/blood-differential.md` Notes. |
 
 All other 39 cases match Goose byte-for-byte (including files). The real
-game-data run matches Goose on all 17 cases.
+game-data run matches Goose on all 33 cases.
 
 ## Known gaps (honest)
 

@@ -42,7 +42,7 @@ tools/blood/ci.sh parity
 
 - `blood check --all-errors` type-checks the package.
 - `blood lint --format=compact` enforces zero lint findings without suppressions.
-- `blood test` runs the 642 native tests.
+- `blood test` runs the 677 native tests.
 - `blood build --release` produces `blood/pypoe_blood`.
 - Parity tooling compares Blood with the native Goose binary and checks all
   148 Goose suites are mapped to Blood tests.

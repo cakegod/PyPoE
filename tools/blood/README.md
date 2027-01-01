@@ -7,12 +7,12 @@ Run these from the repository root.
 | `tools/blood/setup-toolchain.sh` | Unpacks pinned Blood 0.0.30, Clang/lld 18, FFI headers/libs, Kraken codec sources and Arrow/Parquet SDKs; calls `build-ffi.sh`; writes `tools/blood/blood` and `tools/blood/clang`. |
 | `tools/blood/build-ffi.sh` | Builds `blood/ffi/lib/libpypoe_codec.a`, `libpypoe_tables.a`, `pypoe_parquet.so` and its private `arrow/` runtime from source; rebuilds stale outputs (`--force` rebuilds all) and compile-checks `dds_codec.c`/`texture_codec.c`. |
 | `tools/blood/check.sh` | Runs `blood check`, `blood test`, `blood lint` and `blood build --release` in `blood/`. Pass a subcommand to run only that step. |
-| `tools/blood/ci.sh` | Blood CI gate: `check`, `test`, `lint`, `build`, `mapping`, `parity` or `all` (mirrors the Goose CI entry points). |
+| `tools/blood/ci.sh` | Blood CI gate: `check`, `test`, `lint`, `build`, `mapping`, `parity`, `differential` or `all` (mirrors the Goose CI entry points). |
 | `tools/blood/toolkit/` | Shared Blood tools package (`blood_tools`): shared helpers, schema fixture builder, case data JSON files, per-tool modules and split benchmark modules. Canonical commands run package entries (`blood_tools.<tool>.main`); `tools/blood/*.blood` are compatibility shims for those entries. |
 | `tools/blood/parity.blood` | Compares Blood and Goose on `table export`/`table find` bytes, exit codes and errors. |
 | `tools/blood/compare-goose.blood` | Compares Blood and the built Goose CLI on the same fixture; writes `docs/blood-goose-parity.md`. |
 | `tools/blood/differential.blood` | Builds synthetic DAT fixtures from `blood/data/schema.tsv` and runs 41 Blood/Goose CLI differential cases; writes `docs/blood-differential.md` (39/41 Blood=Goose, 2 Goose parser bugs). `-- --build-benchmark-fixtures DIR` builds the benchmark fixture tree. |
-| `tools/blood/differential_real.blood` | Runs 29 real-data differential cases (17 repository fixture cases plus 12 live-build PoE 1/PoE 2 cases); writes `docs/blood-real-differential.md` (29/29 Blood=Goose). |
+| `tools/blood/differential_real.blood` | Runs 33 real-data differential cases (17 repository fixture cases plus 16 live-build PoE 1/PoE 2 cases); writes `docs/blood-real-differential.md` (33/33 Blood=Goose). |
 | `tools/blood/benchmark.blood` | Head-to-head Blood vs Goose release benchmark with equal-output checks, wall/RSS measurement, systems timings and Markdown output; writes `docs/blood-vs-goose-benchmark.md`. | 
 | `tools/blood/goose-suite-times.blood` | Runs all 148 Goose test suites with a per-suite timeout and records bounded per-suite and wall times; `-- --write PATH` writes Markdown, and `-- --from-json PATH --write PATH` re-renders from an existing JSON run. |
 | `tools/blood/mapping.blood` | Maps every Goose `*.test.goose` suite to its Blood `*_tests.blood` file; `--check` fails on missing suites. |

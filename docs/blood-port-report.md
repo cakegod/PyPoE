@@ -24,14 +24,22 @@ Run on 2027-01-01 from the shared VM on the final integrated tree:
 |---|---|
 | `cd blood && ../tools/blood/blood check --all-errors` | `ok: check` |
 | `cd blood && ../tools/blood/blood test` | **677 picked, 677 passed, 0 failed, 0 skipped, 0 refused** |
-| `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,578,408 bytes |
+| `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,594,792 bytes |
 | `cd blood && ../tools/blood/blood lint --format=compact` | exits **0**; **0 lint findings** (advice and warnings) |
 | `tools/blood/blood run blood_tools.mapping.main -- --check` | **148 total, 148 mapped, 0 missing** |
 | `tools/blood/blood run blood_tools.compare_goose.main` | **Result: PASS** (9 valid export cases + 2 find cases) |
 | `tools/blood/blood run blood_tools.parity.main` | **RESULT PASS** (Blood vs Goose export/find/missing-dir/help cases) |
 | `tools/blood/blood run blood_tools.differential.main -- --write docs/blood-differential.md` | **41 cases: Blood = Goose 39, Blood != Goose 2** — both remaining cases are Goose parser bugs; see section 5 |
-| `tools/blood/blood run blood_tools.differential_real.main` | **29 real-data cases: Blood = Goose 29/29** (details in `docs/blood-real-differential.md`) |
+| `tools/blood/blood run blood_tools.differential_real.main` | **33 real-data cases: Blood = Goose 33/33** (details in `docs/blood-real-differential.md`) |
 | Goose self-matrix (`docs/goose-suite-times.md`) | **117 Goose suites passed, 17 failed, 14 timed out** out of 148 under the bounded 20 s per-suite runner with `.cache/arrow-sdk` in `LD_LIBRARY_PATH`. **This tests Goose itself in this VM; it is not a Blood-vs-Goose differential matrix.** |
+
+### Blood 0.0.30 upgrade record
+
+- `tools/blood/setup-toolchain.sh` installs the exact `0.0.30` archive; `tools/blood/blood` reports `blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)`. Both `workspace.blood` and `blood/package.blood` were updated with `BLOOD_TOOLCHAIN=local blood rewrite --to 0.0.30 --from 0.0.29 --apply`; `blood update`, `blood pkg update` and `blood load .` ran as documented. The checkout-pin floor moved to `0.0.30`; the first build uses the new compiler store vintage.
+- `api-diff` for 0.0.30 is `0 removed, 0 changed, 0 added`: there are no new or changed `std`/`pkg` APIs and no FFI ABI change. The FFI archives/plugin were rebuilt from source by `setup-toolchain.sh` (`build-ffi.sh`); no FFI migration was needed.
+- Stricter ownership checks were applied: two new `view_escapes` rejections in the 4k passive path were fixed with owned clones in `passives/passive_art_paths_4k` and `root/cli_mod_passive`; check passes with no remaining lent rebind violations.
+- New lints/checks: `blood check --all-errors` passes and `blood lint --format=compact` has 0 findings. `blood/blood-lint.json` is unchanged (`allow: unwired_export, clone_in_loop`).
+- 0.0.30 adds no changes to derives, meta, `@sealed`, effect lists, refinement or model checking. Those existing Blood features are used where they fit: `@derive(Copy, Eq)` on value records, `@sealed` internal state/result types, `needs`/`fails` effect lists at host boundaries, refinement types `PatchVersion`/`Sha256Hex`/`SettingKey`, and `verify.Model` model checking. The 0.0.30 `pkg/grpc`, `pkg/tar`, `pkg/walk` and `pkg/grammar` fixes do not fit this project because it does not depend on those packages. The AArch64 Clang floor does not apply to this x86_64 Clang 18.1.3 environment.
 
 ## Verdict first
 
@@ -39,12 +47,12 @@ Run on 2027-01-01 from the shared VM on the final integrated tree:
 tests, the package is green with zero lint findings, and every root CLI route
 is wired to a real driver or an exact Goose-native error.** Blood matches
 Goose on 39 of 41 synthetic differential cases (the remaining two are Goose
-CLI parser rejection bugs) and on 29 of 29 real-game-data differential cases
+CLI parser rejection bugs) and on 33 of 33 real-game-data differential cases
 across downloaded PoE 1 `3.30.0.9.2` and PoE 2 `1.0.1.2.3` builds.
 The remaining depth gaps are listed in section 9.
 
-The Blood tree has **271 production `.blood` files (53,549 physical lines)**
-and **187 test files (16,300 physical lines, 677 `test` blocks)** across:
+The Blood tree has **271 production `.blood` files (53,546 physical lines)**
+and **187 test files (16,294 physical lines, 677 `test` blocks)** across:
 `formats`, `game`, `storage`, `tables`, root modules and CLI, `maintainer`,
 `profiling`, `gems`, `release`, `knowledge`, `bench`, `passives`,
 `modifiers`, `areas`, `source`, `patch_report`, `maps`, `monsters`,
@@ -133,7 +141,7 @@ Goose test suites by owner: root `tests` 65, `maintainer` 29, `profiling` 20,
 
 Counts are physical lines from the working tree; `*_tests.blood` files are
 tests, all other `.blood` files are production code. Totals:
-**271 production files / 53,549 lines**, **187 test files / 16,300 lines**,
+**271 production files / 53,546 lines**, **187 test files / 16,294 lines**,
 **677 test blocks**.
 
 | Area | Prod files | Prod lines | Test files | Test lines | Tests |
@@ -161,7 +169,7 @@ tests, all other `.blood` files are production code. Totals:
 | `storage` | 5 | 919 | 1 | 260 | 8 |
 | `support` | 1 | 32 | 1 | 38 | 2 |
 | `tables` | 3 | 1,117 | 2 | 519 | 15 |
-| **Total** | **271** | **53,549** | **187** | **16,300** | **677** |
+| **Total** | **271** | **53,546** | **187** | **16,294** | **677** |
 
 Per-area state:
 
@@ -235,17 +243,17 @@ parser bug:
 The differential suite is synthetic-fixture evidence; real-data evidence is the
 separate run below.
 
-**Real game-data differential.** `tools/blood/differential_real.blood` runs 29
+**Real game-data differential.** `tools/blood/differential_real.blood` runs 33
 cases: the 17 fixture cases on `tests/fixtures/minimal_data/Data/ItemClasses.datc64`
-(build `3.30.0.6`, SHA-256 `aa63d34e...b0038`) plus 12 real-fleet cases on
+(build `3.30.0.6`, SHA-256 `aa63d34e...b0038`) plus 16 real-fleet cases on
 downloaded live builds PoE 1 `3.30.0.9.2` (`../data/poe1/3.30.0.9.2`) and PoE 2
 `1.0.1.2.3` (`../data/poe2/1.0.1.2.3`) covering table export, table catalog,
 item/mod/passive export, area warnings and gem find/inspect. Result:
-**Blood = Goose 29/29.** The CDN serves only live builds on 2027-01-01; requested
+**Blood = Goose 33/33.** The CDN serves only live builds on 2027-01-01; requested
 `3.30.0.9` and `1.0.0.5.2` return 404. Remaining route differences outside the
-29 cases are listed in `docs/blood-real-differential.md`: `gem check` summary now
+33 cases are listed in `docs/blood-real-differential.md`: `gem check` summary now
 matches Goose exactly in about 190 s (1,443 gems, 1,016 checked, 58 internal, 369 review, 0
-errors) and all 1,443 per-record JSON entries are byte-identical; all 1,385 `gem export --all` drafts match byte-for-byte; `item export --all` English PoE 2 matches Goose byte for byte in about 25-35 s (PoE 1 and localized routes have documented gaps in the route table); `batch
+errors) and all 1,443 per-record JSON entries are byte-identical; all 1,385 `gem export --all` drafts and `gems.json` match byte-for-byte in a committed gate case; `item export --all` English PoE 2 matches Goose byte for byte in about 25-35 s (PoE 1 and localized routes have documented gaps in the route table); `batch
 export` writes the same 31,190 files in about 53 s; all wiki pages, `pages.jsonl` and `pages.stream` match Goose byte for byte; Goose parser
 rejection of `skill`/`incursion` options; and one DDS texture failure equal in
 both.
@@ -401,9 +409,9 @@ both.
    builds live outside git under `../data/poe1/3.30.0.9.2` (index 75,407,891
    bytes, 32 bundles, 968 tables) and `../data/poe2/1.0.1.2.3` (index
    142,913,843 bytes, 204+ bundles, 1,098 tables), with index-driven download
-   and `goose build verify` rc=0 for both. `differential_real.blood` covers 29
-   cases (17 repository fixture cases plus 12 real-fleet PoE 1/PoE 2 cases),
-   all byte-identical: Blood = Goose 29/29. Remaining real-route differences
+   and `goose build verify` rc=0 for both. `differential_real.blood` covers 33
+   cases (17 repository fixture cases plus 16 real-fleet PoE 1/PoE 2 cases),
+   all byte-identical: Blood = Goose 33/33. Remaining real-route differences
    outside those cases: `gem check` summary matches Goose exactly about 190 s (1,443
    gems, 1,016 checked, 58 internal, 369 review, 0 errors; 269/171/7 common
    findings) and all 1,443 per-record JSON entries are byte-identical; all
@@ -413,13 +421,14 @@ both.
    `--game`/`--data-dir`; `gem package` DDS decode fails equally in both with
    `Invalid or unsupported DDS texture`. Requests `3.30.0.9` and `1.0.0.5.2`
    return 404 on the live patch CDN; only the live hotfix builds above exist.
-   Real cache now has 489 PoE 1 bundles (469.6 MB) and 784 PoE 2 bundles
-   (1,088.6 MB), including 134 localized bundles and resolved artwork bundles;
+   Real cache now has 489 PoE 1 bundles (469.6 MB) and 785 PoE 2 bundles
+   (1,090.3 MB), including 134 localized bundles and resolved artwork bundles;
    `manifest.files` matches disk exactly and `goose build verify` reports
    `cache complete` for both builds. Route completeness and remaining gaps
-   (PoE 1 item export, localized item/mod keyword links, passive 11 extra icons,
-   mastery timeout, Simplified Chinese absent from the live index, Goose
-   artwork duplicate/parser faults) are listed exactly in
+   (localized item keyword links and Simplified Chinese absent from the live index);
+   full PoE 1/PoE 2 passive artwork, all 1,385 gem drafts and representative
+   area queries now run as committed real differential cases. Goose artwork
+   duplicate, DDS package and parser faults are recorded in the route table. are listed exactly in
    `docs/blood-real-differential.md`.
 6. **Goose suite results and failures.** The whole-suite 900 s cut was replaced
    with a bounded per-suite run: all 148 suites attempted with a 20 s per-suite

@@ -284,4 +284,3 @@ pub fn artwork_paths_4k(root: str, paths: Vec<str>) -> (Vec<str>, bool) needs { 
     }
     (out, true)
 }
-

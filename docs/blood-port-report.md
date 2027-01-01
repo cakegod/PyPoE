@@ -52,7 +52,7 @@ CLI parser rejection bugs) and on 33 of 33 real-game-data differential cases
 across downloaded PoE 1 `3.30.0.9.2` and PoE 2 `1.0.1.2.3` builds.
 The remaining depth gaps are listed in section 9.
 
-The Blood tree has **271 production `.blood` files (53,543 physical lines)**
+The Blood tree has **271 production `.blood` files (53,546 physical lines)**
 and **187 test files (16,314 physical lines, 678 `test` blocks)** across:
 `formats`, `game`, `storage`, `tables`, root modules and CLI, `maintainer`,
 `profiling`, `gems`, `release`, `knowledge`, `bench`, `passives`,
@@ -142,7 +142,7 @@ Goose test suites by owner: root `tests` 65, `maintainer` 29, `profiling` 20,
 
 Counts are physical lines from the working tree; `*_tests.blood` files are
 tests, all other `.blood` files are production code. Totals:
-**271 production files / 53,543 lines**, **187 test files / 16,314 lines**,
+**271 production files / 53,546 lines**, **187 test files / 16,314 lines**,
 **678 test blocks**.
 
 | Area | Prod files | Prod lines | Test files | Test lines | Tests |
@@ -164,13 +164,13 @@ tests, all other `.blood` files are production code. Totals:
 | `patch_report` | 1 | 530 | 1 | 66 | 5 |
 | `profiling` | 30 | 2,456 | 20 | 709 | 42 |
 | `release` | 4 | 2,278 | 3 | 389 | 14 |
-| `root` | 95 | 20,195 | 86 | 7,149 | 321 |
+| `root` | 95 | 20,198 | 86 | 7,149 | 321 |
 | `selection` | 1 | 58 | 1 | 116 | 4 |
 | `source` | 1 | 751 | 1 | 199 | 6 |
 | `storage` | 5 | 919 | 1 | 260 | 8 |
 | `support` | 1 | 32 | 1 | 38 | 2 |
 | `tables` | 3 | 1,117 | 2 | 519 | 15 |
-| **Total** | **271** | **53,543** | **187** | **16,314** | **678** |
+| **Total** | **271** | **53,546** | **187** | **16,314** | **678** |
 
 Per-area state:
 
@@ -399,8 +399,9 @@ recorded in the route table.
    `formats.resolve_dds`/`artwork_png_source` for item, passive and mastery
    artwork and tested with a real BC7 DDS payload. The release binary needs the
    MagickWand runtime environment. Skill PoE 2 gem-backed effect filtering and
-   column/name fallbacks are covered by `cli_skill_tests`; proving every PoE 2
-   schema variant needs real PoE 2 data.
+   column/name fallbacks are covered by `cli_skill_tests`; the committed 33-case
+   real gate covers the selected live PoE 2 item, passive, mod, table and gem
+   outputs, while unmeasured schema variants are not claimed.
 4. **Driver duplication.** `cli_item.blood` (`ci_*`) and
    `cli_mod_passive.blood` (`cmp_*`) now share candidate storage lookup in
    `root/cli_table_loader.blood`, column/linked/list access and draft

@@ -13,6 +13,7 @@ priv struct Opts {
     goose: str = ".cache/goose/pypoe"
     build_benchmark_fixtures: str = ""
     help: bool = false
+    expect_faults: bool = false
     bad: bool = false
 }
 
@@ -23,6 +24,11 @@ priv fn parse_opts(args: Vec<str>) -> Opts {
         let a = args[i].clone()
         if a == "--help" || a == "-h" {
             o.help = true
+            i += 1u64
+            continue
+        }
+        if a == "--expect-faults" {
+            o.expect_faults = true
             i += 1u64
             continue
         }
@@ -328,10 +334,17 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
     std.sys.Stdio.write_out(std.bytes.of_str(render_console(cases, results)).view_of())?
     let total = cases.len().to_i64()
     let matches = 0i64
-    for r in results { if res_eq(r.1, r.2) { matches += 1i64 } }
+    let known = 0i64
+    let all_known = true
+    for r in results {
+        if res_eq(r.1, r.2) { matches += 1i64 }
+        else if r.0 == "skill export" || r.0 == "incursion export" { known += 1i64 }
+        else { all_known = false }
+    }
+    if opts.expect_faults && matches == total - 2i64 && all_known && known == 2i64 { return 0u8 }
     if matches == total { 0u8 } else { 1u8 }
 }
 
 priv fn usage_text() -> str {
-    "usage: tools/blood/blood run blood_tools.differential.main -- [--write PATH] [--blood PATH] [--goose PATH] [--build-benchmark-fixtures DIR] [--help]\n"
+    "usage: tools/blood/blood run blood_tools.differential.main -- [--write PATH] [--blood PATH] [--goose PATH] [--build-benchmark-fixtures DIR] [--expect-faults] [--help]\n"
 }

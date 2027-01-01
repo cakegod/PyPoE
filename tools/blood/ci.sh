@@ -42,15 +42,12 @@ run_mapping() {
 run_differential() {
     local out status
     set +e
-    out=$(tools/blood/blood run blood_tools.differential.main -- --write docs/blood-differential.md 2>&1)
+    out=$(tools/blood/blood run blood_tools.differential.main -- --write docs/blood-differential.md --expect-faults 2>&1)
     status=$?
     set -e
     printf '%s\n' "$out"
-    if [[ $status -ne 0 && "$out" != *"cases=41 blood==goose=39 differences=2"* ]]; then
+    if [[ $status -ne 0 ]]; then
         return $status
-    fi
-    if ! grep -q '^### skill export$' docs/blood-differential.md || ! grep -q '^### incursion export$' docs/blood-differential.md; then
-        return 1
     fi
     git diff --exit-code -- docs/blood-differential.md
     tools/blood/blood run blood_tools.differential_real.main -- --write docs/blood-real-differential.md

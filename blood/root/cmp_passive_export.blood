@@ -263,6 +263,14 @@ fn cmp_passive1_row(
     ""
 }
 
+pub fn passive_export_request(root: str, lang: str, first: bool, r: CmpRequest, tables: CmpPassiveTables, mut out: CmpDrafts) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let err = passive_export_tables_lang(root, lang, first, r, r.rows, tables, mut out)
+    if !r.every || r.rows.alternate || tables.alternate.count == 0i64 { return err }
+    let alt = CmpRows { alternate: true, start: r.rows.start, stop: r.rows.stop, domain: r.rows.domain.clone(), generation: r.rows.generation.clone(), mode: r.rows.mode.clone() }
+    let alt_err = passive_export_tables_lang(root, lang, first, r, alt, tables, mut out)
+    if alt_err.len() > 0u64 { alt_err } else { err }
+}
+
 pub fn passive_export_tables_lang(
     root: str,
     lang: str,
@@ -275,11 +283,11 @@ pub fn passive_export_tables_lang(
     let alternate = rows.alternate
     let source_table = if alternate { tables.alternate.clone() } else { tables.passives.clone() }
     if source_table.count == 0i64 {
-        return if alternate { "No matching drafts." } else { "No passive skills found." }
+        return if alternate { "" } else { "No passive skills found." }
     }
     let selected = cmp_select_rows(source_table, "passive", r, rows, "Name", "Id")
     if selected.1.len() > 0u64 { return selected.1 }
-    if selected.0.len() == 0u64 { return "No matching drafts." }
+    if selected.0.len() == 0u64 { return if alternate { "" } else { "No matching drafts." } }
     let mut_links = pypoe_blood.game.Links {}
     if first { mut_links.init_links(first) }
     else {

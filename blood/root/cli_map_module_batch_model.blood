@@ -133,63 +133,6 @@ pub fn cmb_atlas_page(refs: AtlasRefs, base: pypoe_blood.game.Table, areas: pypo
 }
 
 
-pub fn cmb_batch_add(
-    mut job: CmbBatch,
-    title: str,
-    body: str,
-    hold: str,
-    local: bool,
-) needs { std.sys.Fs } fails { RootError } {
-    let empty: Map<str, bool> = Map.new<str, bool>()
-    cmb_batch_add_full(mut job, 2i64, false, empty, title, body, hold, local)?
-}
-
-
-priv fn cmb_write_new(path: str, body: str) -> bool needs { std.sys.Fs } {
-    let fd = try { std.sys.Fs.open(path, std.sys.OpenHow.CreateNew)? } catch { std.sys.IoError { .. } => return false }
-    let wrote = try { std.sys.Fs.write_all(fd, std.bytes.of_str(body).view_of())?; true } catch { std.sys.IoError { .. } => false }
-    let closed = try { std.sys.Fs.close(fd)?; true } catch { std.sys.IoError { .. } => false }
-    wrote && closed
-}
-
-priv fn cmb_batch_add_full(
-    mut job: CmbBatch,
-    game_id: i64,
-    has_titles: bool,
-    titles: Map<str, bool>,
-    title: str,
-    body: str,
-    hold: str,
-    local: bool,
-) needs { std.sys.Fs } fails { RootError } {
-    if title.len() == 0u64 { job.skipped += 1i64; return }
-    job.pages += 1i64
-    if local { job.local += 1i64 }
-    else if game_id == 2i64 && (title.starts_with("Skill:") || title.starts_with("Monster:")) { job.blocked += 1i64 }
-    else if has_titles {
-        if titles.lookup(batch_key(title, game_id)).is_some() { job.updated += 1i64 }
-        else { job.created += 1i64 }
-    }
-    if hold.len() > 0u64 { job.held += 1i64 }
-    if job.directory.len() > 0u64 {
-        let file = batch_filename(job.offset + job.pages, title)
-        let path = "${job.directory}/${file}"
-        if !cmb_write_new(path, body) { fail cmb_fail("Cannot write $file") }
-        let line = if local {
-            "{\"title\": null, \"file\": \"$file\", \"text_bytes\": ${body.len()}, \"draft_name\": ${cmb_json_quote(title)}${if hold.len() > 0u64 { ", \"review\": ${cmb_json_quote(hold)}" } else { "" }}}\n"
-        } else {
-            "{\"title\": ${cmb_json_quote(title)}, \"file\": \"$file\", \"text_bytes\": ${body.len()}${if hold.len() > 0u64 { ", \"review\": ${cmb_json_quote(hold)}" } else { "" }}}\n"
-        }
-        job.manifest.push(line)
-    }
-    let title_bytes = if local { "" } else { title.clone() }
-    job.stream.push_u32_le(title_bytes.len().to_u32())
-    job.stream.push_bytes(std.bytes.of_str(title_bytes).view_of())
-    job.stream.push_u32_le(body.len().to_u32())
-    job.stream.push_bytes(std.bytes.of_str(body).view_of())
-}
-
-
 pub fn cmb_titles_from_value(mut titles: Map<str, bool>, game_id: i64, v: std.json.Value) -> str {
     match v {
         .List { items } => {
@@ -271,73 +214,6 @@ pub fn cmb_batch_counts_json(job: CmbBatch, failed: bool) -> str {
 pub fn cmb_batch_job_json(name: str, counts: str, elapsed: str, stopped: bool) -> str {
     let nr = if stopped { "\"stopped after failure\"" } else { "null" }
     "{\"name\":${cmb_json_quote(name)},\"counts\":{${counts}},\"elapsed\":${elapsed},\"not_run\":${nr}}"
-}
-
-
-pub fn cmb_worker_new(target: str) -> BatchWorker {
-    BatchWorker { target: target.clone() }
-}
-
-
-pub fn cmb_worker_begin(mut worker: BatchWorker, name: str) -> BatchTask needs { std.sys.Fs } fails { RootError } {
-    let index = worker.next_index
-    worker.next_index += 1i64
-    let stage = if worker.target.len() > 0u64 { "${worker.target}/.job-${index}" } else { "" }
-    if worker.target.len() > 0u64 {
-        try { std.sys.Fs.make_dir_all(stage)? } catch {
-            std.sys.IoError { .. } => fail RootError.Failure { message: "Cannot stage native batch family." }
-        }
-    }
-    BatchTask {
-        index: index, name: name.clone(), stage: stage.clone(),
-        job: CmbBatch { directory: stage, offset: worker.total_pages },
-    }
-}
-
-@derive(Copy)
-pub struct BatchWorkerFlags {
-    pub game_id: i64 = 2i64
-    pub has_titles: bool = false
-    pub supported: bool = true
-}
-
-
-pub fn cmb_worker_commit(
-    mut worker: BatchWorker,
-    move task: BatchTask,
-    flags: BatchWorkerFlags,
-    titles: Map<str, bool>,
-    pages: Vec<BatchDraft>,
-    skipped: i64,
-    err: str,
-) -> BatchWorkerOutcome needs { std.sys.Fs } fails { RootError } {
-    let mut_job = task.job
-    let failure = err.clone()
-    if failure.len() == 0u64 && (pages.len() > 0u64 || flags.supported) {
-        mut_job.skipped += skipped
-        for page in pages.clone() {
-            try { cmb_batch_add_full(mut mut_job, flags.game_id, flags.has_titles, titles, page.title, page.body, page.hold, page.local)? } catch {
-                RootError.Failure { message } => { failure = message }
-                RootError.Usage { message, .. } => { failure = message }
-            }
-            if failure.len() > 0u64 { break }
-        }
-    }
-    if failure.len() > 0u64 || (pages.len() == 0u64 && !flags.supported) {
-        worker.failed += 1i64
-        if task.stage.len() > 0u64 {
-            try { std.sys.Fs.remove_tree(task.stage)? } catch {
-                std.sys.IoError { .. } => fail RootError.Failure { message: "Cannot clean up native batch staging." }
-            }
-        }
-        return BatchWorkerOutcome.Rejected { job: mut_job, message: failure.clone() }
-    }
-    if task.stage.len() > 0u64 && !cmb_promote_stage(task.stage, worker.target) {
-        return BatchWorkerOutcome.Failed { message: "Cannot finalize native batch files." }
-    }
-    worker.total_pages += mut_job.pages
-    worker.completed += 1i64
-    BatchWorkerOutcome.Promoted { job: mut_job }
 }
 
 

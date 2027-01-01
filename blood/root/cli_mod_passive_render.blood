@@ -123,4 +123,3 @@ pub fn cmp_finish(mut b: CmpBox, mut out: CmpDrafts, prefix: str, id: str, hold:
         local: unused,
     })
 }
-

@@ -491,7 +491,7 @@ test "keyword export counts unmatched rules file rows" {
             [CtValue.Str("NoSuchKeywordForTest"), CtValue.Str("No Such Keyword"), CtValue.Str("Test definition")],
         ])
         let ids: Vec<(str, i64)> = [("Abyssalify", 0i64), ("NoSuchKeywordForTest", 1i64)]
-        let result = keyword_rules(ids, table)? 
+        let result = keyword_rules(ids, table)?
         assert result.0.len() == 1u64
         let raw = std.sys.Fs.read_text(data_path("data/keywords.tsv")) ?? ""
         let mut_lines: i64 = 0i64

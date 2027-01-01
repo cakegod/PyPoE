@@ -107,10 +107,6 @@ pub fn load_item_components(mut e: ItemComponents, mut links: pypoe_blood.game.L
     if e.tables[4].count >= 0i64 { links.keyword_terms(e.tables[4]) }
 }
 
-/// Append a field only when it has a value, preserving first-insertion order.
-pub fn component_field(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: str) {
-    if value.len() > 0u64 { set_item_field(mut fields, key, value) }
-}
 
 pub fn load_item_waystones(mut m: ItemWaystones, root: str, build: str, lang: str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if m.tables.len() > 0u64 { return }

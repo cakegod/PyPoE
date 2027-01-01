@@ -56,6 +56,12 @@ pub fn soulcore_lines_from(ids: Vec<str>, amounts: Vec<i64>, missing_ids: Vec<bo
     values
 }
 
+fn soulcore_describes(renderer: StatRenderer, id: str) -> bool {
+    let found: Vec<i64> = Vec.new<i64>()
+    !pypoe_blood.game.merged_lookup(renderer.ctx.book, renderer.file, id, false, mut found) && found.len() > 0u64
+}
+
+
 fn soulcore_simple_line(renderer: StatRenderer, lang: str, stats: pypoe_blood.game.Table, effects: pypoe_blood.game.Table, row: i64,
     field: str, mut issues: str) -> str {
     let ids = ci_list(effects, row, [field.clone()])
@@ -91,18 +97,22 @@ fn soulcore_simple_line(renderer: StatRenderer, lang: str, stats: pypoe_blood.ga
         values.push(pypoe_blood.game.Stat { id: id, low: amount, high: amount })
     }
     if values.len() == 0u64 { return "" }
+    if values.len() == 2u64 && values[0u64].low == 1i64 && values[1u64].low == 1i64
+        && ((values[0u64].id == "local_maximum_suffixes_allowed_+" && values[1u64].id == "local_maximum_mods_allowed_+")
+          || (values[0u64].id == "local_non_fox_idols_gain_additional_socketable_mods" && values[1u64].id == "display_additional_socketable_mods_for_idols"))
+        && soulcore_describes(renderer, values[0u64].id) && !soulcore_describes(renderer, values[1u64].id) {
+        let first_values: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
+        first_values.push(values[0u64].clone())
+        let first = stat_renderer_lines(renderer, first_values, false)
+        if first.0.len() > 0u64 { return first.0 }
+    }
     if lang == "English" && values.len() == 1u64 && values[0u64].id == "companions_gain_onslaught_when_you_parry" && values[0u64].low == 1i64 {
         return pypoe_blood.game.Links.keywords(renderer.ctx.links, "[Companion|Companions] gain [Onslaught] when you [Parry] (Hidden)", pypoe_blood.game.KeywordFlags {})
     }
+    item_stat_conditions(mut values)
     let rendered = stat_renderer_lines(renderer, values, false)
-    if rendered.0.len() > 0u64 { return rendered.0 }
-    let text = ""
-    for v in values {
-        if text.len() > 0u64 { text.push("<br>") }
-        if v.low == v.high { text.push("${v.id}: ${v.low}") }
-        else { text.push("${v.id}: ${v.low}..${v.high}") }
-    }
-    text
+    for item in rendered.1 { add_issue(mut issues, item) }
+    rendered.0
 }
 
 /// Load PoE 2 SoulCores and index their augment stat lines by BaseItemTypes row.

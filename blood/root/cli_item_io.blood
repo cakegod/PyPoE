@@ -1,7 +1,7 @@
 // Item and ascendancy draft publication IO.
 namespace pypoe_blood.root
 
-priv fn ci_publish(drafts: Vec<CiDraft>, target: str, folder: bool, lua: bool, quiet: bool) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+priv fn ci_publish(drafts: Vec<CmpPage>, target: str, folder: bool, lua: bool, quiet: bool) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
     if drafts.len() == 0u64 { return ci_failure("No matching drafts.") }
     if lua && !folder && drafts.len() > 1u64 {
         return ci_failure("This export produces multiple Lua modules. Use --output-dir DIR.")
@@ -12,5 +12,3 @@ priv fn ci_publish(drafts: Vec<CiDraft>, target: str, folder: bool, lua: bool, q
     }
     cs_publish_bulk(out, CsPublishOptions { target: target.clone(), folder: folder, quiet: quiet, review_mode: 0i64 })
 }
-
-

@@ -86,4 +86,3 @@ pub fn review_filename(label: str) -> str {
     if dot == 0u64 { return "${label} - review" }
     "${label[0u64..dot - 1u64]} - review${label[dot - 1u64..]}"
 }
-

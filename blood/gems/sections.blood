@@ -628,4 +628,3 @@ priv fn render_children(v: SkillView, mut page: SkillPage, mut parts: SkillSecti
         if page.error.len() > 0u64 { return }
     }
 }
-

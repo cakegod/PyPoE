@@ -68,6 +68,17 @@ fn mm_icon_file(icon: str) -> str {
     out
 }
 
+fn mm_renderer(root: str, lang: str) -> StatRenderer needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let mut_ctx = StatContext { first: true, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
+    let build = cs_build(root, "", 1i64)
+    mut_ctx.lookups = register_stat_lookups(mut mut_ctx.lookups, root, build, lang, 1i64)
+    let _ = mut_ctx.links.init_links(true)
+    let issues: Vec<str> = Vec.new<str>()
+    let loaded = csd_load(mut mut_ctx.book, root, csd_path(true, "passive_skill_stat_descriptions.csd"), lang, true)
+    if loaded.1.len() > 0u64 { issues.push(loaded.1.clone()) }
+    StatRenderer { ctx: mut_ctx, file: loaded.0, issues: issues }
+}
+
 /// Port of `mastery_export` (PoE 1). `r.names` matches PassiveSkills names,
 /// `r.ids` matches mastery group IDs, and `--rows`/filters mirror Goose.
 pub fn mastery_export_tables(
@@ -153,6 +164,7 @@ pub fn mastery_export_tables_at(
             mut_g += 1i64
         }
     }
+    let mastery_renderer = mm_renderer(root, lang)
     for g_opt in candidates.clone() {
         if r.filter.len() > 0u64 && !cs_filter_ok(r.filter, cs_table_text(groups, g_opt, "Id")) { continue }
         let id = cs_table_text(groups, g_opt, "Id")
@@ -222,10 +234,7 @@ pub fn mastery_export_tables_at(
             for u in 0u64..mut_ids.len() {
                 mut_mstats.push(pypoe_blood.game.Stat { id: mut_ids[u].clone(), low: mut_vals[u], high: mut_vals[u] })
             }
-            let mut_csd_names: Vec<str> = Vec.new<str>()
-            mut_csd_names.push("passive_skill_stat_descriptions.csd")
-            mut_csd_names.push("stat_descriptions.csd")
-            let rendered = render_csd_stats(true, root, lang, mut_csd_names, mut_mstats, false)
+            let rendered = stat_renderer_lines(mastery_renderer, mut_mstats, false)
             let mut_final_text = if rendered.0.len() > 0u64 { rendered.0 } else { mut_text }
             pypoe_blood.passives.mastery_put(mut mut_body, r.lua, "effect${slot}_stat_text", mut_final_text)
         }

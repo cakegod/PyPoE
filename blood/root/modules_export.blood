@@ -4,14 +4,8 @@ namespace pypoe_blood.root
 
 // ----------------------- full module exporters (Goose) -----------------------
 
-pub fn m_text_at(t: pypoe_blood.game.Table, i: i64, key: str) -> str fails { RootError } {
-    table_text_at(t, i, key)?
-}
 
 
-pub fn m_int_at(t: pypoe_blood.game.Table, i: i64, key: str) -> i64 fails { RootError } {
-    table_integer_at(t, i, key)?
-}
 
 
 pub fn m_ref_at(t: pypoe_blood.game.Table, i: i64, key: str) -> i64 {
@@ -60,8 +54,8 @@ pub fn tag_module(t: pypoe_blood.game.Table, gem: bool) -> Vec<ModulePage> fails
     let lookup = "}\ndata.lookup = {\n"
     let seen: Vec<str> = Vec.new<str>()
     for i in 0i64..t.count {
-        let id = m_text_at(t, i, "Id")?
-        let raw = m_text_at(t, i, if gem { "Name" } else { "DisplayString" })?
+        let id = table_text_at(t, i, "Id")?
+        let raw = table_text_at(t, i, if gem { "Name" } else { "DisplayString" })?
         let label = if gem && raw.starts_with("[") && raw.ends_with("]") {
             let inner = "${raw[1u64..raw.len() - 1u64]}"
             let parts = inner.split("|")
@@ -107,5 +101,3 @@ pub fn tag_module(t: pypoe_blood.game.Table, gem: bool) -> Vec<ModulePage> fails
     }
     pages
 }
-
-

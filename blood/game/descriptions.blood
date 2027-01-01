@@ -486,4 +486,3 @@ pub fn Descriptions.lookup_groups(book: Descriptions, file: i64, id: str, qualit
 pub fn Descriptions.match_groups(book: Descriptions, file: i64, stats: [Stat], quality: bool, mut hits: Vec<i64>) {
     match_groups(book, file, stats, quality, mut hits)
 }
-

@@ -1,0 +1,53 @@
+// Item field ordering and projection helpers for PoE 1 first-game output.
+namespace pypoe_blood.root
+
+fn ci_first_fixed(key: str) -> i64 {
+    let order: Vec<str> = ["rarity_id", "name", "class_id", "size_x", "size_y", "flavour_text", "inventory_icon",
+        "drop_level", "drop_rarities_ids", "tags", "metadata_id", "description", "help_text"]
+    for i in 0u64..order.len() { if order[i] == key { return i.to_i64() } }
+    let later: Vec<str> = ["required_level", "required_strength", "required_dexterity", "required_intelligence",
+        "armour_min", "armour_max", "evasion_min", "evasion_max", "energy_shield_min", "energy_shield_max",
+        "ward_min", "ward_max", "movement_speed", "block", "critical_strike_chance", "attack_speed",
+        "flask_life", "flask_mana", "flask_duration", "charges_max", "charges_per_use",
+        "stack_size", "stack_size_currency_tab", "card_effects", "blight_item_tier", "map_fragment_limit",
+        "physical_damage_min", "physical_damage_max", "weapon_range"]
+    for i in 0u64..later.len() { if later[i] == key { return 200i64 + i.to_i64() } }
+    9000i64
+}
+
+@derive(Copy)
+struct CiOrder {
+    late_desc: bool = false
+    late_help: bool = false
+}
+
+fn ci_first_rank(key: str, order: CiOrder) -> i64 {
+    if key.starts_with("implicit") { return 100i64 }
+    if key.starts_with("enchantment") { return 110i64 }
+    if key.starts_with("map_fragment_bonus") { return 280i64 }
+    if key == "stack_size" { return 270i64 }
+    if key == "description" && order.late_desc { return 271i64 }
+    if key == "help_text" && order.late_help { return 271i64 }
+    if key == "stack_size_currency_tab" { return 272i64 }
+    if key == "card_effects" { return 273i64 }
+    if key == "blight_item_tier" { return 274i64 }
+    if key == "map_fragment_limit" { return 275i64 }
+    if key == "physical_damage_min" { return 281i64 }
+    if key == "physical_damage_max" { return 282i64 }
+    if key == "weapon_range" { return 283i64 }
+    ci_first_fixed(key)
+}
+
+pub fn ci_has_field(fields: Vec<pypoe_blood.gems.GemField>, key: str) -> bool {
+    for f in fields { if f.key == key { return true } }
+    false
+}
+
+pub fn ci_order_first_fields(fields: Vec<pypoe_blood.gems.GemField>, order: CiOrder) -> Vec<pypoe_blood.gems.GemField> {
+    let decorated: Vec<(i64, i64, pypoe_blood.gems.GemField)> = Vec.new<(i64, i64, pypoe_blood.gems.GemField)>()
+    for i in 0u64..fields.len() { decorated.push((ci_first_rank(fields[i].key, order), i.to_i64(), fields[i].clone())) }
+    decorated.sort_by { a, b => if a.0 != b.0 { if a.0 < b.0 { .Less } else { .Greater } } else { if a.1 < b.1 { .Less } else { .Greater } } }
+    let out: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    for d in decorated { out.push(d.2.clone()) }
+    out
+}

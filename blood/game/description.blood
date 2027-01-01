@@ -51,14 +51,14 @@ pub fn description(text: str, mut nodes: Vec<Tag>) -> str {
         let i = frame.index
         let c = text.byte(mut_at)
         if frame.pending { frames[t.to_u64()].pending = false }
-        if text[mut_at..].starts_with("<<") {
+        if c == 60u8 && mut_at + 1u64 < text.len() && text.byte(mut_at + 1u64) == 60u8 {
             mut_at += 2u64
             while mut_at < text.len() && text.byte(mut_at) != 62u8 && text.byte(mut_at) != 60u8 { mut_at += 1u64 }
-            if !text[mut_at..].starts_with(">>") { return desc_tag_error("Unclosed literal double-angle tag", text) }
+            if mut_at + 1u64 >= text.len() || text.byte(mut_at) != 62u8 || text.byte(mut_at + 1u64) != 62u8 { return desc_tag_error("Unclosed literal double-angle tag", text) }
             mut_at += 2u64
             continue
         }
-        if text[mut_at..].starts_with(">>") { return desc_tag_error("Unmatched closing double angle", text) }
+        if c == 62u8 && mut_at + 1u64 < text.len() && text.byte(mut_at + 1u64) == 62u8 { return desc_tag_error("Unmatched closing double angle", text) }
         if c == 60u8 {
             if frame.mode == .Name { return desc_tag_error("Unexpected nested opening tag", text) }
             if frame.mode == .Parameter {

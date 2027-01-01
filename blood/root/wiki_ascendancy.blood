@@ -78,7 +78,7 @@ pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
     let folder = folder_opt.len() > 0u64
     let target = if folder { folder_opt.clone() } else if target_opt.len() > 0u64 { target_opt.clone() } else { "-" }
 
-    let drafts: Vec<CiDraft> = Vec.new<CiDraft>()
+    let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let found: Vec<bool> = Vec.new<bool>()
     for _ in terms.clone() { found.push(false) }
     let missing = ""
@@ -103,7 +103,7 @@ pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
             let flavour = wa_flavour(raw)
             let body = wa_body(lua, title, flavour)
             let ext = if lua { "lua" } else { "txt" }
-            drafts.push(CiDraft { label: "ascendancy_${filename(id)}.${ext}", body: body, hold: "" })
+            drafts.push(CmpPage { label: "ascendancy_${filename(id)}.${ext}", body: body, hold: "" })
         }
         if !every && terms.len() > 0u64 && before == drafts.len() {
             if missing.len() > 0u64 { missing.push(" ") }

@@ -24,10 +24,3 @@ pub fn skill1_static_text_key() -> str { "stat_text" }
 
 /// Quality fields use the fixed quality_type1_* prefix.
 pub fn skill1_quality_key(name: str) -> str { "quality_type1_${name}" }
-
-/// A fixed companion stat is only omitted from numbered values when the step
-/// is positive; at static level it is kept.
-pub fn skill1_stat_keep(step: i64, fixed: Vec<str>, id: str, already: Vec<str>) -> bool {
-    if step > 0i64 && contains_id(fixed, id) { return false }
-    !contains_id(already, id)
-}

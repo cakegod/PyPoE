@@ -123,13 +123,6 @@ pub fn cam_area_pages(export: pypoe_blood.areas.AreaExport, lua: bool) -> Vec<Ca
     pages
 }
 
-fn cam_area_error_text(err: pypoe_blood.areas.AreaError) -> str {
-    match err {
-        pypoe_blood.areas.AreaError.NoMatchingExport { message } => message.clone(),
-        pypoe_blood.areas.AreaError.PartialExport { message } => message.clone(),
-        pypoe_blood.areas.AreaError.InvalidRequest { message } => message.clone(),
-    }
-}
 
 fn cam_area_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = "area export"
@@ -224,19 +217,6 @@ fn cam_area_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdi
 
 // ----------------------------- monster driver -----------------------------
 
-fn cam_monster_error_text(err: pypoe_blood.monsters.MonsterError) -> str {
-    match err {
-        pypoe_blood.monsters.MonsterError.MissingId { row } => "Missing MonsterVarieties.Id at row $row",
-        pypoe_blood.monsters.MonsterError.MissingField { field, row } => "Missing MonsterVarieties.${field} at row ${row}",
-        pypoe_blood.monsters.MonsterError.InvalidRelation { field, row } => "Invalid MonsterVarieties.${field} relation at row ${row}",
-        pypoe_blood.monsters.MonsterError.InvalidMultiplier => "Invalid monster multiplier.",
-        pypoe_blood.monsters.MonsterError.InvalidFormat => "Invalid format.",
-        pypoe_blood.monsters.MonsterError.InvalidGame => "Invalid game.",
-        pypoe_blood.monsters.MonsterError.SelectionSize => "Invalid selection size.",
-        pypoe_blood.monsters.MonsterError.InvalidRow { token } => "Invalid row: ${token}",
-        pypoe_blood.monsters.MonsterError.RowOutOfRange { row } => "Monster row out of range: ${row}",
-    }
-}
 
 priv fn cam_monster_export_tables(
     tables: Vec<pypoe_blood.game.Table>,

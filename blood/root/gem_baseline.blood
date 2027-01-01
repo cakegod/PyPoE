@@ -99,18 +99,7 @@ pub fn field(row: std.json.Value, key: str) -> str {
     if ok { text } else { "" }
 }
 
-pub fn json_array(node: Option<std.json.Value>) -> bool {
-    if node.is_none() { return false }
-    let v = node.clone().unwrap_or(.Null)
-    match v {
-        .List { .. } => true,
-        _ => false,
-    }
-}
 
-pub fn json_object(node: std.json.Value) -> bool {
-    gr_jobject(node)
-}
 
 pub fn required_member(row: std.json.Value, key: str) -> (std.json.Value, str) {
     let got = gr_jfield(row, key)

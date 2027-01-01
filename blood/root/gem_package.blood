@@ -62,11 +62,6 @@ pub fn slash_after(path: str) -> i64 {
     i
 }
 
-pub fn cover_art(mut plan: ArtPlan, id: str) {
-    if pypoe_blood.gems.gem_identifier(id, false) {
-        plan.paths.push("${GEM_COVER_ROOT}${id}.dds")
-    }
-}
 
 /// Plan icon and cover textures for one granted effect.
 pub struct EffectArtRequest {
@@ -151,21 +146,6 @@ pub struct GemPackageLine {
     pub first: bool = false
 }
 
-pub fn gem_package_manifest_line(client: GemBuild, input: GemPackageLine) -> str {
-    let out = ""
-    if !input.first { out.push(",") }
-    out.push("{\"infobox\":")
-    rj_quote(mut out, input.file)
-    out.push(",\"variant\":")
-    if input.variant.len() > 0u64 { rj_quote(mut out, input.variant) } else { out.push("null") }
-    out.push(",\"effect\":")
-    if input.effect.len() > 0u64 { rj_quote(mut out, input.effect) } else { out.push("null") }
-    out.push(",\"status\":\"${if input.review { "review" } else { "checked" }}\",\"images\":[")
-    out.push(input.images)
-    out.push("]}")
-    let _ = client
-    out
-}
 
 pub fn manifest_header(client: GemBuild, metadata_id: str) -> str {
     let out = "{\"build\":"

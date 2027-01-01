@@ -213,3 +213,27 @@ test "section ranges keeps zero upper bound from single endpoint" {
     assert local == 1i64 && out.len() == 1u64
     assert out[0u64].low == 10100i64 && out[0u64].high == 0i64
 }
+
+test "gem audit sorts missing and partial evidence and report keeps utf8" {
+    let missing: Vec<str> = ["zeta_stat", "alpha_stat", "beta_stat"]
+    sort_names(mut missing)
+    assert missing.len() == 3u64
+    assert missing[0u64] == "alpha_stat" && missing[1u64] == "beta_stat" && missing[2u64] == "zeta_stat"
+    let partial: Vec<str> = ["is_area_damage", "active_skill_consumes_a_cold_infusion"]
+    sort_names(mut partial)
+    assert partial[0u64] == "active_skill_consumes_a_cold_infusion"
+    assert partial[1u64] == "is_area_damage"
+    let record = pypoe_blood.root.GemRecord {
+        name: "Oisín's Oath", metadata: "Metadata/Items/Gems/SkillGemOisinsOath", effect: "OisinsOathPlayer",
+        status: "review", missing: missing.clone(),
+    }
+    let batch = pypoe_blood.root.GemBatch { records: [record] }
+    let out = ""
+    pypoe_blood.root.gem_report(mut out, batch, pypoe_blood.root.GemBuild { build: "1.0.1.2.3", lang: "English", digest: "abc" }, "")
+    assert out.contains("\"name\": \"Oisín's Oath\"")
+    assert !out.contains("\\u00ed") && !out.contains("\\u00f3")
+    let a = out.find("\"alpha_stat\"") catch { std.NotFound { .. } => u64.MAX }
+    let b = out.find("\"beta_stat\"") catch { std.NotFound { .. } => u64.MAX }
+    let z = out.find("\"zeta_stat\"") catch { std.NotFound { .. } => u64.MAX }
+    assert a < b && b < z
+}

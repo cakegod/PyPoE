@@ -1,13 +1,70 @@
 namespace pypoe_blood.root
 
 pub struct CiItemResult {
-    pub drafts: Vec<CiDraft> = Vec.new<CiDraft>()
+    pub drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     pub artworks: Vec<CsArtwork> = Vec.new<CsArtwork>()
     pub failure: str = ""
     pub usage_route: str = ""
     pub usage_message: str = ""
     pub missing_data: bool = false
     pub skipped: i64 = 0i64
+}
+
+struct CiSelection {
+    names: Vec<str> = Vec.new<str>()
+    ids: Vec<str> = Vec.new<str>()
+    name_filter: ItemFilter = ItemFilter { pattern: "", active: false, anchored: false, suffix: false }
+    id_filter: ItemFilter = ItemFilter { pattern: "", active: false, anchored: false, suffix: false }
+    allowed: Vec<bool> = Vec.new<bool>()
+    found_terms: Vec<bool> = Vec.new<bool>()
+    any_sel: bool = false
+    failure: str = ""
+    usage_route: str = ""
+    usage_message: str = ""
+}
+
+fn ci_item_selection(inv: RouteInvocation, base: pypoe_blood.game.Table, classes: pypoe_blood.game.Table, first: bool,
+    req_loaded: CiTable, weapon_loaded: CiTable, shield_loaded: CiTable, armour_loaded: CiTable, flasks_loaded: CiTable) -> CiSelection {
+    let sel = CiSelection {}
+    sel.names = inv.operands.clone()
+    sel.ids = ci_vals(inv, "--id")
+    let class_terms = ci_vals(inv, "--class")
+    let class_ids = ci_vals(inv, "--class-id")
+    let filter_name_raw = ci_opt(inv, "--filter-name")
+    let filter_id_raw = ci_opt(inv, "--filter-id")
+    sel.name_filter = try { item_filter(filter_name_raw, "--filter-name")? } catch {
+        RootError.Usage { route: r, message } => { sel.usage_route = r; sel.usage_message = message; return sel },
+        RootError.Failure { message } => { sel.failure = message; return sel },
+    }
+    sel.id_filter = try { item_filter(filter_id_raw, "--filter-id")? } catch {
+        RootError.Usage { route: r, message } => { sel.usage_route = r; sel.usage_message = message; return sel },
+        RootError.Failure { message } => { sel.failure = message; return sel },
+    }
+    let by_class = class_terms.len() + class_ids.len() > 0u64
+    sel.any_sel = filter_name_raw.len() > 0u64 || filter_id_raw.len() > 0u64 || by_class
+    for _ in 0i64..classes.count { sel.allowed.push(!by_class) }
+    for term in class_terms.clone() {
+        let mut_found = false
+        for i in 0i64..classes.count {
+            if ci_text(classes, i, ["Name"]) == term {
+                if i >= 0i64 && i.to_u64() < sel.allowed.len() { sel.allowed[i.to_u64()] = true }
+                mut_found = true
+            }
+        }
+        if !mut_found { sel.failure = "Unknown item class: $term"; return sel }
+    }
+    for term in class_ids.clone() {
+        let mut_found = false
+        for i in 0i64..classes.count {
+            if ci_text(classes, i, ["Id"]) == term {
+                if i >= 0i64 && i.to_u64() < sel.allowed.len() { sel.allowed[i.to_u64()] = true }
+                mut_found = true
+            }
+        }
+        if !mut_found { sel.failure = "Unknown item class: $term"; return sel }
+    }
+    for _ in sel.names.clone() { sel.found_terms.push(false) }
+    sel
 }
 
 pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
@@ -24,6 +81,10 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
     let patch = cs_build(root, patch_req.clone(), game)
     let lang_req = ci_opt(inv, "--language")
     let lang = if lang_req.len() > 0u64 { language_name(lang_req) } else { "English" }
+    if lang != "English" && lang.len() > 0u64 {
+        let localized = pypoe_blood.storage.extract(root, item_path(game, lang, "ClientStrings"))
+        if !localized.1 { return CiItemResult { failure: "Cannot read ClientStrings." } }
+    }
     let fmt = ci_opt(inv, "--format")
     let lua = fmt == "lua"
     let every = ci_has(inv.options, "--all")
@@ -45,15 +106,9 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
     let _ = rules_loaded
     let rules = ci_rules(if first { "poe1-excluded.tsv" } else { "item-rules.tsv" })
     let tags_loaded = ci_load(root, game, patch, lang, "Tags")
-    let hidden_tag_row: i64 = -1i64
-    let scarab_tag: i64 = -1i64
-    if tags_loaded.ok {
-        for t in 0i64..tags_loaded.table.count {
-            let tid = ci_text(tags_loaded.table, t, ["Id"])
-            if !first && tid == "demigods" { hidden_tag_row = t }
-            if first && tid == "scarab" { scarab_tag = t }
-        }
-    }
+    let tag_rows = ci_item_tag_rows(first, tags_loaded)
+    let hidden_tag_row = tag_rows.0
+    let scarab_tag = tag_rows.1
     for row in 0i64..base.count {
         let name = ci_text(base, row, ["Name"])
         if name.len() > 0u64 {
@@ -110,13 +165,14 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
     let extra = ItemComponents {}
     let waystones = ItemWaystones {}
     let old_currency = ItemCurrency1 {}
+    let old_rich = new_harvest_links()
     let outcomes = ItemOutcomes {}
     let souls = ItemSoulcores {}
     let charms = ItemCharms {}
     let grants = ItemGrants {}
     let inherent_classes: Vec<str> = ["Amulet", "Belt", "Body Armour", "Boots", "Bow", "Buckler", "Claw", "CrestShield", "Crossbow", "Dagger", "FishingRod", "Flail", "Focus", "Gloves", "Helmet", "One Hand Axe", "One Hand Mace", "One Hand Sword", "Quiver", "Ring", "Sceptre", "Shield", "Spear", "Staff", "Talisman", "Targe", "TowerShield", "TrapTool", "Two Hand Axe", "Two Hand Mace", "Two Hand Sword", "Wand", "Warstaff"]
     let components_ready = false
-    let old_components_ready = false
+    if first { init_item_currency1(mut old_currency, mut old_rich, root, patch, lang, base) }
     let images_enabled = ci_opt(inv, "--images-dir").len() > 0u64
     let artworks: Vec<CsArtwork> = Vec.new<CsArtwork>()
 
@@ -135,106 +191,22 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
         ci_load(root, game, patch, "English", "BaseItemTypes")
     } else { CiTable { ok: false } }
 
-    let names = inv.operands.clone()
-    let ids = ci_vals(inv, "--id")
-    let class_terms = ci_vals(inv, "--class")
-    let class_ids = ci_vals(inv, "--class-id")
-    let filter_name_raw = ci_opt(inv, "--filter-name")
-    let filter_id_raw = ci_opt(inv, "--filter-id")
-    let name_filter = try { item_filter(filter_name_raw, "--filter-name")? } catch {
-        RootError.Usage { route: r, message } => return CiItemResult { usage_route: r, usage_message: message },
-        RootError.Failure { message } => return CiItemResult { failure: message },
-    }
-    let id_filter = try { item_filter(filter_id_raw, "--filter-id")? } catch {
-        RootError.Usage { route: r, message } => return CiItemResult { usage_route: r, usage_message: message },
-        RootError.Failure { message } => return CiItemResult { failure: message },
-    }
-    let allowed: Vec<bool> = Vec.new<bool>()
-    let by_class = class_terms.len() + class_ids.len() > 0u64
-    for _ in 0i64..classes.count { allowed.push(!by_class) }
-    for term in class_terms.clone() {
-        let mut_found = false
-        for i in 0i64..classes.count {
-            if ci_text(classes, i, ["Name"]) == term {
-                if i >= 0i64 && i.to_u64() < allowed.len() { allowed[i.to_u64()] = true }
-                mut_found = true
-            }
-        }
-        if !mut_found { return CiItemResult { failure: "Unknown item class: $term" } }
-    }
-    for term in class_ids.clone() {
-        let mut_found = false
-        for i in 0i64..classes.count {
-            if ci_text(classes, i, ["Id"]) == term {
-                if i >= 0i64 && i.to_u64() < allowed.len() { allowed[i.to_u64()] = true }
-                mut_found = true
-            }
-        }
-        if !mut_found { return CiItemResult { failure: "Unknown item class: $term" } }
-    }
-
-    // Component row maps by base item row.
-    let req_rows = Map.new<i64, i64>()
-    let weapon_rows = Map.new<i64, i64>()
-    let shield_rows = Map.new<i64, i64>()
-    let armour_rows = Map.new<i64, i64>()
-    let flask_rows = Map.new<i64, i64>()
-    if req_loaded.ok {
-        let t = req_loaded.table
-        for r in 0i64..t.count {
-            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
-            let row = if first {
-                let idref = t.text(r, ci_col(t, "BaseItemTypesKey"))
-                if idref.1 {
-                    let found = false
-                    let out = 0i64
-                    for b in 0i64..base.count {
-                        if ci_text(base, b, ["Id"]) == idref.0 { found = true; break }
-                    }
-                    if found { out } else { -1i64 }
-                } else { ref }
-            } else { ref }
-            if row >= 0i64 && row < base.count && !req_rows.contains(row) { req_rows.insert(row, r) }
-        }
-    }
-    if weapon_loaded.ok {
-        let t = weapon_loaded.table
-        for r in 0i64..t.count {
-            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
-            if ref >= 0i64 && ref < base.count { weapon_rows.insert(ref, r) }
-        }
-    }
-    if shield_loaded.ok {
-        let t = shield_loaded.table
-        for r in 0i64..t.count {
-            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
-            if ref >= 0i64 && ref < base.count && !shield_rows.contains(ref) { shield_rows.insert(ref, r) }
-        }
-    }
-    if armour_loaded.ok {
-        let t = armour_loaded.table
-        for r in 0i64..t.count {
-            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
-            if ref >= 0i64 && ref < base.count && !armour_rows.contains(ref) { armour_rows.insert(ref, r) }
-        }
-    }
-    if flasks_loaded.ok {
-        let t = flasks_loaded.table
-        for r in 0i64..t.count {
-            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
-            if ref >= 0i64 && ref < base.count { flask_rows.insert(ref, r) }
-        }
-    }
-    let _ = charges_loaded.ok
-    let drafts: Vec<CiDraft> = Vec.new<CiDraft>()
+    let sel = ci_item_selection(inv, base, classes, first, req_loaded, weapon_loaded, shield_loaded, armour_loaded, flasks_loaded)
+    if sel.failure.len() > 0u64 { return CiItemResult { failure: sel.failure } }
+    if sel.usage_route.len() > 0u64 { return CiItemResult { usage_route: sel.usage_route, usage_message: sel.usage_message } }
+    let row_maps = ci_item_row_maps(first, base, req_loaded, weapon_loaded, shield_loaded, armour_loaded, flasks_loaded)
+    let req_rows = row_maps.0
+    let weapon_rows = row_maps.1
+    let shield_rows = row_maps.2
+    let armour_rows = row_maps.3
+    let flask_rows = row_maps.4
+    let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let mut_skipped: i64 = 0i64
-    let found_terms: Vec<bool> = Vec.new<bool>()
-    for _ in names.clone() { found_terms.push(false) }
     for i in 0i64..base.count {
         if i >= base.count { continue }
         let class_idx = ci_linked(base, i, ["ItemClass", "ItemClassesKey"])
         if class_idx < 0i64 || class_idx >= classes.count { continue }
-        if !allowed[class_idx.to_u64()] { continue }
+        if !sel.allowed[class_idx.to_u64()] { continue }
         let name = ci_text(base, i, ["Name"])
         if name.contains("[DNT") || name.contains("[UNUSED") { continue }
         let id = ci_text(base, i, ["Id"])
@@ -242,38 +214,29 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
         let kind = ci_text(classes, class_idx, ["Id"])
         let equipment = ci_linked(base, i, ["ModDomain"]) == 1i64
         if ci_excluded(rules.clone(), kind.clone(), id.clone(), equipment && !first, first) { continue }
-        if !first && equipment && hidden_tag_row >= 0i64 && tags_loaded.ok {
-            let trefs = ci_list(base, i, ["Tags"])
-            let mut_hide = false
-            if trefs.1 {
-                for k in 0i64..trefs.0.count {
-                    if !trefs.0.missing(k) && trefs.0.integer(k) == hidden_tag_row { mut_hide = true }
-                }
-            }
-            if mut_hide { continue }
-        }
-        if !accepts(name_filter, name) { continue }
-        if !accepts(id_filter, id) { continue }
+        if ci_item_row_skip(base, i, first, kind, hidden_tag_row, tags_loaded, scarab_tag, old_currency) { continue }
+        if !accepts(sel.name_filter, name) { continue }
+        if !accepts(sel.id_filter, id) { continue }
         if name.len() == 0u64 { mut_skipped += 1i64; continue }
-        if names.len() > 0u64 && ids.len() == 0u64 {
-            let matched = names.clone().contains(name.clone())
+        if sel.names.len() > 0u64 && sel.ids.len() == 0u64 {
+            let matched = sel.names.clone().contains(name.clone())
             if !matched {
-                // ids are not terms; only names match
+                // sel.ids are not terms; only sel.names match
                 continue
             }
         }
-        if ids.len() > 0u64 && names.len() == 0u64 {
-            if !ids.clone().contains(id.clone()) { continue }
+        if sel.ids.len() > 0u64 && sel.names.len() == 0u64 {
+            if !sel.ids.clone().contains(id.clone()) { continue }
         }
-        if names.len() > 0u64 && ids.len() > 0u64 {
-            if !names.clone().contains(name.clone()) && !ids.clone().contains(id.clone()) { continue }
+        if sel.names.len() > 0u64 && sel.ids.len() > 0u64 {
+            if !sel.names.clone().contains(name.clone()) && !sel.ids.clone().contains(id.clone()) { continue }
         }
-        if names.len() == 0u64 && ids.len() == 0u64 && !every {
-            let any_sel = filter_name_raw.len() > 0u64 || filter_id_raw.len() > 0u64 || by_class
+        if sel.names.len() == 0u64 && sel.ids.len() == 0u64 && !every {
+            let any_sel = sel.any_sel
             if !any_sel { continue }
         }
-        for n in 0u64..names.len() {
-            if names[n].clone() == name.clone() || names[n].clone() == id.clone() { found_terms[n] = true }
+        for n in 0u64..sel.names.len() {
+            if sel.names[n].clone() == name.clone() || sel.names[n].clone() == id.clone() { sel.found_terms[n] = true }
         }
         let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
         if first || lua { ci_add_field(mut fields, "rarity_id", "normal") }
@@ -441,7 +404,8 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
             if fref >= 0i64 && fref < flavour_loaded.table.count {
                 let raw = ci_text(flavour_loaded.table, fref, ["Text"])
                 if raw.len() > 0u64 {
-                    let flav = if first { item1_lines(raw) } else { raw.replace("\r", "").replace("\n", "<br>") }
+                    let fl_harvest = if raw.contains("<") { harvest_tags(raw, old_rich) } else { raw.clone() }
+                    let flav = if first { item1_lines(fl_harvest) } else { raw.replace("\r", "").replace("\n", "<br>") }
                     ci_add_field(mut fields, "flavour_text", flav)
                 }
             }
@@ -622,12 +586,23 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
                 }
             }
         }
-        if first_components {
-            if !old_components_ready {
-                init_item_currency1(mut old_currency, root, patch, lang, base)
-                old_components_ready = true
+        if first {
+            let enchants = ci_list(base, i, ["TalismanEnchants"])
+            if enchants.1 {
+                for k in 0i64..enchants.0.count {
+                    if enchants.0.missing(k) { continue }
+                    let mr = enchants.0.integer(k)
+                    if mr >= 0i64 && mr < old_currency.tables[8].count {
+                        let eid = ci_text(old_currency.tables[8], mr, ["Id"])
+                        if eid.len() > 0u64 { ci_add_field(mut fields, "enchantment${k + 1i64}", eid) }
+                    }
+                }
             }
-            let why = item1_currency_fields(old_currency, item_links, kind, i, mut fields)
+        }
+        let pre_desc = ci_has_field(fields, "description")
+        let pre_help = ci_has_field(fields, "help_text")
+        if first_components {
+            let why = item1_currency_fields_rich(old_currency, old_rich, item_links, kind, i, mut fields)
             ci_item_issue(mut hold, why)
         }
         if !first {
@@ -639,6 +614,7 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
                 item_grant_fields(grants, base, i, kind, mut fields)
             }
         }
+        if first { fields = ci_order_first_fields(fields, CiOrder { late_desc: !pre_desc, late_help: !pre_help }) }
         let file_page = name.clone()
         let local = false
         if !first {
@@ -696,39 +672,148 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
             let icon = ""
             let keep = item1_article(titles, identities1, base, i, ArticleId { text: id }, name, kind, lang, mut display, mut page, mut icon)
             if !keep { mut_skipped += 1i64; continue }
+            file_page = page.clone()
             if display != name { ci_add_field(mut fields, "name", display) }
-            if icon.len() > 0u64 {
-                let clean = icon.replace(":", "")
-                ci_add_field(mut fields, "inventory_icon", clean)
-            }
+            if icon.len() > 0u64 { ci_add_field(mut fields, "inventory_icon", icon) }
+            let basename = if icon.len() > 0u64 { icon } else { page }
+            if basename.contains(":") { ci_add_field(mut fields, "inventory_icon", basename.replace(":", "")) }
         }
-        if images_enabled && visual_loaded.ok {
-            let visual = ci_linked(base, i, ["ItemVisualIdentity"])
-            if visual >= 0i64 && visual < visual_loaded.table.count {
-                let path = ci_text(visual_loaded.table, visual, ["DDSFile"])
-                if path.len() > 0u64 {
-                    let comp = ci_linked(visual_loaded.table, visual, ["Composition"])
-                    let mode = if comp < 0i64 { "composed" }
-                        else if comp == 1i64 { if first { "flask1" } else { "flask2" } }
-                        else if first && (kind == "Active Skill Gem" || kind == "Support Skill Gem") { "composed" }
-                        else if first { "item1" } else { "item2" }
-                    artworks.push(CsArtwork { path: path.clone(), label: "${filename(name)} inventory icon.dds", mode: mode.clone() })
-                }
-            }
-        }
-        let body = ci_render_item(fields, first, lua)
-        let file_label = if first { filename(name) } else { filename(file_page) }
-        let stem = "item_${file_label}"
-        let ext = if lua { "lua" } else { "txt" }
-        let mut_label = "${stem}.${ext}"
-        drafts.push(CiDraft { label: mut_label, body: body, hold: hold, title: if first { name.clone() } else { file_page.clone() }, local: local })
+        ci_item_emit(base, i, visual_loaded, kind, name, file_page, fields, hold, CiEmitOptions { images_enabled: images_enabled, first: first, lua: lua, local: local }, mut artworks, mut drafts)
     }
-    if names.len() > 0u64 {
-        for n in 0u64..names.len() {
-            if !found_terms[n] { return CiItemResult { failure: "Unknown item: ${names[n]}" } }
+    if sel.names.len() > 0u64 {
+        for n in 0u64..sel.names.len() {
+            if !sel.found_terms[n] { return CiItemResult { failure: "Unknown item: ${sel.names[n]}" } }
         }
     }
     if drafts.len() == 0u64 { return CiItemResult { failure: "No matching drafts." } }
     CiItemResult { drafts: drafts, artworks: artworks, skipped: mut_skipped }
 }
 
+fn ci_item_row_skip(base: pypoe_blood.game.Table, i: i64, first: bool, kind: str,
+    hidden_tag_row: i64, tags_loaded: CiTable, scarab_tag: i64, old_currency: ItemCurrency1) -> bool {
+    let equipment = ci_linked(base, i, ["ModDomain"]) == 1i64
+    if !first && equipment && hidden_tag_row >= 0i64 && tags_loaded.ok {
+        let trefs = ci_list(base, i, ["Tags"])
+        if trefs.1 {
+            for k in 0i64..trefs.0.count {
+                if !trefs.0.missing(k) && trefs.0.integer(k) == hidden_tag_row { return true }
+            }
+        }
+    }
+    if first && kind == "MapFragment" && scarab_tag >= 0i64 {
+        let refs = ci_list(base, i, ["TagsKeys"])
+        if refs.1 {
+            for k in 0i64..refs.0.count {
+                if !refs.0.missing(k) && refs.0.integer(k) == scarab_tag { return true }
+            }
+        }
+    }
+    if first && kind == "StackableCurrency" {
+        match old_currency.currency.lookup(i) {
+            .Some(row) => { if ci_text(old_currency.tables[0], row, ["Action"]) == "corrupt_relic" { return true } },
+            .None => {},
+        }
+    }
+    false
+}
+
+@derive(Copy)
+struct CiEmitOptions {
+    images_enabled: bool = false
+    first: bool = false
+    lua: bool = false
+    local: bool = false
+}
+
+fn ci_item_emit(base: pypoe_blood.game.Table, i: i64, visual_loaded: CiTable,
+    kind: str, name: str, file_page: str, fields: Vec<pypoe_blood.gems.GemField>,
+    hold: str, opts: CiEmitOptions, mut artworks: Vec<CsArtwork>, mut drafts: Vec<CmpPage>) {
+    if opts.images_enabled && visual_loaded.ok {
+        let visual = ci_linked(base, i, ["ItemVisualIdentity"])
+        if visual >= 0i64 && visual < visual_loaded.table.count {
+            let path = ci_text(visual_loaded.table, visual, ["DDSFile"])
+            if path.len() > 0u64 {
+                let comp = ci_linked(visual_loaded.table, visual, ["Composition"])
+                let mode = if comp < 0i64 { "composed" }
+                    else if comp == 1i64 { if opts.first { "flask1" } else { "flask2" } }
+                    else if opts.first && (kind == "Active Skill Gem" || kind == "Support Skill Gem") { "composed" }
+                    else if opts.first { "item1" } else { "item2" }
+                artworks.push(CsArtwork { path: path.clone(), label: "${filename(name)} inventory icon.dds", mode: mode.clone() })
+            }
+        }
+    }
+    let body = ci_render_item(fields, opts.first, opts.lua)
+    let file_label = filename(file_page)
+    let stem = "item_${file_label}"
+    let ext = if opts.lua { "lua" } else { "txt" }
+    let mut_label = "${stem}.${ext}"
+    drafts.push(CmpPage { label: mut_label, body: body, hold: hold.clone(), title: if opts.first { name.clone() } else { file_page.clone() }, local: opts.local })
+}
+
+fn ci_item_row_maps(first: bool, base: pypoe_blood.game.Table, req_loaded: CiTable, weapon_loaded: CiTable, shield_loaded: CiTable, armour_loaded: CiTable, flasks_loaded: CiTable) -> (Map<i64, i64>, Map<i64, i64>, Map<i64, i64>, Map<i64, i64>, Map<i64, i64>) {
+    // Component row maps by base item row.
+    let req_rows = Map.new<i64, i64>()
+    let weapon_rows = Map.new<i64, i64>()
+    let shield_rows = Map.new<i64, i64>()
+    let armour_rows = Map.new<i64, i64>()
+    let flask_rows = Map.new<i64, i64>()
+    if req_loaded.ok {
+        let t = req_loaded.table
+        for r in 0i64..t.count {
+            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
+            let row = if first {
+                let idref = t.text(r, ci_col(t, "BaseItemTypesKey"))
+                if idref.1 {
+                    let mut_found: i64 = -1i64
+                    for b in 0i64..base.count {
+                        if ci_text(base, b, ["Id"]) == idref.0 { mut_found = b; break }
+                    }
+                    mut_found
+                } else { ref }
+            } else { ref }
+            if row >= 0i64 && row < base.count && !req_rows.contains(row) { req_rows.insert(row, r) }
+        }
+    }
+    if weapon_loaded.ok {
+        let t = weapon_loaded.table
+        for r in 0i64..t.count {
+            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
+            if ref >= 0i64 && ref < base.count { weapon_rows.insert(ref, r) }
+        }
+    }
+    if shield_loaded.ok {
+        let t = shield_loaded.table
+        for r in 0i64..t.count {
+            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
+            if ref >= 0i64 && ref < base.count && !shield_rows.contains(ref) { shield_rows.insert(ref, r) }
+        }
+    }
+    if armour_loaded.ok {
+        let t = armour_loaded.table
+        for r in 0i64..t.count {
+            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
+            if ref >= 0i64 && ref < base.count && !armour_rows.contains(ref) { armour_rows.insert(ref, r) }
+        }
+    }
+    if flasks_loaded.ok {
+        let t = flasks_loaded.table
+        for r in 0i64..t.count {
+            let ref = ci_linked(t, r, ["BaseItemType", "BaseItemTypesKey"])
+            if ref >= 0i64 && ref < base.count { flask_rows.insert(ref, r) }
+        }
+    }
+    (req_rows, weapon_rows, shield_rows, armour_rows, flask_rows)
+}
+
+fn ci_item_tag_rows(first: bool, tags_loaded: CiTable) -> (i64, i64) {
+    let hidden_tag_row: i64 = -1i64
+    let scarab_tag: i64 = -1i64
+    if tags_loaded.ok {
+        for t in 0i64..tags_loaded.table.count {
+            let tid = ci_text(tags_loaded.table, t, ["Id"])
+            if !first && tid == "demigods" { hidden_tag_row = t }
+            if first && tid == "scarab" { scarab_tag = t }
+        }
+    }
+    (hidden_tag_row, scarab_tag)
+}

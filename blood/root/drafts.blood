@@ -1,11 +1,6 @@
 // Port of goose/drafts.goose: pure local-path and draft file helpers.
 namespace pypoe_blood.root
 
-pub fn draft_terminated(path: str) -> str {
-    let out = "${path}"
-    out.push_scalar(0u32)
-    out
-}
 
 /// Normalize a user-supplied path without touching the file system.
 /// `home` is injected so tests can use a fake environment value.

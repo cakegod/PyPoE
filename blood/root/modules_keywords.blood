@@ -26,7 +26,7 @@ pub fn keyword_rules(ids: Vec<(str, i64)>, t: pypoe_blood.game.Table) -> (Vec<(i
             let alias = if id == "HitDamage" { "Hit" } else { "Surpassing" }
             let term = if id == "HitDamage" { "Hit Damage" } else { "Surpassing Chance" }
             for entry in ids.clone() {
-                if entry.0 == alias && m_text_at(t, entry.1, "Term")? == term { mut_row = entry.1 }
+                if entry.0 == alias && table_text_at(t, entry.1, "Term")? == term { mut_row = entry.1 }
             }
         }
         if mut_row < 0i64 { skipped += 1i64; continue }
@@ -41,7 +41,7 @@ pub fn keyword_pages_count(t: pypoe_blood.game.Table) -> (Vec<ModulePage>, i64) 
     let ids: Vec<(str, i64)> = Vec.new<(str, i64)>()
     let lookup = "local data = {\n"
     for i in 0i64..t.count {
-        let id = m_text_at(t, i, "Id")?
+        let id = table_text_at(t, i, "Id")?
         if "${id}".trim().len() == 0u64 { fail RootError.Failure { message: "Empty or duplicate keyword ID: ${id}" } }
         for entry in ids.clone() {
             if entry.0 == id { fail RootError.Failure { message: "Empty or duplicate keyword ID: ${id}" } }
@@ -56,10 +56,10 @@ pub fn keyword_pages_count(t: pypoe_blood.game.Table) -> (Vec<ModulePage>, i64) 
     let body = rows(false)
     for i in 0i64..t.count {
         begin_row(mut body)
-        string_field(mut body, "id", m_text_at(t, i, "Id")?)
-        let term = m_text_at(t, i, "Term")?
+        string_field(mut body, "id", table_text_at(t, i, "Id")?)
+        let term = table_text_at(t, i, "Term")?
         if term.len() > 0u64 { raw_field(mut body, "title", module_string(term, true)) }
-        let definition = m_text_at(t, i, "Definition")?
+        let definition = table_text_at(t, i, "Definition")?
         if definition.len() > 0u64 { raw_field(mut body, "desc", module_string(definition, true)) }
         for rule in rules.clone() {
             if rule.0 != i { continue }
@@ -103,6 +103,6 @@ pub fn keyword_pages(t: pypoe_blood.game.Table) -> Vec<ModulePage> needs { std.s
 
 pub fn m_strings_col(t: pypoe_blood.game.Table, key: str) -> Vec<str> fails { RootError } {
     let out: Vec<str> = Vec.new<str>()
-    for i in 0i64..t.count { out.push(m_text_at(t, i, key)?) }
+    for i in 0i64..t.count { out.push(table_text_at(t, i, key)?) }
     out
 }

@@ -76,13 +76,6 @@ pub fn rl_add(mut list: OptionList, name: str, value: str, flag: bool) {
     list.flags.push(flag)
 }
 
-pub fn rl_count(list: OptionList, name: str) -> i64 {
-    let n: i64 = 0i64
-    for i in 0u64..list.names.len() {
-        if list.names[i] == name { n += 1i64 }
-    }
-    n
-}
 
 pub fn rl_repeatable(command: Command, name: str) -> bool {
     // Repeatable markers appear as `--id[]`, `--table[]`, etc. in the local
@@ -157,9 +150,6 @@ pub fn rl_parse_command(args: Vec<str>, index: CommandIndex) -> (i64, RouteInvoc
     return rl_parse_level(args, index, root, inv, 1u64, true)
 }
 
-pub fn rl_option_duplicate_error(route: str, name: str) -> RootError {
-    RootError.Usage { route: route.clone(), message: "argument ${rl_option_label(name)}: can only be supplied once" }
-}
 
 pub fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Command,
     inv_in: RouteInvocation, start_i: u64, start_flags: bool) -> (i64, RouteInvocation, RootError) {

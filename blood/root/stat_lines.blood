@@ -200,4 +200,3 @@ pub fn csd_custom(mut book: pypoe_blood.game.Descriptions, first: bool, lang: st
     }
     (false, "custom: invalid stat descriptions near ${book.error}")
 }
-

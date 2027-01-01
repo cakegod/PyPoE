@@ -14,13 +14,6 @@ pub fn rl_reject_offline(program: str, route: str, inv: RouteInvocation) -> i64 
     -1i64
 }
 
-pub fn rl_export_needs_data(route: str, inv: RouteInvocation) -> (bool, str) {
-    // Validate the common `--data-dir`/`--patch`/`--game` rules and report
-    // whether a PoE 2 data directory was supplied.
-    let root = rl_value(inv.options, "--data-dir")
-    if root.len() == 0u64 { return (false, "") }
-    (true, root)
-}
 
 
 pub fn rl_gem_usage(route: str, message: str) -> i64 needs { std.sys.Stdio } {

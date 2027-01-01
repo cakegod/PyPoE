@@ -650,3 +650,131 @@ test "support header fields read family, flavour, multiplier and levels" {
     assert gem_value(page.fields, "required_level") == "5"
     }
 }
+
+test "uncut gem header fields and inherited tags render from client strings and IT chain" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let td = std.test.TempDir.with_prefix("blood-gem-uncut-header")?
+        let root = td.path().clone()
+        let p = "1.0.0.5.2"
+        let classes: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("UncutSkillGemStackable"))]]
+        let base: Vec<Vec<(str, GptValue)>> = [[
+            ("Id", GptValue.Str("Metadata/Items/Gems/UncutSkillGem")),
+            ("Name", GptValue.Str("Uncut Skill Gem")),
+            ("ItemClass", GptValue.Int(0i64)),
+            ("Width", GptValue.Int(1i64)),
+            ("Height", GptValue.Int(1i64)),
+            ("DropLevel", GptValue.Int(1i64)),
+            ("InheritsFrom", GptValue.Str("Metadata/Items/Gems/AbstractSkillGem")),
+            ("Tags", GptValue.List([0i64])),
+        ]]
+        let tags: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("uncut_base"))]]
+        let strings: Vec<Vec<(str, GptValue)>> = [
+            [("Id", GptValue.Str("SkillGemBlueText")), ("Text", GptValue.Str("Creates a Skill Gem or Level an existing gem to level {0}"))],
+            [("Id", GptValue.Str("ItemDescriptionUncutSkillGem")), ("Text", GptValue.Str("Right Click to engrave a Skill Gem."))],
+        ]
+        let d = GemData {}
+        d.root = root.clone()
+        d.tables.insert("ItemClasses", gpt_open(p, "ItemClasses", classes))
+        d.tables.insert("BaseItemTypes", gpt_open(p, "BaseItemTypes", base))
+        d.tables.insert("Tags", gpt_open(p, "Tags", tags))
+        d.tables.insert("ClientStrings", gpt_open(p, "ClientStrings", strings))
+        let child_it = "extends \"Metadata/Items/Gems/AbstractSkillGem\"\r\ndescription_text = \"ItemDescriptionUncutSkillGem\"\r\n"
+        let parent_it = "tag = \"gem\"\r\ntag = \"default\"\r\n"
+        assert gpt_write("${root}/Metadata/Items/Gems/UncutSkillGem.it", std.bytes.of_str(child_it))
+        assert gpt_write("${root}/Metadata/Items/Gems/AbstractSkillGem.it", std.bytes.of_str(parent_it))
+        let s = SkillData {}
+        s.client = d
+        let page = SkillPage {}
+        let files = pypoe_blood.storage.Index {}
+        let pick = GemChoice { base: 0i64, gem: -1i64, variant: -1i64, effect: -1i64, issue: "" }
+        let uncut_ok = gem_projection_uncut(mut page, s, pick, files)
+        assert page.error == ""
+        assert uncut_ok
+        assert gem_value(page.fields, "gem_format") == "1"
+        assert gem_value(page.fields, "class_id") == "UncutSkillGemStackable"
+        assert gem_value(page.fields, "metadata_id") == "Metadata/Items/Gems/UncutSkillGem"
+        assert gem_value(page.fields, "description") == "Creates a Skill Gem or Level an existing gem to level #"
+        assert gem_value(page.fields, "help_text") == "Right Click to engrave a Skill Gem."
+        let tag_text = gem_value(page.fields, "tags")
+        assert tag_text.contains("uncut_base") && tag_text.contains("gem") && tag_text.contains("default")
+        td.close_quiet()
+    }
+}
+
+test "regular gem header emits GemTags names from GemEffects references" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let td = std.test.TempDir.with_prefix("blood-gem-tags")?
+        let root = td.path().clone()
+        assert gpt_build_fixture(root)
+        let p = "1.0.0.5.2"
+        let effects: Vec<Vec<(str, GptValue)>> = [[
+            ("Id", GptValue.Str("FireballPlayer")),
+            ("Name", GptValue.Str("Fireball")),
+            ("GrantedEffect", GptValue.Int(0i64)),
+            ("IsSupport", GptValue.Int(0i64)),
+            ("GemTags", GptValue.List([0i64])),
+        ]]
+        let tags: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("spell")), ("Name", GptValue.Str("Spell"))]]
+        assert gpt_table(root, p, "GemEffects", effects)
+        assert gpt_table(root, p, "GemTags", tags)
+        let client = pypoe_blood.root.GemBuild { root: root.clone(), build: p.clone(), lang: "English", digest: "" }
+        let mut_err = ""
+        let (gdata, gok) = gem_load_client(root, p, "English", mut mut_err, false)
+        assert gok
+        let gchoices: Vec<GemChoice> = []
+        let (_sk, _se) = pypoe_blood.root.select_gems(gdata, "Fireball", "", mut gchoices, false)
+        assert gchoices.len() == 1u64
+        let gskills = gem_skill_data(gdata, SkillIndex {})
+        let gres = gem_resources_for(gskills, gchoices[0u64].clone(), root, "English", false)
+        let pg = SkillPage {}
+        let lv = gem_levels_new()
+        let au = GemAudit {}
+        assert project_gem(gskills, gchoices[0u64].clone(), gres.0, mut pg, mut lv, mut au)
+        assert gem_value(pg.fields, "gem_tags") == "Spell"
+        let (code, body) = pypoe_blood.root.gem_export(client, "Fireball", "", true)
+        assert code == 0i64 && body.contains("gem_tags") && body.contains("Spell")
+        td.close_quiet()
+    }
+}
+
+test "advanced quality falls back to gem_stat_descriptions.csd when skill file lacks the stat" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let td = std.test.TempDir.with_prefix("blood-gem-quality-fallback")?
+        let root = td.path().clone()
+        assert gpt_build_fixture(root)
+        let p = "1.0.0.5.2"
+        let active: Vec<Vec<(str, GptValue)>> = [[
+            ("Id", GptValue.Str("FireballPlayer")),
+            ("StatDescription", GptValue.Str("active_skill_gem_stat_descriptions.csd")),
+            ("WeaponRequirements", GptValue.Int(0i64)),
+        ]]
+        assert gpt_table(root, p, "ActiveSkills", active)
+        assert gpt_write("${root}/Data/StatDescriptions/active_skill_gem_stat_descriptions.csd",
+            pypoe_blood.formats.encode_utf16le("description\n1 some_other_stat\n1\n# \"Other\"\n", false))
+        let quality: Vec<Vec<(str, GptValue)>> = [[
+            ("GrantedEffect", GptValue.Int(0i64)),
+            ("Stats", GptValue.List([])),
+            ("StatsValuesPermille", GptValue.List([])),
+            ("AltStats", GptValue.List([0i64])),
+            ("AltStatValuesPermille", GptValue.List([5000i64])),
+        ]]
+        assert gpt_table(root, p, "GrantedEffectQualityStats", quality)
+        let client = pypoe_blood.root.GemBuild { root: root.clone(), build: p.clone(), lang: "English", digest: "" }
+        let mut_err = ""
+        let (gdata, gok) = gem_load_client(root, p, "English", mut mut_err, false)
+        assert gok
+        let gchoices: Vec<GemChoice> = []
+        let (_sk, _se) = pypoe_blood.root.select_gems(gdata, "Fireball", "", mut gchoices, false)
+        let gskills = gem_skill_data(gdata, SkillIndex {})
+        let gres = gem_resources_for(gskills, gchoices[0u64].clone(), root, "English", false)
+        let pg = SkillPage {}
+        let lv = gem_levels_new()
+        let au = GemAudit {}
+        assert project_gem(gskills, gchoices[0u64].clone(), gres.0, mut pg, mut lv, mut au)
+        let text = gem_value(pg.fields, "advanced_thaumaturgy_stat_text")
+        assert text.contains("Deals") && text.contains("Fire Damage")
+        let (code, body) = pypoe_blood.root.gem_export(client, "Fireball", "", true)
+        assert code == 0i64 && body.contains("advanced_thaumaturgy_stat_text")
+        td.close_quiet()
+    }
+}

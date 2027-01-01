@@ -11,10 +11,11 @@ pub enum CmpError {
 }
 
 pub struct CmpPage {
-    pub label: str
-    pub body: str
+    pub label: str = ""
+    pub body: str = ""
     pub hold: str = ""
     pub name: str = ""
+    pub title: str = ""
     pub local: bool = false
 }
 

@@ -25,11 +25,3 @@ pub fn skill1_csd_names() -> Vec<str> {
     names.push("stat_descriptions.csd")
     names
 }
-
-/// Decode a client stat description name from a skill effect context.
-pub fn skill1_csd(c: str, active: i64, base: i64, path: str) -> str {
-    let name: str = if active >= 0i64 && path.len() > 0u64 { "${path}" } else { "" }
-    if name.len() == 0u64 { "Metadata/StatDescriptions/gem_stat_descriptions.csd" }
-    else if name.starts_with("Metadata/") { "${name}" }
-    else { "Metadata/StatDescriptions/${name}" }
-}

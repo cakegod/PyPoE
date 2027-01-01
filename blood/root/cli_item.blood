@@ -4,14 +4,6 @@
 // goose/item_*.goose for loose/extracted game data.
 namespace pypoe_blood.root
 
-pub struct CiDraft {
-    pub label: str = ""
-    pub body: str = ""
-    pub hold: str = ""
-    pub title: str = ""
-    pub local: bool = false
-}
-
 pub struct CiTable {
     pub ok: bool = false
     pub table: pypoe_blood.game.Table = pypoe_blood.game.Table {
@@ -89,9 +81,6 @@ pub fn ci_list(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> (pypoe_b
 }
 
 
-pub fn ci_has_col(t: pypoe_blood.game.Table, name: str) -> bool {
-    cs_column_exists(t, name)
-}
 
 /// Read the checked-in tab-separated exclusion/name rules. Each rule yields
 /// (kind, class_or_id, pattern_or_flag).
@@ -107,8 +96,7 @@ priv fn ci_excluded(rules: Vec<CiRule>, kind: str, id: str, equipment: bool, fir
     let _ = target_kind
     let folded_id = folded(id, 0i64)
     for rule in rules {
-        if rule.kind == "class" && rule.a == kind { return true }
-        if rule.kind == "id" && rule.a == id { return true }
+        if (rule.kind == "class" || rule.kind == "id") && (rule.a == kind || rule.a == id) { return true }
         if rule.kind == "pattern" && rule.a == kind {
             if ci_pattern_matches(rule.b, folded_id) { return true }
         }
@@ -125,13 +113,6 @@ pub struct CiSelectResult {
     pub available: Vec<bool> = Vec.new<bool>()
     pub aliases: Vec<CiEffectFound> = Vec.new<CiEffectFound>()
     pub alias_names: Vec<str> = Vec.new<str>()
-}
-
-
-fn ci_basename(path: str) -> str {
-    let slash: u64 = 0u64
-    for i in 0u64..path.len() { if path.byte(i) == 47u8 { slash = i + 1u64 } }
-    "${path[slash..]}"
 }
 
 

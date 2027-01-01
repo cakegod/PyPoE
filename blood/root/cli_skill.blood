@@ -72,11 +72,6 @@ fn sk_n(mut out: str, value: f64) {
     out.push(padded[0u64..cut])
 }
 
-fn sk_number_text(value: f64) -> str {
-    let out = ""
-    sk_n(mut out, value)
-    out
-}
 
 fn sk_level_rows(
     levels: pypoe_blood.game.Table,

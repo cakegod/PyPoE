@@ -137,4 +137,3 @@ priv fn intervene(t: Table, row: i64, changes: [Substitution], mut copy: Vec<u8>
     }
     true
 }
-

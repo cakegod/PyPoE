@@ -92,14 +92,17 @@ pub fn ci_format_equipment_fields(fields: Vec<pypoe_blood.gems.GemField>) -> str
 }
 
 pub fn ci_item_markup(raw: str, first: bool) -> str {
-    let out = ""
+    if first { return raw.replace("\r", "").replace("\n", "<br>") }
+    let bytes = std.bytes.of_str(raw)
+    let out: Vec<u8> = Vec.new<u8>()
+    let br = std.bytes.of_str("<br>")
     let at: u64 = 0u64
-    while at < raw.len() {
-        let c = raw.byte(at)
-        if !first && c == 91u8 {
+    while at < bytes.len() {
+        let c = bytes[at]
+        if c == 91u8 {
             let close = at + 1u64
-            while close < raw.len() && raw.byte(close) != 93u8 { close += 1u64 }
-            if close > at + 1u64 && close < raw.len() {
+            while close < bytes.len() && bytes[close] != 93u8 { close += 1u64 }
+            if close > at + 1u64 && close < bytes.len() {
                 let inner = raw[at + 1u64..close]
                 let bar: i64 = -1i64
                 for k in 0u64..inner.len() {
@@ -107,22 +110,22 @@ pub fn ci_item_markup(raw: str, first: bool) -> str {
                 }
                 let target = if bar >= 0i64 { inner[0u64..bar.to_u64()] } else { inner }
                 let display = if bar >= 0i64 { inner[bar.to_u64() + 1u64..] } else { inner }
-                out.push("[[")
-                out.push(target)
+                out.push_bytes(std.bytes.of_str("[[").view_of())
+                out.push_bytes(std.bytes.of_str("${target}").view_of())
                 if bar >= 0i64 && target != display {
-                    out.push("|")
-                    out.push(display)
+                    out.push(124u8)
+                    out.push_bytes(std.bytes.of_str("${display}").view_of())
                 }
-                out.push("]]")
+                out.push_bytes(std.bytes.of_str("]]").view_of())
                 at = close + 1u64
                 continue
             }
         }
-        if c == 10u8 { out.push("<br>") }
-        else if c != 13u8 { out.push_scalar(c.to_u32()) }
+        if c == 10u8 { out.push_bytes(br.view_of()) }
+        else if c != 13u8 { out.push(c) }
         at += 1u64
     }
-    out
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 
@@ -136,20 +139,10 @@ pub fn ci_client_value(clients: pypoe_blood.game.Table, key: str, first: bool) -
 }
 
 
-pub fn ci_components_reference(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
-    ci_linked(t, row, [name.clone()])
-}
-
-
 pub fn ci_item_issue(mut hold: str, reason: str) {
     if reason.len() == 0u64 { return }
     if hold.len() > 0u64 { hold.push(". ") }
     hold.push(reason)
-}
-
-
-pub fn ci_item_currency_needs_components(kind: str) -> bool {
-    item_currency_kind(kind) || kind == "SoulCore"
 }
 
 
@@ -178,5 +171,3 @@ priv fn ci_render_item(fields: Vec<pypoe_blood.gems.GemField>, first: bool, lua:
     if lua { body.push("}") } else { body.push("\n}}") }
     body
 }
-
-

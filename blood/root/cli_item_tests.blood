@@ -411,3 +411,32 @@ test "item1_article keeps normal titles and skips missing special rows" {
     let icon_missing = ""
     assert !item1_article(titles, identities, base, 0i64, ArticleId { text: "Metadata/Items/QuestItems/SkillBooks/Book-Missing" }, "Book", "QuestItem", "English", mut display_missing, mut page_missing, mut icon_missing)
 }
+
+test "item export counts item1_article skips in PoE 1 path" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let td = std.test.TempDir.with_prefix("blood-ci-poe1-article-skip")?
+        let root = td.path().clone()
+        let classes = cit_schema_raw(1i64, "3.30.0.9", "ItemClasses", [
+            [("Id", CitValue.Str("PantheonSoul")), ("Name", CitValue.Str("Pantheon Souls"))],
+            [("Id", CitValue.Str("Bow")), ("Name", CitValue.Str("Bows"))],
+        ])
+        assert cit_table(root, "ItemClasses", classes)
+        let base = cit_schema_raw(1i64, "3.30.0.9", "BaseItemTypes", [
+            [("Id", CitValue.Str("Vessel")), ("Name", CitValue.Str("Vessel")), ("ItemClassesKey", CitValue.Int(0i64)), ("DropLevel", CitValue.Int(1i64))],
+            [("Id", CitValue.Str("Metadata/Items/Weapons/BowTest")), ("Name", CitValue.Str("Test Bow")), ("ItemClassesKey", CitValue.Int(1i64)), ("DropLevel", CitValue.Int(1i64))],
+        ])
+        assert cit_table(root, "BaseItemTypes", base)
+        let names: Vec<str> = ["--data-dir", "--game", "--patch", "--all"]
+        let values: Vec<str> = [root.clone(), "1", "3.30.0.9", ""]
+        let flags: Vec<bool> = [false, false, false, true]
+        let inv = RouteInvocation {
+            program: "pypoe", route: "item export",
+            options: OptionList { names: names, values: values, flags: flags },
+        }
+        let result = ci_build_item_drafts(inv)
+        assert result.failure == ""
+        assert result.drafts.len() == 1u64
+        assert result.skipped == 1i64
+        td.close_quiet()
+    }
+}

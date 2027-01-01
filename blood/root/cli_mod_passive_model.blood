@@ -269,4 +269,3 @@ pub fn cmp_load_passive_tables(root: str, build: str, lang: str, first: bool) ->
     let variants = if first { cs_empty_table() } else { cs_bulk_optional(root, build, lang, game_id, "PassiveSkillVariants") }
     CmpPassiveTables { passives, alternate, graphs, stats, alternate_trees, ascendancies, atlas_subtrees, skill_gems, gem_effects, granted_effects, buff_templates, buff_definitions, client_strings, base_item_types, keywords, characters, class_overrides, ascendancy_overrides, variants }
 }
-

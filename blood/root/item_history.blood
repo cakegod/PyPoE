@@ -15,7 +15,6 @@ fn history_find(text: str, needle: str) -> i64 {
     -1i64
 }
 
-fn history_ends_with_byte(text: str, suffix: str) -> bool { text.ends_with(suffix) }
 
 /// Match consecutive words, not substrings or a common suffix of an item name.
 pub fn history_words(text: str) -> str {
@@ -63,9 +62,6 @@ pub fn removal_line(text: str, item: str) -> bool {
     false
 }
 
-fn history_split_once(s: str, at: u64) -> (str, str) {
-    ("${s[0u64..at]}", "${s[at + 1u64..]}")
-}
 
 fn history_literal_end(rest: str) -> u64 {
     if !rest.starts_with("<<") { return 0u64 }

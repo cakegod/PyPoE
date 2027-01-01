@@ -170,6 +170,11 @@ pub fn cs_ref_at(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
     if pair.1 { pair.0 } else { -1i64 }
 }
 
+pub fn cs_cache_load_optional(mut cache: TableCache, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let loaded = cs_cache_load(mut cache, name)
+    if loaded.1 { loaded.0 } else { cs_empty_table() }
+}
+
 pub fn cs_table_text(t: pypoe_blood.game.Table, row: i64, field: str) -> str {
     let pair = cs_text_at(t, row, field)
     if pair.1 { pair.0 } else { "" }
@@ -364,7 +369,7 @@ pub fn cs_publish_bulk(pages: Vec<CsBulkPage>, options: CsPublishOptions) -> i64
         for page in pages.clone() {
             if page.hold.len() > 0u64 {
                 held += 1i64
-                std.sys.Stdio.eprintln("Review ${draft_review_escape(page.body)} · ${draft_review_escape(page.hold)}")
+                std.sys.Stdio.eprintln("Review ${draft_review_escape(page.label)} · ${draft_review_escape(page.hold)}")
             }
         }
     } else {
@@ -385,7 +390,7 @@ pub fn cs_publish_bulk(pages: Vec<CsBulkPage>, options: CsPublishOptions) -> i64
     }
     let rc = cs_publish_pages(publish, options.target, options.folder, options.quiet, options.review_mode == 1i64)
     if rc != 0i64 { return rc }
-    if options.review_mode == 1i64 && options.folder && !options.quiet && held > 0i64 {
+    if options.folder && !options.quiet && held > 0i64 {
         std.sys.Stdio.eprintln("Check the ${count_text(held)} files marked 'review' for incomplete data.")
     }
     0i64

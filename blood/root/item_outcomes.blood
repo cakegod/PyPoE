@@ -179,6 +179,13 @@ pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: st
     let liquid = s.tables[5]
     let csd_names: Vec<str> = ["stat_descriptions.csd", "essence_stat_descriptions.csd"]
     let renderer = stat_renderer_new(false, root, lang, csd_names)
+    if lang != "English" && lang.len() > 0u64 {
+        let english_keywords = ci_load(root, 2i64, build, "English", "KeywordPopups")
+        if english_keywords.ok && english_keywords.table.count > 0i64 {
+            renderer.ctx.links.terms = Map.new<str, str>()
+            renderer.ctx.links.keyword_terms(english_keywords.table)
+        }
+    }
     for row in 0i64..essence.count {
         let lines = ""
         let issue = ""

@@ -78,4 +78,3 @@ pub fn wiki_gem(page: SkillPage) -> str {
     }
     wiki_item(fields)
 }
-

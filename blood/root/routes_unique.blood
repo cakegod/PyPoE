@@ -50,16 +50,6 @@ pub fn rl_snapshot_path(custom: str) -> (str, bool) needs { std.sys.Fs, std.sys.
     ("", false)
 }
 
-pub fn rl_uniq_strings(node: std.json.Value) -> Vec<str> {
-    let out: Vec<str> = Vec.new<str>()
-    let arr = gr_jarray(node)
-    if !arr.0 { return out }
-    for item in arr.1 {
-        let s = gr_jstr(item)
-        if s.1 { out.push(s.0) }
-    }
-    out
-}
 
 priv struct UniqueLoad {
     pub ok: bool = false

@@ -144,8 +144,7 @@ pub fn cmb_titles_from_value(mut titles: Map<str, bool>, game_id: i64, v: std.js
                 }
             }
         },
-        .Object { keys, values } => {
-            let _ = keys
+        .Object { keys: _, values } => {
             for i in 0u64..values.len() {
                 let val = values.get(i).clone()
                 match val {
@@ -176,11 +175,6 @@ pub fn cmb_elapsed_text(ns: u64) -> str {
 }
 
 
-pub fn cmb_count_push(mut out: str, key: str, n: i64) {
-    if n <= 0i64 { return }
-    if out.len() > 0u64 { out.push(",") }
-    out.push("\"${key}\":${n}")
-}
 
 
 pub fn cmb_count_put(mut out: str, key: str, n: i64) {

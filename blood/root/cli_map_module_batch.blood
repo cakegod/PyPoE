@@ -41,12 +41,3 @@ pub fn run_cli_map_module_batch(inv: RouteInvocation) -> i64 needs { std.sys.Fs,
 
 // Kept as a public wrapper for modules and batch families that resolve tables
 // through the shared CLI table loader.
-pub fn cmb_load_table(
-    root: str,
-    build: str,
-    lang: str,
-    game_id: i64,
-    name: str,
-) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
-    cs_load_table(root, build, lang, game_id, name)?
-}

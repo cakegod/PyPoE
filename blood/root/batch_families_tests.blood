@@ -34,7 +34,7 @@ test "batch items, mods, passives and ascendancy project from synthetic schemas"
             ("Id", RdValue.Str("Bow")), ("Name", RdValue.Str("Bow")),
         ]]
         assert rd_put_table(root, "ItemClasses", rd_safe(2i64, g2, "ItemClasses", class_rows))
-        let items = batch_family_drafts(root, g2, "English", 2i64, "items") ?? Vec.new<BatchDraft>()
+        let items = batch_family_drafts(root, g2, "English", 2i64, "items") ?? Vec.new<CmpPage>()
         assert items.len() >= 1u64
         assert items[0u64].title.contains("Test Bow")
         assert items[0u64].body.contains("{{Item")
@@ -49,7 +49,7 @@ test "batch items, mods, passives and ascendancy project from synthetic schemas"
         assert rd_put_table(root, "Mods", rd_safe(2i64, g2, "Mods", mod_rows))
         let stat_rows: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("fire_damage"))]]
         assert rd_put_table(root, "Stats", rd_safe(2i64, g2, "Stats", stat_rows))
-        let mods = batch_family_drafts(root, g2, "English", 2i64, "mods") ?? Vec.new<BatchDraft>()
+        let mods = batch_family_drafts(root, g2, "English", 2i64, "mods") ?? Vec.new<CmpPage>()
         assert mods.len() >= 1u64
         assert mods[0u64].title == "Modifier:ModFire"
         assert mods[0u64].body.contains("ModFire")
@@ -59,7 +59,7 @@ test "batch items, mods, passives and ascendancy project from synthetic schemas"
             ("Id", RdValue.Str("passive_fire")), ("Name", RdValue.Str("Fire Node")),
         ]]
         assert rd_put_table(root, "PassiveSkills", rd_safe(2i64, g2, "PassiveSkills", passive_rows))
-        let passives = batch_family_drafts(root, g2, "English", 2i64, "passive") ?? Vec.new<BatchDraft>()
+        let passives = batch_family_drafts(root, g2, "English", 2i64, "passive") ?? Vec.new<CmpPage>()
         assert passives.len() >= 1u64
         assert passives[0u64].title == "Passive Skill:passive~fire"
 
@@ -68,7 +68,7 @@ test "batch items, mods, passives and ascendancy project from synthetic schemas"
             ("FlavourText", RdValue.Str("Line one\nLine two")), ("Disabled", RdValue.Int(0i64)),
         ]]
         assert rd_put_table(root, "Ascendancy", rd_safe(2i64, g2, "Ascendancy", asc_rows))
-        let asc = batch_family_drafts(root, g2, "English", 2i64, "ascendancy") ?? Vec.new<BatchDraft>()
+        let asc = batch_family_drafts(root, g2, "English", 2i64, "ascendancy") ?? Vec.new<CmpPage>()
         assert asc.len() == 1u64
         assert asc[0u64].title == "Test Ascendancy"
         assert asc[0u64].body.contains("|flavour_text = ''Line one<br>Line two''")
@@ -93,7 +93,7 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
         assert rd_put_table(root, "MonsterVarieties", rd_safe(2i64, g2, "MonsterVarieties", monsters))
         let mt: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("MonsterType1"))]]
         assert rd_put_table(root, "MonsterTypes", rd_safe(2i64, g2, "MonsterTypes", mt))
-        let mon = batch_family_drafts(root, g2, "English", 2i64, "monsters") ?? Vec.new<BatchDraft>()
+        let mon = batch_family_drafts(root, g2, "English", 2i64, "monsters") ?? Vec.new<CmpPage>()
         assert mon.len() >= 1u64
         assert mon[0u64].title == "Monster:Metadata/Monsters/Goblin"
         assert mon[0u64].body.contains("{{Monster")
@@ -105,7 +105,7 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
         assert rd_put_table(root, "WorldAreas", rd_safe(2i64, g2, "WorldAreas", areas))
         assert rd_put_table(root, "MapPins", rd_safe(2i64, g2, "MapPins", pins))
         assert rd_put_table(root, "EndgameMaps", rd_safe(2i64, g2, "EndgameMaps", endgame))
-        let ar = batch_family_drafts(root, g2, "English", 2i64, "area") ?? Vec.new<BatchDraft>()
+        let ar = batch_family_drafts(root, g2, "English", 2i64, "area") ?? Vec.new<CmpPage>()
         assert ar.len() >= 1u64
         assert ar[0u64].title == "Area:G1~1"
         assert ar[0u64].body.contains("{{Area")
@@ -123,7 +123,7 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
         assert rd_put_table(root, "IncursionRooms", rd_safe(1i64, g1, "IncursionRooms", rooms))
         assert rd_put_table(root, "IncursionArchitect", rd_safe(1i64, g1, "IncursionArchitect", arch))
         assert rd_put_table(root, "MonsterVarieties", rd_safe(1i64, g1, "MonsterVarieties", inc_mon))
-        let inc = batch_family_drafts(root, g1, "English", 1i64, "incursion") ?? Vec.new<BatchDraft>()
+        let inc = batch_family_drafts(root, g1, "English", 1i64, "incursion") ?? Vec.new<CmpPage>()
         assert inc.len() == 2u64
         assert inc[0u64].title == "Royal Room (tier 1)"
         assert inc[1u64].title == "Royal Room (incursion room)"
@@ -141,7 +141,7 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
         ]]
         assert rd_put_table(root, "GrantedEffects", rd_safe(1i64, g1, "GrantedEffects", effects))
         assert rd_put_table(root, "ActiveSkills", rd_safe(1i64, g1, "ActiveSkills", active))
-        let sk = batch_family_drafts(root, g1, "English", 1i64, "skills") ?? Vec.new<BatchDraft>()
+        let sk = batch_family_drafts(root, g1, "English", 1i64, "skills") ?? Vec.new<CmpPage>()
         assert sk.len() >= 1u64
         assert sk[0u64].title == "Skill:FireballPlayer"
         assert sk[0u64].body.contains("{{Skill")
@@ -158,7 +158,7 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
         assert rd_put_table(root, "PassiveSkills", rd_safe(1i64, g1, "PassiveSkills", mpassives))
         assert rd_put_table(root, "PassiveSkillMasteryArt", rd_safe(1i64, g1, "PassiveSkillMasteryArt", marts))
         assert rd_put_table(root, "PassiveSkillMasteryEffects", rd_safe(1i64, g1, "PassiveSkillMasteryEffects", meffects))
-        let ma = batch_family_drafts(root, g1, "English", 1i64, "masteries") ?? Vec.new<BatchDraft>()
+        let ma = batch_family_drafts(root, g1, "English", 1i64, "masteries") ?? Vec.new<CmpPage>()
         assert ma.len() >= 1u64
         assert ma[0u64].title == "Mastery:fire~mastery"
         assert ma[0u64].body.contains("{{Mastery")
@@ -172,14 +172,14 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
         assert rd_put_table(root, "BaseItemTypes", rd_safe(1i64, g1, "BaseItemTypes", base_rows))
         let class_rows: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Map")), ("Name", RdValue.Str("Map"))]]
         assert rd_put_table(root, "ItemClasses", rd_safe(1i64, g1, "ItemClasses", class_rows))
-        let maps = batch_family_drafts(root, g1, "English", 1i64, "maps") ?? Vec.new<BatchDraft>()
+        let maps = batch_family_drafts(root, g1, "English", 1i64, "maps") ?? Vec.new<CmpPage>()
         assert maps.len() == 1u64
         assert maps[0u64].title == "Map:Test Map"
         assert maps[0u64].body.contains("|class_id = Map")
 
         let tags: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("TagFire")), ("DisplayString", RdValue.Str("Fire"))]]
         assert rd_put_table(root, "Tags", rd_safe(2i64, g2, "Tags", tags))
-        let lua = batch_family_drafts(root, g2, "English", 2i64, "lua-tags") ?? Vec.new<BatchDraft>()
+        let lua = batch_family_drafts(root, g2, "English", 2i64, "lua-tags") ?? Vec.new<CmpPage>()
         assert lua.len() >= 1u64
         assert lua[0u64].body.contains("TagFire")
         assert lua[0u64].title.starts_with("Module:")
@@ -374,13 +374,13 @@ test "batch projections report item, passive and area skip counters" {
         assert rd_put_table(root, "ItemClasses", rd_safe(2i64, g2, "ItemClasses", class_rows))
         assert rd_put_table(root, "PassiveSkills", rd_safe(2i64, g2, "PassiveSkills", passive_rows))
         assert rd_put_table(root, "WorldAreas", rd_safe(2i64, g2, "WorldAreas", area_rows))
-        let items = batch_family_projection(root, g2, "English", 2i64, "items") ?? (Vec.new<BatchDraft>(), -1i64)
+        let items = batch_family_projection(root, g2, "English", 2i64, "items") ?? (Vec.new<CmpPage>(), -1i64)
         assert items.0.len() >= 1u64
         assert items.1 == 2i64
-        let passive = batch_family_projection(root, g2, "English", 2i64, "passive") ?? (Vec.new<BatchDraft>(), -1i64)
+        let passive = batch_family_projection(root, g2, "English", 2i64, "passive") ?? (Vec.new<CmpPage>(), -1i64)
         assert passive.0.len() == 1u64
         assert passive.1 == 1i64
-        let areas = batch_family_projection(root, g2, "English", 2i64, "area") ?? (Vec.new<BatchDraft>(), -1i64)
+        let areas = batch_family_projection(root, g2, "English", 2i64, "area") ?? (Vec.new<CmpPage>(), -1i64)
         assert areas.0.len() >= 1u64
         assert areas.1 == 1i64
         td.close_quiet()

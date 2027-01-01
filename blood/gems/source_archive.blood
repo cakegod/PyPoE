@@ -61,4 +61,3 @@ pub struct GemArchive {
     pub commands: Vec<ArchiveCommand> = Vec.new<ArchiveCommand>()
     pub variants: Vec<ArchiveRef> = Vec.new<ArchiveRef>()
 }
-

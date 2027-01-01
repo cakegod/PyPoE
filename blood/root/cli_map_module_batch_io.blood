@@ -174,10 +174,9 @@ pub fn cmb_promote_stage(stage: str, target: str) -> bool needs { std.sys.Fs } {
             std.sys.IoError { .. } => {
                 // Roll back files already moved so the family stays staged.
                 for name in moved {
-                    let restored = try { std.sys.Fs.rename("${target}/${name}", "${stage}/${name}")?; true } catch {
+                    let _ = try { std.sys.Fs.rename("${target}/${name}", "${stage}/${name}")?; true } catch {
                         std.sys.IoError { .. } => false
                     }
-                    let _ = restored
                 }
                 return false
             }
@@ -275,7 +274,7 @@ pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
     for i in 0u64..families.len() {
         let name = families[i].clone()
         let started = std.perf.now_ns()
-        let fam_pages: Vec<BatchDraft> = Vec.new<BatchDraft>()
+        let fam_pages: Vec<CmpPage> = Vec.new<CmpPage>()
         let skipped: i64 = 0i64
         let supported: i64 = 0i64
         let err = ""
@@ -299,7 +298,7 @@ pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
                 if series.count > 0i64 {
                     if name == "map-series" {
                         let page = cmb_map_catalogue_page(series)
-                        fam_pages.push(BatchDraft { title: page.label, body: page.body, hold: "", local: false })
+                        fam_pages.push(CmpPage { title: page.label, body: page.body, hold: "", local: false })
                         supported += 1i64
                     } else {
                         let selected = series.count - 1i64
@@ -309,7 +308,7 @@ pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
                         if base_tbl.count > 0i64 && areas_tbl.count > 0i64 {
                             try {
                                 let page = cmb_atlas_page(AtlasRefs { root: root.clone(), build: effective_build.clone(), lang: language.clone(), series: series_id }, base_tbl, areas_tbl)?
-                                fam_pages.push(BatchDraft { title: page.label, body: page.body, hold: "", local: false })
+                                fam_pages.push(CmpPage { title: page.label, body: page.body, hold: "", local: false })
                                 supported += 1i64
                             } catch {
                                 RootError.Failure { message } => { err = message }
@@ -321,8 +320,8 @@ pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
             }
         } else {
             let projected = try { batch_family_projection_cached(root, effective_build, language, game_id, name, mut table_cache)? } catch {
-                RootError.Failure { message } => { err = message; (Vec.new<BatchDraft>(), 0i64) }
-                RootError.Usage { message, .. } => { err = message; (Vec.new<BatchDraft>(), 0i64) }
+                RootError.Failure { message } => { err = message; (Vec.new<CmpPage>(), 0i64) }
+                RootError.Usage { message, .. } => { err = message; (Vec.new<CmpPage>(), 0i64) }
             }
             if err.len() == 0u64 {
                 for page in projected.0 { fam_pages.push(page.clone()) }
@@ -476,7 +475,7 @@ pub fn cmb_worker_commit(
     move task: BatchTask,
     flags: BatchWorkerFlags,
     titles: Map<str, bool>,
-    pages: Vec<BatchDraft>,
+    pages: Vec<CmpPage>,
     skipped: i64,
     err: str,
 ) -> BatchWorkerOutcome needs { std.sys.Fs } fails { RootError } {

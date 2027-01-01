@@ -260,7 +260,8 @@ pub fn stat_renderer_new(first: bool, root: str, lang: str, csd_names: Vec<str>)
     let q_start = mut_ctx.lookups.clone()
     mut_ctx.lookups = register_stat_lookups(mut q_start, root, cs_build(root, "", game_id), lang, game_id)
     let _links = mut_ctx.links.init_links(first)
-    let keyword_table = ci_load(root, game_id, cs_build(root, "", game_id), lang, "KeywordPopups")
+    let keywords_lang = if lang == "English" || lang.len() == 0u64 { lang } else { "English" }
+    let keyword_table = ci_load(root, game_id, cs_build(root, "", game_id), keywords_lang, "KeywordPopups")
     if keyword_table.ok && keyword_table.table.count > 0i64 { mut_ctx.links.keyword_terms(keyword_table.table) }
     let client_table = ci_load(root, game_id, cs_build(root, "", game_id), lang, "ClientStrings")
     if client_table.ok && client_table.table.count > 0i64 {
@@ -467,4 +468,3 @@ fn pattern_id(book: pypoe_blood.game.Descriptions, group: i64) -> str {
     if book.groups[group.to_u64()].ids.len() == 0u64 { return "?" }
     book.groups[group.to_u64()].ids[0u64].clone()
 }
-

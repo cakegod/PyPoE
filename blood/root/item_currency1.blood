@@ -30,7 +30,7 @@ fn currency_empty_table() -> pypoe_blood.game.Table {
 /// Load the PoE 1 currency, quest, divination card, fragment and oil tables
 /// once and index their BaseItemTypes rows. `base` is accepted for parity with
 /// the Goose signature and future row validation.
-pub fn init_item_currency1(mut e: ItemCurrency1, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn init_item_currency1(mut e: ItemCurrency1, mut rich: HarvestLinks, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if e.tables.len() > 0u64 { return }
     let names: Vec<str> = ["CurrencyItems", "QuestItems", "DivinationCardArt", "MapFragmentMods", "BlightCraftingItems", "ClientStrings", "Words", "ItemClassCategories", "Mods"]
     for name in names {
@@ -50,20 +50,22 @@ pub fn init_item_currency1(mut e: ItemCurrency1, root: str, build: str, lang: st
             else { e.oil.insert(item, row) }
         }
     }
-    let _ = base
+    init_item_text_links(mut rich, base, e.tables[6], e.tables[7])
+}
+
+pub fn new_harvest_links() -> HarvestLinks {
+    HarvestLinks { base: Vec.new<(str, i64)>(), categories: Vec.new<str>(), words: Vec.new<(str, bool)>() }
 }
 
 pub fn item1_lines(raw: str) -> str {
-    let result: str = ""
+    let out: Vec<u8> = Vec.new<u8>()
+    let br = std.bytes.of_str("<br>")
     for i in 0u64..raw.len() {
         let c = raw.byte(i)
-        if c == 10u8 {
-            result.push("<br>")
-        } else if c != 13u8 {
-            result.push_scalar(c.to_u32())
-        }
+        if c == 10u8 { out.push_bytes(br.view_of()) }
+        else if c != 13u8 { out.push(c) }
     }
-    result
+    std.text.from_utf8_lossy(out.view_of())
 }
 
 fn currency_cell(t: pypoe_blood.game.Table, row: i64, col_name: str) -> i64 {
@@ -80,6 +82,11 @@ fn currency_text(t: pypoe_blood.game.Table, row: i64, col_name: str) -> str {
 
 /// Record the kind-specific currency fields onto a field list.
 pub fn item1_currency_fields(e: ItemCurrency1, links: pypoe_blood.game.Links,
+    kind: str, item: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> str needs { std.sys.Fs } {
+    item1_currency_fields_rich(e, new_harvest_links(), links, kind, item, mut fields)
+}
+
+pub fn item1_currency_fields_rich(e: ItemCurrency1, rich: HarvestLinks, links: pypoe_blood.game.Links,
     kind: str, item: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> str needs { std.sys.Fs } {
     if e.tables.len() < 6u64 { return "Currency relation tables are not loaded" }
     if kind == "QuestItem" {
@@ -108,19 +115,18 @@ pub fn item1_currency_fields(e: ItemCurrency1, links: pypoe_blood.game.Links,
         .None => return "No matching CurrencyItems.dat64 record"
     }
     let table = e.tables[0]
-    fields.push(pypoe_blood.gems.GemField { key: "stack_size",
-        value: "${currency_cell(table, row, "StackSize")}" })
+    set_item_field(mut fields, "stack_size", "${currency_cell(table, row, "StackSize")}")
     let d = currency_text(table, row, "Description")
     if d.len() > 0u64 {
-        let text = pypoe_blood.game.Links.keywords(links,
-            item1_lines(d).replace("{0}", "#"), pypoe_blood.game.KeywordFlags { first: true, strip: true })
+        let text = pypoe_blood.game.Links.keywords(links, item1_lines(harvest_tags(d, rich)),
+            pypoe_blood.game.KeywordFlags { first: true, strip: false })
         let value = if kind == "IncubatorStackable" { text.replace("{0}", "#") } else { text }
         set_item_field(mut fields, "description", value)
     }
     let h = currency_text(table, row, "Directions")
     if h.len() > 0u64 {
         set_item_field(mut fields, "help_text",
-            pypoe_blood.game.Links.keywords(links, item1_lines(h), pypoe_blood.game.KeywordFlags { first: true, strip: true }))
+            pypoe_blood.game.Links.keywords(links, item1_lines(h), pypoe_blood.game.KeywordFlags { first: true, strip: false }))
     }
     let tab = currency_cell(table, row, "CurrencyTab_StackSize")
     if tab > 0i64 { set_item_field(mut fields, "stack_size_currency_tab", "${tab}") }

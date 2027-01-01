@@ -406,6 +406,10 @@ pub struct TableExportRequest {
 }
 
 pub fn export_data(opts: TableOptions, request: TableExportRequest) -> ExportData needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
+    let specs = catalog_specs(opts.game_id, request.build)?
+    export_data_with_specs(opts, request, specs)?
+}
+priv fn export_data_with_specs(opts: TableOptions, request: TableExportRequest, specs: Vec<pypoe_blood.game.TableSpec>) -> ExportData needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
     let args = request.args.clone()
     let every = request.every
     let root = request.root.clone()
@@ -427,7 +431,6 @@ pub fn export_data(opts: TableOptions, request: TableExportRequest) -> ExportDat
     if build.len() > 0u64 && !build_number(build) {
         fail TableError.Failure { message: "Invalid patch version." }
     }
-    let specs = catalog_specs(opts.game_id, build)?
     let requests = select_requests(specs, args, every)?
     let primary: Vec<str> = []
     let alternatives: Vec<str> = []
@@ -684,7 +687,7 @@ pub fn export_command(opts: TableOptions, request: TableCommandRequest) -> i64 n
         fail TableError.Failure { message: "Cannot stage table output." }
     }
     if !folder {
-        let data = export_data(opts, TableExportRequest { args: args.clone(), every: every, root: root.clone(), language: language.clone(), build: build.clone(), folder: false })?
+        let data = export_data_with_specs(opts, TableExportRequest { args: args.clone(), every: every, root: root.clone(), language: language.clone(), build: build.clone(), folder: false }, specs)?
         if TableIo.emit(data.bytes.view_of()) == 0 {
             fail TableError.Failure { message: "Could not publish $target" }
         }

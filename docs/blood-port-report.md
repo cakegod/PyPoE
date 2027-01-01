@@ -470,7 +470,7 @@ recorded in the route table.
    records, references and diagnostics. `unique find` uses the single full
    `std.json` parser for the 504 KB embedded snapshot; a duplicate fast scanner
    was removed to keep one JSON grammar. The zero-copy `std.json.Cursor` loader
-   and pre-folded alias arrays make `unique find` faster than Goose (1.62x).
+   and pre-folded alias arrays make `unique find` faster than Goose (1.62x). Part C is at 271 production files / 53,546 lines; no Goose-faster or RSS row closed in round 10, an accepted gap recorded with section 10 ratios.
 
 ## 10. Benchmark: Blood vs Goose (same machine, release builds)
 
@@ -620,7 +620,7 @@ Timed equal-output cases: **107**.
 Blood is faster in **93/107** equal-output cases and Goose is faster in **14/107**.
 The median Goose/Blood ratio is **2.66x** and the geometric mean is **1.82x**;
 excluding startup-dominated `route help` cases the geometric mean is **1.35x**.
-Sub-1.00 cases in this run (1.00x entries are parity within measurement noise): table export fixture default (0.93x), table catalog (0.86x), schema generate (0.99x), mod export fixture (0.91x), area export (0.79x), real poe1 table export virtual-fields (0.79x), real poe1 item export Fireball (0.21x), real poe1 mod export Strength1 (0.07x), real poe1 passive export lava_lash1 (0.07x), real poe2 table catalog (0.20x), real poe2 mod export Strength1 (0.06x), real poe2 passive export attributes1 (0.07x), real poe2 gem find Fire (0.37x), real poe2 gem inspect Fireball (0.14x).
+Sub-1.00 cases in this run: table export fixture default (0.93x), table catalog (0.86x), schema generate (0.99x), mod export fixture (0.91x), area export (0.79x), real poe1 table export virtual-fields (0.79x), real poe1 item export Fireball (0.21x), real poe1 mod export Strength1 (0.07x), real poe1 passive export lava_lash1 (0.07x), real poe2 table catalog (0.20x), real poe2 mod export Strength1 (0.06x), real poe2 passive export attributes1 (0.07x), real poe2 gem find Fire (0.37x), real poe2 gem inspect Fireball (0.14x).
 
 Biggest Blood wins: route help: batch export (4.55x), table export real output dir (4.35x), route help: tui table (4.15x).
 Biggest Goose wins: real poe2 mod export Strength1 (0.06x), real poe1 mod export Strength1 (0.07x), real poe1 passive export lava_lash1 (0.07x).
@@ -650,8 +650,6 @@ stayed equal for every case.
 | passive export fixture | 15.39 | 13.10 | 0.85 | 13.17 | 16.51 | 1.25 |
 
 Earlier best-of-9/11 checks measured area export 5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).
-Speed-gap checks on the five target cases in this run: `config get language` (3.03x faster than Goose), `unique find` (1.62x faster), `table export real virtual-fields` (1.03x faster), `table export real objects+compact+ascii` (1.22x faster), and `table catalog` (0.86x under VM load; 1.19x in the prior cold run). For `unique find`, Blood keeps one `std.json` grammar: the optimized zero-copy `std.json.Cursor` loader and pre-folded alias arrays closed the gap; a second fast JSON scanner was rejected because it duplicated grammar for about 5 ms. Real-fleet rows sit next to the fixture rows in this table; those bundles are byte-identical but many are Goose-faster because Goose embeds or caches bundle data that Blood re-reads per table. Other sub-1.0 rows are small absolute differences. No new real-fleet row was closed in round 10; ratios shifted with VM load (for example real `table export virtual-fields` measured 0.79x and fixture `table catalog` 0.86x). The remaining Goose-faster rows and RSS losers are accepted for this round; closing them needs one shared parsed bundle index/schema cache across table loads, beyond the production-line budget.
-
 ## Excluded cases
 
 | Case | Reason |

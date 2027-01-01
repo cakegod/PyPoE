@@ -6,7 +6,7 @@ temporary working directories, away from the repository root.
 
 ## Verified matches
 
-- `blood check --all-errors` on `0.0.30`: `ok: check`; `blood test`: **678
+- `blood check --all-errors` on `0.0.30`: `ok: check`; `blood test`: **680
   passed**, 0 failed, 0 refused; `blood lint --format=compact`: exit 0 with **0
   findings**; release build succeeds.
 - `tools/blood/blood run blood_tools.mapping.main -- --check`: **148/148**

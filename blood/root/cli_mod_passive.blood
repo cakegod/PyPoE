@@ -1,12 +1,10 @@
 // CLI drivers for `mod export`, `passive export` and the shared export
 // pipeline; helpers keep the Goose draft/infobox byte contracts.
 namespace pypoe_blood.root
-
 pub enum CmpError {
     Failure { message: str }
     Usage { route: str, message: str }
 }
-
 pub struct CmpPage {
     pub label: str = ""
     pub body: str = ""
@@ -15,7 +13,6 @@ pub struct CmpPage {
     pub title: str = ""
     pub local: bool = false
 }
-
 pub struct CmpDrafts {
     pub pages: Vec<CmpPage> = Vec.new<CmpPage>()
     pub art: Vec<CmpPage> = Vec.new<CmpPage>()
@@ -24,7 +21,6 @@ pub struct CmpDrafts {
     pub image_format: str = "dds"
     pub skipped: i64 = 0i64
 }
-
 pub struct CmpRows {
     pub alternate: bool = false
     pub start: i64 = 0i64
@@ -33,7 +29,6 @@ pub struct CmpRows {
     pub generation: str = ""
     pub mode: str = ""
 }
-
 pub struct CmpRequest {
     pub game_id: i64 = 2i64
     pub names: Vec<str> = Vec.new<str>()
@@ -48,14 +43,12 @@ pub struct CmpRequest {
     pub image_format: str = "dds"
     pub skipped: i64 = 0i64
 }
-
 pub struct CmpBox {
     pub lua: bool = false
     pub width: i64 = 0i64
     pub escape: bool = true
     pub body: str = ""
 }
-
 pub struct CmpModTables {
     pub mods: pypoe_blood.game.Table
     pub stats: pypoe_blood.game.Table
@@ -75,7 +68,6 @@ pub struct CmpModTables {
     pub skill_gems: pypoe_blood.game.Table
     pub gem_effects: pypoe_blood.game.Table
 }
-
 pub struct CmpPassiveTables {
     pub passives: pypoe_blood.game.Table
     pub alternate: pypoe_blood.game.Table
@@ -97,7 +89,6 @@ pub struct CmpPassiveTables {
     pub ascendancy_overrides: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 }
     pub variants: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 }
 }
-
 priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let _ = route
     let pages: Vec<CsBulkPage> = Vec.new<CsBulkPage>()
@@ -122,7 +113,6 @@ priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, ro
     if artwork_error.len() > 0u64 { return rl_failure(artwork_error) }
     0i64
 }
-
 pub fn cmp_run_export(inv: RouteInvocation, route: str, kind: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
     let request = cmp_request(inv, route)
     let source = try { cmp_source(inv, request.game_id)? } catch {
@@ -168,7 +158,6 @@ pub fn cmp_run_export(inv: RouteInvocation, route: str, kind: str) -> i64 needs 
     let target = if target_arg.len() == 0u64 { "-" } else { target_arg.clone() }
     cmp_write(mut out, target, folder, inv.quiet, route)
 }
-
 /// Entry point for `mod export` and `passive export`. Mastery routes delegate
 /// to the dedicated mastery driver in cli_mastery.blood.
 pub fn run_cli_mod_passive(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {

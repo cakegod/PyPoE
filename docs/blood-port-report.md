@@ -1,14 +1,18 @@
 # Blood port report
 
 Branch: `refactor/blood`, created from `refactor/goose` at `0b6d8ae7`.
-Blood toolchain: `0.0.28 (#de7e0ab5)`, Clang `18.1.3 (ubuntu1)` and lld 18,
+Blood toolchain: `0.0.29 (#60aab0c7)`, Clang `18.1.3 (1ubuntu1)` and lld 18,
 unpacked without root under `.cache/blood-toolchain/` by
 `tools/blood/setup-toolchain.sh`. `tools/blood/build-ffi.sh` builds the FFI
-archives/plugin from source after that setup.
+archives/plugin from source after that setup. The 0.0.29 manifest uses
+per-target `Ffi.links`; the local `ContextStack` service and internal public
+result/state structs are `@sealed`. Impl keys are package-scoped and the
+source uses no `pub impl`/`priv impl` modifiers. There are no log tests and no
+RSA/P-256/P-384 code paths, so `std.Log.Sim` and the new `crypto.Crypto` ops
+are not needed.
 Goose comparison toolchain: prebuilt Goose `v2026.6` plus Ubuntu 24.04
-development headers and pyooz Kraken sources under `.cache/goose-toolchain/`
+development headers and Kraken sources under `.cache/goose-toolchain/`
 by `tools/goose-toolchain/setup-toolchain.sh`.
-Python oracle: 3.15.3 in `.venv`.
 
 Data files in `blood/data/` are byte-identical copies of the 24 Goose data files.
 
@@ -22,11 +26,11 @@ Run on 2027-01-01 from the shared VM on the final integrated tree:
 | `cd blood && ../tools/blood/blood test` | **642 picked, 642 passed, 0 failed, 0 skipped, 0 refused** |
 | `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,549,736 bytes |
 | `cd blood && ../tools/blood/blood lint --format=compact` | exits **0**; **0 lint findings** (advice and warnings) |
-| `python3 tools/blood/mapping.py --check` | **148 total, 148 mapped, 0 missing** |
-| `python3 tools/blood/compare-goose.py` | **Result: PASS** (9 valid export cases + 2 find cases) |
-| `python3 tools/blood/parity.py` | **RESULT PASS** (missing-data-dir cases compare Blood with Goose directly; the Python wording difference is documented) |
-| `python3 tools/blood/differential.py --write docs/blood-differential.md` | **41 cases: Blood = Goose 39, Blood != Goose 2** — both remaining cases are Goose parser bugs; see section 5 |
-| `python3 tools/blood/differential_real.py` | **17 real-data cases: Blood = Goose 17/17; all three agree 13/17** (4 Goose+Blood vs Python wording/PyArrow differences; details in `docs/blood-real-differential.md`) |
+| `tools/blood/blood run tools/blood/mapping.blood -- --check` | **148 total, 148 mapped, 0 missing** |
+| `tools/blood/blood run tools/blood/compare-goose.blood` | **Result: PASS** (9 valid export cases + 2 find cases) |
+| `tools/blood/blood run tools/blood/parity.blood` | **RESULT PASS** (Blood vs Goose export/find/missing-dir/help cases) |
+| `tools/blood/blood run tools/blood/differential.blood -- --write docs/blood-differential.md` | **41 cases: Blood = Goose 39, Blood != Goose 2** — both remaining cases are Goose parser bugs; see section 5 |
+| `tools/blood/blood run tools/blood/differential_real.blood` | **17 real-data cases: Blood = Goose 17/17** (details in `docs/blood-real-differential.md`) |
 | Goose self-matrix (`docs/blood-goose-matrix.md`) | **133 Goose suites passed, 7 failed, 8 compile/link failed** out of 148, with `--native --permissive --allow-skipped`. **This tests Goose itself in this VM; it is not a Blood-vs-Goose differential matrix.** |
 
 ## Verdict first
@@ -49,14 +53,14 @@ Verified strengths:
 
 - All 148 Goose `*.test.goose` suites are mapped to at least one Blood test
   file (152 mapped test files); every mapped file has at least two tests.
-- `table export` output is byte-identical across Python, Blood and the real
-  Goose CLI for nine option combinations and two `table find` cases
-  (`docs/blood-goose-parity.md`); `parity.py` passes.
+- `table export` output is byte-identical across Blood and the real Goose CLI
+  for nine option combinations and two `table find` cases
+  (`docs/blood-goose-parity.md`); `parity.blood` passes.
 - Table export supports loose files, GGPK archives, bundle indexes, stored and
   Kraken-compressed Ooz chunks, Parquet via Arrow/ZSTD, and shadow staging.
   The Blood `ItemClasses` Parquet file is byte-identical to Goose (`10,443`
   bytes, SHA-256 `bdfe0d52dba91e5737f234bbd3d1473eeaa34e67e564f37d17bd3c2b9b84b20f`).
-- C FFI is real and callback-free: pyooz Kraken + Brotli, MagickWand + split
+- C FFI is real and callback-free: Kraken + Brotli, MagickWand + split
   `dds_codec.c` BC1/2/3/7 decoder + PNG output, PCRE2 regex, POSIX staging and
   a dlopen Arrow Parquet plugin. A real Kraken RLE stream (`8c 06 07 ff ff 41`)
   decodes to 262,144 `A`s in `storage/storage_tests.blood`; truncated/corrupt
@@ -116,8 +120,7 @@ Verified strengths:
 | `goose/data/` + `goose/game/data/` + `goose/gems/*.tsv` | 24 | byte-identical copies in `blood/data/` where applicable |
 | `goose/**/*.c`, `*.h` | 14 | C adapters (retained/replaced by Blood FFI) |
 | Goose test suites | 148 | `*.test.goose`, discovered by `goose-test` |
-| Python original + tests | 276 + 175 files | kept as oracle; 82,732 production lines, 55,726 test lines |
-| `tools/` | 198 files (76 non-vendor, 122 vendored) | shared CI/lint/analysis tooling; inventory in `docs/blood-tools-parity.md` |
+| `tools/` | Blood tooling plus shared Goose tools | inventory in `docs/blood-tools-parity.md` |
 | `docs/` | 35 docs/assets | 27 Goose docs plus 8 Blood reports/evidence |
 
 Goose test suites by owner: root `tests` 65, `maintainer` 29, `profiling` 20,
@@ -177,8 +180,9 @@ Per-area state:
 
 ## 3. Tests: mapping and counts
 
-- `python3 tools/blood/mapping.py --check` reports **148 total, 148 mapped,
-  0 missing**; the generated table is `docs/blood-test-mapping.md`.
+- `tools/blood/blood run tools/blood/mapping.blood -- --check` reports
+  **148 total, 148 mapped, 0 missing**; the generated table is
+  `docs/blood-test-mapping.md`.
 - **152 Blood test files** contain `// Goose suite:` mapping headers; every
   mapped file has at least two `test` blocks. A test-depth pass strengthened
   43 then 28 small single-test suites (71 files in total).
@@ -197,12 +201,11 @@ Per-area state:
 
 ## 4. Output and behavior parity evidence
 
-- `docs/blood-goose-parity.md` (generated by `tools/blood/compare-goose.py`):
+- `docs/blood-goose-parity.md` (generated by `tools/blood/compare-goose.blood`):
   nine `table export` option sets and two `table find` cases produce identical
-  bytes/exit codes across Python, Blood and Goose.
-- `tools/blood/parity.py`: **RESULT PASS** across export/find/missing-dir/help
-  and CLI error slices; the Python-only wording difference for missing data is
-  documented and the missing-dir cases compare Blood directly with Goose.
+  bytes/exit codes for Blood and Goose.
+- `tools/blood/parity.blood`: **RESULT PASS** across export/find/missing-dir/help
+  and CLI error slices for Blood and Goose.
 - `docs/blood-cli-parity.md`: CLI evidence: 73 `rejections.tsv` rows, 514
   `unique export --all` files byte-identical to Goose, temporary-cwd execution,
   completion/config/unique/build-verify/table-catalog/wiki-native errors, and
@@ -211,41 +214,34 @@ Per-area state:
   malformed streams are tested; MagickWand raw DDS and PNG failure paths are
   tested; storage Ooz/Kraken/Brotli and bundle index paths are tested.
 
-## 5. Differential evidence (Blood vs Goose vs Python)
+## 5. Differential evidence (Blood vs Goose)
 
-`tools/blood/differential.py --write docs/blood-differential.md` generates
-shared bundle-index synthetic DAT fixtures from `blood/data/schema.tsv` and
-runs the Blood release binary, built Goose binary and Python oracle on the
-same argv.
+`tools/blood/differential.blood -- --write docs/blood-differential.md` runs the
+checked-in shared bundle-index synthetic DAT fixtures and runs the Blood release
+binary and built Goose binary on the same argv.
 
-Result: **41 cases; Blood = Goose on 39; Blood != Goose on 2; Blood = Goose =
-Python on 30; Blood = Goose with only Python differing on 9.** Detail and
-file hashes are in `docs/blood-differential.md`.
+Result: **41 cases; Blood = Goose on 39; Blood != Goose on 2.** Detail and file
+hashes are in `docs/blood-differential.md`.
 
 The two remaining Blood-vs-Goose differences are both the same Goose CLI
 parser bug:
 
 | Case | Cause |
 |---|---|
-| `skill export` | Both Blood and Python accept the documented `--data-dir`/`--patch` options. Goose's parser rejects them with `unrecognized arguments: --data-dir` (and suggests `Did you mean '--data-dir'?`). Goose itself disagrees with the Python oracle here, so this is not a Blood regression. |
-| `incursion export` | Same Goose parser rejection of documented `--data-dir`/`--patch`; Blood and Python accept the options. Written reason in `docs/blood-differential.md` Notes. |
+| `skill export` | Blood accepts the documented `--data-dir`/`--patch` options. Goose's parser rejects them with `unrecognized arguments: --data-dir` (and suggests `Did you mean '--data-dir'?`). This is not a Blood regression. |
+| `incursion export` | Same Goose parser rejection of documented `--data-dir`/`--patch`; Blood accepts the options. Written reason in `docs/blood-differential.md` Notes. |
 
-The nine Blood = Goose / Python-differs cases are `wiki compare`, `wiki
-audit`, `item export`, `ascendancy export`, `module export`, `gem find`, and
-the three error-case wordings recorded in `docs/blood-differential.md`. The
-differential suite is synthetic-fixture evidence; real-data evidence is the
+The differential suite is synthetic-fixture evidence; real-data evidence is the
 separate run below.
 
-**Real game-data differential.** `tools/blood/differential_real.py` runs 17
+**Real game-data differential.** `tools/blood/differential_real.blood` runs 17
 table find/export cases against the largest real dataset in the repository:
 the real extracted PoE 1 `tests/fixtures/minimal_data/Data/ItemClasses.datc64`
 (build `3.30.0.6`, from `Bundles2/Folders/6/data.datc64.bundle.bin`, SHA-256
 `aa63d34e43ed7dbf0fbad5272bc5a235a70bdd6246bd8234fe2c62ec542b0038`). Result:
-**Blood = Goose 17/17; all three agree 13/17.** The four triple differences
-are Goose+Blood vs Python wording/PyArrow absence (JSON output-dir/unknown
-table wording, missing-dir wording, Python missing PyArrow for Parquet).
-`goose/tests/fixtures/replay/files.b64` is documented synthetic and is not
-counted as real data. Full details are in `docs/blood-real-differential.md`.
+**Blood = Goose 17/17.** `goose/tests/fixtures/replay/files.b64` is documented
+synthetic and is not counted as real data. Full details are in
+`docs/blood-real-differential.md`.
 
 ## 6. FFI, codecs, storage and build
 
@@ -254,7 +250,7 @@ counted as real data. Full details are in `docs/blood-real-differential.md`.
   `ffi/pypoe_codec.cpp`, `ffi/texture_codec.c`, `ffi/dds_codec.c`,
   `ffi/table_io.cpp`, `selection/regex.c`. No caller-filled codec callback is
   used in the final paths.
-- Ooz/Kraken: pyooz `Kraken_Decompress` + Brotli; bundled index, directory and
+- Ooz/Kraken: Kraken `Kraken_Decompress` + Brotli; bundled index, directory and
   chunk decoding; real Kraken RLE fixture and corrupt stream tests.
 - Textures: MagickWand loading, BC1/2/3/7 decoder (split `dds_codec.c`), PNG
   writer; tests cover real DDS fixtures, odd dimensions, raw DDS fallback and
@@ -324,28 +320,29 @@ counted as real data. Full details are in `docs/blood-real-differential.md`.
 
 - **Goose comparison toolchain**: `tools/goose-toolchain/setup-toolchain.sh`
   downloads prebuilt Goose v2026.6, unpacks Ubuntu 24.04 dev packages into a
-  private sysroot, downloads/verifies pyooz 0.0.8 sources, repairs dev symlinks,
+  private sysroot, downloads/verifies Kraken/LZNA/BitKnit 0.0.8 sources, repairs dev symlinks,
   writes `tools/goose-toolchain/goose` and `cc`, and supports
   `goose install-ooz`.
 - **Blood tooling** (`tools/blood/`): `setup-toolchain.sh`, `build-ffi.sh`
   (rebuild FFI archives/plugin + Arrow runtime), `blood`/`clang` wrappers,
-  `check.sh` (check/test/lint/build), `ci.sh` (Blood CI gate), `parity.py`,
-  `compare-goose.py`, `differential.py`, `differential_real.py`, `benchmark.py`, `mapping.py`, `README.md`.
+  `check.sh` (check/test/lint/build), `ci.sh` (Blood CI gate),
+  `parity.blood`, `compare-goose.blood`, `differential.blood`,
+  `differential_real.blood`, `benchmark.blood`, `goose-suite-times.blood`,
+  `mapping.blood`, `README.md`.
 - **Docs**: `docs/blood-port-report.md` (this report),
   `docs/blood-test-mapping.md` (generated 148-suite mapping),
   `docs/blood-goose-parity.md` (generated table parity),
   `docs/blood-goose-matrix.md` (Goose self-matrix),
   `docs/blood-cli-parity.md` (CLI evidence),
-  `docs/blood-differential.md` (Blood vs Goose vs Python cases),
+  `docs/blood-differential.md` (Blood vs Goose cases),
   `docs/blood-real-differential.md` (real game-data differential),
   `docs/blood-vs-goose-benchmark.md` (same-machine release benchmark),
   `docs/blood-tools-parity.md` (tools/docs inventory and disposition).
-- **Tools/docs scope**: `docs/blood-tools-parity.md` maps all 198 tool files
+- **Tools/docs scope**: `docs/blood-tools-parity.md` maps Blood tool scripts
   and 35 docs: Blood-specific tools under `tools/blood/`, shared/inherited
-  Goose tooling (CI scripts, `goose-analyze`, benchmark/release/wiki Python
-  tools, vendored lint tree) retained as-is, and 27 inherited Goose docs. Goose
-  shared tools and docs are not rewritten in Blood; the remaining gap is stated
-  there explicitly.
+  Goose tooling (CI scripts, `goose-analyze`, vendored lint tree) retained
+  as-is, and 27 inherited Goose docs. Goose shared tools and docs are not
+  rewritten in Blood; the remaining gap is stated there explicitly.
 
 ## 9. Open items and what is needed from Fábio
 
@@ -386,9 +383,8 @@ counted as real data. Full details are in `docs/blood-real-differential.md`.
    dataset in the repo is one extracted PoE 1 `Data/ItemClasses.datc64` from
    `tests/fixtures/minimal_data/Data/` — 22,081 bytes, build `3.30.0.6`,
    SHA-256 `aa63d34e...b0038` (source bundle
-   `Bundles2/Folders/6/data.datc64.bundle.bin`). `differential_real.py` runs 17
-   real-data cases: Blood = Goose 17/17, all three agree 13/17 (4 differences
-   are Goose+Blood vs Python wording/PyArrow absence). To run every route on
+   `Bundles2/Folders/6/data.datc64.bundle.bin`). `differential_real.blood` runs
+   17 real-data cases: Blood = Goose 17/17. To run every route on
    real data, provide either side below:
    - **PoE 1 (build 3.30.0.9, the default; 3.30.0.6 also accepted):**
      one extracted flat tree `<data-dir>/Data/` with **999 `*.datc64` files**,
@@ -457,7 +453,7 @@ counted as real data. Full details are in `docs/blood-real-differential.md`.
    login/publish/verify/compare/audit, and upstream `schema generate` need
    network access/credentials/approval; current behavior matches Goose native
    unavailability.
-8. **Tools/docs scope confirmation.** Confirm whether shared Goose CI/Python
+8. **Tools/docs scope confirmation.** Confirm whether shared Goose CI/helper
    tools and the 27 Goose docs must be rewritten in Blood, or whether the
    current shared tooling plus Blood wrappers and `docs/blood-tools-parity.md`
    disposition is accepted.
@@ -474,7 +470,7 @@ counted as real data. Full details are in `docs/blood-real-differential.md`.
 
 Full method and per-case details are in `docs/blood-vs-goose-benchmark.md`;
 the standalone document is generated by
-`python3 tools/blood/benchmark.py --measure-systems --write docs/blood-vs-goose-benchmark.md`.
+`tools/blood/blood run tools/blood/benchmark.blood -- --measure-systems --write docs/blood-vs-goose-benchmark.md`.
 The same tables are reproduced below.
 
 ### Machine and binaries
@@ -689,12 +685,12 @@ Command notes from the systems run:
 Every row clears both compiler caches first: Blood removes `~/.cache/blood/objs`,
 `~/.cache/blood/v1/ws` and `plan.key`; Goose removes `.cache/goose/home/build`,
 `.cache/goose/xdg` and `.cache/goose/tmp`. Goose test times are the per-suite bounded
-run (`goose-suite-times.py`), because one whole-suite command exceeds the 1200 s
+run (`tools/blood/goose-suite-times.blood`), because one whole-suite command exceeds the 1200 s
 systems bound; the result lists finished, timed-out and failed suites explicitly.
 
 - **build**: Blood `rm -f blood/pypoe_blood; cd blood && ../tools/blood/blood build --release`; Goose `rm -rf .cache/goose/home/build .cache/goose/pypoe; tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe`.
 - **check**: Blood `cd blood && ../tools/blood/blood check --all-errors`; Goose `tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis`.
-- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `python3 tools/blood/goose-suite-times.py --timeout 20 --jobs 4`.
+- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4`.
 - **lint**: Blood `cd blood && ../tools/blood/blood lint --format=compact`; Goose `tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint; .cache/goose/goose-lint --deny-warnings goose`.
 
 Raw results are in `.cache/benchmark/results.json` and `.cache/benchmark/systems.json`.

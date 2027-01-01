@@ -4,14 +4,18 @@ Run these from the repository root.
 
 | Tool | What it does |
 |---|---|
-| `tools/blood/setup-toolchain.sh` | Unpacks pinned Blood 0.0.28, Clang/lld 18, FFI headers/libs, pyooz and Arrow/Parquet SDKs; calls `build-ffi.sh`; writes `tools/blood/blood` and `tools/blood/clang`. |
+| `tools/blood/setup-toolchain.sh` | Unpacks pinned Blood 0.0.29, Clang/lld 18, FFI headers/libs, Kraken codec sources and Arrow/Parquet SDKs; calls `build-ffi.sh`; writes `tools/blood/blood` and `tools/blood/clang`. |
 | `tools/blood/build-ffi.sh` | Builds `blood/ffi/lib/libpypoe_codec.a`, `libpypoe_tables.a`, `pypoe_parquet.so` and its private `arrow/` runtime from source; rebuilds stale outputs (`--force` rebuilds all) and compile-checks `dds_codec.c`/`texture_codec.c`. |
 | `tools/blood/check.sh` | Runs `blood check`, `blood test`, `blood lint` and `blood build --release` in `blood/`. Pass a subcommand to run only that step. |
 | `tools/blood/ci.sh` | Blood CI gate: `check`, `test`, `lint`, `build`, `mapping`, `parity` or `all` (mirrors the Goose CI entry points). |
-| `tools/blood/parity.py` | Compares Blood, Python and Goose on `table export`/`table find` bytes, exit codes and errors. |
-| `tools/blood/compare-goose.py` | Compares Python, Blood and the built Goose CLI on the same fixture; writes `docs/blood-goose-parity.md`. |
-| `tools/blood/mapping.py` | Maps every Goose `*.test.goose` suite to its Blood `*_tests.blood` file; `--check` fails on missing suites. |
-| `tools/goose-toolchain/setup-toolchain.sh` | Unpacks the prebuilt Goose v2026.6 compiler, Ubuntu dev headers and pyooz sources for direct Goose builds and tests. |
+| `tools/blood/parity.blood` | Compares Blood and Goose on `table export`/`table find` bytes, exit codes and errors. |
+| `tools/blood/compare-goose.blood` | Compares Blood and the built Goose CLI on the same fixture; writes `docs/blood-goose-parity.md`. |
+| `tools/blood/differential.blood` | Runs 41 synthetic Blood/Goose CLI differential cases; writes `docs/blood-differential.md` (39/41 Blood=Goose, 2 Goose parser bugs). |
+| `tools/blood/differential_real.blood` | Runs 17 real-data differential cases on PoE 1 `ItemClasses.datc64`; writes `docs/blood-real-differential.md` (17/17 Blood=Goose). |
+| `tools/blood/benchmark.blood` | Head-to-head Blood vs Goose release benchmark with equal-output checks, systems timings and Markdown output; writes `docs/blood-vs-goose-benchmark.md`. |
+| `tools/blood/goose-suite-times.blood` | Runs all 148 Goose test suites with a per-suite timeout and records bounded per-suite and wall times. |
+| `tools/blood/mapping.blood` | Maps every Goose `*.test.goose` suite to its Blood `*_tests.blood` file; `--check` fails on missing suites. |
+| `tools/goose-toolchain/setup-toolchain.sh` | Unpacks the prebuilt Goose v2026.6 compiler, Ubuntu dev headers and Kraken codec sources for direct Goose builds and tests. |
 | `docs/blood-goose-matrix.md` | Full 148-suite Goose test matrix for the built Goose binary (133 passed, 7 failed, 8 compile/link failed) with setup commands and failure classification. |
 | `docs/blood-tools-parity.md` | Inventory of every Goose tool, script and doc with its Blood disposition (shared, replaced or remaining gap). |
 
@@ -27,9 +31,9 @@ tools/blood/setup-toolchain.sh
 
 What `setup-toolchain.sh` does:
 
-- Downloads/unpacks Blood 0.0.28, Clang/lld 18 and Brotli/ImageMagick 6 headers
+- Downloads/unpacks Blood 0.0.29, Clang/lld 18 and Brotli/ImageMagick 6 headers
   and runtime under `.cache/blood-toolchain/`.
-- Downloads/unpacks pyooz 0.0.8 Kraken/LZNA/BitKnit sources and the Apache
+- Downloads/unpacks the 0.0.8 Kraken/LZNA/BitKnit codec sources and the Apache
   Arrow/Parquet 16.1.0 SDK and runtime under `.cache/blood-ffi/arrow/`.
 - Calls `tools/blood/build-ffi.sh`, which builds the static FFI archives and
   `pypoe_parquet.so` from `blood/ffi/pypoe_codec.cpp` and `blood/ffi/table_io.cpp`.
@@ -55,7 +59,7 @@ Typical loop:
 tools/blood/setup-toolchain.sh
 tools/goose-toolchain/setup-toolchain.sh
 (cd blood && ../tools/blood/blood build --release -o ../.cache/pypoe-blood)
-python3 tools/blood/parity.py
-python3 tools/blood/compare-goose.py --write docs/blood-goose-parity.md
-python3 tools/blood/mapping.py --check
+tools/blood/blood run tools/blood/parity.blood
+tools/blood/blood run tools/blood/compare-goose.blood -- --write docs/blood-goose-parity.md
+tools/blood/blood run tools/blood/mapping.blood -- --check
 ```

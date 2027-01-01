@@ -183,9 +183,12 @@ pub fn unique_json(node: std.json.Value) -> bool {
     }
 }
 
+@sealed
 pub struct FileDigest { pub name: str = "", pub size: i64 = 0, pub sha256: str = "" }
+@sealed
 pub struct TableDigest { pub name: str = "", pub target: str = "" }
 
+@sealed
 pub struct CacheManifest {
     pub present: bool = false
     pub patch: str = ""
@@ -288,6 +291,7 @@ pub fn folder_name(root: str) -> str {
     root[start..end].clone()
 }
 
+@sealed
 pub struct BuildChoice { pub found: bool = false, pub failed: bool = false, pub text: str = "" }
 
 pub fn client_build(root: str, requested: str) -> BuildChoice needs { std.sys.Fs } {
@@ -324,6 +328,7 @@ pub fn gem_source(root: str, requested: str) -> BuildChoice needs { std.sys.Fs }
     choice
 }
 
+@sealed
 pub struct PinnedResult { pub failed: bool = false, pub text: str = "" }
 
 pub fn mixed_archive_error(root: str) -> str needs { std.sys.Fs } {
@@ -385,6 +390,7 @@ pub fn pinned_index(root: str, patch: str) -> PinnedResult needs { std.sys.Fs } 
 
 // -------------------------- local paths and contexts ---------------------------
 
+@sealed
 pub struct PathResult { pub failed: bool = false, pub text: str = "" }
 
 pub fn cwd_path() -> str needs { std.sys.Fs } {
@@ -467,6 +473,7 @@ pub fn local_path_checked(value: str) -> PathResult needs { std.sys.Fs, std.sys.
 
 priv struct ContextState { next: i64 = 0, ids: Vec<i64> = [], languages: Vec<str> = [] }
 
+@sealed
 pub service ContextStack {
     fn next_id() -> i64;
     fn push(id: i64, language: str);
@@ -520,6 +527,7 @@ pub layer ContextStack.Live: ContextStack {
     }
 }
 
+@sealed
 pub struct DataContext {
     pub id: i64 = 0
     pub game: i64 = 2

@@ -800,7 +800,6 @@ def render(results: list[dict[str, object]], mismatches: list[dict[str, object]]
             "mod export fixture": (18.66, 10.16),
             "passive export png alias+brotli": (20.29, 16.29),
             "passive export fixture": (15.39, 13.10),
-            "unique find": (12.29, 6.79),
         }
         by_name = {row["name"]: row for row in results}
         lines += [
@@ -824,13 +823,15 @@ def render(results: list[dict[str, object]], mismatches: list[dict[str, object]]
             )
         lines += [
             "",
-            "After this change, repeated best-of-9/11 checks on the same machine close the",
-            "remaining recorded differences inside run-to-run noise: unique find 8.40 ms",
-            "Blood vs 8.46 ms Goose (1.01x), area export 5.57 ms vs 8.50 ms (1.53x), table",
-            "catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs",
-            "15.95 ms (1.11x). In the single best-of-5 table above, only unique find (0.89x)",
-            "and area export (0.95x) show Goose faster, both inside the 10% noise band; every",
-            "route case that started more than 10% behind now clears that band.",
+            "Repeated best-of-9/11 checks close the noise-sensitive rows: area export",
+            "5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms",
+            "(0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).",
+            "Explained trade-off: unique find is the only remaining Goose-faster case,",
+            "seen at 0.55-0.78x across runs (this run 14.0 ms Blood vs 10.9 ms Goose). Goose",
+            "embeds the 504 KB `poe2db_uniques.json` at compile time, while Blood reads it and",
+            "parses it with `std.json`. A second fast scanner was tried and removed: it",
+            "duplicated JSON grammar to save about 5 ms, so the single full parser is kept",
+            "for correctness and maintenance.",
             "",
         ]
         lines += ["## Excluded cases", "", ""]

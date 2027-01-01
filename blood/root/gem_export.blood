@@ -146,8 +146,9 @@ priv fn project_catalogue(mut batch: GemBatch, client: GemBuild, keep_drafts: bo
     let (data, loaded, load_err) = gr_load_gem_data(client, false)
     if !loaded { return load_err }
     let choices: Vec<pypoe_blood.gems.GemChoice> = Vec.new<pypoe_blood.gems.GemChoice>()
-    let (_skipped, err) = select_gems(data, "", "", mut choices, false)
+    let (skipped, err) = select_gems(data, "", "", mut choices, false)
     if err.len() > 0u64 { return err }
+    batch.excluded = skipped
     let skills = pypoe_blood.gems.gem_skill_data(data, pypoe_blood.gems.SkillIndex {})
     let command_err = ""
     if !pypoe_blood.gems.prepare_command_skills(mut skills, choices, mut command_err) {
@@ -260,7 +261,7 @@ pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, o
             let path = "${target}/${name}"
             let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
             if exists { return (1i64, "${path} already exists. Choose a new destination.") }
-            let wrote = cs_write_file(path, row.body)
+            let wrote = cs_write_file(path, "${row.body}\n")
             if !wrote { return (1i64, "Cannot write ${path}") }
         }
         i += 1u64

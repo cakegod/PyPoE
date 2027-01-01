@@ -189,3 +189,27 @@ test "stat duplicates are unique and sorted" {
     let unique: Vec<str> = ["a", "b", "c"]
     assert stat_duplicates(unique).len() == 0u64
 }
+
+test "section label fills context tags and keeps separation" {
+    assert section_label("Mana Flare ([Matching|A])", "Spell", "Attack") == "Mana Flare (Attack)"
+    assert section_label("Mana Flare([Matching|S])", "Spell", "Attack") == "Mana Flare (Spell)"
+    assert section_label("Cold([Matching|A])", "Spell", "Attack") == "Cold (Attack)"
+}
+
+test "section text normalisation trims each line and outer value" {
+    assert normalized_gem_value("skill_section1_text", "  first line  \n second line ") == "first line\nsecond line"
+    assert gem_flavour_text("one\ntwo<br>") == "one<br>two<br>"
+}
+
+test "section ranges keeps zero upper bound from single endpoint" {
+    let rows: Vec<Vec<pypoe_blood.game.Stat>> = [
+        [pypoe_blood.game.Stat { id: "blood_ground_damage", low: 10100i64, high: 10100i64 }],
+        [pypoe_blood.game.Stat { id: "blood_ground_damage", low: 0i64, high: 0i64 }],
+    ]
+    let parents: Vec<Vec<pypoe_blood.game.Stat>> = []
+    let ignored: Vec<str> = []
+    let out: Vec<pypoe_blood.game.Stat> = []
+    let local = section_ranges(rows, parents, ignored, mut out)
+    assert local == 1i64 && out.len() == 1u64
+    assert out[0u64].low == 10100i64 && out[0u64].high == 0i64
+}

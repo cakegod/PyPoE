@@ -100,10 +100,6 @@ pub fn gem_parents(mut paths: Vec<str>) {
     paths.push("Metadata/Items/QuestItems/AbstractQuestItem.it")
 }
 
-pub fn gem_tags_merge(mut tags: str, value: str) -> str {
-    gem_comma_unique(tags, value)
-}
-
 pub fn gem_item_tags(base: pypoe_blood.game.Table, tags_table: pypoe_blood.game.Table, row: i64) -> str {
     let tags = ""
     let item_tags = gem_table_list(base, row, "Tags")
@@ -287,23 +283,6 @@ pub fn gem_catalogue(mut plan: GemTablePlan, mut d: GemData, mut err: str, inspe
     if gem_table(d, "SkillGems").count == 0i64 { return true }
     return gem_require_table(plan, mut d, "GemEffects", mut err)
         && gem_require_table(plan, mut d, "GrantedEffects", mut err)
-}
-
-fn gem_row_available(skills: pypoe_blood.game.Table, effects: pypoe_blood.game.Table,
-    granted: pypoe_blood.game.Table, base_row: i64) -> bool {
-    for g in 0i64..skills.count {
-        if gem_table_ref(skills, g, "BaseItemType") != base_row { continue }
-        let ids = gem_table_list(skills, g, "GemEffects")
-        if !ids.1 { return false }
-        for j in 0i64..ids.0.count {
-            if ids.0.missing(j) { continue }
-            let v = ids.0.integer(j)
-            if v < 0i64 || v >= effects.count { continue }
-            let gr = gem_table_ref(effects, v, "GrantedEffect")
-            if gr >= 0i64 && gr < granted.count { return true }
-        }
-    }
-    false
 }
 
 fn gem_catalogue_offer(mut row_keys: Vec<str>, mut counts: Map<str, i64>,

@@ -73,6 +73,21 @@ fn gpt_schema_raw(game_id: i64, patch: str, table: str, rows: Vec<Vec<(str, GptV
     raw
 }
 
+
+fn gpt_open(patch: str, table: str, rows: Vec<Vec<(str, GptValue)>>) -> pypoe_blood.game.Table needs { std.sys.Fs } {
+    let raw = try { gpt_schema_raw(2i64, patch, table, rows)? } catch {
+        std.sys.IoError { .. } => Vec.new<u8>(),
+        std.Malformed { .. } => Vec.new<u8>(),
+        pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
+    }
+    let cols = try { pypoe_blood.game.schema(2i64, patch, table, 8i64)? } catch {
+        std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
+        std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
+        pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
+    }
+    pypoe_blood.game.open_dat(raw, cols, 8i64)
+}
+
 fn gpt_table(root: str, patch: str, table: str, rows: Vec<Vec<(str, GptValue)>>) -> bool needs { std.sys.Fs } {
     let raw = try { gpt_schema_raw(2i64, patch, table, rows)? } catch {
         std.sys.IoError { .. } => Vec.new<u8>(),
@@ -567,5 +582,71 @@ test "gem command resolution maps minion actions and source archive" {
         }
         assert !unresolved
         td.close_quiet()
+    }
+}
+
+test "support item level uses uncut support ladder class" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    let p = "1.0.0.5.2"
+    let classes: Vec<Vec<(str, GptValue)>> = [
+        [("Id", GptValue.Str("UncutSkillGemStackable"))],
+        [("Id", GptValue.Str("UncutSupportGemStackable"))],
+    ]
+    let base: Vec<Vec<(str, GptValue)>> = [
+        [("DropLevel", GptValue.Int(4i64))],
+        [("DropLevel", GptValue.Int(16i64))],
+    ]
+    let ladder: Vec<Vec<(str, GptValue)>> = [
+        [("Tier", GptValue.Int(2i64)), ("ItemClass", GptValue.Int(0i64)), ("BaseItemTypes", GptValue.Int(0i64))],
+        [("Tier", GptValue.Int(2i64)), ("ItemClass", GptValue.Int(1i64)), ("BaseItemTypes", GptValue.Int(1i64))],
+    ]
+    let d = GemData {}
+    d.tables.insert("ItemClasses", gpt_open(p, "ItemClasses", classes))
+    d.tables.insert("BaseItemTypes", gpt_open(p, "BaseItemTypes", base))
+    d.tables.insert("UncutGemTiers", gpt_open(p, "UncutGemTiers", ladder))
+    assert support_item_level(d, 1i64) == 0i64
+    assert support_item_level(d, 2i64) == 16i64
+    }
+}
+
+test "support header fields read family, flavour, multiplier and levels" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    let p = "1.0.0.5.2"
+    let classes: Vec<Vec<(str, GptValue)>> = [
+        [("Id", GptValue.Str("Support Skill Gem"))],
+        [("Id", GptValue.Str("UncutSupportGemStackable"))],
+    ]
+    let base: Vec<Vec<(str, GptValue)>> = [[("DropLevel", GptValue.Int(7i64)), ("ItemClass", GptValue.Int(0i64))]]
+    let skills: Vec<Vec<(str, GptValue)>> = [[("MinLevelReq", GptValue.Int(5i64)), ("BaseItemType", GptValue.Int(0i64))]]
+    let timing: Vec<Vec<(str, GptValue)>> = [[("GrantedEffect", GptValue.Int(0i64)), ("Level", GptValue.Int(1i64)), ("ReservationMultiplier", GptValue.Int(110i64))]]
+    let supports: Vec<Vec<(str, GptValue)>> = [[("SkillGem", GptValue.Int(0i64)), ("Family", GptValue.List([0i64])), ("FlavourText", GptValue.Int(0i64)), ("IsLineage", GptValue.Int(1i64))]]
+    let family: Vec<Vec<(str, GptValue)>> = [[("Text", GptValue.Str("Close Combat"))]]
+    let flavours: Vec<Vec<(str, GptValue)>> = [[("Text", GptValue.Str("Line one\nLine two"))]]
+    let ladder: Vec<Vec<(str, GptValue)>> = [[("Tier", GptValue.Int(0i64))]]
+    let d = GemData {}
+    d.tables.insert("ItemClasses", gpt_open(p, "ItemClasses", classes))
+    d.tables.insert("BaseItemTypes", gpt_open(p, "BaseItemTypes", base))
+    d.tables.insert("SkillGems", gpt_open(p, "SkillGems", skills))
+    d.tables.insert("GrantedEffectsPerLevel", gpt_open(p, "GrantedEffectsPerLevel", timing))
+    d.tables.insert("SupportGems", gpt_open(p, "SupportGems", supports))
+    d.tables.insert("SupportGemFamily", gpt_open(p, "SupportGemFamily", family))
+    d.tables.insert("FlavourText", gpt_open(p, "FlavourText", flavours))
+    d.tables.insert("UncutGemTiers", gpt_open(p, "UncutGemTiers", ladder))
+    let s = SkillData {}
+    s.client = d
+    s.skills = gem_table(s.client, "SkillGems")
+    s.supports = gem_table(s.client, "SupportGems")
+    s.timing = gem_table(s.client, "GrantedEffectsPerLevel")
+    let levels = GemLevels { timing: gem_axis_new(), primary: gem_axis_new(), requirements: gem_axis_new() }
+    assert gem_axis_put(mut levels.timing, 1i64, 0i64)
+    let page = SkillPage {}
+    page.field("class_id", "Support Skill Gem")
+    gem_support_fields(mut page, s, GemChoice { base: 0i64, gem: 0i64, variant: 0i64, effect: 0i64 }, levels, 1i64)
+    assert gem_value(page.fields, "is_support") == "True"
+    assert gem_value(page.fields, "support_gem_category") == "Close Combat"
+    assert gem_value(page.fields, "flavour_text") == "Line one<br>Line two"
+    assert gem_value(page.fields, "reservation_multiplier") == "110"
+    assert gem_value(page.fields, "drop_level") == "7"
+    assert gem_value(page.fields, "required_level") == "5"
     }
 }

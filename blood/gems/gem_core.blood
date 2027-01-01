@@ -211,15 +211,6 @@ pub fn gem_comma_unique(out: str, value: str) -> str {
     gem_comma(out, value)
 }
 
-pub fn gem_keep_join(parts: Vec<str>, separator: str) -> str {
-    let out = ""
-    for i in 0u64..parts.len() {
-        if i > 0u64 { out.push(separator) }
-        out.push(parts[i])
-    }
-    out
-}
-
 pub fn gem_table_field(key: str) -> bool {
     key == "gem_static" || key == "gem_levels" || key == "gem_stats"
         || key == "gem_quality_stats" || key == "gem_level_text"
@@ -368,10 +359,6 @@ pub fn gem_format_fields(fields: Vec<GemField>) -> str {
     }
     out.push("}}")
     out
-}
-
-fn gem_format_key(o: GemOrder) -> str {
-    "${o.group}:${o.index}:${o.sub}:${o.tail}"
 }
 
 fn gem_align(f: GemField) -> str {

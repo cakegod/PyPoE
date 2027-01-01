@@ -149,6 +149,16 @@ fn section_rows(v: SkillView, mut page: SkillPage, owner: i64, axis: GemAxis, le
     rows
 }
 
+fn section_tag(s: SkillData, links: pypoe_blood.game.Links, id: str) -> str {
+    let tags = gem_table(s.client, "GemTags")
+    for i in 0i64..tags.count {
+        if gem_table_text(tags, i, "Id") == id {
+            return links.keywords(gem_table_text(tags, i, "Name"), pypoe_blood.game.KeywordFlags { first: false, strip: true })
+        }
+    }
+    ""
+}
+
 fn set_label(s: SkillData, owner: i64, fallback: str) -> str {
     let labels = gem_table(s.client, "GrantedEffectLabels")
     let row = gem_table_ref(s.sets, owner, "Label")
@@ -211,7 +221,7 @@ priv fn section_stats(v: SkillView, mut page: SkillPage, file: i64, samples: Ski
         }
         if stat.id == "base_number_of_projectiles" && stat.low == 1i64 && stat.high == 1i64 { one = true }
         let hits: Vec<i64> = []
-        let alias = pypoe_blood.game.stat_alias_public(stat.id)
+        let alias = pypoe_blood.game.stat_alias(stat.id)
         let _ = v.book.lookup_groups(file, alias, false, mut hits)
         for hit in hits { if !groups.contains(hit) { groups.push(hit) } }
     }
@@ -230,7 +240,7 @@ priv fn section_stats(v: SkillView, mut page: SkillPage, file: i64, samples: Ski
         for key in ids.clone() {
             let covered = false
             for stat in ranges.clone() {
-                if pypoe_blood.game.stat_alias_public(stat.id) == key { covered = true }
+                if pypoe_blood.game.stat_alias(stat.id) == key { covered = true }
             }
             if !covered && !page.partial.contains(key.clone()) { page.partial.push(key.clone()) }
         }
@@ -238,7 +248,7 @@ priv fn section_stats(v: SkillView, mut page: SkillPage, file: i64, samples: Ski
         if text.len() > 0u64 && borrowed && ids.len() == 1u64 && ids[0u64] == duration {
             let low: Vec<i64> = []
             let high: Vec<i64> = []
-            let chosen = pypoe_blood.game.select_rule_public(v.book.groups[id.to_u64()].clone(), ranges.view_of(), false, mut low, mut high, 0u64, 50.0)
+            let chosen = pypoe_blood.game.select_rule(v.book.groups[id.to_u64()].clone(), ranges.view_of(), false, mut low, mut high, 0u64, 50.0)
             translated = chosen.0.template.contains("{")
         }
         gem_line(mut out, text)
@@ -301,7 +311,7 @@ fn write_section(v: SkillView, mut page: SkillPage, n: i64, label: str, text: st
         if !page.warnings.contains(msg.clone()) { page.warnings.push(msg) }
     } else if label.len() > 0u64 {
         if label.contains("<<support_context_") || label.contains("[Matching|") {
-            page.field("${prefix}name", section_label(label, "spell", "attack"))
+            page.field("${prefix}name", section_label(label, section_tag(v.data, v.links, "spell"), section_tag(v.data, v.links, "attack")))
         } else { page.field("${prefix}name", label) }
     }
     if support { page.field("${prefix}kind", "support") }
@@ -315,6 +325,12 @@ fn section_label(raw: str, spell: str, attack: str) -> str {
     let mut_out = ""
     let mut_i: u64 = 0u64
     while mut_i < tokens.len() {
+        if tokens.byte(mut_i) == 40u8 && mut_i > 0u64 {
+            let prev = tokens.byte(mut_i - 1u64)
+            if prev != 32u8 && prev != 9u8 && prev != 10u8 && prev != 13u8 && "${tokens[mut_i + 1u64..]}".starts_with("<<support_context_") {
+                mut_out.push(" ")
+            }
+        }
         let rest = "${tokens[mut_i..]}"
         if rest.starts_with("<<support_context_spell>>") {
             if spell.len() > 0u64 { mut_out.push(spell) } else { mut_out.push("<<support_context_spell>>") }
@@ -613,7 +629,3 @@ priv fn render_children(v: SkillView, mut page: SkillPage, mut parts: SkillSecti
     }
 }
 
-fn page_sources_contains(page: SkillPage, owner: i64, text: str) -> bool {
-    for s in page.sources { if s.owner == owner && s.text == text { return true } }
-    false
-}

@@ -48,10 +48,6 @@ pub fn stat_duplicates(names: Vec<str>) -> Vec<str> {
     out
 }
 
-pub fn stat_gap(field: str, stats: i64, amounts: i64) -> StatGap {
-    StatGap { field: field.clone(), stats: stats, amounts: amounts }
-}
-
 pub fn skill_value(stats: Vec<pypoe_blood.game.Stat>, key: str) -> i64 {
     for stat in stats { if stat.id == key { return stat.low } }
     0i64
@@ -248,16 +244,21 @@ pub fn section_ranges(
     for ki in 0u64..keys.len() {
         let key = keys[ki].clone()
         let use_parent = inherit && !ignored.contains(key.clone())
-        let a: i64 = 0i64
-        let b: i64 = 0i64
-        let found = false
-        for j in 0u64..rows.len() {
-            let v = skill_value(rows[j].clone(), key)
-            if use_parent && j < parents.len() { v += skill_value(parents[j].clone(), key) }
-            if j == 0u64 { a = v }
-            if v != 0i64 { if a == 0i64 { a = v }; b = v; found = true }
+        let a: i64 = if use_parent { skill_value(rows[0u64].clone(), key) + skill_value(parents[0u64].clone(), key) }
+            else { skill_value(rows[0u64].clone(), key) }
+        let b: i64 = if use_parent { skill_value(rows[rows.len() - 1u64].clone(), key) + skill_value(parents[rows.len() - 1u64].clone(), key) }
+            else { skill_value(rows[rows.len() - 1u64].clone(), key) }
+        if a == 0i64 && b == 0i64 {
+            let limit = if rows.len() - 1u64 < 1u64 { 1u64 } else { rows.len() - 1u64 }
+            for j in 1u64..limit {
+                let v = if use_parent { skill_value(rows[j].clone(), key) + skill_value(parents[j].clone(), key) }
+                    else { skill_value(rows[j].clone(), key) }
+                if v == 0i64 { continue }
+                if a == 0i64 { a = v }
+                b = v
+            }
+            if a == 0i64 { continue }
         }
-        if !found || (a == 0i64 && b == 0i64) { continue }
         out.push(pypoe_blood.game.Stat { id: key, low: a, high: b })
         if ki.to_i64() < local { mut_count += 1i64 }
     }
@@ -298,7 +299,7 @@ pub fn skill_groups(book: pypoe_blood.game.Descriptions, file: i64, rows: Vec<Ve
         for stat in row.clone() {
             if stat.low == 0i64 || seen.contains(stat.id.clone()) { continue }
             seen.push(stat.id.clone())
-            let id = pypoe_blood.game.stat_alias_public(stat.id)
+            let id = pypoe_blood.game.stat_alias(stat.id)
             let hits: Vec<i64> = []
             let suppressed = book.lookup_groups(file, id, false, mut hits)
             if hits.len() == 0u64 {
@@ -372,11 +373,11 @@ priv fn gem_stat_line(
     let low: Vec<i64> = []
     let high: Vec<i64> = []
     let group = book.groups[entry.to_u64()].clone()
-    let chosen = pypoe_blood.game.select_rule_public(group, stats.view_of(), quality, mut low, mut high, quality_mask, 50.0)
+    let chosen = pypoe_blood.game.select_rule(group, stats.view_of(), quality, mut low, mut high, quality_mask, 50.0)
     let rule = chosen.0
     if rule.bounds.len() == 0u64 { return "" }
     let labels: Vec<pypoe_blood.game.StatLabel> = []
-    let rendered = pypoe_blood.game.render_stat_public(
+    let rendered = pypoe_blood.game.render_stat_options(
         rule.template, rule.modifiers, low.view_of(), high.view_of(), labels.view_of(),
         pypoe_blood.game.StatRenderOptions { standalone: false, missing: chosen.1, progression: progression, quality_mask: quality_mask, standard_quality: standard_quality },
     )

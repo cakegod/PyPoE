@@ -58,7 +58,7 @@ pub fn decoded_gem_fields(page: SkillPage) -> Vec<GemField> {
     for f in gem_sort_fields(page.fields) {
         if gem_table_field(f.key) { continue }
         if f.key == "gem_level_count" { continue }
-        fields.push(f.clone())
+        fields.push(GemField { key: f.key.clone(), value: normalized_gem_value(f.key, f.value) })
     }
     decoded_cells(page.progression, mut fields)
 }

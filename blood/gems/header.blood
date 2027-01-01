@@ -15,12 +15,54 @@ pub fn gem_header_cast_time(t: pypoe_blood.game.Table, row: i64) -> str {
 pub fn support_item_level(d: GemData, tier: i64) -> i64 {
     if tier <= 1i64 { return 0i64 }
     let ladder = gem_table(d, "UncutGemTiers")
+    let classes = gem_table(d, "ItemClasses")
     let base = gem_table(d, "BaseItemTypes")
     for i in 0i64..ladder.count {
         if gem_table_int(ladder, i, "Tier") != tier { continue }
+        if gem_table_text(classes, gem_table_ref(ladder, i, "ItemClass"), "Id") != "UncutSupportGemStackable" { continue }
         let base_row = gem_table_ref(ladder, i, "BaseItemTypes")
         let level = gem_table_int(base, base_row, "DropLevel")
         if level > 0i64 { return level }
     }
     0i64
+}
+
+pub fn gem_flavour_text(raw: str) -> str {
+    let bytes = std.bytes.of_str(raw)
+    let out: Vec<u8> = Vec.new<u8>()
+    let mut_depth: i64 = 0i64
+    let mut_at: u64 = 0u64
+    while mut_at < bytes.len() {
+        if bytes[mut_at] == 60u8 {
+            let mut_end = mut_at + 1u64
+            let mut_found = false
+            while mut_end + 1u64 < bytes.len() {
+                if bytes[mut_end] == 62u8 && bytes[mut_end + 1u64] == 123u8 {
+                    mut_found = true
+                    break
+                }
+                mut_end += 1u64
+            }
+            if mut_found {
+                let mut_has_lt = for k in mut_at + 1u64..mut_end {
+                    if bytes[k] == 60u8 { break true }
+                } else { false }
+                if !mut_has_lt {
+                    mut_depth += 1i64
+                    mut_at = mut_end + 2u64
+                    continue
+                }
+            }
+        }
+        if bytes[mut_at] == 125u8 && mut_depth > 0i64 {
+            mut_depth -= 1i64
+        } else if bytes[mut_at] == 10u8 {
+            let br = "<br>"
+            for j in 0u64..br.len() { out.push(br.byte(j)) }
+        } else if bytes[mut_at] != 13u8 {
+            out.push(bytes[mut_at])
+        }
+        mut_at += 1u64
+    }
+    std.text.from_utf8_lossy(out)
 }

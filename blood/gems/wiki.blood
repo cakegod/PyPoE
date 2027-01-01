@@ -79,22 +79,3 @@ pub fn wiki_gem(page: SkillPage) -> str {
     wiki_item(fields)
 }
 
-pub fn wiki_summary(page: SkillPage) -> str {
-    let out = ""
-    let multi = gem_value(page.fields, "skill_section2_text").len() > 0u64
-    let _heading: u64 = 0u64
-    let _has_heading = false
-    for key in 1u64..4u64 {
-        let name_key = "skill_section${key}_name"
-        let text_key = "skill_section${key}_text"
-        let name = gem_value(page.fields, name_key)
-        let text = gem_value(page.fields, text_key)
-        if text.len() == 0u64 { continue }
-        if out.len() > 0u64 { out.push("<br><br>") }
-        let label = if name.len() > 0u64 { name }
-            else if multi && out.len() == 0u64 { gem_value(page.fields, "active_skill_name") } else { "" }
-        if label.len() > 0u64 { out.push("<big>{{c|gem|${label}}}</big><br>") }
-        out.push("${text.replace("\n", "<br>")}")
-    }
-    out
-}

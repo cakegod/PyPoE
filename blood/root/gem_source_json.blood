@@ -29,20 +29,28 @@ pub fn rj_slot(mut j: ReportJson, key: str) {
 
 pub fn rj_quote(mut out: str, value: str) {
     out.push("\"")
-    for i in 0u64..value.len() {
+    let i: u64 = 0u64
+    while i < value.len() {
         let c = value.byte(i)
-        if c == 34u8 { out.push("\\\"") }
-        else if c == 92u8 { out.push("\\\\") }
-        else if c == 10u8 { out.push("\\n") }
-        else if c == 13u8 { out.push("\\r") }
-        else if c == 9u8 { out.push("\\t") }
+        if c == 34u8 { out.push("\\\""); i += 1u64 }
+        else if c == 92u8 { out.push("\\\\"); i += 1u64 }
+        else if c == 10u8 { out.push("\\n"); i += 1u64 }
+        else if c == 13u8 { out.push("\\r"); i += 1u64 }
+        else if c == 9u8 { out.push("\\t"); i += 1u64 }
         else if c < 32u8 {
             let hex = "0123456789abcdef"
             out.push("\\u00")
             out.push_scalar(hex.byte((c / 16u8).to_u64()).to_u32())
             out.push_scalar(hex.byte((c % 16u8).to_u64()).to_u32())
-        } else {
+            i += 1u64
+        } else if c < 128u8 {
             out.push_scalar(c.to_u32())
+            i += 1u64
+        } else {
+            let width: u64 = if c >= 240u8 { 4u64 } else if c >= 224u8 { 3u64 } else if c >= 192u8 { 2u64 } else { 1u64 }
+            let stop = if i + width <= value.len() { i + width } else { value.len() }
+            out.push("${value[i..stop]}")
+            i = stop
         }
     }
     out.push("\"")

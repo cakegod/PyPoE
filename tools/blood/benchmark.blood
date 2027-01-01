@@ -866,8 +866,17 @@ fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, excluded: Ve
     lines.push("Blood is faster in **${win}/${rows.len()}** equal-output cases and Goose is faster in **${goose}/${rows.len()}**.\n")
     lines.push("The median Goose/Blood ratio is **${f2(med)}x** and the geometric mean is **${f2(geom)}x**;\n")
     lines.push("excluding startup-dominated `route help` cases the geometric mean is **${f2(ops_geom)}x**.\n")
-    lines.push("Blood wins mainly on startup, pure CLI/help/diagnostic routes and several table exports;\n")
-    lines.push("Goose wins on batch export, area/gem/mod export and passive PNG artwork.\n\n")
+    let goose_list = ""
+    for r in rows.clone() {
+        if r.blood_ms <= 0.0 { continue }
+        let ratio = r.goose_ms / r.blood_ms
+        if ratio < 1.0 {
+            if goose_list.len() > 0u64 { goose_list.push(", ") }
+            goose_list.push("${r.name} (${f2(ratio)}x)")
+        }
+    }
+    if goose_list.len() > 0u64 { lines.push("Goose-faster cases in this run: ${goose_list}.\n\n") }
+    else { lines.push("No case has Goose faster than Blood in this run.\n\n") }
     let used: Vec<bool> = Vec.new<bool>()
     for _ in 0u64..rows.len() { used.push(false) }
     let top_b = ""
@@ -902,11 +911,13 @@ fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, excluded: Ve
     }
     lines.push("Biggest Blood wins: ${top_b}.\n")
     lines.push("Biggest Goose wins: ${top_g}.\n\n")
-    lines.push("### Goose-faster cases: before and after\n\n")
-    lines.push("Before ran before the table-layout/entry-cache/direct-write changes; after is this run.\n")
-    lines.push("The changes cache decoded tables per command, scan catalogue/schema rows without\n")
-    lines.push("per-line string copies, cache gem schema layouts, and write staged batch pages\n")
-    lines.push("without a synced per-file write. Output hashes stayed equal for every case.\n\n")
+    lines.push("### Historical optimization results: before and after\n\n")
+    lines.push("This table preserves an earlier baseline of cases that were slower before the\n")
+    lines.push("table-layout/entry-cache/direct-write changes; current per-case results above\n")
+    lines.push("are authoritative. The changes cache decoded tables per command, scan\n")
+    lines.push("catalogue/schema rows without per-line string copies, cache gem schema layouts,\n")
+    lines.push("and write staged batch pages without a synced per-file write. Output hashes\n")
+    lines.push("stayed equal for every case.\n\n")
     lines.push("| Case | Before Blood ms | Before Goose ms | Before G/B | After Blood ms | After Goose ms | After G/B |\n")
     lines.push("|---|---:|---:|---:|---:|---:|---:|\n")
     let names = ["batch export fixture", "table catalog", "area export", "gem export projection", "gem check", "gem inspect", "gem package", "monster export", "mod export lua", "mod export fixture", "passive export png alias+brotli", "passive export fixture"]
@@ -921,8 +932,8 @@ fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, excluded: Ve
             }
         }
     }
-    lines.push("\nRepeated best-of-9/11 checks close the noise-sensitive rows: area export 5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).\n")
-    lines.push("Explained trade-off: unique find is the only remaining Goose-faster case, seen at 0.55-0.78x across runs. Goose embeds the 504 KB `poe2db_uniques.json` at compile time, while Blood reads it and parses it with `std.json`. A second fast scanner was tried and removed: it duplicated JSON grammar to save about 5 ms, so the single full parser is kept for correctness and maintenance.\n\n")
+    lines.push("\nEarlier best-of-9/11 checks measured area export 5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).\n")
+    lines.push("Persistent trade-off: `unique find` remains the largest Goose-faster case across runs (0.55-0.78x). Goose embeds the 504 KB `poe2db_uniques.json` at compile time, while Blood reads it and parses it with `std.json`. A second fast scanner was tried and removed: it duplicated JSON grammar to save about 5 ms, so the single full parser is kept for correctness and maintenance. Other sub-1.0 rows are small absolute differences.\n\n")
     lines.push("## Excluded cases\n\n")
     if excluded.len() > 0u64 {
         lines.push("| Case | Reason |\n|---|---|\n")

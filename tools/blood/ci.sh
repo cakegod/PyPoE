@@ -6,9 +6,9 @@ cd "$root"
 
 step=${1:-all}
 case "$step" in
-    check|test|lint|build|parity|mapping|all) ;;
+    check|test|lint|build|parity|mapping|differential|all) ;;
     *)
-        printf 'usage: tools/blood/ci.sh [check|test|lint|build|parity|mapping|all]\n' >&2
+        printf 'usage: tools/blood/ci.sh [check|test|lint|build|parity|mapping|differential|all]\n' >&2
         exit 2
         ;;
 esac
@@ -39,6 +39,10 @@ run_parity() {
 run_mapping() {
     tools/blood/blood run blood_tools.mapping.main -- --check
 }
+run_differential() {
+    tools/blood/blood run blood_tools.differential.main -- --write docs/blood-differential.md
+    tools/blood/blood run blood_tools.differential_real.main -- --write docs/blood-real-differential.md
+}
 
 case "$step" in
     check) run_check ;;
@@ -47,6 +51,7 @@ case "$step" in
     build) run_build ;;
     parity) run_parity ;;
     mapping) run_mapping ;;
+    differential) run_differential ;;
     all)
         run_check
         run_test
@@ -54,5 +59,6 @@ case "$step" in
         run_build
         run_mapping
         tools/blood/blood run blood_tools.parity.main
+        run_differential
         ;;
 esac

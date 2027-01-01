@@ -18,8 +18,9 @@ test "passive radius replaces nearby links in tenths of a metre" {
     assert passive1_radius("No link", 10i64) == "No link"
 }
 
-test "poe2 passive artwork resolves 4k siblings and rejects icon conflicts" {
+test "poe2 passive artwork resolves 4k siblings" {
     provide { std.sys.MemFs } {
+      provide { pypoe_blood.storage.StorageCodec } {
         let ok = try {
             std.sys.Fs.create_dir("/icons")?;
             std.sys.Fs.create_dir("/icons/4k")?;
@@ -28,20 +29,13 @@ test "poe2 passive artwork resolves 4k siblings and rejects icon conflicts" {
             true
         } catch { std.sys.IoError { .. } => false }
         assert ok
-        assert (try { std.sys.Fs.exists("/icons/4k/present.dds")? } catch { std.sys.IoError { .. } => false })
-        let out = PassiveArt {}
-        let seen: Map<str, str> = Map.new<str, str>()
-        passive_artwork(mut out, mut seen, "present", "icons/present.dds")?
-        passive_artwork(mut out, mut seen, "present", "icons/present.dds")?
-        passive_artwork(mut out, mut seen, "base", "icons/base.dds")?
-        let conflict = try {
-            passive_artwork(mut out, mut seen, "present", "icons/other.dds")?
-            ""
-        } catch { PassiveError.Failure { message } => message }
-        assert conflict == "Different passive artwork maps to present passive skill icon.dds"
-        passive_artwork_4k("/", mut out)
-        assert out.pages.len() == 2u64
-        assert out.pages[0u64].body == "icons/4k/present.dds"
-        assert out.pages[1u64].body == "icons/base.dds"
+        let paths: Vec<str> = Vec.new<str>()
+        paths.push("icons/present.dds")
+        paths.push("icons/base.dds")
+        let resolved = passive_art_paths_4k("/", paths)
+        assert resolved.len() == 2u64
+        assert resolved[0u64] == "icons/4k/present.dds"
+        assert resolved[1u64] == "icons/base.dds"
+      }
     }
 }

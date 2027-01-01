@@ -241,12 +241,13 @@ pub fn gem_jobs(batch: GemBatch, mut jobs: Vec<GemFile>) -> i64 {
 @derive(Copy)
 pub struct GemExportAllOptions { pub quiet: bool = false, pub debug: bool = false }
 
-pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, options: GemExportAllOptions) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, options: GemExportAllOptions) -> (i64, str) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let batch = GemBatch {}
+    if !options.quiet { std.sys.Stdio.eprintln("Building gems and checking client values…") }
     let err = project_catalogue(mut batch, client, true, options.debug)
     if err.len() > 0u64 { return (1i64, err) }
     let jobs: Vec<GemFile> = Vec.new<GemFile>()
-    let _held = gem_jobs(batch, mut jobs)
+    let held = gem_jobs(batch, mut jobs)
     let _ = files
     let mut_report = ""
     gem_report(mut mut_report, batch, client, "")
@@ -270,6 +271,9 @@ pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, o
     let wrote_manifest = cs_write_file(manifest, mut_report)
     let _ = wrote_manifest
     let code: i64 = if batch_total(batch, "error") > 0i64 || jobs.len() == 0u64 { 1i64 } else { 0i64 }
+    if held > 0i64 { std.sys.Stdio.eprintln("Review needed: ${count_text(held)} of ${count_text(jobs.len().to_i64())} gem drafts. Check ${target}/gems.json for details.") }
+    if !options.quiet { std.sys.Stdio.eprintln("Saved ${count_text(jobs.len().to_i64())} gem drafts in ${target}. Check gems.json before publishing.") }
+    if code != 0i64 && !options.quiet { std.sys.Stdio.eprintln("Incomplete export. Check ${target}/gems.json for missing gems.") }
     (code, mut_report)
 }
 

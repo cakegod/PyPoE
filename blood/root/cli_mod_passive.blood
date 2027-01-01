@@ -149,6 +149,17 @@ pub fn cmp_run_export(inv: RouteInvocation, route: str, kind: str) -> i64 needs 
             CmpError.Usage { route: r, message } => return rl_usage(r, message),
         }
         mut_error = passive_export_tables_lang(root, lang, request.game_id == 1i64, request, request.rows, tables, mut out)
+        if mut_error.len() == 0u64 && request.every && !request.rows.alternate && tables.alternate.count > 0i64 {
+            let alt = CmpRows { alternate: true, start: request.rows.start, stop: request.rows.stop, domain: request.rows.domain.clone(), generation: request.rows.generation.clone(), mode: request.rows.mode.clone() }
+            let alt_error = passive_export_tables_lang(root, lang, request.game_id == 1i64, request, alt, tables, mut out)
+            if alt_error.len() > 0u64 && alt_error != "No matching drafts." { mut_error = alt_error }
+        }
+        if request.game_id == 2i64 && request.images && out.art.len() > 0u64 {
+            let bodies: Vec<str> = Vec.new<str>()
+            for page in out.art.clone() { bodies.push(page.body.clone()) }
+            let resolved = pypoe_blood.passives.passive_art_paths_4k(root, bodies)
+            for i in 0u64..out.art.len() { out.art[i].body = resolved[i].clone() }
+        }
     } else {
         mut_error = run_mastery_export(root, build, lang, request, mut out)
     }

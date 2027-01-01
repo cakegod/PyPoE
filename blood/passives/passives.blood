@@ -6,15 +6,6 @@ pub struct PassiveEdge {
     pub target: i64
 }
 
-pub struct ArtPage {
-    pub label: str
-    pub body: str
-}
-
-pub struct PassiveArt {
-    pub pages: Vec<ArtPage> = Vec.new<ArtPage>()
-}
-
 pub struct PassiveLinks {
     pub fields: Vec<(str, str)> = Vec.new<(str, str)>()
     pub issue: str = ""
@@ -278,33 +269,24 @@ pub fn passive2_tree_links(
     result
 }
 
-// Reused icons are emitted once. Two different source textures that would
-// overwrite each other are ambiguous and fail.
-pub fn passive_artwork(mut art: PassiveArt, mut seen: Map<str, str>, stem: str, path: str) -> () fails { PassiveError } {
-    let name = "${stem} passive skill icon.dds"
-    let existing = seen.lookup(name)
-    if existing.is_some() {
-        if existing.unwrap_or("") != path {
-            fail PassiveError.Failure { message: "Different passive artwork maps to ${name}" }
-        }
-        return
+// PoE 2's icon exporter prefers a 4k sibling when it is indexed or loose.
+pub fn passive_art_paths_4k(root: str, paths: Vec<str>) -> Vec<str> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let out: Vec<str> = Vec.new<str>()
+    if paths.len() == 0u64 { return out }
+    let probes: Vec<str> = Vec.new<str>()
+    for body in paths.clone() {
+        let slash = body.rfind("/") catch { std.NotFound { .. } => u64.MAX }
+        probes.push(if slash == u64.MAX { "" } else { "${body[0u64..slash + 1u64]}4k/${body[slash + 1u64..]}" })
     }
-    art.pages.push(ArtPage { label: name.clone(), body: path.clone() })
-    seen.insert(name.clone(), path.clone())
-}
-
-// PoE 2's icon exporter prefers the 4k sibling only when it exists in the
-// requested client root.
-pub fn passive_artwork_4k(root: str, mut art: PassiveArt) -> () needs { std.sys.Fs } {
-    if art.pages.len() == 0u64 { return }
-    for i in 0u64..art.pages.len() {
-        let body = art.pages[i].body
-        let slash = body.find("/") catch { std.NotFound { .. } => u64.MAX }
-        if slash == u64.MAX { continue }
-        let candidate = "${body[0u64..slash + 1u64]}4k/${body[slash + 1u64..]}"
-        let full = if root.ends_with("/") { "${root}${candidate}" } else { "${root}/${candidate}" }
-        if (try { std.sys.Fs.exists(full)? } catch { std.sys.IoError { .. } => false }) {
-            art.pages[i].body = candidate
-        }
+    let idx = pypoe_blood.storage.Index {}
+    if root.len() > 0u64 && pypoe_blood.storage.index_present(root) {
+        let _ = pypoe_blood.storage.index_data(root, probes.view_of(), mut idx, -1i64)
     }
+    for i in 0u64..paths.len() {
+        let c = probes[i].clone()
+        let full = if root.ends_with("/") { "${root}${c}" } else { "${root}/${c}" }
+        let loose = c.len() > 0u64 && (try { std.sys.Fs.exists(full)? } catch { std.sys.IoError { .. } => false })
+        if c.len() > 0u64 && (pypoe_blood.storage.bundle_number(idx, c) >= 0i64 || loose) { out.push(c) } else { out.push(paths[i].clone()) }
+    }
+    out
 }

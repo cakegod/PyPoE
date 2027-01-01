@@ -436,7 +436,7 @@ pub fn passive_export_tables_lang(
         if r.images && icon_raw.len() > 0u64 && icon_name.len() > 0u64 {
             let art_label = "${icon_name} passive skill icon.dds"
             let exists = false
-            for old in out.art.clone() { if old.label == art_label { exists = true } }
+            for old in out.art.clone() { if old.label == art_label && old.body != icon_raw { return "Different passive artwork maps to ${art_label}" } else if old.label == art_label { exists = true } }
             if !exists { out.art.push(CmpPage { label: art_label, body: icon_raw.clone(), hold: "", name: "" , local: false }) }
         }
         // Stat slots: PoE 2 AlternatePassiveSkills use StatNMin/Max, regular

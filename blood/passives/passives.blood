@@ -269,10 +269,9 @@ pub fn passive2_tree_links(
     result
 }
 
-// PoE 2's icon exporter prefers a 4k sibling when it is indexed or loose.
-pub fn passive_art_paths_4k(root: str, paths: Vec<str>) -> Vec<str> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn passive_art_paths_4k(root: str, paths: Vec<str>) -> (Vec<str>, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let out: Vec<str> = Vec.new<str>()
-    if paths.len() == 0u64 { return out }
+    if paths.len() == 0u64 { return (out, true) }
     let probes: Vec<str> = Vec.new<str>()
     for body in paths.clone() {
         let slash = body.rfind("/") catch { std.NotFound { .. } => u64.MAX }
@@ -280,7 +279,7 @@ pub fn passive_art_paths_4k(root: str, paths: Vec<str>) -> Vec<str> needs { std.
     }
     let idx = pypoe_blood.storage.Index {}
     if root.len() > 0u64 && pypoe_blood.storage.index_present(root) {
-        let _ = pypoe_blood.storage.index_data(root, probes.view_of(), mut idx, -1i64)
+        if !pypoe_blood.storage.index_data(root, probes.view_of(), mut idx, -1i64) { return (paths.clone(), false) }
     }
     for i in 0u64..paths.len() {
         let c = probes[i].clone()
@@ -288,5 +287,5 @@ pub fn passive_art_paths_4k(root: str, paths: Vec<str>) -> Vec<str> needs { std.
         let loose = c.len() > 0u64 && (try { std.sys.Fs.exists(full)? } catch { std.sys.IoError { .. } => false })
         if c.len() > 0u64 && (pypoe_blood.storage.bundle_number(idx, c) >= 0i64 || loose) { out.push(c) } else { out.push(paths[i].clone()) }
     }
-    out
+    (out, true)
 }

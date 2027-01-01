@@ -49,6 +49,10 @@ run_differential() {
     if [[ $status -ne 0 && "$out" != *"cases=41 blood==goose=39 differences=2"* ]]; then
         return $status
     fi
+    if ! grep -q '^### skill export$' docs/blood-differential.md || ! grep -q '^### incursion export$' docs/blood-differential.md; then
+        return 1
+    fi
+    git diff --exit-code -- docs/blood-differential.md
     tools/blood/blood run blood_tools.differential_real.main -- --write docs/blood-real-differential.md
 }
 

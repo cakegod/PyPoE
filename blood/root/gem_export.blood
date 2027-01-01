@@ -269,7 +269,7 @@ pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, o
     }
     let manifest = "${target}/gems.json"
     let wrote_manifest = cs_write_file(manifest, mut_report)
-    let _ = wrote_manifest
+    if !wrote_manifest { return (1i64, "Cannot write ${manifest}") }
     let code: i64 = if batch_total(batch, "error") > 0i64 || jobs.len() == 0u64 { 1i64 } else { 0i64 }
     if held > 0i64 { std.sys.Stdio.eprintln("Review needed: ${count_text(held)} of ${count_text(jobs.len().to_i64())} gem drafts. Check ${target}/gems.json for details.") }
     if !options.quiet { std.sys.Stdio.eprintln("Saved ${count_text(jobs.len().to_i64())} gem drafts in ${target}. Check gems.json before publishing.") }

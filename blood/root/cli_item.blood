@@ -1139,14 +1139,9 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         if stage.error.len() > 0u64 { return ci_failure(stage.error) }
     }
     let published = ci_publish(drafts, target, folder, lua, inv.quiet)
-    if published != 0i64 {
-        cs_discard_artwork_stage(stage)
-        return published
-    }
-    if stage.stage.len() > 0u64 {
-        let artwork_error = cs_publish_artworks(stage)
-        if artwork_error.len() > 0u64 { return ci_failure(artwork_error) }
-    }
+    let artwork_error = cs_finish_artworks(stage, published)
+    if published != 0i64 { return published }
+    if artwork_error.len() > 0u64 { return ci_failure(artwork_error) }
     0i64
 }
 

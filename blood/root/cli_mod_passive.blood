@@ -393,14 +393,9 @@ priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, ro
         if stage.error.len() > 0u64 { return rl_failure(stage.error) }
     }
     let rc = cs_publish_bulk(pages, CsPublishOptions { target: target.clone(), folder: folder, quiet: quiet, review_mode: 1i64 })
-    if rc != 0i64 {
-        cs_discard_artwork_stage(stage)
-        return rc
-    }
-    if stage.stage.len() > 0u64 {
-        let artwork_error = cs_publish_artworks(stage)
-        if artwork_error.len() > 0u64 { return rl_failure(artwork_error) }
-    }
+    let artwork_error = cs_finish_artworks(stage, rc)
+    if rc != 0i64 { return rc }
+    if artwork_error.len() > 0u64 { return rl_failure(artwork_error) }
     0i64
 }
 

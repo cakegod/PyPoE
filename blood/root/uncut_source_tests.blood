@@ -5,6 +5,9 @@ namespace pypoe_blood.root
 enum UsValue {
     Str(str)
     Int(i64)
+    List(Vec<i64>)
+    BadList
+    Missing
 }
 
 fn us_put(mut raw: Vec<u8>, at: u64, value: u64, size: i64) {
@@ -40,6 +43,23 @@ fn us_table(description: str, rows: Vec<Vec<(str, UsValue)>>) -> pypoe_blood.gam
                             let size = if col.size > 8i64 { 8i64 } else { col.size }
                             us_put(mut raw, at, value.to_u64(), size)
                         }
+                        UsValue.Missing => {
+                            let size = if col.size > 8i64 { 8i64 } else { col.size }
+                            us_put(mut raw, at, 0xfefefefeu64, size)
+                        }
+                        UsValue.List(items) => {
+                            us_put(mut raw, at, items.len(), 8i64)
+                            let pointer = 8u64 + tail.len()
+                            us_put(mut raw, at + 8u64, pointer, 8i64)
+                            for value in items {
+                                for _z in 0i64..16i64 { tail.push(0u8) }
+                                us_put(mut tail, tail.len() - 16u64, value.to_u64(), 8i64)
+                            }
+                        }
+                        UsValue.BadList => {
+                            us_put(mut raw, at, 1u64, 8i64)
+                            us_put(mut raw, at + 8u64, 0xfffffffeu64, 8i64)
+                        }
                     }
                 }
             }
@@ -54,8 +74,9 @@ fn us_table(description: str, rows: Vec<Vec<(str, UsValue)>>) -> pypoe_blood.gam
 test "uncut gem source archive captures base item and validates references" {
     provide { std.sys.Host } {
     let gem = pypoe_blood.gems.GemData {}
-    let base = us_table("Id:ref|string ItemClass:ref|generic", [
-        [("Id", UsValue.Str("Metadata/Gem")), ("ItemClass", UsValue.Int(0i64))],
+    let base = us_table("Id:ref|string ItemClass:ref|generic Name:ref|string DropLevel:int TagList:ref|list|ref|generic", [
+        [("Id", UsValue.Str("Metadata/Gem")), ("ItemClass", UsValue.Int(0i64)),
+         ("Name", UsValue.Str("Gém")), ("DropLevel", UsValue.Missing), ("TagList", UsValue.List([9i64]))],
     ])
     let classes = us_table("Id:ref|string", [
         [("Id", UsValue.Str("UncutSkillGemStackable"))],
@@ -79,6 +100,50 @@ test "uncut gem source archive captures base item and validates references" {
     assert record.resolved[0u64].items.len() == 1u64
     assert record.resolved[0u64].items[0u64].present
     assert record.resolved[0u64].items[0u64].target.table == "ItemClasses"
+    let name_ok = false
+    let drop_missing = false
+    let tags_ok = false
+    for field in record.fields.clone() {
+        if field.name == "Name" {
+            match field.value { pypoe_blood.gems.ArchiveValue.Text { text } => { name_ok = text == "Gém" }, _ => {} }
+        }
+        if field.name == "DropLevel" {
+            match field.value { pypoe_blood.gems.ArchiveValue.Null => { drop_missing = true }, _ => {} }
+        }
+        if field.name == "TagList" {
+            match field.value {
+                pypoe_blood.gems.ArchiveValue.List { items } => {
+                    if items.len() == 1u64 {
+                        match items[0u64] { pypoe_blood.gems.ArchiveValue.Int { value, .. } => { tags_ok = value == 9i64 }, _ => {} }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    assert name_ok && drop_missing && tags_ok
+    }
+}
+
+test "uncut gem archive rejects malformed related rows" {
+    provide { std.sys.Host } {
+    let gem = pypoe_blood.gems.GemData {}
+    let base = us_table("Id:ref|string ItemClass:ref|generic", [
+        [("Id", UsValue.Str("Metadata/Gem")), ("ItemClass", UsValue.Int(0i64))],
+    ])
+    let classes = us_table("Id:ref|string", [
+        [("Id", UsValue.Str("UncutSkillGemStackable"))],
+    ])
+    let skills = us_table("BaseItemType:ref|generic GemEffects:ref|list|ref|generic", [
+        [("BaseItemType", UsValue.Int(0i64)), ("GemEffects", UsValue.BadList)],
+    ])
+    gem.tables.insert("BaseItemTypes", base)
+    gem.tables.insert("ItemClasses", classes)
+    gem.tables.insert("SkillGems", skills)
+    let pick = pypoe_blood.gems.GemChoice { base: 0i64, gem: 0i64, variant: 0i64, effect: 0i64, issue: "" }
+    let captured = pypoe_blood.gems.capture_gem_source(gem, pick)
+    assert captured.1.contains("Invalid SkillGems field")
+    assert captured.0.records.len() == 1u64
     }
 }
 

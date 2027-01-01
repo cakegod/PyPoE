@@ -1,0 +1,175 @@
+// Shared artwork checksum, DDS/PNG conversion and staged publication.
+namespace pypoe_blood.root
+
+/// Shared artwork export, checksum and PNG conversion path for bulk drivers.
+pub struct CsArtwork {
+    pub path: str = ""
+    pub label: str = ""
+    pub mode: str = ""
+}
+
+pub struct CsArtworkOptions {
+    pub images_dir: str = ""
+    pub format: str = "dds"
+    pub read_prefix: str = ""
+    pub quiet: bool = false
+}
+
+/// Staged artwork export result. Files are written under a sibling staging
+/// directory first; nothing is visible at `images_dir` until publish succeeds.
+pub struct CsArtworkStage {
+    pub stage: str = ""
+    pub images_dir: str = ""
+    pub count: i64 = 0i64
+    pub quiet: bool = false
+    pub error: str = ""
+}
+
+pub fn cs_discard_artwork_stage(stage: CsArtworkStage) -> bool needs { std.sys.Fs } {
+    if stage.stage.len() == 0u64 { return true }
+    try { std.sys.Fs.remove_tree(stage.stage)?; true } catch { std.sys.IoError { .. } => false }
+}
+
+fn cs_clean_path(path: str) -> str {
+    let absolute = path.starts_with("/")
+    let parts: Vec<str> = Vec.new<str>()
+    for part in path.split("/") {
+        if part.len() == 0u64 || part == "." { continue }
+        if part == ".." {
+            if parts.len() > 0u64 && parts[parts.len() - 1u64] != ".." {
+                let kept: Vec<str> = Vec.new<str>()
+                for i in 0u64..parts.len() - 1u64 { kept.push(parts[i].clone()) }
+                parts = kept
+            } else if !absolute {
+                parts.push(part.clone())
+            }
+            continue
+        }
+        parts.push(part.clone())
+    }
+    let out = if absolute { "/" } else { "" }
+    for i in 0u64..parts.len() {
+        if i > 0u64 { out.push("/") }
+        out.push(parts[i].clone())
+    }
+    if out.len() == 0u64 { "." } else { out }
+}
+
+pub fn cs_paths_overlap(a: str, b: str) -> bool {
+    if a.len() == 0u64 || b.len() == 0u64 { return false }
+    let left = cs_clean_path(a)
+    let right = cs_clean_path(b)
+    if left == right { return true }
+    if left == "." { return true }
+    if right == "." { return true }
+    if left.len() < right.len() && right.starts_with("${left}/") { return true }
+    left.len() > right.len() && left.starts_with("${right}/")
+}
+
+/// Complete a staged artwork publish after draft publication. If the draft
+/// publish failed, discard the stage; otherwise publish artwork atomically.
+pub fn cs_finish_artworks(stage: CsArtworkStage, draft_rc: i64) -> str needs { std.sys.Fs, std.sys.Stdio } {
+    if draft_rc != 0i64 {
+        let _ = cs_discard_artwork_stage(stage)
+        return ""
+    }
+    if stage.stage.len() == 0u64 { return "" }
+    cs_publish_artworks(stage)
+}
+
+pub fn cs_stage_artworks(root: str, images: Vec<CsArtwork>, options: CsArtworkOptions) -> CsArtworkStage needs { std.sys.Fs, pypoe_blood.formats.TextureCodec } {
+    let out = CsArtworkStage { images_dir: options.images_dir.clone(), count: images.len().to_i64(), quiet: options.quiet }
+    if cs_exists(options.images_dir) {
+        out.error = "${options.images_dir} already exists. Choose a new destination."
+        return out
+    }
+    let stage_dir = "${options.images_dir}.blood-stage"
+    if cs_exists(stage_dir) {
+        let removed = try { std.sys.Fs.remove_tree(stage_dir)?; true } catch { std.sys.IoError { .. } => false }
+        if !removed {
+            out.error = "Cannot create artwork directory: ${options.images_dir}"
+            return out
+        }
+    }
+    try { std.sys.Fs.make_dir_all(stage_dir)? } catch {
+        std.sys.IoError { .. } => {
+            out.error = "Cannot create artwork directory: ${options.images_dir}"
+            return out
+        }
+    }
+    out.stage = stage_dir.clone()
+    for image in images.clone() {
+        let source = if root.len() > 0u64 { "${root}/${image.path}" } else { image.path.clone() }
+        let label = image.label.clone()
+        let base = "${label[0u64..label.len() - 4u64]}"
+        let dest = "${stage_dir}/${base}.${options.format}"
+        if options.format == "md5sum" {
+            let exists = try { std.sys.Fs.exists(source)? } catch { std.sys.IoError { .. } => false }
+            if !exists { out.error = "Cannot read ${options.read_prefix}${image.path}"; cs_discard_artwork_stage(out.clone()); return out }
+            let original = try { std.sys.Fs.read(source)? } catch {
+                std.sys.IoError { .. } => { out.error = "Cannot read ${options.read_prefix}${image.path}"; cs_discard_artwork_stage(out.clone()); return out }
+            }
+            let digest = artwork_md5_bytes(original.view_of())
+            try { std.sys.Fs.write(dest, std.bytes.of_str(digest))? } catch {
+                std.sys.IoError { .. } => { out.error = "Cannot write artwork checksum: ${base}"; cs_discard_artwork_stage(out.clone()); return out }
+            }
+            continue
+        }
+        if options.format != "dds" && options.format != "png" {
+            out.error = "Unsupported artwork format."
+            cs_discard_artwork_stage(out.clone())
+            return out
+        }
+        let resolved = pypoe_blood.formats.resolve_dds_root(root, image.path)
+        if resolved.1.len() > 0u64 {
+            if resolved.1.starts_with("Cannot read ") {
+                let missing = resolved.1[12u64..]
+                out.error = "Cannot read ${options.read_prefix}${missing}"
+            } else {
+                out.error = resolved.1.clone()
+            }
+            cs_discard_artwork_stage(out.clone())
+            return out
+        }
+        let raw = resolved.0
+        if options.format == "dds" {
+            try { std.sys.Fs.write(dest, raw)? } catch {
+                std.sys.IoError { .. } => { out.error = "Cannot write DDS: ${base}"; cs_discard_artwork_stage(out.clone()); return out }
+            }
+            continue
+        }
+        let transformed = pypoe_blood.formats.artwork_png(raw.view_of(), image.mode, label, image.path)
+        if transformed.1.len() > 0u64 {
+            out.error = transformed.1.clone()
+            cs_discard_artwork_stage(out.clone())
+            return out
+        }
+        let saved = pypoe_blood.formats.write_png(transformed.0, dest)
+        if saved.len() > 0u64 {
+            out.error = "${saved}: ${base}"
+            cs_discard_artwork_stage(out.clone())
+            return out
+        }
+    }
+    out
+}
+
+pub fn cs_publish_artworks(stage: CsArtworkStage) -> str needs { std.sys.Fs, std.sys.Stdio } {
+    if stage.error.len() > 0u64 { return stage.error.clone() }
+    if stage.stage.len() == 0u64 { return "" }
+    if cs_exists(stage.images_dir) {
+        cs_discard_artwork_stage(stage)
+        return "${stage.images_dir} already exists. Choose a new destination."
+    }
+    try { std.sys.Fs.rename(stage.stage, stage.images_dir)? } catch {
+        std.sys.IoError { .. } => {
+            cs_discard_artwork_stage(stage)
+            return "Cannot publish artwork to ${stage.images_dir}"
+        }
+    }
+    if !stage.quiet {
+        let word = if stage.count == 1i64 { "file" } else { "files" }
+        std.sys.Stdio.eprintln("Saved ${stage.count} ${word} in ${stage.images_dir}")
+    }
+    ""
+}

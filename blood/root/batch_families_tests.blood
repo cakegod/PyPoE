@@ -2,7 +2,7 @@
 namespace pypoe_blood.root
 
 test "batch uniques reads the embedded snapshot and renders drafts" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
         let drafts = batch_family_drafts(".", "1.0.0.5.2", "English", 2i64, "uniques")?
         assert drafts.len() > 0u64
         let found = false
@@ -18,7 +18,7 @@ test "batch uniques reads the embedded snapshot and renders drafts" {
 }
 
 test "batch items, mods, passives and ascendancy project from synthetic schemas" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("blood-batch-families")?
         let root = td.path().clone()
         let g2 = "1.0.0.5.2"
@@ -77,7 +77,7 @@ test "batch items, mods, passives and ascendancy project from synthetic schemas"
 }
 
 test "batch area, monster, incursion, skill, mastery, map and lua families project drafts" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("blood-batch-families2")?
         let root = td.path().clone()
         let g2 = "1.0.0.5.2"
@@ -188,7 +188,7 @@ test "batch area, monster, incursion, skill, mastery, map and lua families proje
 }
 
 test "batch export reports every family and no unsupported placeholder" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("blood-batch-all")?
         let root = td.path().clone()
         let target = td.join("out") ?? ""
@@ -249,7 +249,7 @@ fn bf_test_small_root(root: str) -> bool needs { std.sys.Fs } {
 }
 
 test "batch export refuses a non-empty output directory" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("blood-batch-nonempty")?
         let root = td.join("data") ?? ""
         let target = td.join("out") ?? ""
@@ -266,7 +266,7 @@ test "batch export refuses a non-empty output directory" {
 }
 
 test "batch export writes report, stream and pages manifest with counts" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("blood-batch-report")?
         let root = td.join("data") ?? ""
         let target = td.join("out") ?? ""
@@ -293,7 +293,7 @@ test "batch export writes report, stream and pages manifest with counts" {
 }
 
 test "batch export --wiki-titles counts created and updated pages" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("blood-batch-titles")?
         let root = td.join("data") ?? ""
         let target = td.join("out") ?? ""
@@ -321,7 +321,7 @@ test "batch export --wiki-titles counts created and updated pages" {
 }
 
 test "batch export --fail-fast marks remaining jobs not run and rejects bad snapshots" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("blood-batch-fast")?
         let empty_root = td.join("empty") ?? ""
         let target = td.join("out") ?? ""

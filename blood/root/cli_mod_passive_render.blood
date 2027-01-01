@@ -253,16 +253,19 @@ pub fn mod_export_tables_at(
         }
         if labels.len() > 0u64 { cmp_put(mut mut_b, "tags", labels) }
         if first { cmp_put(mut mut_b, "game_mode", "${cs_table_int(tables.mods, row, "GameMode")}") }
-        // Granted buff: keep the primary cache field on PoE 1.
-        if first {
-            let n = cs_table_ref(tables.mods, row, "BuffTemplate1")
-            if n >= 0i64 && n < tables.buff_templates.count {
-                let def = cs_table_ref(tables.buff_templates, n, "BuffDefinitionsKey")
-                if def >= 0i64 && def < tables.buff_definitions.count {
-                    cmp_put(mut mut_b, "granted_buff_id", cs_table_text(tables.buff_definitions, def, "Id"))
-                    cmp_put(mut mut_b, "granted_buff_value", "${cs_table_int(tables.buff_templates, n, "AuraRadius")}")
-                }
+        // Granted buffs: one field pair for the first valid template.
+        let buff_main = cs_table_ref(tables.mods, row, if first { "BuffTemplate1" } else { "BuffTemplate" })
+        let buff_other = tables.mods.list(row, buff_other_col)
+        let mut_shown_buff = false
+        for bi in 0i64..buff_other.0.count + 1i64 {
+            let buff = if bi == 0i64 { buff_main } else if buff_other.1 && !buff_other.0.missing(bi - 1i64) { buff_other.0.integer(bi - 1i64) } else { -1i64 }
+            if buff < 0i64 || buff >= tables.buff_templates.count { continue }
+            let def = cs_table_ref(tables.buff_templates, buff, if first { "BuffDefinitionsKey" } else { "BuffDefinition" })
+            if !mut_shown_buff && def >= 0i64 && def < tables.buff_definitions.count {
+                cmp_put(mut mut_b, "granted_buff_id", cs_table_text(tables.buff_definitions, def, "Id"))
+                cmp_put(mut mut_b, "granted_buff_value", "${cs_table_int(tables.buff_templates, buff, "AuraRadius")}")
             }
+            mut_shown_buff = true
         }
         // Granted skill fields.
         let grant_col = if first { "GrantedEffectsPerLevelKeys" } else { "GrantedEffectsPerLevel" }
@@ -314,6 +317,7 @@ pub fn mod_export_tables_at(
             inputs.push(if reversed { pypoe_blood.modifiers.inverted(stat) } else { stat.clone() })
         }
         let kind_name = if domain >= 1i64 && domain <= mut_domains.len().to_i64() { mut_domains[(domain - 1i64).to_u64()].clone() } else { "" }
+        if !first && domain >= 29i64 && mut_domains.len() == 40u64 { cmp_put(mut mut_b, "domain_name", pypoe_blood.modifiers.mod_title(kind_name)) }
         let csd_name = pypoe_blood.game.mod_csd_public(first, kind_name, generation)
         let csd_idx = match mod_renderer.ctx.book.sources.lookup(csd_path(first, csd_name.clone())) {
             .Some(v) => v,
@@ -558,7 +562,7 @@ pub fn passive_export_tables_lang(
                     source_table, tables.graphs, mut_edges, mut_order[start_k..stop_k].to_vec(),
                 )
                 for field in links.fields.clone() {
-                    cmp_put(mut mut_b, field.0, field.1)
+                    if field.1.len() > 0u64 { cmp_put(mut mut_b, field.0, field.1) }
                 }
                 if links.issue.len() > 0u64 { mut_hold = cmp_issue(mut_hold, links.issue) }
             }
@@ -590,13 +594,17 @@ pub fn passive_export_tables_lang(
 
 pub fn cmp_icon_name(path: str) -> str {
     if path.len() == 0u64 { return "" }
+    let mut_folder = ""
     let mut_base = path.clone()
     for part in path.split("/") {
-        if part.len() > 0u64 { mut_base = part.clone() }
+        if part.len() > 0u64 { mut_folder = mut_base; mut_base = part.clone() }
     }
-    if mut_base.ends_with(".dds") && mut_base.len() >= 4u64 {
-        return "${mut_base[0u64..mut_base.len() - 4u64]}"
+    let result = if mut_base.ends_with(".dds") && mut_base.len() >= 4u64 {
+        "${mut_base[0u64..mut_base.len() - 4u64]}"
+    } else { mut_base }
+    if path.starts_with("Art/2DArt/SkillIcons/passives/") && mut_folder != "passives" {
+        return "${result} (${mut_folder})"
     }
-    mut_base
+    result
 }
 

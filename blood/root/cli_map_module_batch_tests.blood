@@ -66,7 +66,7 @@ test "map catalogue page has one row per series" {
 }
 
 test "map export --kind series reads a loose dat and writes the catalogue" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
         let raw = cmbt_map_series()?
         let td = std.test.TempDir.with_prefix("bloodmapcli")?
         let root = td.path().clone()
@@ -90,7 +90,7 @@ test "map export --kind series reads a loose dat and writes the catalogue" {
 }
 
 test "batch writer frames pages and records manifest" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("bloodbatchcli")?
         let dir = td.path().clone()
         std.sys.Fs.make_dir_all(dir) ?? ()
@@ -113,7 +113,7 @@ test "batch writer frames pages and records manifest" {
 }
 
 test "table catalog refuses an existing destination" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("bloodcatcli")?
         let root = td.path().clone()
         let target = "${root}/catalog"
@@ -156,7 +156,7 @@ test "tag module writes ids, names and gem tag lookup" {
 }
 
 test "minimap module labels and lookup follow Goose" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec } {
     let table = cmbt_string_table("Id:ref|string", [["IconTest"]])?
     let pair = minimap_pages(table, false)?
     assert pair.0.label == "lua_module_minimap_icons.lua"
@@ -168,7 +168,7 @@ test "minimap module labels and lookup follow Goose" {
 }
 
 test "keyword module rejects duplicates and emits lookup" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec } {
     let table = cmbt_string_table("Id:ref|string Term:ref|string Definition:ref|string", [
         ["Hit", "Hit", "A hit."],
         ["Abyssalify", "Abyssalify", "A corrupted modifier."],
@@ -191,7 +191,7 @@ test "keyword module rejects duplicates and emits lookup" {
 }
 
 test "module export rejects unsupported game topics and module families return typed errors" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let names: Vec<str> = ["--data-dir"]
     let values: Vec<str> = ["/tmp/no-such-game-data"]
     let flags: Vec<bool> = [false]
@@ -226,7 +226,7 @@ test "module export rejects unsupported game topics and module families return t
 }
 
 test "batch worker promotes complete families in order" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("bloodbatchworker")?
         let target = "${td.path().clone()}/out"
         std.sys.Fs.make_dir_all(target) ?? ()
@@ -280,7 +280,7 @@ test "batch worker promotes complete families in order" {
 }
 
 test "batch worker rejects failed tasks and keeps the queue offset" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("bloodbatchreject")?
         let target = "${td.path().clone()}/out"
         std.sys.Fs.make_dir_all(target) ?? ()
@@ -317,7 +317,7 @@ test "batch worker rejects failed tasks and keeps the queue offset" {
 }
 
 test "batch worker promotion collision is atomic and preserves existing files" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("bloodbatchatomic")?
         let target = "${td.path().clone()}/out"
         std.sys.Fs.make_dir_all(target) ?? ()

@@ -1,12 +1,21 @@
 // Item export driver: table loading and item draft projection.
 namespace pypoe_blood.root
 
-pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
+pub struct CiItemResult {
+    pub drafts: Vec<CiDraft> = Vec.new<CiDraft>()
+    pub artworks: Vec<CsArtwork> = Vec.new<CsArtwork>()
+    pub failure: str = ""
+    pub usage_route: str = ""
+    pub usage_message: str = ""
+    pub missing_data: bool = false
+}
+
+pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let root_opt = ci_opt(inv, "--data-dir")
     if root_opt.len() == 0u64 {
         let game = if ci_opt(inv, "--game") == "1" { 1i64 } else { 2i64 }
-        if game == 1i64 { return ci_failure("Provide --data-dir DIR to read local game files.") }
-        return cs_missing_data_poe2()
+        if game == 1i64 { return CiItemResult { failure: "Provide --data-dir DIR to read local game files." } }
+        return CiItemResult { missing_data: true }
     }
     let root = ci_local_path(inv, root_opt)
     let game = if ci_opt(inv, "--game") == "1" { 1i64 } else { 2i64 }
@@ -18,15 +27,11 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
     let fmt = ci_opt(inv, "--format")
     let lua = fmt == "lua"
     let every = ci_has(inv.options, "--all")
-    let target_opt = ci_opt(inv, "--output")
-    let folder_opt = ci_opt(inv, "--output-dir")
-    let folder = folder_opt.len() > 0u64
-    let target = if folder { folder_opt.clone() } else if target_opt.len() > 0u64 { target_opt.clone() } else { "-" }
 
     let base_loaded = ci_load(root, game, patch, lang, "BaseItemTypes")
-    if !base_loaded.ok { return ci_failure("Cannot read BaseItemTypes from $root") }
+    if !base_loaded.ok { return CiItemResult { failure: "Cannot read BaseItemTypes from $root" } }
     let classes_loaded = ci_load(root, game, patch, lang, "ItemClasses")
-    if !classes_loaded.ok { return ci_failure("Cannot read ItemClasses from $root") }
+    if !classes_loaded.ok { return CiItemResult { failure: "Cannot read ItemClasses from $root" } }
     let base = base_loaded.table
     let classes = classes_loaded.table
     let english = lang.len() == 0u64 || lang == "English"
@@ -112,11 +117,7 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
     let inherent_classes: Vec<str> = ["Amulet", "Belt", "Body Armour", "Boots", "Bow", "Buckler", "Claw", "CrestShield", "Crossbow", "Dagger", "FishingRod", "Flail", "Focus", "Gloves", "Helmet", "One Hand Axe", "One Hand Mace", "One Hand Sword", "Quiver", "Ring", "Sceptre", "Shield", "Spear", "Staff", "Talisman", "Targe", "TowerShield", "TrapTool", "Two Hand Axe", "Two Hand Mace", "Two Hand Sword", "Wand", "Warstaff"]
     let components_ready = false
     let old_components_ready = false
-    let images_opt = ci_opt(inv, "--images-dir")
-    let images_enabled = images_opt.len() > 0u64
-    let images_dir = if images_enabled { ci_local_path(inv, images_opt) } else { "" }
-    let image_format_opt = ci_opt(inv, "--image-format")
-    let image_format = if image_format_opt.len() > 0u64 { image_format_opt } else { "dds" }
+    let images_enabled = ci_opt(inv, "--images-dir").len() > 0u64
     let artworks: Vec<CsArtwork> = Vec.new<CsArtwork>()
 
     let req_name = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" }
@@ -141,12 +142,12 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
     let filter_name_raw = ci_opt(inv, "--filter-name")
     let filter_id_raw = ci_opt(inv, "--filter-id")
     let name_filter = try { item_filter(filter_name_raw, "--filter-name")? } catch {
-        RootError.Usage { route: r, message } => return ci_usage(r, message),
-        RootError.Failure { message } => return ci_failure(message),
+        RootError.Usage { route: r, message } => return CiItemResult { usage_route: r, usage_message: message },
+        RootError.Failure { message } => return CiItemResult { failure: message },
     }
     let id_filter = try { item_filter(filter_id_raw, "--filter-id")? } catch {
-        RootError.Usage { route: r, message } => return ci_usage(r, message),
-        RootError.Failure { message } => return ci_failure(message),
+        RootError.Usage { route: r, message } => return CiItemResult { usage_route: r, usage_message: message },
+        RootError.Failure { message } => return CiItemResult { failure: message },
     }
     let allowed: Vec<bool> = Vec.new<bool>()
     let by_class = class_terms.len() + class_ids.len() > 0u64
@@ -159,7 +160,7 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
                 mut_found = true
             }
         }
-        if !mut_found { return ci_failure("Unknown item class: $term") }
+        if !mut_found { return CiItemResult { failure: "Unknown item class: $term" } }
     }
     for term in class_ids.clone() {
         let mut_found = false
@@ -169,7 +170,7 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
                 mut_found = true
             }
         }
-        if !mut_found { return ci_failure("Unknown item class: $term") }
+        if !mut_found { return CiItemResult { failure: "Unknown item class: $term" } }
     }
 
     // Component row maps by base item row.
@@ -299,8 +300,8 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         let is_quest = false
         if true {
             let own = try { inherit_item(root, id, mut defs, InheritTags { text: inherited }, rarities, help_key, function_key, def_files, def_indexed)? } catch {
-                RootError.Failure { message } => return ci_failure(message),
-                RootError.Usage { route: r, message } => return ci_usage(r, message),
+                RootError.Failure { message } => return CiItemResult { failure: message },
+                RootError.Usage { route: r, message } => return CiItemResult { usage_route: r, usage_message: message },
             }
             inherited = own.0
             rarities = own.1
@@ -312,8 +313,8 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
                 let exists = try { std.sys.Fs.exists("$root/$parent.it")? } catch { std.sys.IoError { .. } => false }
                 if exists || parent.starts_with("Metadata/") {
                     let more = try { inherit_item(root, parent, mut defs, InheritTags { text: inherited }, rarities, help_key, function_key, def_files, def_indexed)? } catch {
-                        RootError.Failure { message } => return ci_failure(message),
-                        RootError.Usage { route: r, message } => return ci_usage(r, message),
+                        RootError.Failure { message } => return CiItemResult { failure: message },
+                        RootError.Usage { route: r, message } => return CiItemResult { usage_route: r, usage_message: message },
                     }
                     inherited = more.0
                     rarities = more.1
@@ -643,6 +644,7 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
             }
         }
         let file_page = name.clone()
+        let local = false
         if !first {
             let display = ""
             let page = ""
@@ -671,6 +673,7 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
                                 if mut_pair {
                                     if kind == "QuestItem" { page.push(" (quest item)") }
                                 } else {
+                                    local = true
                                     icon.clear()
                                     match titles.drafts.lookup(i) {
                                         .Some(draft) => { page = draft.clone() },
@@ -722,26 +725,46 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         let stem = "item_${file_label}"
         let ext = if lua { "lua" } else { "txt" }
         let mut_label = "${stem}.${ext}"
-        drafts.push(CiDraft { label: mut_label, body: body, hold: hold })
+        drafts.push(CiDraft { label: mut_label, body: body, hold: hold, title: if first { name.clone() } else { file_page.clone() }, local: local })
     }
     if names.len() > 0u64 {
         for n in 0u64..names.len() {
-            if !found_terms[n] { return ci_failure("Unknown item: ${names[n]}") }
+            if !found_terms[n] { return CiItemResult { failure: "Unknown item: ${names[n]}" } }
         }
     }
-    if drafts.len() == 0u64 { return ci_failure("No matching drafts.") }
+    if drafts.len() == 0u64 { return CiItemResult { failure: "No matching drafts." } }
+    CiItemResult { drafts: drafts, artworks: artworks }
+}
+
+pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
+    let result = ci_build_item_drafts(inv)
+    if result.missing_data { return cs_missing_data_poe2() }
+    if result.usage_route.len() > 0u64 { return ci_usage(result.usage_route, result.usage_message) }
+    if result.failure.len() > 0u64 { return ci_failure(result.failure) }
+    let root_opt = ci_opt(inv, "--data-dir")
+    let root = ci_local_path(inv, root_opt)
+    let folder_opt = ci_opt(inv, "--output-dir")
+    let folder = folder_opt.len() > 0u64
+    let target_opt = ci_opt(inv, "--output")
+    let target = if folder { folder_opt } else if target_opt.len() > 0u64 { target_opt } else { "-" }
+    let lua = ci_opt(inv, "--format") == "lua"
+    let images_opt = ci_opt(inv, "--images-dir")
+    let images_enabled = images_opt.len() > 0u64
+    let images_dir = if images_enabled { ci_local_path(inv, images_opt) } else { "" }
+    let image_format = ci_opt(inv, "--image-format")
+    let format = if image_format.len() > 0u64 { image_format } else { "dds" }
     let stage = CsArtworkStage {}
-    if images_enabled && artworks.len() > 0u64 {
-        if image_format != "dds" && image_format != "md5sum" && image_format != "png" {
+    if images_enabled && result.artworks.len() > 0u64 {
+        if format != "dds" && format != "md5sum" && format != "png" {
             return ci_failure("Unsupported artwork format.")
         }
         if (folder || target != "-") && cs_paths_overlap(target, images_dir) {
             return ci_failure("Choose separate draft and image destinations.")
         }
-        stage = cs_stage_artworks(root, artworks, CsArtworkOptions { images_dir: images_dir.clone(), format: image_format.clone(), read_prefix: "", quiet: inv.quiet })
+        stage = cs_stage_artworks(root, result.artworks, CsArtworkOptions { images_dir: images_dir.clone(), format: format.clone(), read_prefix: "", quiet: inv.quiet })
         if stage.error.len() > 0u64 { return ci_failure(stage.error) }
     }
-    let published = ci_publish(drafts, target, folder, lua, inv.quiet)
+    let published = ci_publish(result.drafts, target, folder, lua, inv.quiet)
     let artwork_error = cs_finish_artworks(stage, published)
     if published != 0i64 { return published }
     if artwork_error.len() > 0u64 { return ci_failure(artwork_error) }

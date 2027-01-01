@@ -184,19 +184,22 @@ fn bf_item_body(base: pypoe_blood.game.Table, row: i64, classes: pypoe_blood.gam
     body
 }
 
-fn bf_items(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+fn bf_items(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> Vec<BatchDraft> needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<BatchDraft> = Vec.new<BatchDraft>()
-    let base = bf_load_req(mut cache, root, build, lang, game_id, "BaseItemTypes")?
-    let classes = bf_load_opt(mut cache, root, build, lang, game_id, "ItemClasses")
-    let tags = bf_load_opt(mut cache, root, build, lang, game_id, "Tags")
-    for row in 0i64..base.count {
-        let id = bf_text(base, row, "Id")
-        let name = bf_text(base, row, "Name")
-        if id.len() == 0u64 || name.len() == 0u64 || name.contains("[DNT") || name.contains("[UNUSED") { continue }
-        let class_ref = bf_int(base, row, "ItemClass")
-        if class_ref < 0i64 || class_ref >= classes.count { continue }
-        drafts.push(bf_draft(name, bf_item_body(base, row, classes, tags), ""))
+    let names: Vec<str> = ["--data-dir", "--game", "--patch", "--language", "--all"]
+    let values: Vec<str> = [root.clone(), "${game_id}", build.clone(), lang.clone(), ""]
+    let flags: Vec<bool> = [false, false, false, false, true]
+    let inv = RouteInvocation { route: "item export", options: OptionList { names: names, values: values, flags: flags } }
+    let result = ci_build_item_drafts(inv)
+    if result.failure.len() > 0u64 { return drafts }
+    for d in result.drafts {
+        let title = if d.title.len() > 0u64 { d.title.clone() } else {
+            let label = d.label.clone()
+            if label.starts_with("item_") && label.ends_with(".txt") { "${label[5u64..label.len() - 4u64]}" } else { label.clone() }
+        }
+        drafts.push(BatchDraft { title: title.clone(), body: d.body.clone(), hold: d.hold.clone(), local: d.local })
     }
+    let _ = cache
     drafts
 }
 
@@ -429,7 +432,7 @@ pub fn batch_family_projection(
     lang: str,
     game_id: i64,
     name: str,
-) -> (Vec<BatchDraft>, i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+) -> (Vec<BatchDraft>, i64) needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } fails { RootError } {
     let cache = cs_cache_new(root, build, lang, game_id)
     batch_family_projection_cached(root, build, lang, game_id, name, mut cache)?
 }
@@ -441,7 +444,7 @@ pub fn batch_family_projection_cached(
     game_id: i64,
     name: str,
     mut cache: TableCache,
-) -> (Vec<BatchDraft>, i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+) -> (Vec<BatchDraft>, i64) needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } fails { RootError } {
     if name.starts_with("lua-") || name.starts_with("lua ") {
         let topic = "${name[4u64..]}"
         let exported = module_export_pages_cached(root, build, lang, game_id, topic, mut cache)?
@@ -455,7 +458,7 @@ pub fn batch_family_projection_cached(
         return (drafts, exported.1)
     }
     if name == "uniques" { return (bf_unique_drafts(), 0i64) }
-    if name == "items" { return (bf_items(root, build, lang, game_id, mut cache)?, 0i64) }
+    if name == "items" { return (bf_items(root, build, lang, game_id, mut cache), 0i64) }
     if name == "maps" { return (bf_map_pages(root, build, lang, mut cache), 0i64) }
     if name == "skills" { return (bf_skills(root, build, lang, mut cache), 0i64) }
     if name == "mods" { return (bf_mods(root, build, lang, game_id, mut cache), 0i64) }
@@ -475,7 +478,7 @@ pub fn batch_family_drafts(
     lang: str,
     game_id: i64,
     name: str,
-) -> Vec<BatchDraft> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+) -> Vec<BatchDraft> needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } fails { RootError } {
     let result = batch_family_projection(root, build, lang, game_id, name)?
     result.0
 }

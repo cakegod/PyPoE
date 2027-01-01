@@ -224,7 +224,7 @@ pub struct BatchWorker {
 }
 
 
-pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let root = cs_opt(inv, "--data-dir")
     let lang = cs_opt(inv, "--language")
     let language = if lang.len() == 0u64 { "English" } else { lang }

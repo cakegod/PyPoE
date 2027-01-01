@@ -8,6 +8,8 @@ pub struct CiDraft {
     pub label: str = ""
     pub body: str = ""
     pub hold: str = ""
+    pub title: str = ""
+    pub local: bool = false
 }
 
 pub struct CiTable {

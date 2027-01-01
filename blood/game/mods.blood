@@ -62,7 +62,7 @@ priv fn mod_matches(domain: i64, generation: i64, mode: i64, want_domain: i64, w
         && (want_mode == 0i64 || mode == 0i64 || mode == want_mode)
 }
 
-priv fn mod_csd(first: bool, name: str, generation: i64) -> str {
+pub fn mod_csd(first: bool, name: str, generation: i64) -> str {
     if name == "monster" { return "monster_stat_descriptions.csd" }
     if name == "chest" || name == "strongbox" { return "chest_stat_descriptions.csd" }
     if name == "deepwater_border" || (name == "deepwater_chart" && generation == 37i64) { return "deepwater_implicit_stat_descriptions.csd" }
@@ -88,23 +88,6 @@ pub struct StatSlot {
     pub link: Column
     pub low: Column
     pub high: Column
-}
-
-priv fn stat_slots(t: Table, first: bool) -> Vec<StatSlot> {
-    let slots: Vec<StatSlot> = Vec.new<StatSlot>()
-    for i in 1i64..9i64 {
-        let prefix = if first { "StatsKey" } else { "Stat" }
-        let link = column(t, "${prefix}${i}")
-        if link.size > 0i64 {
-            slots.push(StatSlot {
-                index: i,
-                link: link,
-                low: column(t, "Stat${i}Min"),
-                high: column(t, "Stat${i}Max"),
-            })
-        }
-    }
-    slots
 }
 
 pub struct Substitution {
@@ -155,4 +138,3 @@ priv fn intervene(t: Table, row: i64, changes: [Substitution], mut copy: Vec<u8>
     true
 }
 
-pub fn mod_csd_public(first: bool, name: str, generation: i64) -> str { mod_csd(first, name, generation) }

@@ -78,8 +78,8 @@ fn q_at_least(build: str, minimum: str) -> bool {
     let b = minimum.split(".")
     let n = if a.len() < b.len() { a.len() } else { b.len() }
     for i in 0u64..n {
-        let x = sl_parse_i64_public(a[i].clone())
-        let y = sl_parse_i64_public(b[i].clone())
+        let x = sl_parse_i64(a[i].clone())
+        let y = sl_parse_i64(b[i].clone())
         if x != y { return x > y }
     }
     a.len() >= b.len()
@@ -338,7 +338,7 @@ pub fn lookup_slots(
     mut numeric: str,
 ) -> str {
     if low.len() != high.len() { return "Mismatched stat range lengths" }
-    let tokens = sl_words_public(modifiers)
+    let tokens = sl_words(modifiers)
     let mut_q = q.clone()
     let i: u64 = 0u64
     while i < tokens.len() {
@@ -357,7 +357,7 @@ pub fn lookup_slots(
         let ranged = false
         for _j in 0i64..count {
             if mut_i >= tokens.len() { return "Expected position for ${name}" }
-            let p = sl_parse_i64_public(tokens[mut_i].clone())
+            let p = sl_parse_i64(tokens[mut_i].clone())
             mut_i += 1u64
             if p < 1i64 || p > low.len().to_i64() { return "Invalid stat position for ${name}" }
             let slot = p - 1i64
@@ -457,21 +457,3 @@ pub fn lookup_slots(
     ""
 }
 
-pub fn sl_words_public(text: str) -> Vec<str> {
-    let out: Vec<str> = Vec.new<str>()
-    for part in text.split(" ") {
-        if part.len() > 0u64 { out.push(part.clone()) }
-    }
-    out
-}
-
-pub fn sl_parse_i64_public(text: str) -> i64 {
-    if text.len() == 0u64 { return -1i64 }
-    let value: i64 = 0i64
-    for i in 0u64..text.len() {
-        let c = text.byte(i)
-        if c < 48u8 || c > 57u8 { return -1i64 }
-        value = value * 10i64 + (c - 48u8).to_i64()
-    }
-    value
-}

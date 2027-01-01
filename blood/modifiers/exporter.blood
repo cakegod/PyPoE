@@ -33,14 +33,6 @@ pub struct RollMerge {
     pub retained: Vec<i64> = Vec.new<i64>()
 }
 
-pub fn stat_public(stats: pypoe_blood.game.Table, n: i64) -> bool {
-    let col = stats.column("IsPublic")
-    if col.size == 0i64 { return true }
-    let x = stats.cells(n, col)
-    if x.count == 0i64 { return true }
-    x.integer(0i64) != 0i64
-}
-
 pub fn cell_int(t: pypoe_blood.game.Table, row: i64, col: pypoe_blood.game.Column, fallback: i64) -> i64 {
     if col.size == 0i64 { return fallback }
     let x = t.cells(row, col)
@@ -144,10 +136,6 @@ fn field_value(table: pypoe_blood.game.Table, row: i64, col: pypoe_blood.game.Co
     "${x.integer(0i64)}"
 }
 
-pub fn linked_ids(table: pypoe_blood.game.Table, refs: pypoe_blood.game.Cells) -> str {
-    linked_ids_field(table, refs, "Id")
-}
-
 pub fn linked_ids_field(table: pypoe_blood.game.Table, refs: pypoe_blood.game.Cells, field: str) -> str {
     let out: str = ""
     let col = table.column(field)
@@ -183,20 +171,6 @@ pub fn merge_rolls(first: bool, id: str, rolls: [pypoe_blood.game.Stat]) -> Roll
         result.values.push(stat.clone())
     }
     result
-}
-
-pub fn count_buffs(mods: pypoe_blood.game.Table, row: i64, templates: pypoe_blood.game.Table, first: bool) -> i64 {
-    let mut_count: i64 = 0i64
-    let main = mod_reference(mods, row, if first { "BuffTemplate1" } else { "BuffTemplate" })
-    if main >= 0i64 && main < templates.count { mut_count += 1i64 }
-    let other = mods.list(row, mods.column("BuffTemplate2"))
-    if other.1 {
-        for j in 0i64..other.0.count {
-            let n = other.0.integer(j)
-            if n >= 0i64 && n < templates.count { mut_count += 1i64 }
-        }
-    }
-    mut_count
 }
 
 pub fn weights(mut b: ModBox, tags: pypoe_blood.game.Table, kind: str, refs: pypoe_blood.game.Cells, values: pypoe_blood.game.Cells) {

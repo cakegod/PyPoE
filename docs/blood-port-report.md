@@ -23,8 +23,8 @@ Run on 2027-01-01 from the shared VM on the final integrated tree:
 | Command | Result |
 |---|---|
 | `cd blood && ../tools/blood/blood check --all-errors` | `ok: check` |
-| `cd blood && ../tools/blood/blood test` | **648 picked, 648 passed, 0 failed, 0 skipped, 0 refused** |
-| `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,549,736 bytes |
+| `cd blood && ../tools/blood/blood test` | **650 picked, 650 passed, 0 failed, 0 skipped, 0 refused** |
+| `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,402,280 bytes |
 | `cd blood && ../tools/blood/blood lint --format=compact` | exits **0**; **0 lint findings** (advice and warnings) |
 | `tools/blood/blood run blood_tools.mapping.main -- --check` | **148 total, 148 mapped, 0 missing** |
 | `tools/blood/blood run blood_tools.compare_goose.main` | **Result: PASS** (9 valid export cases + 2 find cases) |
@@ -44,7 +44,7 @@ across downloaded PoE 1 `3.30.0.9.2` and PoE 2 `1.0.1.2.3` builds.
 The remaining depth gaps are listed in section 9.
 
 The Blood tree has **264 production `.blood` files (51,824 physical lines)**
-and **187 test files (15,570 physical lines, 648 `test` blocks)** across:
+and **187 test files (15,613 physical lines, 650 `test` blocks)** across:
 `formats`, `game`, `storage`, `tables`, root modules and CLI, `maintainer`,
 `profiling`, `gems`, `release`, `knowledge`, `bench`, `passives`,
 `modifiers`, `areas`, `source`, `patch_report`, `maps`, `monsters`,
@@ -134,7 +134,7 @@ Goose test suites by owner: root `tests` 65, `maintainer` 29, `profiling` 20,
 Counts are physical lines from the working tree; `*_tests.blood` files are
 tests, all other `.blood` files are production code. Totals:
 **264 production files / 51,824 lines**, **187 test files / 15,570 lines**,
-**648 test blocks**.
+**650 test blocks**.
 
 | Area | Prod files | Prod lines | Test files | Test lines | Tests |
 |---|---:|---:|---:|---:|---:|
@@ -161,7 +161,7 @@ tests, all other `.blood` files are production code. Totals:
 | `storage` | 5 | 919 | 1 | 260 | 8 |
 | `support` | 1 | 32 | 1 | 38 | 2 |
 | `tables` | 3 | 1,117 | 2 | 519 | 15 |
-| **Total** | **264** | **51,824** | **187** | **15,570** | **648** |
+| **Total** | **264** | **51,824** | **187** | **15,613** | **650** |
 
 Per-area state:
 
@@ -187,7 +187,7 @@ Per-area state:
 - **152 Blood test files** contain `// Goose suite:` mapping headers; every
   mapped file has at least two `test` blocks. A test-depth pass strengthened
   43 then 28 small single-test suites (71 files in total).
-- `blood test` runs **648 tests**, all passing, with 0 refused and 0 skipped.
+- `blood test` runs **650 tests**, all passing, with 0 refused and 0 skipped.
 - Tests use real Blood functions and real data/FFI where possible; test-only
   fakes are limited to `std.sys` providers and synthetic DAT fixtures built
   from the real Blood schema.
@@ -313,7 +313,7 @@ options, and one DDS texture failure equal in both).
   model 253, render 509), `modules` (types 18, format 354, projection 771,
   driver/loaders 125), `cli_map_module_batch` (dispatch 52, IO 584, model 230),
   plus the earlier `cli_support`/`cli_table_loader`/`cli_artwork` split. Route
-  behavior stayed identical: check/lint 0 findings, 648/648 tests and the
+  behavior stayed identical: check/lint 0 findings, 650/650 tests and the
   39/41 differential stayed green after every split commit.
 - **Remaining design debt.** `routes_parse` still owns option parsing and
   some CLI-wide helpers; bulk drivers still carry data-specific projection

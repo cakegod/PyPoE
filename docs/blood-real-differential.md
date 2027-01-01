@@ -205,7 +205,11 @@ The downloaded builds are not committed to git.
 
 ## Remaining real-route differences
 
-- `gem check --data-dir <poe2> --format summary`: Blood currently reports 1,400 gems and 0 findings; Goose reports 1,443 gems, 369 `review` and 58 `internal` findings. The Blood `project_catalogue` groups one record per choice and does not yet reproduce Goose audit rendering/check-vector rules. This is a behavioral gap beyond the 29 byte-compared cases above.
+- `gem check --data-dir <poe2> --format summary`: Blood reports 1,443 gems, 983 checked, 58 internal, 402 review, 0 errors; Goose reports 1,443 gems, 1016 checked, 58 internal, 369 review, 0 errors. Blood now matches the gem count, internal status, error count and statuses. Remaining review differences are exact findings on these rows:
+  - `Metadata/Items/Gems/SkillGemBloodHunt`: Blood `fields` has no `skill_section1_text` (Goose emits section `Explosion`), so Blood reports `fewer_sections_than_stat_owners` with `unaccounted_owners: ["BloodHuntExplosionPlayer","BloodHuntPlayer"]` and `sections: 0`; Goose reports the same check with `unaccounted_owners: ["BloodHuntPlayer"]` and `sections: 1`.
+  - `Metadata/Items/Gem/SkillGemAncestralCry`: Goose reports `partial_translation_inputs`; Blood does not (missing check evidence field on that row). Across the fleet Blood reports 213 `partial_translation_inputs` findings vs Goose 269, and 164 `untranslated_public_stats` vs Goose 171.
+  - `Metadata/Items/Gem/SkillGemArcaneParry`: Goose reports `partial_translation_inputs` + `quality_has_no_display_text`; Blood reports only `quality_has_no_display_text`.
+  - These differences are findings/rendered sections outside the 29 byte-compared cases above; the gem payloads in the 29 cases are byte-identical.
 - `item export --data-dir <poe2> --all` and `batch export --data-dir <poe2>` exceed the 60-90 s probe bound in Blood while Goose exits 0 (1,756 files for item export; 19,492 files/1,756 items in batch).
 - `skill export` and `incursion export`: Goose's parser rejects the documented `--game`/`--data-dir` options (`unrecognized arguments`); Blood accepts them. This is a Goose CLI parser bug, not a Blood data mismatch.
 - `gem package` for `GreaterFireballSkillGem.dds`: both implementations fail with `Invalid or unsupported DDS texture: Art/2DItems/Gems/New/GreaterFireballSkillGem.dds` in this VM; no Blood-vs-Goose output difference.

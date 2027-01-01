@@ -593,7 +593,7 @@ def measure_systems(goose_test_timeout: float = 1200.0) -> dict[str, object]:
     systems["test"]["goose_command"] = "bash tools/ci/goose-tests.sh"
     if timed_out:
         systems["test"]["goose_timed_out"] = True
-        systems["test"]["goose_result"] = f"stopped after {goose_test_timeout:.0f} s; log tail: {summary_line(out)[:300]}"
+        systems["test"]["goose_result"] = f"stopped after {goose_test_timeout:.0f} s; no suite summary (see .cache/benchmark/goose_test.log)"
     else:
         systems["test"]["goose_result"] = (
             f"ok (rc 0); {summary_line(out)[:300]}" if rc == 0 else f"failed (rc {rc}); {summary_line(out)[:300]}")
@@ -780,6 +780,10 @@ def render(results: list[dict[str, object]], mismatches: list[dict[str, object]]
         lines += [""]
         lines += [
             "Command notes from the systems run:",
+            "",
+            "Blood removes only the output binary before rebuilding, so its compiler cache is warm;",
+            "Goose removes `.cache/goose/home/build` and therefore builds from cold. Test verdict",
+            "caching is disabled for Blood because the Arrow library exceeds the cache size limit.",
             "",
         ]
         for key in ("build", "check", "test", "lint"):

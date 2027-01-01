@@ -31,7 +31,7 @@ Run on 2027-01-01 from the shared VM on the final integrated tree:
 | `tools/blood/blood run blood_tools.parity.main` | **RESULT PASS** (Blood vs Goose export/find/missing-dir/help cases) |
 | `tools/blood/blood run blood_tools.differential.main -- --write docs/blood-differential.md` | **41 cases: Blood = Goose 39, Blood != Goose 2** — both remaining cases are Goose parser bugs; see section 5 |
 | `tools/blood/blood run blood_tools.differential_real.main` | **29 real-data cases: Blood = Goose 29/29** (details in `docs/blood-real-differential.md`) |
-| Goose self-matrix (`docs/goose-suite-times.md`) | **docs/blood-port-report.md Goose suites passed, 17 failed, 14 timed out** out of 148 under the bounded 20 s per-suite runner with `.cache/arrow-sdk` in `LD_LIBRARY_PATH`. **This tests Goose itself in this VM; it is not a Blood-vs-Goose differential matrix.** |
+| Goose self-matrix (`docs/goose-suite-times.md`) | **117 Goose suites passed, 17 failed, 14 timed out** out of 148 under the bounded 20 s per-suite runner with `.cache/arrow-sdk` in `LD_LIBRARY_PATH`. **This tests Goose itself in this VM; it is not a Blood-vs-Goose differential matrix.** |
 
 ## Verdict first
 
@@ -424,9 +424,9 @@ both.
 6. **Goose suite results and failures.** The whole-suite 900 s cut was replaced
    with a bounded per-suite run: all 148 suites attempted with a 20 s per-suite
    bound (28 s outer guard, 4 parallel jobs). After adding `.cache/arrow-sdk`
-   to `LD_LIBRARY_PATH`, the final benchmark run gives **docs/blood-port-report.md passed, 14 timed out
-   at 20 s, 17 failed**; bounded runner wall time **258.20 s**; sum of per-suite
-   times **1,008.97 s**. Earlier runs varied with runner load and warm Go
+   to `LD_LIBRARY_PATH`, the final benchmark run gives **117 passed, 14 timed out
+   at 20 s, 17 failed**; bounded runner wall time **326.94 s**; sum of per-suite
+   times **1,282.46 s**. Earlier runs varied with runner load and warm Go
    compiler caches (119-123 passed); the suite failures and timeouts are Goose
    harness/source/environment faults, not Blood faults. Every suite, its time
    and status is in `docs/goose-suite-times.md` (raw data:

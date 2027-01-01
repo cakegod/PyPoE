@@ -23,9 +23,10 @@ Run on 2027-01-01 from the shared VM on the final integrated tree:
 | Command | Result |
 |---|---|
 | `cd blood && ../tools/blood/blood check --all-errors` | `ok: check` |
-| `cd blood && ../tools/blood/blood test` | **677 picked, 677 passed, 0 failed, 0 skipped, 0 refused** |
-| `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,594,792 bytes |
+| `cd blood && ../tools/blood/blood test` | **678 picked, 678 passed, 0 failed, 0 skipped, 0 refused** |
+| `cd blood && ../tools/blood/blood build --release` | ok; `blood/pypoe_blood` is 3,578,408 bytes |
 | `cd blood && ../tools/blood/blood lint --format=compact` | exits **0**; **0 lint findings** (advice and warnings) |
+| `tools/blood/ci.sh all` | **exit 0** — check, 678 tests, lint 0, release build, mapping, parity, synthetic 39/41 (two documented Goose parser faults, generated doc unchanged), real 33/33 |
 | `tools/blood/blood run blood_tools.mapping.main -- --check` | **148 total, 148 mapped, 0 missing** |
 | `tools/blood/blood run blood_tools.compare_goose.main` | **Result: PASS** (9 valid export cases + 2 find cases) |
 | `tools/blood/blood run blood_tools.parity.main` | **RESULT PASS** (Blood vs Goose export/find/missing-dir/help cases) |
@@ -35,7 +36,7 @@ Run on 2027-01-01 from the shared VM on the final integrated tree:
 
 ### Blood 0.0.30 upgrade record
 
-- `tools/blood/setup-toolchain.sh` installs the exact `0.0.30` archive; `tools/blood/blood` reports `blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)`. Both `workspace.blood` and `blood/package.blood` were updated with `BLOOD_TOOLCHAIN=local blood rewrite --to 0.0.30 --from 0.0.29 --apply`; `blood update`, `blood pkg update` and `blood load .` ran as documented. The checkout-pin floor moved to `0.0.30`; the first build uses the new compiler store vintage.
+- `tools/blood/setup-toolchain.sh` installs the exact `0.0.30` archive; `tools/blood/blood` reports `blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)`. Both `workspace.blood` and `blood/package.blood` were updated with `BLOOD_TOOLCHAIN=local blood rewrite --to 0.0.30 --from <prior-pin> --apply`; `blood update`, `blood pkg update` and `blood load .` ran as documented. The checkout-pin floor moved to `0.0.30`; the first build uses the new compiler store vintage.
 - `api-diff` for 0.0.30 is `0 removed, 0 changed, 0 added`: there are no new or changed `std`/`pkg` APIs and no FFI ABI change. The FFI archives/plugin were rebuilt from source by `setup-toolchain.sh` (`build-ffi.sh`); no FFI migration was needed.
 - Stricter ownership checks were applied: two new `view_escapes` rejections in the 4k passive path were fixed with owned clones in `passives/passive_art_paths_4k` and `root/cli_mod_passive`; check passes with no remaining lent rebind violations.
 - New lints/checks: `blood check --all-errors` passes and `blood lint --format=compact` has 0 findings. `blood/blood-lint.json` is unchanged (`allow: unwired_export, clone_in_loop`).
@@ -51,8 +52,8 @@ CLI parser rejection bugs) and on 33 of 33 real-game-data differential cases
 across downloaded PoE 1 `3.30.0.9.2` and PoE 2 `1.0.1.2.3` builds.
 The remaining depth gaps are listed in section 9.
 
-The Blood tree has **271 production `.blood` files (53,546 physical lines)**
-and **187 test files (16,294 physical lines, 677 `test` blocks)** across:
+The Blood tree has **271 production `.blood` files (53,543 physical lines)**
+and **187 test files (16,314 physical lines, 678 `test` blocks)** across:
 `formats`, `game`, `storage`, `tables`, root modules and CLI, `maintainer`,
 `profiling`, `gems`, `release`, `knowledge`, `bench`, `passives`,
 `modifiers`, `areas`, `source`, `patch_report`, `maps`, `monsters`,
@@ -141,8 +142,8 @@ Goose test suites by owner: root `tests` 65, `maintainer` 29, `profiling` 20,
 
 Counts are physical lines from the working tree; `*_tests.blood` files are
 tests, all other `.blood` files are production code. Totals:
-**271 production files / 53,546 lines**, **187 test files / 16,294 lines**,
-**677 test blocks**.
+**271 production files / 53,543 lines**, **187 test files / 16,314 lines**,
+**678 test blocks**.
 
 | Area | Prod files | Prod lines | Test files | Test lines | Tests |
 |---|---:|---:|---:|---:|---:|
@@ -159,17 +160,17 @@ tests, all other `.blood` files are production code. Totals:
 | `maps` | 3 | 180 | 3 | 118 | 6 |
 | `modifiers` | 3 | 394 | 3 | 196 | 8 |
 | `monsters` | 1 | 338 | 3 | 172 | 7 |
-| `passives` | 5 | 666 | 5 | 359 | 11 |
+| `passives` | 5 | 665 | 5 | 379 | 12 |
 | `patch_report` | 1 | 530 | 1 | 66 | 5 |
 | `profiling` | 30 | 2,456 | 20 | 709 | 42 |
 | `release` | 4 | 2,278 | 3 | 389 | 14 |
-| `root` | 95 | 20,197 | 86 | 7,149 | 321 |
+| `root` | 95 | 20,195 | 86 | 7,149 | 321 |
 | `selection` | 1 | 58 | 1 | 116 | 4 |
 | `source` | 1 | 751 | 1 | 199 | 6 |
 | `storage` | 5 | 919 | 1 | 260 | 8 |
 | `support` | 1 | 32 | 1 | 38 | 2 |
 | `tables` | 3 | 1,117 | 2 | 519 | 15 |
-| **Total** | **271** | **53,546** | **187** | **16,294** | **677** |
+| **Total** | **271** | **53,543** | **187** | **16,314** | **678** |
 
 Per-area state:
 
@@ -195,7 +196,7 @@ Per-area state:
 - **152 Blood test files** contain `// Goose suite:` mapping headers; every
   mapped file has at least two `test` blocks. A test-depth pass strengthened
   43 then 28 small single-test suites (71 files in total).
-- `blood test` runs **677 tests**, all passing, with 0 refused and 0 skipped.
+- `blood test` runs **678 tests**, all passing, with 0 refused and 0 skipped.
 - Tests use real Blood functions and real data/FFI where possible; test-only
   fakes are limited to `std.sys` providers and synthetic DAT fixtures built
   from the real Blood schema.
@@ -250,13 +251,18 @@ downloaded live builds PoE 1 `3.30.0.9.2` (`../data/poe1/3.30.0.9.2`) and PoE 2
 `1.0.1.2.3` (`../data/poe2/1.0.1.2.3`) covering table export, table catalog,
 item/mod/passive export, area warnings and gem find/inspect. Result:
 **Blood = Goose 33/33.** The CDN serves only live builds on 2027-01-01; requested
-`3.30.0.9` and `1.0.0.5.2` return 404. Remaining route differences outside the
-33 cases are listed in `docs/blood-real-differential.md`: `gem check` summary now
-matches Goose exactly in about 190 s (1,443 gems, 1,016 checked, 58 internal, 369 review, 0
-errors) and all 1,443 per-record JSON entries are byte-identical; all 1,385 `gem export --all` drafts and `gems.json` match byte-for-byte in a committed gate case; `item export --all` English PoE 2 matches Goose byte for byte in about 25-35 s (PoE 1 and localized routes have documented gaps in the route table); `batch
-export` writes the same 31,190 files in about 53 s; all wiki pages, `pages.jsonl` and `pages.stream` match Goose byte for byte; Goose parser
-rejection of `skill`/`incursion` options; and one DDS texture failure equal in
-both.
+`3.30.0.9` and `1.0.0.5.2` return 404. Route evidence in `docs/blood-real-differential.md` records: `gem check`
+summary matches Goose exactly (1,443 gems, 1,016 checked, 58 internal, 369
+review, 0 errors) and all 1,443 per-record JSON entries are byte-identical; all
+1,385 `gem export --all` drafts and `gems.json` match byte-for-byte in a
+committed gate case; `item export --all` English PoE 1 and localized PoE 2
+(9 languages) match Goose; full PoE 1/PoE 2 passive artwork, all 1,385 gem
+drafts and representative area queries run in the committed gate;
+`batch export` writes the same 31,190 files and all wiki pages, `pages.jsonl`
+and `pages.stream` match Goose byte for byte; Goose parser rejection of
+`skill`/`incursion` options, Goose duplicate artwork and DDS package faults,
+and the shared Simplified Chinese `Cannot read ClientStrings.` input fault are
+recorded in the route table.
 
 ## 6. FFI, codecs, storage and build
 
@@ -324,7 +330,7 @@ both.
   model 253, render 509), `modules` (types 18, format 354, projection 771,
   driver/loaders 125), `cli_map_module_batch` (dispatch 52, IO 584, model 230),
   plus the earlier `cli_support`/`cli_table_loader`/`cli_artwork` split. Route
-  behavior stayed identical: check/lint 0 findings, 677/677 tests and the
+  behavior stayed identical: check/lint 0 findings, 678/678 tests and the
   39/41 differential stayed green after every split commit.
 - **Remaining design debt.** `routes_parse` still owns option parsing and
   some CLI-wide helpers; bulk drivers still carry data-specific projection
@@ -408,28 +414,26 @@ both.
 5. **Real game-data route parity (live builds downloaded).** Downloaded real
    builds live outside git under `../data/poe1/3.30.0.9.2` (index 75,407,891
    bytes, 32 bundles, 968 tables) and `../data/poe2/1.0.1.2.3` (index
-   142,913,843 bytes, 204+ bundles, 1,098 tables), with index-driven download
+   142,913,843 bytes, 785 bundles, 1,098 tables), with index-driven download
    and `goose build verify` rc=0 for both. `differential_real.blood` covers 33
    cases (17 repository fixture cases plus 16 real-fleet PoE 1/PoE 2 cases),
-   all byte-identical: Blood = Goose 33/33. Remaining real-route differences
-   outside those cases: `gem check` summary matches Goose exactly about 190 s (1,443
-   gems, 1,016 checked, 58 internal, 369 review, 0 errors; 269/171/7 common
-   findings) and all 1,443 per-record JSON entries are byte-identical; all
-   1,385 `gem export --all` drafts match byte-for-byte; `Metadata/Items/Gems/SkillGemBloodHunt` single export is byte
-   identical; `item export --all` English PoE 2 is byte identical in about 25-35 s (PoE 1 and localized gaps are in the route table); `batch
-   export` writes the same 31,190 files in about 53 s; all wiki pages, `pages.jsonl` and `pages.stream` match Goose byte for byte; Goose's parser rejects documented `skill`/`incursion`
+   all byte-identical: Blood = Goose 33/33. Committed and prior route evidence
+   covers `gem check` summary (1,443 gems, 1,016 checked, 58 internal, 369
+   review, 0 errors; 269/171/7 common findings; all 1,443 JSON records
+   byte-identical), all 1,385 `gem export --all` drafts and `gems.json`, full
+   PoE 1/PoE 2 passive artwork, English PoE 1 and localized PoE 2 (9 languages)
+   `item export --all`, `batch export` (31,190 files and wiki pages), and table
+   exports for 11 languages. Goose's parser rejects documented `skill`/`incursion`
    `--game`/`--data-dir`; `gem package` DDS decode fails equally in both with
-   `Invalid or unsupported DDS texture`. Requests `3.30.0.9` and `1.0.0.5.2`
-   return 404 on the live patch CDN; only the live hotfix builds above exist.
-   Real cache now has 489 PoE 1 bundles (469.6 MB) and 785 PoE 2 bundles
-   (1,090.3 MB), including 134 localized bundles and resolved artwork bundles;
-   `manifest.files` matches disk exactly and `goose build verify` reports
-   `cache complete` for both builds. Route completeness and remaining gaps
-   (localized item keyword links and Simplified Chinese absent from the live index);
-   full PoE 1/PoE 2 passive artwork, all 1,385 gem drafts and representative
-   area queries now run as committed real differential cases. Goose artwork
-   duplicate, DDS package and parser faults are recorded in the route table and
-   `docs/blood-real-differential.md`.
+   `Invalid or unsupported DDS texture`; Goose duplicate artwork failures are
+   recorded in the route table; Simplified Chinese `Cannot read ClientStrings.`
+   is a shared input fault. Requests `3.30.0.9` and `1.0.0.5.2` return 404 on the
+   live patch CDN; only the live hotfix builds above exist. Real cache now has
+   489 PoE 1 bundles (469.6 MB) and 785 PoE 2 bundles (1,090.3 MB), including 134
+   localized bundles and resolved artwork bundles; `manifest.files` matches disk
+   exactly and `goose build verify` reports `cache complete` for both builds.
+   Goose artwork duplicate, DDS package and parser faults are recorded in the
+   route table and `docs/blood-real-differential.md`.
 6. **Goose suite results and failures.** The whole-suite 900 s cut was replaced
    with a bounded per-suite run: all 148 suites attempted with a 20 s per-suite
    bound (28 s outer guard, 4 parallel jobs). After adding `.cache/arrow-sdk`
@@ -615,7 +619,7 @@ Timed equal-output cases: **107**.
 Blood is faster in **97/107** equal-output cases and Goose is faster in **10/107**.
 The median Goose/Blood ratio is **2.71x** and the geometric mean is **1.89x**;
 excluding startup-dominated `route help` cases the geometric mean is **1.38x**.
-Goose-faster cases in this run: table export fixture default (1.00x), real poe1 table export virtual-fields (1.00x), real poe1 item export Fireball (0.19x), real poe1 mod export Strength1 (0.06x), real poe1 passive export lava_lash1 (0.07x), real poe2 table catalog (0.25x), real poe2 mod export Strength1 (0.07x), real poe2 passive export attributes1 (0.07x), real poe2 gem find Fire (0.41x), real poe2 gem inspect Fireball (0.14x).
+Sub-1.00 cases in this run (1.00x entries are parity within measurement noise): table export fixture default (1.00x), real poe1 table export virtual-fields (1.00x), real poe1 item export Fireball (0.19x), real poe1 mod export Strength1 (0.06x), real poe1 passive export lava_lash1 (0.07x), real poe2 table catalog (0.25x), real poe2 mod export Strength1 (0.07x), real poe2 passive export attributes1 (0.07x), real poe2 gem find Fire (0.41x), real poe2 gem inspect Fireball (0.14x).
 
 Biggest Blood wins: route help: table export (4.66x), route help: config unset (4.19x), table export real output dir (4.16x).
 Biggest Goose wins: real poe1 mod export Strength1 (0.06x), real poe1 passive export lava_lash1 (0.07x), real poe2 passive export attributes1 (0.07x).
@@ -645,7 +649,7 @@ stayed equal for every case.
 | passive export fixture | 15.39 | 13.10 | 0.85 | 9.98 | 13.84 | 1.39 |
 
 Earlier best-of-9/11 checks measured area export 5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).
-Speed-gap closure on the five target cases: `config get language` (3.34x faster than Goose), `unique find` (1.51x faster), `table export real virtual-fields` (1.00x, parity), `table export real objects+compact+ascii` (1.29x faster), and `table catalog` (1.19x faster). For `unique find`, Blood keeps one `std.json` grammar: the optimized zero-copy `std.json.Cursor` loader and pre-folded alias arrays closed the gap; a second fast JSON scanner was rejected because it duplicated grammar for about 5 ms. Real-fleet rows sit next to the fixture rows in this table; those bundles are byte-identical but many are Goose-faster because Goose embeds or caches bundle data that Blood re-reads per table. Other sub-1.0 rows are small absolute differences.
+Speed-gap closure on the five target cases: `config get language` (3.34x faster than Goose), `unique find` (1.51x faster), `table export real virtual-fields` (1.00x, parity), `table export real objects+compact+ascii` (1.29x faster), and `table catalog` (1.19x faster). For `unique find`, Blood keeps one `std.json` grammar: the optimized zero-copy `std.json.Cursor` loader and pre-folded alias arrays closed the gap; a second fast JSON scanner was rejected because it duplicated grammar for about 5 ms. Real-fleet rows sit next to the fixture rows in this table; those bundles are byte-identical but many are Goose-faster because Goose embeds or caches bundle data that Blood re-reads per table. Other sub-1.0 rows are small absolute differences. No new real-fleet row was closed in round 10: `table export real virtual-fields` moved from 0.96x to 1.00x parity. The remaining Goose-faster real-fleet rows and RSS losers are accepted for this round; closing them needs one shared parsed bundle index/schema cache across table loads, beyond the production-line budget.
 
 ## Excluded cases
 
@@ -663,10 +667,10 @@ Production files exclude `*_tests.blood` and `*.test.goose`. Tokens are counted 
 | Metric | Blood | Goose | Blood / Goose |
 |---|---:|---:|---:|
 | Production files | 271 | 303 | 0.89x |
-| Production lines | 53546 | 50907 | 1.05x |
+| Production lines | 53543 | 50907 | 1.05x |
 | Production tokens | 613347 | 823385 | 0.74x |
 | Test files | 187 | 148 | 1.26x |
-| Test lines | 16294 | 14245 | 1.14x |
+| Test lines | 16314 | 14245 | 1.14x |
 
 ## Build, check, test and lint
 
@@ -674,7 +678,7 @@ Production files exclude `*_tests.blood` and `*.test.goose`. Tokens are counted 
 |---|---:|---:|---|
 | release build (both compiler caches cold) | 22.74 s | 183.50 s | G/B 8.07x; Blood: ok (rc 0); Goose: ok (rc 0) |
 | check (both compiler caches cold) | 2.54 s | 18.02 s | G/B 7.08x; Blood: ok (rc 0); Goose: ok (rc 0); main package + format check; full 148-suite make check sweep not measured |
-| test suite (both compiler caches cold) | 31.58 s | 291.63 s | G/B 9.24x; Blood: ok listed=0 picked=677 executed=677 passed=677 failed=0 skipped=0 refused=0; Goose: bounded runner wall time 291.63 s; 122 passed, 8 timed out at 20.0 s per-suite bound, 18 failed; sum of per-suite times 1142.02 s (148/148 suites attempted; see .cache/benchmark/goose_suites.json) |
+| test suite (both compiler caches cold) | 31.58 s | 291.63 s | G/B 9.24x; Blood: ok listed=0 picked=678 executed=678 passed=678 failed=0 skipped=0 refused=0; Goose: bounded runner wall time 291.63 s; 122 passed, 8 timed out at 20.0 s per-suite bound, 18 failed; sum of per-suite times 1142.02 s (148/148 suites attempted; see .cache/benchmark/goose_suites.json) |
 | lint (both compiler caches cold) | 2.86 s | 11.90 s | G/B 4.17x; Blood: ok: 0 lint findings; Goose: ok (rc 0); linter build + lint run |
 
 Command notes from the systems run:

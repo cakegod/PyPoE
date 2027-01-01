@@ -6,7 +6,7 @@ temporary working directories, away from the repository root.
 
 ## Verified matches
 
-- `blood check --all-errors` on `0.0.30`: `ok: check`; `blood test`: **677
+- `blood check --all-errors` on `0.0.30`: `ok: check`; `blood test`: **678
   passed**, 0 failed, 0 refused; `blood lint --format=compact`: exit 0 with **0
   findings**; release build succeeds.
 - `tools/blood/blood run blood_tools.mapping.main -- --check`: **148/148**
@@ -98,17 +98,18 @@ game-data run matches Goose on all 33 cases.
 
 - Batch families use in-process transactional staging and atomic promote, not
   OS subprocess isolation. Module and batch fixture output matches Goose.
-- Gem projection matches Goose on the differential fixture (empty tags,
-  equipment restrictions, progression rows, missing-description review,
-  package `ItemVisualIdentity`); command-gem effect capture and automatic
-  `fetch_manifest_sha256` remain incomplete. `gem package` is local-index
-  only and does not download uncached bundles.
-- Item/passive/mastery PNG composition and `--image-format png` are ported,
-  but DDS alias and brotli resolution for those PNG paths are not; PNG
-  encoding needs the MagickWand environment when invoking the release binary
-  directly. Skill PoE 2 fallbacks are added; full proof needs real PoE 2 data.
-- Bulk driver helper duplication remains between `cli_item.blood` (`ci_*`) and
-  `cli_mod_passive.blood` (`cmp_*`).
+- `gem package` stays local-index only and does not download uncached bundles.
+  Real `gem package` DDS conversion is blocked equally in Blood and Goose by
+  the ImageMagick 7 MagickWand requirement; the DDS package path remains a
+  Goose/environment fault.
+- Item/passive/mastery PNG composition and `--image-format png` resolve DDS
+  alias chains and Brotli payloads through `formats.resolve_dds`; PNG encoding
+  needs the MagickWand environment when invoking the release binary directly.
+  Real PoE 2 item, passive (including indexed 4k artwork), mod and gem outputs
+  are covered by the 33-case real gate.
+- 4k passive artwork parity is proven on the real indexed build; an unreadable
+  index now returns Goose's error. A `Content.ggpk` 4k lookup fallback is not
+  exercised by the committed real build and remains untested.
 - `start` does not implement the full interactive Goose guide flow.
 - Online `build download`, live `wiki *` and upstream `schema generate`
   network paths are unavailable by design in this environment; they return

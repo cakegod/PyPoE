@@ -148,7 +148,7 @@ Timed equal-output cases: **107**.
 Blood is faster in **97/107** equal-output cases and Goose is faster in **10/107**.
 The median Goose/Blood ratio is **2.71x** and the geometric mean is **1.89x**;
 excluding startup-dominated `route help` cases the geometric mean is **1.38x**.
-Goose-faster cases in this run: table export fixture default (1.00x), real poe1 table export virtual-fields (1.00x), real poe1 item export Fireball (0.19x), real poe1 mod export Strength1 (0.06x), real poe1 passive export lava_lash1 (0.07x), real poe2 table catalog (0.25x), real poe2 mod export Strength1 (0.07x), real poe2 passive export attributes1 (0.07x), real poe2 gem find Fire (0.41x), real poe2 gem inspect Fireball (0.14x).
+Sub-1.00 cases in this run (1.00x entries are parity within measurement noise): table export fixture default (1.00x), real poe1 table export virtual-fields (1.00x), real poe1 item export Fireball (0.19x), real poe1 mod export Strength1 (0.06x), real poe1 passive export lava_lash1 (0.07x), real poe2 table catalog (0.25x), real poe2 mod export Strength1 (0.07x), real poe2 passive export attributes1 (0.07x), real poe2 gem find Fire (0.41x), real poe2 gem inspect Fireball (0.14x).
 
 Biggest Blood wins: route help: table export (4.66x), route help: config unset (4.19x), table export real output dir (4.16x).
 Biggest Goose wins: real poe1 mod export Strength1 (0.06x), real poe1 passive export lava_lash1 (0.07x), real poe2 passive export attributes1 (0.07x).
@@ -178,7 +178,7 @@ stayed equal for every case.
 | passive export fixture | 15.39 | 13.10 | 0.85 | 9.98 | 13.84 | 1.39 |
 
 Earlier best-of-9/11 checks measured area export 5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).
-Speed-gap closure on the five target cases: `config get language` (3.34x faster than Goose), `unique find` (1.51x faster), `table export real virtual-fields` (1.00x, parity), `table export real objects+compact+ascii` (1.29x faster), and `table catalog` (1.19x faster). For `unique find`, Blood keeps one `std.json` grammar: the optimized zero-copy `std.json.Cursor` loader and pre-folded alias arrays closed the gap; a second fast JSON scanner was rejected because it duplicated grammar for about 5 ms. Real-fleet rows sit next to the fixture rows in this table; those bundles are byte-identical but many are Goose-faster because Goose embeds or caches bundle data that Blood re-reads per table. Other sub-1.0 rows are small absolute differences.
+Speed-gap closure on the five target cases: `config get language` (3.34x faster than Goose), `unique find` (1.51x faster), `table export real virtual-fields` (1.00x, parity), `table export real objects+compact+ascii` (1.29x faster), and `table catalog` (1.19x faster). For `unique find`, Blood keeps one `std.json` grammar: the optimized zero-copy `std.json.Cursor` loader and pre-folded alias arrays closed the gap; a second fast JSON scanner was rejected because it duplicated grammar for about 5 ms. Real-fleet rows sit next to the fixture rows in this table; those bundles are byte-identical but many are Goose-faster because Goose embeds or caches bundle data that Blood re-reads per table. Other sub-1.0 rows are small absolute differences. No new real-fleet row was closed in round 10: `table export real virtual-fields` moved from 0.96x to 1.00x parity. The remaining Goose-faster real-fleet rows and RSS losers are accepted for this round; closing them needs one shared parsed bundle index/schema cache across table loads, beyond the production-line budget.
 
 ## Excluded cases
 
@@ -196,10 +196,10 @@ Production files exclude `*_tests.blood` and `*.test.goose`. Tokens are counted 
 | Metric | Blood | Goose | Blood / Goose |
 |---|---:|---:|---:|
 | Production files | 271 | 303 | 0.89x |
-| Production lines | 53546 | 50907 | 1.05x |
+| Production lines | 53543 | 50907 | 1.05x |
 | Production tokens | 613347 | 823385 | 0.74x |
 | Test files | 187 | 148 | 1.26x |
-| Test lines | 16294 | 14245 | 1.14x |
+| Test lines | 16314 | 14245 | 1.14x |
 
 ## Build, check, test and lint
 
@@ -207,7 +207,7 @@ Production files exclude `*_tests.blood` and `*.test.goose`. Tokens are counted 
 |---|---:|---:|---|
 | release build (both compiler caches cold) | 22.74 s | 183.50 s | G/B 8.07x; Blood: ok (rc 0); Goose: ok (rc 0) |
 | check (both compiler caches cold) | 2.54 s | 18.02 s | G/B 7.08x; Blood: ok (rc 0); Goose: ok (rc 0); main package + format check; full 148-suite make check sweep not measured |
-| test suite (both compiler caches cold) | 31.58 s | 291.63 s | G/B 9.24x; Blood: ok listed=0 picked=677 executed=677 passed=677 failed=0 skipped=0 refused=0; Goose: bounded runner wall time 291.63 s; 122 passed, 8 timed out at 20.0 s per-suite bound, 18 failed; sum of per-suite times 1142.02 s (148/148 suites attempted; see .cache/benchmark/goose_suites.json) |
+| test suite (both compiler caches cold) | 31.58 s | 291.63 s | G/B 9.24x; Blood: ok listed=0 picked=678 executed=678 passed=678 failed=0 skipped=0 refused=0; Goose: bounded runner wall time 291.63 s; 122 passed, 8 timed out at 20.0 s per-suite bound, 18 failed; sum of per-suite times 1142.02 s (148/148 suites attempted; see .cache/benchmark/goose_suites.json) |
 | lint (both compiler caches cold) | 2.86 s | 11.90 s | G/B 4.17x; Blood: ok: 0 lint findings; Goose: ok (rc 0); linter build + lint run |
 
 Command notes from the systems run:

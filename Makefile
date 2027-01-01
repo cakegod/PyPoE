@@ -1,13 +1,11 @@
-# Native Linux build. Only the optional reference target needs Python.
+# Native Linux build for the Blood port.
 CACHE := $(CURDIR)/.cache/goose
 FRAMEWORK := $(CACHE)/goose-test
 LINTER := tools/vendor/goose-lint
-export UV_CACHE_DIR := $(CACHE)/uv
-export UV_PYTHON_INSTALL_DIR := $(CACHE)/python
 export TMPDIR := $(CACHE)/tmp
 export XDG_CACHE_HOME := $(CACHE)/xdg
 
-.PHONY: build setup reference prepare run check format test clean
+.PHONY: build setup prepare run check format test clean
 
 build: prepare
 	tools/goose build goose/main.goose --offline -o .cache/goose/pypoe
@@ -36,8 +34,6 @@ test-framework:
 
 verify: lint test-lint test-framework test
 
-reference:
-	uv sync --locked --all-extras
 
 prepare:
 	tools/goose version

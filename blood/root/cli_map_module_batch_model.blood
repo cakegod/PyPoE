@@ -1,0 +1,349 @@
+// Map/module/batch page projection and batch worker model.
+namespace pypoe_blood.root
+
+
+// ------------------------------- maps -------------------------------------
+
+pub fn cmb_map_catalogue_page(series: pypoe_blood.game.Table) -> ModulePage {
+    let list = rows(true)
+    for i in 0i64..series.count {
+        begin_row(mut list)
+        raw_field(mut list, "ordinal", "${i + 1i64}")
+        string_field(mut list, "id", cs_table_text(series, i, "Id"))
+        string_field(mut list, "name", cs_table_text(series, i, "Name"))
+        end_row(mut list)
+    }
+    close_rows(mut list)
+    module_page(true, "map_series", "Atlas/map series", list.body)
+}
+
+
+pub fn cmb_map_series_page(
+    base: pypoe_blood.game.Table,
+    maps: pypoe_blood.game.Table,
+    tiers: pypoe_blood.game.Table,
+    areas: pypoe_blood.game.Table,
+    series_id: str,
+    series_name: str,
+    names: Vec<str>,
+    every: bool,
+) -> ModulePage fails { RootError } {
+    let gen = pypoe_blood.maps.map_generation(series_id)
+    let tier_col = tiers.column(pypoe_blood.maps.map_column(series_id))
+    let tier_rows: Map<i64, i64> = Map.new<i64, i64>()
+    pypoe_blood.maps.index_map_tiers(tiers, mut tier_rows)
+    let wanted: Map<str, bool> = Map.new<str, bool>()
+    for name in names.clone() { wanted.insert(name.clone(), false) }
+    let items: Vec<pypoe_blood.maps.MapItem> = Vec.new<pypoe_blood.maps.MapItem>()
+    let list = rows(true)
+    for i in 0i64..maps.count {
+        if cs_table_int(maps, i, "MapGeneration") != gen { continue }
+        let row = cs_table_ref(maps, i, "BaseItemTypesKey")
+        if row < 0i64 { continue }
+        let item_id = cs_table_text(base, row, "Id")
+        if item_id == "Metadata/Items/Maps/MapAtlasShapersRealm" || item_id == "Metadata/Items/Maps/MapWorldsShapersRealm" { continue }
+        let label = cs_table_text(base, row, "Name")
+        if names.len() > 0u64 && !wanted.lookup(label.clone()).is_some() { continue }
+        let tier = if gen == 4i64 {
+            pypoe_blood.maps.map_series_tier(tiers, tier_rows, i, tier_col, item_id)
+        } else {
+            cs_table_int(maps, i, "Tier")
+        }
+        if tier <= 0i64 { continue }
+        let level = pypoe_blood.maps.map_item_level(tier)
+        let area_row = cs_table_ref(maps, i, "Regular_WorldAreasKey")
+        let unique_row = cs_table_ref(maps, i, "Unique_WorldAreasKey")
+        let area = if area_row >= 0i64 { cs_table_text(areas, area_row, "Id") } else { "" }
+        let unique = if unique_row >= 0i64 { cs_table_text(areas, unique_row, "Id") } else { "" }
+        begin_row(mut list)
+        string_field(mut list, "id", item_id)
+        string_field(mut list, "name", pypoe_blood.maps.map_label(item_id, label))
+        raw_field(mut list, "tier", "${tier}")
+        raw_field(mut list, "level", "${level}")
+        if area.len() > 0u64 { string_field(mut list, "area_id", area) }
+        if unique.len() > 0u64 { string_field(mut list, "unique_area_id", unique) }
+        string_field(mut list, "series_id", series_id)
+        end_row(mut list)
+        items.push(pypoe_blood.maps.MapItem {
+            base: row, tier: tier, level: level, area: area, unique: unique, series: series_id.clone(),
+        })
+    }
+    if items.len() == 0u64 { fail cmb_fail("No matching drafts.") }
+    if !every {
+        for name in names.clone() {
+            let found = false
+            for item in items.clone() {
+                let real_name = cs_table_text(base, item.base, "Name")
+                if real_name == name { found = true }
+            }
+            if !found { fail cmb_fail("Unknown map item '$name' for series $series_name.") }
+        }
+    }
+    close_rows(mut list)
+    let stem = pypoe_blood.areas.area_filename(series_id)
+    module_page(false, "maps_${stem}", "Atlas/maps_${series_id}", list.body)
+}
+
+struct AtlasRefs { root: str, build: str, lang: str, series: str }
+
+pub fn cmb_atlas_page(refs: AtlasRefs, base: pypoe_blood.game.Table, areas: pypoe_blood.game.Table) -> ModulePage needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
+    let (root, build, lang, series_id) = (refs.root.clone(), refs.build.clone(), refs.lang.clone(), refs.series.clone())
+    let nodes = cs_load_table(root, build, lang, 1i64, "AtlasNode")?
+    let regions = cs_load_table(root, build, lang, 1i64, "AtlasRegions")?
+    let list = rows(true)
+    for i in 0i64..nodes.count {
+        let key = cs_table_text(nodes, i, "Id")
+        begin_row(mut list)
+        string_field(mut list, "id", key)
+        let area = cs_table_ref(nodes, i, "Area2")
+        if area >= 0i64 && area < areas.count { string_field(mut list, "area_id", cs_table_text(areas, area, "Id")) }
+        let tier = cs_table_int(nodes, i, "Tier")
+        if tier > 0i64 { raw_field(mut list, "tier_0", "${tier}") }
+        let conn = nodes.list(i, nodes.column("Connections"))
+        if conn.1 && conn.0.count > 0i64 {
+            let ids = "{"
+            for j in 0i64..conn.0.count {
+                if j > 0i64 { ids.push(",\n") }
+                let row = conn.0.integer(j)
+                if row >= 0i64 && row < nodes.count { ids.push(cmb_json_quote(cs_table_text(nodes, row, "Id"))) }
+            }
+            ids.push("}")
+            raw_field(mut list, "connections", ids)
+        }
+        if cs_table_int(nodes, i, "NotOnAtlas") != 0i64 { raw_field(mut list, "is_off_atlas", "true") }
+        let divs = nodes.list(i, nodes.column("DivCards"))
+        if divs.1 && divs.0.count > 0i64 {
+            let ids = "{"
+            for j in 0i64..divs.0.count {
+                if j > 0i64 { ids.push(",\n") }
+                let row = divs.0.integer(j)
+                if row >= 0i64 && row < base.count { ids.push(cmb_json_quote(cs_table_text(base, row, "Id"))) }
+            }
+            ids.push("}")
+            raw_field(mut list, "div_cards", ids)
+        }
+        let reg = cs_table_ref(nodes, i, "Region")
+        if reg >= 0i64 && reg < regions.count { string_field(mut list, "region_id", cs_table_text(regions, reg, "Id")) }
+        string_field(mut list, "series_id", series_id)
+        end_row(mut list)
+    }
+    close_rows(mut list)
+    let stem = pypoe_blood.areas.area_filename(series_id)
+    module_page(false, "atlas_nodes_${stem}", "Atlas/nodes_${series_id}", list.body)
+}
+
+
+pub fn cmb_batch_add(
+    mut job: CmbBatch,
+    title: str,
+    body: str,
+    hold: str,
+    local: bool,
+) needs { std.sys.Fs } fails { RootError } {
+    let empty: Map<str, bool> = Map.new<str, bool>()
+    cmb_batch_add_full(mut job, 2i64, false, empty, title, body, hold, local)?
+}
+
+
+priv fn cmb_batch_add_full(
+    mut job: CmbBatch,
+    game_id: i64,
+    has_titles: bool,
+    titles: Map<str, bool>,
+    title: str,
+    body: str,
+    hold: str,
+    local: bool,
+) needs { std.sys.Fs } fails { RootError } {
+    if title.len() == 0u64 { job.skipped += 1i64; return }
+    job.pages += 1i64
+    if local { job.local += 1i64 }
+    else if game_id == 2i64 && (title.starts_with("Skill:") || title.starts_with("Monster:")) { job.blocked += 1i64 }
+    else if has_titles {
+        if titles.lookup(batch_key(title, game_id)).is_some() { job.updated += 1i64 }
+        else { job.created += 1i64 }
+    }
+    if hold.len() > 0u64 { job.held += 1i64 }
+    if job.directory.len() > 0u64 {
+        let file = batch_filename(job.offset + job.pages, title)
+        let path = "${job.directory}/${file}"
+        try { std.sys.Fs.write(path, std.bytes.of_str(body))? } catch {
+            std.sys.IoError { .. } => fail cmb_fail("Cannot write $file")
+        }
+        let line = if local {
+            "{\"title\": null, \"file\": \"$file\", \"text_bytes\": ${body.len()}, \"draft_name\": ${cmb_json_quote(title)}${if hold.len() > 0u64 { ", \"review\": ${cmb_json_quote(hold)}" } else { "" }}}\n"
+        } else {
+            "{\"title\": ${cmb_json_quote(title)}, \"file\": \"$file\", \"text_bytes\": ${body.len()}${if hold.len() > 0u64 { ", \"review\": ${cmb_json_quote(hold)}" } else { "" }}}\n"
+        }
+        job.manifest.push(line)
+    }
+    let title_bytes = if local { "" } else { title.clone() }
+    job.stream.push_u32_le(title_bytes.len().to_u32())
+    job.stream.push_bytes(std.bytes.of_str(title_bytes).view_of())
+    job.stream.push_u32_le(body.len().to_u32())
+    job.stream.push_bytes(std.bytes.of_str(body).view_of())
+}
+
+
+pub fn cmb_titles_from_value(mut titles: Map<str, bool>, game_id: i64, v: std.json.Value) -> str {
+    match v {
+        .List { items } => {
+            for i in 0u64..items.len() {
+                let item = items.get(i).clone()
+                match item {
+                    .Str { value } => { titles.insert(batch_key(value, game_id), true) },
+                    _ => return "Expected a text title in --wiki-titles.",
+                }
+            }
+        },
+        .Object { keys, values } => {
+            let _ = keys
+            for i in 0u64..values.len() {
+                let val = values.get(i).clone()
+                match val {
+                    .Str { value } => { titles.insert(batch_key(value, game_id), true) },
+                    .List { items } => {
+                        for j in 0u64..items.len() {
+                            let item = items.get(j).clone()
+                            match item {
+                                .Str { value } => { titles.insert(batch_key(value, game_id), true) },
+                                _ => return "Expected a text title in --wiki-titles.",
+                            }
+                        }
+                    },
+                    _ => {}
+                }
+            }
+        },
+        _ => return "--wiki-titles must contain a JSON object or list",
+    }
+    ""
+}
+
+
+pub fn cmb_elapsed_text(ns: u64) -> str {
+    let out = ""
+    std.text.push_f64_shortest(mut out, ns.to_f64() / 1000000000.0f64)
+    out
+}
+
+
+pub fn cmb_count_push(mut out: str, key: str, n: i64) {
+    if n <= 0i64 { return }
+    if out.len() > 0u64 { out.push(",") }
+    out.push("\"${key}\":${n}")
+}
+
+
+pub fn cmb_count_put(mut out: str, key: str, n: i64) {
+    if out.len() > 0u64 { out.push(",") }
+    out.push("\"${key}\":${n}")
+}
+
+
+pub fn cmb_batch_counts_json(job: CmbBatch, failed: bool) -> str {
+    let out = ""
+    let pages = if failed { 0i64 } else { job.pages }
+    let created = if failed { 0i64 } else { job.created }
+    let updated = if failed { 0i64 } else { job.updated }
+    let blocked = if failed { 0i64 } else { job.blocked }
+    let failures = if failed { 1i64 } else { job.failures }
+    let local = if failed { 0i64 } else { job.local }
+    let held = if failed { 0i64 } else { job.held }
+    let skipped = if failed { 0i64 } else { job.skipped }
+    cmb_count_put(mut out, "pages", pages)
+    cmb_count_put(mut out, "created", created)
+    cmb_count_put(mut out, "updated", updated)
+    cmb_count_put(mut out, "blocked", blocked)
+    cmb_count_put(mut out, "failures", failures)
+    cmb_count_put(mut out, "local_drafts", local)
+    cmb_count_put(mut out, "held", held)
+    cmb_count_put(mut out, "skipped", skipped)
+    out
+}
+
+
+pub fn cmb_batch_job_json(name: str, counts: str, elapsed: str, stopped: bool) -> str {
+    let nr = if stopped { "\"stopped after failure\"" } else { "null" }
+    "{\"name\":${cmb_json_quote(name)},\"counts\":{${counts}},\"elapsed\":${elapsed},\"not_run\":${nr}}"
+}
+
+
+pub fn cmb_worker_new(target: str) -> BatchWorker {
+    BatchWorker { target: target.clone() }
+}
+
+
+pub fn cmb_worker_begin(mut worker: BatchWorker, name: str) -> BatchTask needs { std.sys.Fs } fails { RootError } {
+    let index = worker.next_index
+    worker.next_index += 1i64
+    let stage = if worker.target.len() > 0u64 { "${worker.target}/.job-${index}" } else { "" }
+    if worker.target.len() > 0u64 {
+        try { std.sys.Fs.make_dir_all(stage)? } catch {
+            std.sys.IoError { .. } => fail RootError.Failure { message: "Cannot stage native batch family." }
+        }
+    }
+    BatchTask {
+        index: index, name: name.clone(), stage: stage.clone(),
+        job: CmbBatch { directory: stage, offset: worker.total_pages },
+    }
+}
+
+@derive(Copy)
+pub struct BatchWorkerFlags {
+    pub game_id: i64 = 2i64
+    pub has_titles: bool = false
+    pub supported: bool = true
+}
+
+
+pub fn cmb_worker_commit(
+    mut worker: BatchWorker,
+    move task: BatchTask,
+    flags: BatchWorkerFlags,
+    titles: Map<str, bool>,
+    pages: Vec<BatchDraft>,
+    skipped: i64,
+    err: str,
+) -> BatchWorkerOutcome needs { std.sys.Fs } fails { RootError } {
+    let mut_job = task.job
+    let failure = err.clone()
+    if failure.len() == 0u64 && (pages.len() > 0u64 || flags.supported) {
+        mut_job.skipped += skipped
+        for page in pages.clone() {
+            try { cmb_batch_add_full(mut mut_job, flags.game_id, flags.has_titles, titles, page.title, page.body, page.hold, page.local)? } catch {
+                RootError.Failure { message } => { failure = message }
+                RootError.Usage { message, .. } => { failure = message }
+            }
+            if failure.len() > 0u64 { break }
+        }
+    }
+    if failure.len() > 0u64 || (pages.len() == 0u64 && !flags.supported) {
+        worker.failed += 1i64
+        if task.stage.len() > 0u64 {
+            try { std.sys.Fs.remove_tree(task.stage)? } catch {
+                std.sys.IoError { .. } => fail RootError.Failure { message: "Cannot clean up native batch staging." }
+            }
+        }
+        return BatchWorkerOutcome.Rejected { job: mut_job, message: failure.clone() }
+    }
+    if task.stage.len() > 0u64 && !cmb_promote_stage(task.stage, worker.target) {
+        return BatchWorkerOutcome.Failed { message: "Cannot finalize native batch files." }
+    }
+    worker.total_pages += mut_job.pages
+    worker.completed += 1i64
+    BatchWorkerOutcome.Promoted { job: mut_job }
+}
+
+
+// ----------------------------- table catalog -------------------------------
+
+pub fn cmb_lower_name(text: str) -> str {
+    let out = ""
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c >= 65u8 && c <= 90u8 { std.text.push_scalar(mut out, (c + 32u8).to_u32()) }
+        else { std.text.push_scalar(mut out, c.to_u32()) }
+    }
+    out
+}

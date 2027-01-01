@@ -161,6 +161,8 @@ priv fn inherit_item(
     rarities_in: str,
     help_in: str,
     function_text_in: str,
+    files: pypoe_blood.storage.Index,
+    indexed: bool,
 ) -> (str, str, str, str, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
     let tags_in = tags_wrap.text
     let tags = tags_in.clone()
@@ -184,7 +186,13 @@ priv fn inherit_item(
         let definition = match cached {
             .Some(value) => value,
             .None => {
-                let loaded: Option<Definition> = if pypoe_blood.storage.index_present(root) {
+                let loaded: Option<Definition> = if indexed {
+                    let got = pypoe_blood.storage.load(root, "${current}.it", files)
+                    if got.1 { definition_from_raw(got.0) } else {
+                        let fallback = pypoe_blood.storage.read_path(root, "${current}.it")
+                        if fallback.1 { definition_from_raw(fallback.0) } else { Option.None }
+                    }
+                } else if pypoe_blood.storage.index_present(root) {
                     let got = pypoe_blood.storage.read_path(root, "${current}.it")
                     if got.1 { definition_from_raw(got.0) } else { Option.None }
                 } else {

@@ -80,6 +80,20 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         }
     }
     let defs = Definitions { entries: [] }
+    let def_files = pypoe_blood.storage.Index {}
+    let def_indexed = false
+    if pypoe_blood.storage.index_present(root) {
+        let def_paths: Vec<str> = Vec.new<str>()
+        for r in 0i64..base.count {
+            let def_id = ci_text(base, r, ["Id"])
+            if def_id.len() > 0u64 { def_paths.push("${def_id}.it") }
+            let def_parent = ci_text(base, r, ["InheritsFrom"])
+            if def_parent.len() > 0u64 { def_paths.push("${def_parent}.it") }
+        }
+        if pypoe_blood.storage.index_data(root, def_paths.view_of(), mut def_files, 1i64) {
+            def_indexed = true
+        }
+    }
     let item_links = pypoe_blood.game.Links {}
     item_links.init_links(false)
     let identities1 = ItemIdentity1 {}
@@ -271,7 +285,7 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         let function_key = ""
         let is_quest = false
         if true {
-            let own = try { inherit_item(root, id, mut defs, InheritTags { text: inherited }, rarities, help_key, function_key)? } catch {
+            let own = try { inherit_item(root, id, mut defs, InheritTags { text: inherited }, rarities, help_key, function_key, def_files, def_indexed)? } catch {
                 RootError.Failure { message } => return ci_failure(message),
                 RootError.Usage { route: r, message } => return ci_usage(r, message),
             }
@@ -284,7 +298,7 @@ pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
             if parent.len() > 0u64 {
                 let exists = try { std.sys.Fs.exists("$root/$parent.it")? } catch { std.sys.IoError { .. } => false }
                 if exists || parent.starts_with("Metadata/") {
-                    let more = try { inherit_item(root, parent, mut defs, InheritTags { text: inherited }, rarities, help_key, function_key)? } catch {
+                    let more = try { inherit_item(root, parent, mut defs, InheritTags { text: inherited }, rarities, help_key, function_key, def_files, def_indexed)? } catch {
                         RootError.Failure { message } => return ci_failure(message),
                         RootError.Usage { route: r, message } => return ci_usage(r, message),
                     }

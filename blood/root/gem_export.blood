@@ -72,6 +72,7 @@ pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
         let primary = every || by_id || folded == gr_lower(raw)
             || pypoe_blood.gems.gem_name_matches(folded, display, base_id)
         if !by_id && !primary { i += 1i64; continue }
+        let start_count = choices.len()
         let g: i64 = 0i64
         while g < skills.count {
             if pypoe_blood.gems.gem_table_ref(skills, g, "BaseItemType") == i {
@@ -90,7 +91,13 @@ pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
             }
             g += 1i64
         }
-        if !every && choices.len() == 0u64 && kind == 2i64 {
+        if every && choices.len() == start_count && kind == 1i64 {
+            choices.push(pypoe_blood.gems.GemChoice { base: i, gem: -1i64, variant: -1i64, effect: -1i64, issue: "" })
+        }
+        if every && choices.len() == start_count && kind == 2i64 {
+            choices.push(pypoe_blood.gems.GemChoice { base: i, gem: -1i64, variant: -1i64, effect: -1i64, issue: "No generated infobox" })
+        }
+        if !every && choices.len() == start_count && kind == 2i64 {
             choices.push(pypoe_blood.gems.GemChoice { base: i, gem: -1i64, variant: -1i64, effect: -1i64, issue: "No generated infobox" })
         }
         i += 1i64

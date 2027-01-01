@@ -321,6 +321,13 @@ test "gem routes execute real catalogue checks, exports and inspection" {
     }
 }
 
+test "gem catalogue duplicate suffix logic qualifies shared names" {
+    assert gem_id_words("Metadata/Items/Gems/SkillGemFirePenetrationSupport") == "Skill Gem Fire Penetration Support"
+    assert gem_qualified("Fire Penetration", "SkillGemFirePenetrationSupport") == "Fire Penetration (Fire Penetration Support)"
+    assert gem_name_matches("fire penetration (fire penetration support)", "Fire Penetration", "SkillGemFirePenetrationSupport")
+    assert !gem_name_matches("fire penetration (support)", "Fire Penetration", "SkillGemFirePenetrationSupport")
+}
+
 test "gem catalogue reports missing required tables" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-gem-missing")?

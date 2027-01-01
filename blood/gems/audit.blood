@@ -133,8 +133,14 @@ pub fn GemAudit.check_fixed(mut a: GemAudit, levels: GemLevels, xp: pypoe_blood.
         if r.table == "gem_levels" && r.group == n { position = i.to_i64(); break }
     }
     let actual: str = if position >= 0i64 { packed.rows[position.to_u64()].value } else { "" }
-    let number = gens_index(actual)
-    if number != expected || actual.len() == 0u64 {
+    let number: i64 = 0i64
+    let number_ok = actual.len() > 0u64
+    for i in 0u64..actual.len() {
+        let c = actual.byte(i)
+        if !gem_is_digit(c) { number_ok = false }
+        number = number * 10i64 + (c - 48u8).to_i64()
+    }
+    if !number_ok || number != expected {
         a.finding("wrong_progression_value", "", true)
         a.detail_text("field", "level_requirement")
         a.detail_number("level", n)
@@ -198,7 +204,186 @@ pub fn GemAudit.check_description(mut a: GemAudit, fields: Vec<GemField>, descri
     }
 }
 
-pub fn GemAudit.check_evidence(mut a: GemAudit, mut partial: Vec<str>, missing: Vec<str>, warnings: Vec<str>) {
+pub fn GemAudit.check_mechanics(mut a: GemAudit, s: SkillData, pick: GemChoice, levels: GemLevels, tier: i64) {
+    let floor = if levels.support || levels.fixed > 0i64 { 1i64 } else if tier > 1i64 { tier } else { 1i64 }
+    let spells = s.rows.column("SpellCritChance")
+    let attacks = s.rows.column("AttackCritChance")
+    let types = gem_table_list(s.effects, pick.effect, "CostTypes")
+    let costs = s.timing.column("CostAmounts")
+    let unresolved: Vec<i64> = Vec.new<i64>()
+    for i in 0i64..levels.visible {
+        let n = gem_level(levels, i)
+        let row = gem_axis_get(levels.primary, n)
+        if row >= 0i64 {
+            let spell = s.rows.cells(row, spells)
+            let attack = s.rows.cells(row, attacks)
+            if !spell.missing(0i64) && !attack.missing(0i64) {
+                let x = spell.integer(0i64)
+                let y = attack.integer(0i64)
+                if x != 0i64 && y != 0i64 && x != y {
+                    a.finding("multiple_critical_chances", "", false)
+                    a.detail_number("level", n)
+                    a.detail_number("spell", x)
+                    a.detail_number("attack", y)
+                }
+            }
+        }
+        let timing = gem_axis_get(levels.timing, n)
+        if n < floor || timing < 0i64 { continue }
+        let amounts = s.timing.list(timing, costs)
+        if !amounts.1 || !types.1 || amounts.0.count != types.0.count { unresolved.push(n); continue }
+        for j in 0i64..amounts.0.count {
+            if amounts.0.missing(j) { unresolved.push(n); break }
+        }
+    }
+    a.level_finding("unresolved_cost_vector", unresolved, "")
+}
+
+pub fn GemAudit.check_tooltip(mut a: GemAudit, page: SkillPage, s: SkillData, pick: GemChoice) {
+    let extra = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
+    for i in 0i64..extra.0.count + 1i64 {
+        let effect = if i == 0i64 { pick.effect } else if extra.0.missing(i - 1i64) { continue } else { extra.0.integer(i - 1i64) }
+        if is_command(s, effect) && command_target(s, effect) < 0i64 {
+            a.finding("unresolved_minion_command", "", false)
+            a.detail_text("command", gem_table_text(s.effects, effect, "Id"))
+        }
+    }
+    let fields = page.fields
+    if gem_placeholder(gem_value(fields, "name")) { a.finding("unresolved_name_placeholder", "", false) }
+    for f in fields.clone() {
+        let watched = f.key == "advanced_thaumaturgy_stat_text" || f.key == "gem_description"
+            || f.key == "active_skill_name" || f.key.starts_with("skill_section") || f.key.starts_with("quality_type")
+        if watched && (f.value.contains("[DNT") || f.value.contains("[UNUSED") || f.value.contains("<<")) {
+            a.finding("unlocalized_tooltip", "", false)
+            break
+        }
+    }
+    let keys = ["StatsValuesPermille", "AltStatValuesPermille"]
+    for i in 0u64..2u64 {
+        let field = if i == 0u64 { "quality_type1_stat_text" } else { "advanced_thaumaturgy_stat_text" }
+        if gem_value(fields, field).len() != 0u64 { continue }
+        let mut_bonus = false
+        for row in 0i64..s.quality.count {
+            if gem_table_ref(s.quality, row, "GrantedEffect") != pick.effect { continue }
+            let v = gem_table_list(s.quality, row, keys[i])
+            for j in 0i64..v.0.count {
+                if !v.0.missing(j) && v.0.integer(j) != 0i64 { mut_bonus = true }
+            }
+        }
+        if mut_bonus {
+            let check = if i == 0u64 { "quality_has_no_display_text" } else { "advanced_thaumaturgy_has_no_display_text" }
+            a.finding(check, "", false)
+        }
+    }
+}
+
+fn audit_section_contains(body: str, text: str) -> bool {
+    if text.len() == 0u64 { return false }
+    for i in 0u64..body.len() {
+        if i > 0u64 && body.byte(i - 1u64) != 10u8 { continue }
+        if body[i..].starts_with(text) && (i + text.len() == body.len() || body.byte(i + text.len()) == 10u8) { return true }
+    }
+    false
+}
+
+pub fn GemAudit.check_sections(mut a: GemAudit, s: SkillData, pick: GemChoice, page: SkillPage, primary: i64) {
+    let owners: Vec<i64> = Vec.new<i64>()
+    let extra = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
+    for i in 0i64..extra.0.count + 1i64 {
+        if i > 0i64 && extra.0.missing(i - 1i64) { continue }
+        let granted = if i == 0i64 { pick.effect } else { extra.0.integer(i - 1i64) }
+        let base_owner = gem_table_ref(s.effects, granted, "StatSet")
+        if base_owner >= 0i64 && !owners.contains(base_owner) && !hidden_set(gem_table(s.client, "GrantedEffectLabels"), s, base_owner) { owners.push(base_owner) }
+        let more = gem_table_list(s.effects, granted, "AdditionalStatSets")
+        for j in 0i64..more.0.count {
+            if more.0.missing(j) { continue }
+            let owner = more.0.integer(j)
+            if owner >= 0i64 && !owners.contains(owner) && !hidden_set(gem_table(s.client, "GrantedEffectLabels"), s, owner) { owners.push(owner) }
+        }
+    }
+    let sections: Vec<SectionBlock> = Vec.new<SectionBlock>()
+    for f in page.fields {
+        if !f.key.starts_with("skill_section") || !f.key.ends_with("_text") { continue }
+        let name_key = "${f.key[0u64..f.key.len() - 4u64]}name"
+        let name = gem_value(page.fields, name_key)
+        sections.push(SectionBlock { name: gem_fold(name.trim(), 0i64), text: section_body(f.value) })
+    }
+    if sections.len() < 2u64 && owners.len() < 2u64 { return }
+    let sources: Vec<SectionSource> = Vec.new<SectionSource>()
+    for source in page.sources {
+        sources.push(SectionSource { owner: source.owner, text: section_body(source.text) })
+    }
+    if owners.len() <= 1u64 || owners.len() <= sections.len() { return }
+    let names: Vec<str> = Vec.new<str>()
+    let missing: Vec<str> = Vec.new<str>()
+    for owner in owners {
+        let name = gem_table_text(s.sets, owner, "Id")
+        names.push(name.clone())
+        let mut_found = false
+        for source in sources {
+            if source.owner != owner { continue }
+            if source.text.len() == 0u64 { mut_found = control_only(s, owner, owner == primary) }
+            else {
+                for section in sections {
+                    if audit_section_contains(section.text, source.text) { mut_found = true; break }
+                }
+            }
+            if mut_found { break }
+        }
+        if !mut_found { missing.push(name) }
+    }
+    if missing.len() > 0u64 {
+        let sorted_names = names.clone(); sort_names(mut sorted_names)
+        let sorted_missing = missing.clone(); sort_names(mut sorted_missing)
+        a.finding("fewer_sections_than_stat_owners", "", false)
+        a.detail_texts("owners", sorted_names)
+        a.detail_texts("unaccounted_owners", sorted_missing)
+        a.detail_number("sections", sections.len().to_i64())
+    }
+}
+
+pub fn GemAudit.check_skill(mut a: GemAudit, s: SkillData, pick: GemChoice, levels: GemLevels, page: SkillPage) {
+    let active = gem_table_ref(s.effects, pick.effect, "ActiveSkill")
+    let description = if active >= 0i64 { gem_table_text(s.active, active, "Description") } else { gem_table_text(s.variants, pick.variant, "SupportText") }
+    a.internal = internal_gem(gem_value(page.fields, "skill_id"), description)
+    if a.internal.len() > 0u64 { a.reasons.push(a.internal) }
+    let tier = gem_table_int(s.skills, pick.gem, "CraftingLevel")
+    a.check_fixed(levels, s.xp, page.fields)
+    a.check_axes(levels, tier)
+    a.check_mechanics(s, pick, levels, tier)
+    for gap_i in 0u64..page.gaps.len() {
+        let gap = page.gaps[gap_i]
+        let mut_seen = false
+        for prev in 0u64..gap_i { if page.gaps[prev].owner == gap.owner { mut_seen = true } }
+        if mut_seen { continue }
+        let missing: Vec<i64> = Vec.new<i64>()
+        for later in gap_i..page.gaps.len() {
+            if page.gaps[later].owner == gap.owner { missing.push(page.gaps[later].level) }
+        }
+        missing.sort()
+        a.level_finding("missing_secondary_levels", missing, gem_table_text(s.sets, gap.owner, "Id"))
+    }
+    a.check_tooltip(page, s, pick)
+    a.check_sections(s, pick, page, levels.stat_set)
+    a.check_evidence(mut page.partial.clone(), page.missing, page.warnings, s)
+}
+
+pub fn GemAudit.check_vectors(mut a: GemAudit, evidence: StatEvidence) {
+    if evidence.repeated.len() > 0u64 {
+        let names = evidence.repeated.clone()
+        sort_names(mut names)
+        a.finding("repeated_implicit_flags", "", false)
+        a.detail_texts("stats", names)
+    }
+    for gap in evidence.gaps {
+        a.finding("unresolved_stat_vector", "", false)
+        a.detail_text("field", gap.field)
+        a.detail_number("stats", gap.stats)
+        a.detail_number("values", gap.amounts)
+    }
+}
+
+pub fn GemAudit.check_evidence(mut a: GemAudit, mut partial: Vec<str>, missing: Vec<str>, warnings: Vec<str>, s: SkillData) {
     for warning in warnings {
         a.finding("renderer_warning", warning, false)
         a.detail_text("message", warning)
@@ -212,6 +397,21 @@ pub fn GemAudit.check_evidence(mut a: GemAudit, mut partial: Vec<str>, missing: 
         let message = "Translation assumed zero for missing inputs: ${text}"
         a.finding("partial_translation_inputs", message, false)
         a.detail_texts("stats", partial)
+        a.detail_text("message", message)
+    }
+    let sorted_missing = missing.clone()
+    sort_names(mut sorted_missing)
+    let unresolved: Vec<str> = Vec.new<str>()
+    for key in sorted_missing {
+        let private = match s.index.private_stats.lookup_str(key.clone()) { .Some(v) => v, .None => false }
+        if !private { unresolved.push(key.clone()) }
+    }
+    if unresolved.len() > 0u64 {
+        let text = ""
+        for key in unresolved.clone() { text = gem_comma(text, key) }
+        let message = "Missing translation for public or unresolved stats: ${text}"
+        a.finding("untranslated_public_stats", message, false)
+        a.detail_texts("stats", unresolved)
         a.detail_text("message", message)
     }
 }

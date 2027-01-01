@@ -183,9 +183,14 @@ pub fn gem_build_index(d: GemData) -> SkillIndex {
         if id == "Warcry" { idx.warcry = i }
     }
     let stats = gem_table(d, "Stats")
+    let visible_col = stats.column("IsPublic")
     for i in 0i64..stats.count {
         let id = gem_table_text(stats, i, "Id")
-        if id.len() > 0u64 { idx.stats.push(id) }
+        if id.len() > 0u64 { idx.stats.push(id.clone()) }
+        let cell = stats.cells(i, visible_col)
+        let private = cell.count > 0i64 && !cell.missing(0i64) && cell.integer(0i64) == 0i64
+            && !idx.private_stats.contains(id.clone())
+        idx.private_stats.insert(id.clone(), private)
     }
     idx
 }

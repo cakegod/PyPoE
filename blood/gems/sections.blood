@@ -453,6 +453,7 @@ pub fn skill_sections(page: SkillPage, s: SkillData, pick: GemChoice, levels: Ge
             inherited: Vec.new<Vec<pypoe_blood.game.Stat>>(), label: fallback.clone(), lead: "", child: false, support: false }
         render_section(v, mut mut_page, mut parts, request, samples)
     }
+    render_children(v, mut mut_page, mut parts, effect, file, keys, rows, visible, "", true, false)
     parts.finish_group()
     let extra_parts = parts.clone()
     for i in 0i64..extra.0.count {

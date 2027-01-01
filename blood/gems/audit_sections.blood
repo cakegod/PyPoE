@@ -7,8 +7,9 @@ pub struct SectionBlock {
 }
 
 pub fn section_body(text: str) -> str {
+    let expanded = "${text.replace("<br>", "\n")}"
     let out = ""
-    for line in text.split("\n") {
+    for line in expanded.split("\n") {
         if out.len() > 0u64 { out.push("\n") }
         out.push("${line.trim()}")
     }
@@ -32,7 +33,46 @@ pub fn check_repeated_sections(blocks: Vec<SectionBlock>, err: str) -> bool {
 }
 
 pub fn control_only(s: SkillData, owner: i64, primary: bool) -> bool {
-    if owner < 0i64 { return true }
-    let active = gem_table_ref(s.effects, owner, "ActiveSkill")
-    primary && active < 0i64
+    if owner < 0i64 { return false }
+    let mut_has_rows = false
+    let owner_col = s.rows.column("StatSet")
+    for row in 0i64..s.rows.count {
+        let refs = s.rows.cells(row, owner_col)
+        if refs.count == 0i64 || refs.missing(0i64) || refs.integer(0i64) != owner { continue }
+        mut_has_rows = true
+        let keys: Vec<str> = ["FloatStats", "AdditionalStats"]
+        for key in keys {
+            let ids = gem_table_list(s.rows, row, key)
+            if !ids.1 || ids.0.count > 0i64 { return false }
+        }
+    }
+    if !mut_has_rows { return false }
+    let flags = gem_table_list(s.sets, owner, "ImplicitStats")
+    if !flags.1 { return false }
+    let allowed: Vec<str> = ["disable_all_skill_indicators", "ignore_talisman_inherent_form_restriction",
+        "projectile_uses_contact_direction", "projectile_uses_contact_position", "skill_unusable"]
+    for i in 0i64..flags.0.count {
+        let n = flags.0.integer(i)
+        if n < 0i64 || n.to_u64() >= s.index.stats.len() { return false }
+        let id = s.index.stats[n.to_u64()]
+        let private = match s.index.private_stats.lookup_str(id.clone()) { .Some(v) => v, .None => false }
+        if private { continue }
+        if !allowed.contains(id.clone()) { return false }
+    }
+    let ids = gem_table_list(s.sets, owner, "ConstantStats")
+    let values = gem_table_list(s.sets, owner, "ConstantStatsValues")
+    if !ids.1 || !values.1 || ids.0.count != values.0.count { return false }
+    let constants: Vec<str> = ["skill_disabled_unless_cloned", "skill_desired_amount_override",
+        "movement_speed_+%_final_while_performing_action", "movement_speed_acceleration_+%_per_second_while_performing_action",
+        "movement_speed_while_performing_action_locked_duration_%"]
+    for i in 0i64..ids.0.count {
+        let n = ids.0.integer(i)
+        if n < 0i64 || n.to_u64() >= s.index.stats.len() { return false }
+        let id = s.index.stats[n.to_u64()]
+        let private = match s.index.private_stats.lookup_str(id.clone()) { .Some(v) => v, .None => false }
+        if primary && id == "main_hand_weapon_range_+" && private { continue }
+        if id == "support_%_chance_to_trigger_forward_sword_on_attack_hit" && values.0.integer(i) == 100i64 { continue }
+        if !constants.contains(id.clone()) { return false }
+    }
+    true
 }

@@ -315,7 +315,7 @@ priv fn render_csd_stats(
     csd_names: Vec<str>,
     stats: Vec<pypoe_blood.game.Stat>,
     standalone: bool,
-) -> (str, Vec<str>) needs { std.sys.Fs } {
+) -> (str, Vec<str>) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let mut_ctx = StatContext { first: first, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
     let game_id = if first { 1i64 } else { 2i64 }
     let q_start = mut_ctx.lookups.clone()
@@ -350,7 +350,7 @@ pub fn quality_stats_fields(
     lang: str,
     csd_names: Vec<str>,
     stats: Vec<pypoe_blood.game.Stat>,
-) -> (Vec<(str, str)>, Vec<str>) needs { std.sys.Fs } {
+) -> (Vec<(str, str)>, Vec<str>) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let fields: Vec<(str, str)> = Vec.new<(str, str)>()
     let issues: Vec<str> = Vec.new<str>()
     if stats.len() == 0u64 { return (fields, issues) }

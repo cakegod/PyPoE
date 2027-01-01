@@ -78,7 +78,7 @@ pub fn mastery_export_tables(
     stats: pypoe_blood.game.Table,
     r: CmpRequest,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs } {
+) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     mastery_export_tables_at("", "English", groups, passives, arts, effects, stats, r, mut out)
 }
 
@@ -92,7 +92,7 @@ pub fn mastery_export_tables_at(
     stats: pypoe_blood.game.Table,
     r: CmpRequest,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs } {
+) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let _names: Vec<str> = Vec.new<str>()
     let candidates: Vec<i64> = Vec.new<i64>()
     if r.names.len() > 0u64 {

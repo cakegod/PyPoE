@@ -167,7 +167,7 @@ fn am_granted_effects() -> pypoe_blood.game.Table fails { pypoe_blood.game.GameE
 }
 
 test "skill driver projects header, attribute, cast time and levels" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
     let effects = try { am_granted_effects()? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
     let active = try { am_text_table("Id:ref|string DisplayedName:ref|string Description:ref|string", [["Fireball", "Fireball", "Hurls a fiery ball\nExplodes"]])? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
     let stats = try { am_text_table("Id:ref|string", [["fire_damage"]])? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }

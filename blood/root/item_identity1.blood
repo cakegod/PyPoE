@@ -83,13 +83,13 @@ pub fn item1_quest_title(s: ItemIdentity1, id: str, name: str, mut page: str, mu
 
 /// Load Quest, Tinctures, PantheonSouls and PantheonPanelLayout for PoE 1.
 /// Call this once before `item1_article` when those special titles are needed.
-pub fn load_item_identity1(mut s: ItemIdentity1, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs } {
+pub fn load_item_identity1(mut s: ItemIdentity1, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if s.ready { return }
     s.ready = true
     let names: Vec<str> = ["Quest", "Tinctures", "PantheonSouls", "PantheonPanelLayout"]
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
     for name in names {
-        let loaded = ci_load(root, 1i64, build, lang, name, true)
+        let loaded = ci_load(root, 1i64, build, lang, name)
         if loaded.ok { tables.push(loaded.table) } else {
             tables.push(pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 })
         }

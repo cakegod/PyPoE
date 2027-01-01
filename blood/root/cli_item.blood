@@ -53,19 +53,9 @@ pub fn ci_local_path(inv: RouteInvocation, value: str) -> str needs { std.sys.En
     cs_local_path(inv, value)
 }
 
-pub fn ci_load(root: str, game: i64, patch: str, lang: str, table: str, optional: bool) -> CiTable needs { std.sys.Fs } {
-    let _ = optional
-    let candidates = cs_path_candidates(game, lang, table)
-    for candidate in candidates {
-        let path = "${root}/${candidate}"
-        let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
-        if !exists { continue }
-        let bytes = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => continue }
-        if bytes.len() == 0u64 { continue }
-        let decoded = cs_decode_bulk(game, patch, table, bytes.view_of())
-        if decoded.1 { return CiTable { ok: true, table: decoded.0 } }
-    }
-    CiTable { ok: false }
+pub fn ci_load(root: str, game: i64, patch: str, lang: str, table: str) -> CiTable needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let loaded = cs_open_bulk(root, game, patch, lang, table)
+    CiTable { ok: loaded.1, table: loaded.0 }
 }
 
 pub fn ci_col(t: pypoe_blood.game.Table, name: str) -> pypoe_blood.game.Column {
@@ -144,13 +134,13 @@ pub struct CiSelectResult {
     pub alias_names: Vec<str> = Vec.new<str>()
 }
 
-fn ci_selectable(root: str, game: i64, patch: str, lang: str, count: i64, gem: bool) -> CiSelectResult needs { std.sys.Fs } {
+fn ci_selectable(root: str, game: i64, patch: str, lang: str, count: i64, gem: bool) -> CiSelectResult needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let aliases: Vec<CiEffectFound> = Vec.new<CiEffectFound>()
     let alias_names: Vec<str> = Vec.new<str>()
     let available: Vec<bool> = Vec.new<bool>()
     for _ in 0i64..count { available.push(false) }
     let table_name = if gem { "SkillGems" } else { "QuestItems" }
-    let loaded = ci_load(root, game, patch, lang, table_name, true)
+    let loaded = ci_load(root, game, patch, lang, table_name)
     if !loaded.ok { return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names } }
     let rows = loaded.table
     if rows.count == 0i64 { return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names } }
@@ -163,7 +153,7 @@ fn ci_selectable(root: str, game: i64, patch: str, lang: str, count: i64, gem: b
         }
         return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names }
     }
-    let effects_loaded = ci_load(root, game, patch, lang, "GemEffects", true)
+    let effects_loaded = ci_load(root, game, patch, lang, "GemEffects")
     if !effects_loaded.ok { return CiSelectResult { available: available, aliases: aliases, alias_names: alias_names } }
     let effects = effects_loaded.table
     for i in 0i64..rows.count {
@@ -211,7 +201,7 @@ fn ci_offer(mut names: Vec<str>, mut keys: Vec<str>, mut items: Vec<CiFound>,
 }
 
 fn ci_catalogue(root: str, game: i64, patch: str, lang: str, base: pypoe_blood.game.Table,
-    classes: pypoe_blood.game.Table, gem: bool) -> CiCatalog needs { std.sys.Fs } {
+    classes: pypoe_blood.game.Table, gem: bool) -> CiCatalog needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let names: Vec<str> = Vec.new<str>()
     let keys: Vec<str> = Vec.new<str>()
     let items: Vec<CiFound> = Vec.new<CiFound>()
@@ -326,7 +316,7 @@ fn ci_gem_find(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, s
     0i64
 }
 
-fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
     let root_opt = ci_opt(inv, "--data-dir")
     let root = if root_opt.len() > 0u64 { ci_local_path(inv, root_opt) } else { "" }
     if root.len() == 0u64 {
@@ -342,9 +332,9 @@ fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { std.sys.F
     let patch = if requested_patch.len() > 0u64 { requested_patch.clone() } else { ci_default_patch(game) }
     let lang_req = ci_opt(inv, "--language")
     let lang = if lang_req.len() > 0u64 { language_name(lang_req) } else { "English" }
-    let classes_loaded = ci_load(root, 2i64, patch, lang, "ItemClasses", false)
+    let classes_loaded = ci_load(root, 2i64, patch, lang, "ItemClasses")
     if !classes_loaded.ok { return ci_failure("Cannot read ItemClasses from $root") }
-    let base_loaded = ci_load(root, 2i64, patch, lang, "BaseItemTypes", false)
+    let base_loaded = ci_load(root, 2i64, patch, lang, "BaseItemTypes")
     if !base_loaded.ok { return ci_failure("Cannot read BaseItemTypes from $root") }
     let catalog = ci_catalogue(root, 2i64, patch, lang, base_loaded.table, classes_loaded.table, resource == "gem")
     if catalog.choices.len() == 0u64 {
@@ -503,7 +493,7 @@ fn ci_item_currency_needs_components(kind: str) -> bool {
     item_currency_kind(kind) || kind == "SoulCore"
 }
 
-fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec } {
+fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let root_opt = ci_opt(inv, "--data-dir")
     if root_opt.len() == 0u64 {
         let game = if ci_opt(inv, "--game") == "1" { 1i64 } else { 2i64 }
@@ -525,9 +515,9 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
     let folder = folder_opt.len() > 0u64
     let target = if folder { folder_opt.clone() } else if target_opt.len() > 0u64 { target_opt.clone() } else { "-" }
 
-    let base_loaded = ci_load(root, game, patch, lang, "BaseItemTypes", false)
+    let base_loaded = ci_load(root, game, patch, lang, "BaseItemTypes")
     if !base_loaded.ok { return ci_failure("Cannot read BaseItemTypes from $root") }
-    let classes_loaded = ci_load(root, game, patch, lang, "ItemClasses", false)
+    let classes_loaded = ci_load(root, game, patch, lang, "ItemClasses")
     if !classes_loaded.ok { return ci_failure("Cannot read ItemClasses from $root") }
     let base = base_loaded.table
     let classes = classes_loaded.table
@@ -567,19 +557,19 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
     let artworks: Vec<CsArtwork> = Vec.new<CsArtwork>()
 
     let req_name = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" }
-    let req_loaded = ci_load(root, game, patch, lang, req_name, true)
-    let weapon_loaded = ci_load(root, game, patch, lang, "WeaponTypes", true)
-    let shield_loaded = ci_load(root, game, patch, lang, "ShieldTypes", true)
-    let armour_loaded = ci_load(root, game, patch, lang, "ArmourTypes", true)
-    let flasks_loaded = ci_load(root, game, patch, lang, "Flasks", true)
-    let charges_loaded = ci_load(root, game, patch, lang, "ComponentCharges", true)
-    let flavour_loaded = ci_load(root, game, patch, lang, "FlavourText", true)
-    let tags_loaded = ci_load(root, game, patch, lang, "Tags", true)
-    let visual_loaded = ci_load(root, game, patch, lang, "ItemVisualIdentity", true)
-    let mods_loaded = ci_load(root, game, patch, "English", "Mods", true)
-    let client_loaded = ci_load(root, game, patch, lang, "ClientStrings", true)
+    let req_loaded = ci_load(root, game, patch, lang, req_name)
+    let weapon_loaded = ci_load(root, game, patch, lang, "WeaponTypes")
+    let shield_loaded = ci_load(root, game, patch, lang, "ShieldTypes")
+    let armour_loaded = ci_load(root, game, patch, lang, "ArmourTypes")
+    let flasks_loaded = ci_load(root, game, patch, lang, "Flasks")
+    let charges_loaded = ci_load(root, game, patch, lang, "ComponentCharges")
+    let flavour_loaded = ci_load(root, game, patch, lang, "FlavourText")
+    let tags_loaded = ci_load(root, game, patch, lang, "Tags")
+    let visual_loaded = ci_load(root, game, patch, lang, "ItemVisualIdentity")
+    let mods_loaded = ci_load(root, game, patch, "English", "Mods")
+    let client_loaded = ci_load(root, game, patch, lang, "ClientStrings")
     let english_base = if lang != "English" && lang.len() > 0u64 {
-        ci_load(root, game, patch, "English", "BaseItemTypes", true)
+        ci_load(root, game, patch, "English", "BaseItemTypes")
     } else { CiTable { ok: false } }
 
     let names = inv.operands.clone()
@@ -1137,13 +1127,24 @@ fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         }
     }
     if drafts.len() == 0u64 { return ci_failure("No matching drafts.") }
-    let published = ci_publish(drafts, target, folder, lua, inv.quiet)
-    if published != 0i64 { return published }
+    let stage = CsArtworkStage {}
     if images_enabled && artworks.len() > 0u64 {
         if image_format != "dds" && image_format != "md5sum" && image_format != "png" {
             return ci_failure("Unsupported artwork format.")
         }
-        let artwork_error = cs_export_artworks(root, artworks, CsArtworkOptions { images_dir: images_dir.clone(), format: image_format.clone(), allow_alias: true, read_prefix: "", quiet: inv.quiet })
+        if (folder || target != "-") && cs_paths_overlap(target, images_dir) {
+            return ci_failure("Choose separate draft and image destinations.")
+        }
+        stage = cs_stage_artworks(root, artworks, CsArtworkOptions { images_dir: images_dir.clone(), format: image_format.clone(), read_prefix: "", quiet: inv.quiet })
+        if stage.error.len() > 0u64 { return ci_failure(stage.error) }
+    }
+    let published = ci_publish(drafts, target, folder, lua, inv.quiet)
+    if published != 0i64 {
+        cs_discard_artwork_stage(stage)
+        return published
+    }
+    if stage.stage.len() > 0u64 {
+        let artwork_error = cs_publish_artworks(stage)
         if artwork_error.len() > 0u64 { return ci_failure(artwork_error) }
     }
     0i64

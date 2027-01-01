@@ -104,7 +104,7 @@ fn ct_mod_tables() -> CmpModTables {
 }
 
 test "mod export emits infobox fields for wikitext and lua" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let request = CmpRequest {}
         request.game_id = 2i64
         request.names.push("Fire Damage")
@@ -139,7 +139,7 @@ test "mod export emits infobox fields for wikitext and lua" {
 }
 
 test "mod export selects rows and reports empty selections" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let rows = CmpRows {}
         rows.start = 0i64
         rows.stop = 1i64
@@ -169,7 +169,7 @@ test "mod export selects rows and reports empty selections" {
 }
 
 test "passive export emits passive pages and alternate fields" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let passives = ct_table(
             "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
             [
@@ -230,7 +230,7 @@ test "passive export emits passive pages and alternate fields" {
 }
 
 test "passive and mastery exports collect artwork when images are enabled" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let passives = ct_table(
             "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
             [[CtValue.Str("PassiveLava"), CtValue.Str("Lava Lash"), CtValue.Str(""), CtValue.Str("Art/2DArt/SkillIcons/lavalash.dds"), CtValue.Int(0), CtValue.Int(0)]],
@@ -290,7 +290,7 @@ fn ct_mastery_arts() -> pypoe_blood.game.Table {
 }
 
 test "mastery export emits wikitext and lua pages and selection errors" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let groups = ct_mastery_groups()
         let passives = ct_mastery_passives()
         let arts = ct_mastery_arts()

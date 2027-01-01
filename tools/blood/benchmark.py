@@ -497,6 +497,113 @@ def code_size() -> dict[str, dict[str, int]]:
     return result
 
 
+def systems_env() -> dict[str, str]:
+    env = runtime_env("goose")
+    sysroot = ROOT / ".cache" / "goose-toolchain" / "sysroot"
+    inc = f"{sysroot}/usr/include:{sysroot}/usr/include/x86_64-linux-gnu"
+    lib = f"{sysroot}/usr/lib/x86_64-linux-gnu"
+    env["CPATH"] = inc + (":" + env["CPATH"] if env.get("CPATH") else "")
+    env["C_INCLUDE_PATH"] = inc
+    env["LIBRARY_PATH"] = lib + (":" + env["LIBRARY_PATH"] if env.get("LIBRARY_PATH") else "")
+    env["LD_LIBRARY_PATH"] = lib + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
+    return env
+
+
+def timed_systems_run(name: str, command: str, env: dict[str, str] | None = None,
+                      timeout: float | None = None) -> tuple[float, int, bool, str]:
+    log_path = ROOT / ".cache" / "benchmark" / f"{name}.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    start = time.perf_counter()
+    timed_out = False
+    try:
+        proc = subprocess.run(["bash", "-lc", command], cwd=ROOT, env=env,
+                              capture_output=True, timeout=timeout)
+        rc = proc.returncode
+        output = proc.stdout + proc.stderr
+    except subprocess.TimeoutExpired as exc:
+        timed_out = True
+        rc = 124
+        output = (exc.stdout or b"") + (exc.stderr or b"")
+    elapsed = time.perf_counter() - start
+    log_path.write_bytes(output)
+    tail = "\n".join(output.decode("utf-8", "replace").splitlines()[-4:]).strip()
+    return elapsed, rc, timed_out, tail
+
+
+def summary_line(text: str) -> str:
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return lines[-1] if lines else ""
+
+
+def measure_systems(goose_test_timeout: float = 1200.0) -> dict[str, object]:
+    """Run the real build/check/test/lint measurements and save systems.json."""
+    benv = runtime_env("blood")
+    genv = systems_env()
+    systems: dict[str, object] = {}
+
+    b, rc, _, out = timed_systems_run(
+        "blood_build", "rm -f blood/pypoe_blood && cd blood && ../tools/blood/blood build --release", benv)
+    systems["build"] = {
+        "blood_seconds": round(b, 3), "blood_command": "rm -f blood/pypoe_blood; cd blood && ../tools/blood/blood build --release",
+        "blood_result": f"{'ok' if rc == 0 else 'failed'} (rc {rc})",
+    }
+    b, rc, _, out = timed_systems_run("blood_check", "cd blood && ../tools/blood/blood check --all-errors", benv)
+    br = "ok (rc 0)" if rc == 0 else f"failed (rc {rc})"
+    b2, rc2, _, out2 = timed_systems_run("blood_test", "cd blood && ../tools/blood/blood test", benv)
+    out2 = summary_line((ROOT / ".cache" / "benchmark" / "blood_test.log").read_text(errors="replace"))
+    br2 = out2 or f"rc {rc2}"
+    b3, rc3, _, out3 = timed_systems_run("blood_lint", "cd blood && ../tools/blood/blood lint --format=compact", benv)
+    br3 = out3 or f"rc {rc3}"
+    systems.setdefault("check", {})["blood_seconds"] = round(b, 3)
+    systems["check"]["blood_command"] = "cd blood && ../tools/blood/blood check --all-errors"
+    systems["check"]["blood_result"] = br
+    systems.setdefault("test", {})["blood_seconds"] = round(b2, 3)
+    systems["test"]["blood_command"] = "cd blood && ../tools/blood/blood test"
+    systems["test"]["blood_result"] = br2
+    systems.setdefault("lint", {})["blood_seconds"] = round(b3, 3)
+    systems["lint"]["blood_command"] = "cd blood && ../tools/blood/blood lint --format=compact"
+    systems["lint"]["blood_result"] = br3
+
+    g, rc, _, out = timed_systems_run(
+        "goose_build",
+        "rm -rf .cache/goose/home/build .cache/goose/pypoe && tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe",
+        genv)
+    systems["build"]["goose_seconds"] = round(g, 3)
+    systems["build"]["goose_command"] = "rm -rf .cache/goose/home/build .cache/goose/pypoe; tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe"
+    systems["build"]["goose_result"] = f"{'ok' if rc == 0 else 'failed'} (rc {rc})"
+
+    g1, r1, _, _ = timed_systems_run("goose_check", "tools/goose-toolchain/goose check goose/main.goose --offline", genv)
+    g2, r2, _, _ = timed_systems_run("goose_format", "tools/goose-toolchain/goose format --check goose tools/analysis", genv)
+    systems["check"]["goose_seconds"] = round(g1 + g2, 3)
+    systems["check"]["goose_command"] = "tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis"
+    systems["check"]["goose_result"] = (
+        "ok (rc 0); main package + format check; full 148-suite make check sweep not measured"
+        if r1 == 0 and r2 == 0 else f"failed (check rc {r1}, format rc {r2})")
+
+    g, rc, timed_out, out = timed_systems_run(
+        "goose_lint",
+        "tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint && .cache/goose/goose-lint --deny-warnings goose",
+        genv)
+    systems["lint"]["goose_seconds"] = round(g, 3)
+    systems["lint"]["goose_command"] = "tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint; .cache/goose/goose-lint --deny-warnings goose"
+    systems["lint"]["goose_result"] = "ok (rc 0); linter build + lint run" if rc == 0 else f"failed (rc {rc})"
+
+    g, rc, timed_out, out = timed_systems_run("goose_test", "bash tools/ci/goose-tests.sh", genv, timeout=goose_test_timeout)
+    systems["test"]["goose_seconds"] = round(g, 3)
+    systems["test"]["goose_command"] = "bash tools/ci/goose-tests.sh"
+    if timed_out:
+        systems["test"]["goose_timed_out"] = True
+        systems["test"]["goose_result"] = f"stopped after {goose_test_timeout:.0f} s; log tail: {summary_line(out)[:300]}"
+    else:
+        systems["test"]["goose_result"] = (
+            f"ok (rc 0); {summary_line(out)[:300]}" if rc == 0 else f"failed (rc {rc}); {summary_line(out)[:300]}")
+
+    path = ROOT / ".cache" / "benchmark" / "systems.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(systems, indent=2))
+    return systems
+
+
 def load_systems() -> dict[str, object] | None:
     path = ROOT / ".cache" / "benchmark" / "systems.json"
     if not path.exists():
@@ -698,7 +805,16 @@ def main() -> int:
     parser.add_argument("--render-only", action="store_true")
     parser.add_argument("--write", metavar="PATH")
     parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--measure-systems", action="store_true")
+    parser.add_argument("--systems-only", action="store_true")
+    parser.add_argument("--goose-test-timeout", type=float, default=1200.0)
     args = parser.parse_args()
+
+    if args.measure_systems or args.systems_only:
+        systems = measure_systems(args.goose_test_timeout)
+        print("\n".join(systems_table(systems)), flush=True)
+        if args.systems_only:
+            return 0
 
     if args.render_only:
         raw_path = ROOT / ".cache" / "benchmark" / "results.json"

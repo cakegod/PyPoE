@@ -62,17 +62,3 @@ pub struct GemArchive {
     pub variants: Vec<ArchiveRef> = Vec.new<ArchiveRef>()
 }
 
-pub fn archive_record(mut archive: GemArchive, table: str, row: i64, key: str) -> ArchiveRecord {
-    let target = ArchiveRef { table: table.clone(), row: row,
-        identities: Vec.new<ArchiveField>() }
-    let record = ArchiveRecord { table: table.clone(), row: row, key: key.clone(),
-        target: target.clone(), fields: Vec.new<ArchiveField>(),
-        resolved: Vec.new<ArchiveResolved>() }
-    archive.records.push(record)
-    ArchiveRecord { table: table.clone(), row: row, key: key.clone(), target,
-        fields: Vec.new<ArchiveField>(), resolved: Vec.new<ArchiveResolved>() }
-}
-
-pub fn archive_valid(record: ArchiveRecord) -> bool {
-    record.table.len() > 0u64 && record.row >= 0i64
-}

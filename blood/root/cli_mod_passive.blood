@@ -380,14 +380,25 @@ priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, ro
     for page in out.pages.clone() {
         pages.push(CsBulkPage { label: page.label.clone(), body: page.body.clone(), hold: page.hold.clone(), name: page.name.clone() })
     }
-    let rc = cs_publish_bulk(pages, CsPublishOptions { target: target.clone(), folder: folder, quiet: quiet, review_mode: 1i64 })
-    if rc != 0i64 { return rc }
+    let stage = CsArtworkStage {}
     if out.images_dir.len() > 0u64 {
+        if (folder || target != "-") && cs_paths_overlap(target, out.images_dir) {
+            return rl_failure("Choose separate draft and image destinations.")
+        }
         let artworks: Vec<CsArtwork> = Vec.new<CsArtwork>()
         for image in out.art.clone() {
             artworks.push(CsArtwork { path: image.body.clone(), label: image.label.clone(), mode: "" })
         }
-        let artwork_error = cs_export_artworks(out.root, artworks, CsArtworkOptions { images_dir: out.images_dir.clone(), format: out.image_format.clone(), allow_alias: false, read_prefix: "artwork: ", quiet: quiet })
+        stage = cs_stage_artworks(out.root, artworks, CsArtworkOptions { images_dir: out.images_dir.clone(), format: out.image_format.clone(), read_prefix: "artwork: ", quiet: quiet })
+        if stage.error.len() > 0u64 { return rl_failure(stage.error) }
+    }
+    let rc = cs_publish_bulk(pages, CsPublishOptions { target: target.clone(), folder: folder, quiet: quiet, review_mode: 1i64 })
+    if rc != 0i64 {
+        cs_discard_artwork_stage(stage)
+        return rc
+    }
+    if stage.stage.len() > 0u64 {
+        let artwork_error = cs_publish_artworks(stage)
         if artwork_error.len() > 0u64 { return rl_failure(artwork_error) }
     }
     0i64
@@ -401,7 +412,7 @@ pub fn mod_export_tables(
     r: CmpRequest,
     rows: CmpRows,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs } {
+) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     mod_export_tables_at("", "English", first, build, tables, r, rows, mut out)
 }
 
@@ -414,7 +425,7 @@ pub fn mod_export_tables_at(
     r: CmpRequest,
     rows: CmpRows,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs } {
+) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let selected = cmp_select_rows(tables.mods, "mod", r, rows, "Name", "Id")
     if selected.1.len() > 0u64 { return selected.1 }
     if selected.0.len() == 0u64 { return "No modifiers found." }
@@ -610,7 +621,7 @@ pub fn passive_export_tables(
     rows: CmpRows,
     tables: CmpPassiveTables,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs } {
+) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     passive_export_tables_lang(root, "English", first, r, rows, tables, mut out)
 }
 
@@ -622,7 +633,7 @@ pub fn passive_export_tables_lang(
     rows: CmpRows,
     tables: CmpPassiveTables,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs } {
+) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let alternate = rows.alternate
     let source_table = if alternate { tables.alternate.clone() } else { tables.passives.clone() }
     if source_table.count == 0i64 {

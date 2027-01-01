@@ -11,7 +11,7 @@ fn csd_test_put(root: str, name: str, text: str) -> bool needs { std.sys.Fs } {
 }
 
 test "CSD rendering translates mod and passive stat rolls" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("blood-csd-render")?
         let root = td.path().clone()
         let source = "description\n1 local_fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"
@@ -28,7 +28,7 @@ test "CSD rendering translates mod and passive stat rolls" {
 }
 
 test "CSD quality rendering emits text, breakpoints and stat pairs" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("blood-csd-quality")?
         let root = td.path().clone()
         let source = "description\n1 fire_damage_+%\n1\n# \"Deals {0} damage\"\n"

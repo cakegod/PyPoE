@@ -123,16 +123,16 @@ fn q_load_table(q: Quantifiers, name: str) -> (pypoe_blood.game.Table, bool) {
     (q_empty_table(), false)
 }
 
-fn q_ensure_table(mut q: Quantifiers, name: str) -> Quantifiers needs { std.sys.Fs } {
+fn q_ensure_table(mut q: Quantifiers, name: str) -> Quantifiers needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if q.tables.lookup(name.clone()).is_some() { return q.clone() }
-    let loaded = ci_load(q.root, q.game_id, q.build, q.lang, name, true)
+    let loaded = ci_load(q.root, q.game_id, q.build, q.lang, name)
     if loaded.ok { q.tables.insert(name.clone(), loaded.table.clone()) }
     q.clone()
 }
 
 /// Load stat_lookups.tsv and every table referenced by the lookup rules.
 /// Missing optional tables stay absent; lookup callers then use fallbacks.
-pub fn register_stat_lookups(mut q: Quantifiers, root: str, build: str, lang: str, game_id: i64) -> Quantifiers needs { std.sys.Fs } {
+pub fn register_stat_lookups(mut q: Quantifiers, root: str, build: str, lang: str, game_id: i64) -> Quantifiers needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     q.root = root.clone()
     q.build = build.clone()
     q.lang = lang.clone()

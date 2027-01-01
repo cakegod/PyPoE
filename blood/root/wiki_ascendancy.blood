@@ -49,7 +49,7 @@ pub fn wa_body(lua: bool, title: str, flavour: str) -> str {
     "{{Ascendancy class\n|name = ${title}\n|flavour_text = ${flavour}\n}}"
 }
 
-pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
     if ci_opt(inv, "--game") == "1" {
         return ci_failure("This draft requires the Python CLI.")
     }
@@ -64,7 +64,7 @@ pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
     let patch = if patch_req.len() > 0u64 { patch_req.clone() } else { ci_default_patch(2i64) }
     let lang_req = ci_opt(inv, "--language")
     let lang = if lang_req.len() > 0u64 { language_name(lang_req) } else { "English" }
-    let loaded = ci_load(root, 2i64, patch, lang, "Ascendancy", false)
+    let loaded = ci_load(root, 2i64, patch, lang, "Ascendancy")
     if !loaded.ok { return ci_failure("Cannot read Ascendancy from $root") }
     let t = loaded.table
     let every = ci_has(inv.options, "--all")

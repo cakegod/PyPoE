@@ -2,8 +2,9 @@
 """Compare Python, Blood and the Goose CLI on table export/find cases.
 
 Usage: python3 tools/blood/compare-goose.py [--write docs/blood-goose-parity.md]
-Requires the Python oracle (.venv), a built Blood binary (.cache/pypoe-blood)
-and a built Goose CLI (.cache/goose/pypoe, built with tools/goose-toolchain).
+Requires the Python oracle (.venv), a built Blood binary (blood/pypoe_blood,
+with a legacy fallback to .cache/pypoe-blood) and a built Goose CLI
+(.cache/goose/pypoe, built with tools/goose-toolchain).
 """
 from __future__ import annotations
 
@@ -16,7 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PYTHON = ROOT / ".venv" / "bin" / "python"
-BLOOD = ROOT / ".cache" / "pypoe-blood"
+BLOOD = ROOT / "blood" / "pypoe_blood"
+if not BLOOD.exists():
+    BLOOD = ROOT / ".cache" / "pypoe-blood"
 GOOSE = ROOT / ".cache" / "goose" / "pypoe"
 DATA = "tests/fixtures/minimal_data"
 BASE = ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", DATA, "ItemClasses"]

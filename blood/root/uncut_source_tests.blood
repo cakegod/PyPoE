@@ -1,20 +1,85 @@
 // Goose suite: goose/tests/uncut_source.test.goose
-// Contracts: uncut gem source records and their archive validation.
+// Contracts: uncut gem source records and their archive capture.
 namespace pypoe_blood.root
 
-test "uncut gem source archive records preserve order and validate fields" {
-    let archive = pypoe_blood.gems.GemArchive {}
-    let first = pypoe_blood.gems.archive_record(mut archive, "GemEffects", 0i64, "Metadata/Items/Gems/SkillGemUncut1")
-    let second = pypoe_blood.gems.archive_record(mut archive, "GemEffects", 1i64, "Metadata/Items/Gems/SkillGemUncut2")
-    assert archive.records.len() == 2u64
-    assert archive.records[0u64].table == first.table && archive.records[0u64].row == first.row && archive.records[0u64].key == first.key
-    assert archive.records[1u64].table == second.table && archive.records[1u64].row == second.row && archive.records[1u64].key == second.key
-    assert pypoe_blood.gems.archive_valid(first)
-    assert pypoe_blood.gems.archive_valid(second)
-    let bad = pypoe_blood.gems.ArchiveRecord { table: "", row: 0i64, key: "x" }
-    assert !pypoe_blood.gems.archive_valid(bad)
-    let negative = pypoe_blood.gems.ArchiveRecord { table: "GemEffects", row: -1i64, key: "x" }
-    assert !pypoe_blood.gems.archive_valid(negative)
+enum UsValue {
+    Str(str)
+    Int(i64)
+}
+
+fn us_put(mut raw: Vec<u8>, at: u64, value: u64, size: i64) {
+    for i in 0i64..size { raw[at + i.to_u64()] = ((value >> (8u64 * i.to_u64())) & 255u64).to_u8() }
+}
+
+fn us_table(description: str, rows: Vec<Vec<(str, UsValue)>>) -> pypoe_blood.game.Table {
+    let cols = pypoe_blood.game.layout(description, 8i64, "us") ?? Vec.new<pypoe_blood.game.Column>()
+    let width: i64 = 0i64
+    for col in cols.clone() {
+        let end = col.offset + col.size
+        if end > width { width = end }
+    }
+    let raw: Vec<u8> = Vec.new<u8>()
+    for _z in 0i64..4i64 { raw.push(0u8) }
+    us_put(mut raw, 0u64, rows.len(), 4i64)
+    let tail: Vec<u8> = Vec.new<u8>()
+    for row in rows {
+        let row_start = raw.len()
+        for _ in 0i64..width { raw.push(0u8) }
+        for entry in row {
+            for col in cols.clone() {
+                if col.name == entry.0 && col.size > 0i64 {
+                    let at = row_start + col.offset.to_u64()
+                    match entry.1 {
+                        UsValue.Str(text) => {
+                            let pointer = 8u64 + tail.len()
+                            us_put(mut raw, at, pointer, 8i64)
+                            tail.push_bytes(pypoe_blood.formats.encode_utf16le(text, false).view_of())
+                            for _z in 0i64..4i64 { tail.push(0u8) }
+                        }
+                        UsValue.Int(value) => {
+                            let size = if col.size > 8i64 { 8i64 } else { col.size }
+                            us_put(mut raw, at, value.to_u64(), size)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for _z in 0i64..8i64 { raw.push(0xbbu8) }
+    raw.push_bytes(tail.view_of())
+    for _z in 0i64..4i64 { raw.push(0u8) }
+    pypoe_blood.game.open_dat(raw.view_of(), cols, 8i64)
+}
+
+test "uncut gem source archive captures base item and validates references" {
+    provide { std.sys.Host } {
+    let gem = pypoe_blood.gems.GemData {}
+    let base = us_table("Id:ref|string ItemClass:ref|generic", [
+        [("Id", UsValue.Str("Metadata/Gem")), ("ItemClass", UsValue.Int(0i64))],
+    ])
+    let classes = us_table("Id:ref|string", [
+        [("Id", UsValue.Str("UncutSkillGemStackable"))],
+    ])
+    let skills = us_table("BaseItemType:ref|generic", Vec.new<Vec<(str, UsValue)>>())
+    gem.tables.insert("BaseItemTypes", base)
+    gem.tables.insert("ItemClasses", classes)
+    gem.tables.insert("SkillGems", skills)
+    let pick = pypoe_blood.gems.GemChoice { base: 0i64, gem: 0i64, variant: 0i64, effect: 0i64, issue: "" }
+    let captured = pypoe_blood.gems.capture_gem_source(gem, pick)
+    assert captured.1 == ""
+    assert captured.0.records.len() == 1u64
+    assert captured.0.variants.len() == 0u64
+    assert captured.0.diagnostics.len() == 0u64
+    let record = captured.0.records[0u64]
+    assert record.table == "BaseItemTypes"
+    assert record.row == 0i64
+    assert record.key == "Metadata/Gem"
+    assert record.resolved.len() == 1u64
+    assert record.resolved[0u64].name == "ItemClass"
+    assert record.resolved[0u64].items.len() == 1u64
+    assert record.resolved[0u64].items[0u64].present
+    assert record.resolved[0u64].items[0u64].target.table == "ItemClasses"
+    }
 }
 
 test "uncut gem identifiers are safe archive keys and reject paths" {

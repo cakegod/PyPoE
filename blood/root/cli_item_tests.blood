@@ -327,6 +327,13 @@ test "item export copies DDS artwork into images directory" {
         ])
         assert rc == 0i64
         assert (try { std.sys.Fs.exists("${images}/Test Bow inventory icon.dds")? } catch { std.sys.IoError { .. } => false })
+        let draft_after = td.join("after.txt") ?? ""
+        let blocked = run_routes([
+            "pypoe", "item", "export", "--data-dir", root.clone(),
+            "--all", "-o", draft_after.clone(), "--images-dir", images.clone(),
+        ])
+        assert blocked != 0i64
+        assert !(try { std.sys.Fs.exists(draft_after)? } catch { std.sys.IoError { .. } => false })
         td.close_quiet()
     }
 }

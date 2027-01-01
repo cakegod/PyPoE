@@ -30,11 +30,11 @@ fn currency_empty_table() -> pypoe_blood.game.Table {
 /// Load the PoE 1 currency, quest, divination card, fragment and oil tables
 /// once and index their BaseItemTypes rows. `base` is accepted for parity with
 /// the Goose signature and future row validation.
-pub fn init_item_currency1(mut e: ItemCurrency1, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs } {
+pub fn init_item_currency1(mut e: ItemCurrency1, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if e.tables.len() > 0u64 { return }
     let names: Vec<str> = ["CurrencyItems", "QuestItems", "DivinationCardArt", "MapFragmentMods", "BlightCraftingItems", "ClientStrings", "Words", "ItemClassCategories", "Mods"]
     for name in names {
-        let loaded = ci_load(root, 1i64, build, lang, name, true)
+        let loaded = ci_load(root, 1i64, build, lang, name)
         if loaded.ok { e.tables.push(loaded.table) } else { e.tables.push(currency_empty_table()) }
     }
     let fields: Vec<str> = ["BaseItemTypesKey", "Item", "BaseItemTypesKey", "BaseItemTypesKey", "Oil"]

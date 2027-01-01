@@ -49,7 +49,7 @@ test "lookup slots resolves fallback labels and passes unknown tokens to numeric
 }
 
 test "register stat lookups loads bundled rules and reports lookup tables" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let start = Quantifiers {}
         let q = register_stat_lookups(mut start, "", "1.0.0.5.2", "English", 2i64)
         assert q.rules.lookup("mod_value_to_item_class").is_some()

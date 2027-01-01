@@ -183,3 +183,28 @@ test "retained shard reference fixtures match the Goose oracle" {
     assert checked >= 23i64
     }
 }
+
+test "partial page flush keeps accumulated byte size across blocks" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodreleaseflush")?
+        let cat = Catalog {}
+        let none: Vec<str> = []
+        init(mut cat, td.path().clone(), "1.0", 300000i64, none, "")
+        let fields: Vec<str> = ["Id", "Text"]
+        let types: Vec<str> = ["ref|string", "ref|string"]
+        let flat: Vec<Cell> = []
+        let big = "x".repeat(200u64)
+        for i in 0u64..2048u64 {
+            flat.push(text_cell("a${i}")); flat.push(text_cell(big.clone()))
+        }
+        for i in 0u64..2048u64 {
+            flat.push(text_cell("b${i}")); flat.push(text_cell("y"))
+        }
+        let ds = Dataset {}
+        let err = add_rows(mut cat, "Flush", fields, types, "Id", flat, 4096i64, mut ds, [])
+        assert err == ""
+        assert cat.shards.len() > 2u64
+        assert ds.count == 4096i64
+        td.close_quiet()
+    }
+}

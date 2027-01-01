@@ -25,3 +25,35 @@ test "unique batch filenames keep the safe title and row number" {
     assert batch_filename(3i64, "A_B-C") == "00003_A_B-C.wiki"
     assert batch_filename(4i64, "Next") == "00004_Next.wiki"
 }
+
+// Goose suite: goose/tests/unique.test.goose
+// Cursor loader contract: field extraction, aliases, extra fields and bad JSON.
+test "unique cursor loader keeps fields, aliases and rejects invalid JSON" {
+    let json = "{\"uniques\":[{\"name\":\"Headhunter\",\"class_id\":\"Belt\",\"base_item\":\"Leather Belt\",\"implicit_mods\":[\"a\"],\"explicit_mods\":[\"b\",\"c\"],\"is_corrupted\":true,\"jewel_limit\":2,\"flavour_text\":\"fl\",\"drop_info\":\"drop\",\"review_note\":\"note\",\"extra\":{\"x\":[1,2]}}],\"aliases\":{\"HH\":\"Headhunter\"},\"source\":{\"ignored\":true}}"
+    let loaded = uj_cursor_load(std.bytes.of_str(json).view_of()) catch {
+        std.json.Bad { .. } => UniqueLoad {}
+    }
+    assert loaded.ok
+    assert loaded.snap.rows.len() == 1u64
+    assert loaded.snap.rows[0u64].name == "Headhunter"
+    assert loaded.snap.rows[0u64].class_id == "Belt"
+    assert loaded.snap.rows[0u64].base_item == "Leather Belt"
+    assert loaded.snap.rows[0u64].implicit_mods.len() == 1u64
+    assert loaded.snap.rows[0u64].explicit_mods.len() == 2u64
+    assert loaded.snap.rows[0u64].is_corrupted
+    assert loaded.snap.rows[0u64].has_jewel_limit && loaded.snap.rows[0u64].jewel_limit == 2i64
+    assert loaded.snap.rows[0u64].flavour_text == "fl"
+    assert loaded.snap.rows[0u64].drop_info == "drop"
+    assert loaded.snap.rows[0u64].review_note == "note"
+    assert loaded.snap.aliases.len() == 1u64 && loaded.snap.aliases[0u64].0 == "HH"
+    let no_list = "{\"source\":true}"
+    let empty = uj_cursor_load(std.bytes.of_str(no_list).view_of()) catch {
+        std.json.Bad { .. } => UniqueLoad {}
+    }
+    assert !empty.ok
+    let bad = "{\"uniques\":[}"
+    let rejected = try { let _ = uj_cursor_load(std.bytes.of_str(bad).view_of())?; false } catch {
+        std.json.Bad { .. } => true
+    }
+    assert rejected
+}

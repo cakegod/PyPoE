@@ -185,7 +185,7 @@ pub fn layout(description: str, word: i64, table: str) -> Vec<Column> fails { Ga
     result.0
 }
 
-priv fn at_least(patch: str, version: str) -> bool {
+pub fn at_least(patch: str, version: str) -> bool {
     if version.len() == 0 { return true }
     let mut_ai: u64 = 0u64
     let mut_vi: u64 = 0u64

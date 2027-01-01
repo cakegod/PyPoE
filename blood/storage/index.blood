@@ -355,6 +355,25 @@ pub fn load(root: str, path: str, idx: Index) -> (Vec<u8>, bool, bool) needs { s
     (raw, true, true)
 }
 
+/// Read one logical path from the bundle index, archive or loose disk.
+/// Returns (data, ok, present); present is true for an indexed unreadable file.
+pub fn read_path(root: str, path: str) -> (Vec<u8>, bool, bool) needs { std.sys.Fs, StorageCodec } {
+    if !index_present(root) {
+        let file = "${root}/${path}"
+        let exists = file_exists(file)
+        if !exists { return (Vec.new<u8>(), false, false) }
+        let raw = try { std.sys.Fs.read(file)? } catch { std.sys.IoError { .. } => return (Vec.new<u8>(), false, true) }
+        if raw.len() > 268435456u64 { return (Vec.new<u8>(), false, true) }
+        return (raw, true, true)
+    }
+    let idx = Index {}
+    let paths: Vec<str> = [path.clone()]
+    if !index_data(root, paths.view_of(), mut idx, -1i64) {
+        return (Vec.new<u8>(), false, true)
+    }
+    load(root, path, idx)
+}
+
 pub fn extract(root: str, path: str) -> (Vec<u8>, bool) needs { std.sys.Fs, StorageCodec } {
     let idx = Index {}
     if !index_data(root, [path.clone()], mut idx, -1i64) { return (Vec.new<u8>(), false) }

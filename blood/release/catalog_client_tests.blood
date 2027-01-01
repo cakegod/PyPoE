@@ -20,7 +20,7 @@ test "client catalog input validation matches the Goose contract" {
 }
 
 test "client catalog rejects a root without a bundle index" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("bloodreleaseclient")?
         let root = td.path().clone()
         let input = BuildInput { root: root.clone(), output: root.clone(), build: "1.0.0.4.3", game_id: 2i64, language: "English", indexed: true }

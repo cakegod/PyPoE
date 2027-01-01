@@ -231,3 +231,17 @@ test "rejection fixture rows stop before dispatch with exit code 2" {
         assert total == 73i64
     }
 }
+
+test "rows option consumes two values and item export rejects it" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        let parsed = rl_parse_command(["pypoe", "mod", "export", "--rows", "0", "5"], index)
+        assert parsed.0 == 0i64
+        let vals = rl_values(parsed.1.options, "--rows")
+        assert vals.len() == 2u64 && vals[0u64] == "0" && vals[1u64] == "5"
+        let missing = rl_parse_command(["pypoe", "mod", "export", "--rows", "0"], index)
+        assert missing.0 == 2i64 && ct_message(missing.2).contains("expected 2 arguments")
+        let item = rl_parse_command(["pypoe", "item", "export", "--rows", "0", "5"], index)
+        assert item.0 == 2i64 && ct_message(item.2) == "unrecognized arguments: --rows\nDid you mean '--rows'?"
+    }
+}

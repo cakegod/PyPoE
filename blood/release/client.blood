@@ -2,16 +2,33 @@ namespace pypoe_blood.release
 
 // Goose suite: goose/release/client.goose
 // Storage-backed catalog entry point. The pure builder path is shared with
-// build_catalog_with; this adapter rejects clients without an indexed root.
+// build_catalog_with; this adapter discovers tables through the bundle index.
 
-pub fn build_client_catalog(input: BuildInput, mut out: Catalog) -> str needs { std.sys.Fs } {
+fn indexed_present(idx: pypoe_blood.storage.Index, path: str) -> bool {
+    let hit = pypoe_blood.storage.index_get(idx, pypoe_blood.storage.key(path, idx.seed))
+    match hit {
+        .Some(entry) => entry.bundle >= 0i64,
+        .None => false,
+    }
+}
+
+pub fn build_client_catalog(input: BuildInput, mut out: Catalog) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let invalid = validate_input(input)
     if invalid.len() > 0u64 { return invalid }
-    let indexed = std.sys.Fs.exists("${input.root}/Bundles2/_.index.bin") ?? false
-    if !indexed {
+    if !pypoe_blood.storage.index_present(input.root) {
         return "An indexed PoE 2 client is required for table discovery"
     }
-    // Bundle index decoding belongs to the storage port. Until that reader is
-    // exposed, report the same explicit missing-index error as an absent index.
-    "OSError: Could not read the bundle index."
+    let specs = pypoe_blood.game.catalog(2i64, input.build) catch {
+        std.sys.IoError { .. } => return "Cannot read table catalogue.",
+        std.Malformed { .. } => return "Cannot read table catalogue.",
+        pypoe_blood.game.GameError.Failure { message } => return message,
+    }
+    let requested: Vec<str> = Vec.new<str>()
+    let idx = pypoe_blood.storage.Index {}
+    let scan = pypoe_blood.storage.DirectoryScan { game_id: 2i64 }
+    if !pypoe_blood.storage.index_data_scan(input.root, requested, mut idx, -1i64, mut scan, true) {
+        return "OSError: Could not read the bundle index."
+    }
+    let entries = discover_tables_paths(specs, scan.paths)
+    build_catalog_with_index(input, entries, mut out, idx)
 }

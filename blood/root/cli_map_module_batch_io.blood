@@ -512,7 +512,7 @@ pub fn cmb_worker_commit(
 
 
 
-pub fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+pub fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = "table catalog"
     let target = cs_opt(inv, "--output-dir")
     if target.len() == 0u64 { return rl_usage(route, "Choose --output-dir DIR for the catalog.") }
@@ -521,7 +521,7 @@ pub fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         return rl_failure("No local PoE 2 data found. Run: pypoe build download --patch ${cs_default_build_or_empty(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
     }
     let build_arg = cs_opt(inv, "--patch")
-    let build = if build_arg.len() > 0u64 { build_arg } else { cs_default_build_or_empty(2i64) }
+    let build = cs_build(root, build_arg, 2i64)
     let exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
     if exists { return rl_failure("$target already exists. Choose a new destination.") }
     let specs = try { pypoe_blood.game.catalog(2i64, build)? } catch {
@@ -529,29 +529,38 @@ pub fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         std.sys.IoError { .. } => return rl_failure("Cannot read table catalogue."),
         std.Malformed { .. } => return rl_failure("Cannot read table catalogue."),
     }
-    let specs_all = specs.clone()
-    let lows: Vec<str> = Vec.new<str>()
-    for spec in specs_all.clone() { lows.push(cmb_lower_name(spec.name)) }
-    let order: Vec<i64> = Vec.new<i64>()
-    for i in 0u64..specs_all.len() { order.push(i.to_i64()) }
-    order.sort_by { a, b => std.text.cmp(lows[a.to_u64()].clone(), lows[b.to_u64()].clone()) }
-    let ordered: Vec<pypoe_blood.game.TableSpec> = Vec.new<pypoe_blood.game.TableSpec>()
-    for at in order { ordered.push(specs_all[at.to_u64()].clone()) }
-    let present: Map<str, bool> = Map.new<str, bool>()
-    for folder in ["Data/Balance", "Data"] {
-        let listed = try { std.sys.Fs.list("${root}/${folder}")? } catch {
-            std.sys.IoError { .. } => Vec.new<std.sys.DirEntry>()
-        }
-        for entry in listed { present.insert("${folder}/${entry.name}".clone(), true) }
-    }
+    let idx = pypoe_blood.storage.Index {}
+    let indexed = pypoe_blood.storage.index_present(root)
     let entries: Vec<pypoe_blood.release.TableFile> = Vec.new<pypoe_blood.release.TableFile>()
-    for spec in ordered.clone() {
-        let candidates = pypoe_blood.game.candidates(spec.name, spec.name, 2i64, "English", true)
-        let found = ""
-        for path in candidates.clone() {
-            if present.contains(path.clone()) { found = path.clone(); break }
+    if indexed {
+        let requested: Vec<str> = Vec.new<str>()
+        let scan = pypoe_blood.storage.DirectoryScan { game_id: 2i64 }
+        if !pypoe_blood.storage.index_data_scan(root, requested, mut idx, -1i64, mut scan, true) {
+            return rl_failure("OSError: Could not read the bundle index.")
         }
-        entries.push(pypoe_blood.release.TableFile { key: spec.name.clone(), path: found, known: spec.header >= 0i64, header: spec.header })
+        entries = pypoe_blood.release.discover_tables_paths(specs, scan.paths)
+    } else {
+        let lows: Vec<str> = Vec.new<str>()
+        for spec in specs { lows.push(cmb_lower_name(spec.name)) }
+        let order: Vec<i64> = Vec.new<i64>()
+        for i in 0u64..specs.len() { order.push(i.to_i64()) }
+        order.sort_by { a, b => std.text.cmp(lows[a.to_u64()], lows[b.to_u64()]) }
+        let present: Map<str, bool> = Map.new<str, bool>()
+        for folder in ["Data/Balance", "Data"] {
+            let listed = try { std.sys.Fs.list("${root}/${folder}")? } catch {
+                std.sys.IoError { .. } => Vec.new<std.sys.DirEntry>()
+            }
+            for entry in listed { present.insert("${folder}/${entry.name}".clone(), true) }
+        }
+        for at in order {
+            let spec = specs[at.to_u64()]
+            let candidates = pypoe_blood.game.candidates(spec.name, spec.name, 2i64, "English", true)
+            let found = ""
+            for path in candidates {
+                if present.contains(path.clone()) { found = path.clone(); break }
+            }
+            entries.push(pypoe_blood.release.TableFile { key: spec.name.clone(), path: found, known: spec.header >= 0i64, header: spec.header, description: spec.description.clone() })
+        }
     }
     let parent = pypoe_blood.source.parent_path(target)
     if parent.len() > 0u64 && parent != "." && parent != "/" {
@@ -566,7 +575,11 @@ pub fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         root: root.clone(), output: target.clone(), build: build.clone(), game_id: 2i64, language: "English", indexed: true,
     }
     let cat = pypoe_blood.release.Catalog {}
-    let err = pypoe_blood.release.build_catalog_with(input, entries, mut cat)
+    let err = if indexed {
+        pypoe_blood.release.build_catalog_with_index(input, entries, mut cat, idx)
+    } else {
+        pypoe_blood.release.build_catalog_with(input, entries, mut cat)
+    }
     if err.len() > 0u64 { return rl_failure(err) }
     let ready: i64 = 0i64
     let failed: i64 = 0i64
@@ -574,7 +587,24 @@ pub fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         if outcome.issue == 0i64 { ready += 1i64 } else if outcome.issue >= 2i64 { failed += 1i64 }
     }
     if !inv.quiet {
-        std.sys.Stdio.eprintln("Saved $ready tables to $target")
+        let raw_count = "${ready}"
+        let formatted = ""
+        if ready > -100i64 && ready < 1000i64 { formatted = raw_count.clone() }
+        else {
+            let lead = raw_count.len() % 3u64
+            if lead == 0u64 { lead = 3u64 }
+            for i in 0u64..raw_count.len() {
+                if i > 0u64 && (i - lead) % 3u64 == 0u64 { formatted.push(",") }
+                formatted.push_scalar(raw_count.byte(i).to_u32())
+            }
+        }
+        std.sys.Stdio.eprintln("Saved ${formatted} tables to $target")
+        let unindexed: Map<str, bool> = Map.new<str, bool>()
+        for item in cat.unindexed { unindexed.insert(item.table.clone(), true) }
+        let unindexed_tables = unindexed.len().to_i64()
+        if unindexed_tables > 0i64 {
+            std.sys.Stdio.eprintln("Check tables.json for ambiguous or missing keys in ${unindexed_tables} tables.")
+        }
         if failed > 0i64 || ready == 0i64 {
             std.sys.Stdio.eprintln("Check $target/tables.json for unreadable or missing tables.")
         }

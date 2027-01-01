@@ -61,6 +61,107 @@ pub fn rl_uniq_strings(node: std.json.Value) -> Vec<str> {
     out
 }
 
+priv struct UniqueLoad {
+    pub ok: bool = false
+    pub snap: UniqueSnapshot = UniqueSnapshot {}
+}
+
+priv fn uj_str_or(v: std.json.Cursor) -> str fails { std.json.Bad } {
+    let kind = v.kind()?
+    if !(kind is .Str) { return "" }
+    v.as_str()?
+}
+
+priv fn uj_string_list(v: std.json.Cursor) -> Vec<str> fails { std.json.Bad } {
+    let out: Vec<str> = Vec.new<str>()
+    if !(v.kind()? is .Array) { return out }
+    let cur = v
+    loop {
+        let elem = match cur.next_elem()? {
+            .Some(x) => x,
+            .None => break,
+        }
+        if elem.kind()? is .Str { out.push(elem.as_str()?) }
+    }
+    out
+}
+
+priv fn uj_row(v: std.json.Cursor) -> UniqueRow fails { std.json.Bad } {
+    let row = UniqueRow {}
+    let kind = v.kind()?
+    if !(kind is .Object) { return row }
+    let cur = v
+    loop {
+        let f = match cur.next_field()? {
+            .Some(x) => x,
+            .None => break,
+        }
+        if f.key_eq("name") { row.name = uj_str_or(f.value)? }
+        else if f.key_eq("class_id") { row.class_id = uj_str_or(f.value)? }
+        else if f.key_eq("base_item") { row.base_item = uj_str_or(f.value)? }
+        else if f.key_eq("implicit_mods") {
+            if f.value.kind()? is .Array { row.implicit_mods = uj_string_list(f.value)? }
+        } else if f.key_eq("explicit_mods") {
+            if f.value.kind()? is .Array { row.explicit_mods = uj_string_list(f.value)? }
+        } else if f.key_eq("is_corrupted") {
+            if f.value.kind()? is .Bool { row.is_corrupted = f.value.as_bool()? }
+        } else if f.key_eq("jewel_limit") {
+            if f.value.kind()? is .Number {
+                let n = try { f.value.as_i64()? } catch { std.json.Bad { .. } => 0i64 }
+                row.jewel_limit = n
+                row.has_jewel_limit = true
+            }
+        } else if f.key_eq("flavour_text") { row.flavour_text = uj_str_or(f.value)? }
+        else if f.key_eq("drop_info") { row.drop_info = uj_str_or(f.value)? }
+        else if f.key_eq("review_note") { row.review_note = uj_str_or(f.value)? }
+    }
+    row
+}
+
+priv fn uj_cursor_load(bytes: [u8]) -> UniqueLoad fails { std.json.Bad } {
+    let out = UniqueLoad {}
+    let root = std.json.Cursor.new(bytes)
+    if !(root.kind()? is .Object) { return out }
+    let cur = root
+    loop {
+        let f = match cur.next_field()? {
+            .Some(x) => x,
+            .None => break,
+        }
+        if f.key_eq("uniques") && !out.ok {
+            if f.value.kind()? is .Array {
+                let arr = f.value
+                loop {
+                    let elem = match arr.next_elem()? {
+                        .Some(x) => x,
+                        .None => break,
+                    }
+                    out.snap.rows.push(uj_row(elem)?)
+                }
+                out.ok = true
+            }
+        } else if f.key_eq("aliases") {
+            if f.value.kind()? is .Object {
+                let aliases = f.value
+                loop {
+                    let a = match aliases.next_field()? {
+                        .Some(x) => x,
+                        .None => break,
+                    }
+                    if a.value.kind()? is .Str {
+                        let key = a.key_str()?
+                        out.snap.aliases.push((key, a.value.as_str()?))
+                    }
+                }
+            }
+        }
+    }
+    if !cur.at_end() {
+        fail std.json.Bad { at: cur.offset(), field: .None, expected: "a JSON value", found: .Other }
+    }
+    out
+}
+
 pub fn rl_load_uniques(custom: str) -> (bool, UniqueSnapshot, str) needs { std.sys.Fs, std.sys.Env } {
     let path_found = rl_snapshot_path(custom)
     let path = path_found.0
@@ -75,53 +176,13 @@ pub fn rl_load_uniques(custom: str) -> (bool, UniqueSnapshot, str) needs { std.s
         std.sys.IoError { .. } => return (false, UniqueSnapshot {}, "Cannot read unique data file: $path"),
         std.Malformed { .. } => return (false, UniqueSnapshot {}, "Cannot read unique data file: $path"),
     }
-    let parsed = gr_json_parse(text)
-    if parsed.1.len() > 0u64 { return (false, UniqueSnapshot {}, "Invalid unique data file \"$path\": ${parsed.1}") }
-    let uniques_opt = gr_jfield(parsed.0, "uniques")
-    if uniques_opt.is_none() {
-        return (false, UniqueSnapshot {}, "Unique data file \"$path\" has no uniques list. Use a JSON object with a \"uniques\" array.")
+    let loaded = try { uj_cursor_load(std.bytes.of_str(text).view_of())? } catch {
+        std.json.Bad { .. } => return (false, UniqueSnapshot {}, "Invalid unique data file \"${path}\": Invalid JSON")
     }
-    let arr = gr_jarray(uniques_opt.unwrap_or(.Null))
-    if !arr.0 { return (false, UniqueSnapshot {}, "Unique data file \"$path\" has no uniques list. Use a JSON object with a \"uniques\" array.") }
-    let snap = UniqueSnapshot {}
-    for node in arr.1 {
-        let row = UniqueRow {}
-        row.name = field(node, "name")
-        row.class_id = field(node, "class_id")
-        row.base_item = field(node, "base_item")
-        let imp = gr_jfield(node, "implicit_mods")
-        if imp.is_some() { row.implicit_mods = rl_uniq_strings(imp.unwrap_or(.Null)) }
-        let exp = gr_jfield(node, "explicit_mods")
-        if exp.is_some() { row.explicit_mods = rl_uniq_strings(exp.unwrap_or(.Null)) }
-        let cor = gr_jfield(node, "is_corrupted")
-        if cor.is_some() {
-            let b = gr_jbool(cor.unwrap_or(.Null))
-            if b.1 { row.is_corrupted = b.0 }
-        }
-        let jl = gr_jfield(node, "jewel_limit")
-        if jl.is_some() && !gr_is_null(jl.clone().unwrap_or(.Null)) {
-            let n = gr_ji64(jl.unwrap_or(.Null))
-            if n.1 { row.jewel_limit = n.0; row.has_jewel_limit = true }
-        }
-        row.flavour_text = field(node, "flavour_text")
-        row.drop_info = field(node, "drop_info")
-        row.review_note = field(node, "review_note")
-        snap.rows.push(row)
+    if !loaded.ok {
+        return (false, UniqueSnapshot {}, "Unique data file \"${path}\" has no uniques list. Use a JSON object with a \"uniques\" array.")
     }
-    let aliases_opt = gr_jfield(parsed.0, "aliases")
-    if aliases_opt.is_some() {
-        match aliases_opt.unwrap_or(.Null) {
-            .Object { keys, values } => {
-                for i in 0u64..keys.len() {
-                    let v = values.get(i)
-                    let s = gr_jstr(v)
-                    if s.1 { snap.aliases.push((keys.get(i).clone(), s.0)) }
-                }
-            }
-            _ => {},
-        }
-    }
-    (true, snap, "")
+    (true, loaded.snap, "")
 }
 
 pub fn rl_ascii_fold(text: str) -> str {
@@ -184,8 +245,8 @@ pub fn rl_natural_cmp(a: str, b: str) -> std.Ordering {
 
 pub fn rl_unique_alias_target(snap: UniqueSnapshot, name: str) -> str {
     let folded = rl_ascii_fold(name)
-    for entry in snap.aliases.clone() {
-        if rl_ascii_fold(entry.0) == folded { return entry.1.clone() }
+    for i in 0u64..snap.aliases.len() {
+        if rl_ascii_fold(snap.aliases[i].0) == folded { return snap.aliases[i].1.clone() }
     }
     ""
 }
@@ -197,32 +258,38 @@ pub fn rl_unique_search(snap: UniqueSnapshot, query: str) -> Vec<str> {
     let plain = rl_strip_search(q)
     let scores: Vec<i64> = Vec.new<i64>()
     if needle.len() == 0u64 {
-        for row in snap.rows.clone() { names.push(row.name.clone()); scores.push(0i64) }
+        for i in 0u64..snap.rows.len() { names.push(snap.rows[i].name.clone()); scores.push(0i64) }
     } else {
-        for row in snap.rows.clone() {
-            let text = rl_ascii_fold(row.name)
-            let key = rl_strip_search(row.name)
+        let alias_fold: Vec<str> = Vec.new<str>()
+        let alias_plain: Vec<str> = Vec.new<str>()
+        let alias_target: Vec<str> = Vec.new<str>()
+        for i in 0u64..snap.aliases.len() {
+            alias_fold.push(rl_ascii_fold(snap.aliases[i].0))
+            alias_plain.push(rl_strip_search(snap.aliases[i].0))
+            alias_target.push(rl_ascii_fold(snap.aliases[i].1))
+        }
+        for i in 0u64..snap.rows.len() {
+            let name = snap.rows[i].name.clone()
+            let text = rl_ascii_fold(name)
+            let key = rl_strip_search(name)
             let mut_score: i64 = -1i64
             if text == needle { mut_score = 0i64 }
             else if text.contains(needle) { mut_score = 1i64 }
             else if plain.len() > 0u64 && key.contains(plain) { mut_score = if key == plain { 0i64 } else { 2i64 } }
             if mut_score < 0i64 {
-                for entry in snap.aliases.clone() {
-                    let alias_fold = rl_ascii_fold(entry.0)
-                    let alias_key = rl_strip_search(entry.0)
-                    let alias_hit = alias_fold.contains(needle)
-                        || (plain.len() > 0u64 && (plain == alias_key || alias_key.contains(plain)))
-                    if alias_hit && rl_ascii_fold(entry.1) == text {
-                        if alias_fold == needle || (plain.len() > 0u64 && plain == alias_key) { mut_score = 0i64 }
+                for j in 0u64..alias_fold.len() {
+                    let alias_hit = alias_fold[j].contains(needle)
+                        || (plain.len() > 0u64 && (plain == alias_plain[j] || alias_plain[j].contains(plain)))
+                    if alias_hit && alias_target[j] == text {
+                        if alias_fold[j] == needle || (plain.len() > 0u64 && plain == alias_plain[j]) { mut_score = 0i64 }
                         else { mut_score = 2i64 }
                         break
                     }
                 }
             }
-            if mut_score >= 0i64 { names.push(row.name.clone()); scores.push(mut_score) }
+            if mut_score >= 0i64 { names.push(name); scores.push(mut_score) }
         }
     }
-    // Insertion sort by (score, natural name).
     for a in 1u64..names.len() {
         let key_name = names[a].clone()
         let key_score = scores[a]
@@ -230,7 +297,7 @@ pub fn rl_unique_search(snap: UniqueSnapshot, query: str) -> Vec<str> {
         while b > 0u64 {
             let prev = b - 1u64
             let after = scores[prev] > key_score
-                || (scores[prev] == key_score && rl_natural_cmp(names[prev].clone(), key_name) == .Greater)
+                || (scores[prev] == key_score && rl_natural_cmp(names[prev], key_name) == .Greater)
             if !after { break }
             names[b] = names[prev].clone()
             scores[b] = scores[prev]

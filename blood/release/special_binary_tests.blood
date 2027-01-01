@@ -41,7 +41,7 @@ fn sb_empty() -> Vec<u8> {
 }
 
 test "builder materializes languages and empty tables without losing bytes" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let td = std.test.TempDir.with_prefix("bloodreleasebin")?
         let root = td.path().clone()
         let language = sb_languages()
@@ -106,4 +106,37 @@ test "catalog primitives validate patches, keys and digests" {
     assert !valid_digest("short")
     assert ascii_lower("ABCz1") == "abcz1"
     assert catalog_digest("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+}
+
+test "indexed table discovery keeps canonical candidate paths and preference order" {
+    let specs: Vec<pypoe_blood.game.TableSpec> = [
+        pypoe_blood.game.TableSpec { name: "Alpha.dat", header: 1i64, description: "A" },
+        pypoe_blood.game.TableSpec { name: "Beta.dat", header: 2i64, description: "B" },
+        pypoe_blood.game.TableSpec { name: "Gamma.dat", header: 3i64, description: "C" },
+    ]
+    let dirs: Vec<str> = ["data/alpha.dat64", "data/balance/alpha.datc64", "data/beta.dat", "data/extra.dat", "data/french/alpha.datc64", "metadata/other.dat"]
+    let out = discover_tables_paths(specs, dirs)
+    assert out.len() == 4u64
+    assert out[0u64].key == "Alpha.dat" && out[0u64].path == "Data/Balance/Alpha.datc64" && out[0u64].known
+    assert out[1u64].key == "Beta.dat" && out[1u64].path == "Data/Beta.dat"
+    assert out[2u64].key == "extra.dat" && out[2u64].path == "Data/extra.dat" && !out[2u64].known
+    assert out[3u64].key == "Gamma.dat" && out[3u64].path == "" && out[3u64].known
+}
+
+test "catalog outcome index rejects duplicate outcomes and resets" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodreleaseoutcome")?
+        let cat = Catalog {}
+        let none: Vec<str> = []
+        init(mut cat, td.path().clone(), "1.0", 196608i64, none, "")
+        assert record_issue(mut cat, "A", .Absent) == ""
+        assert record_issue(mut cat, "A", .Unknown) == "Duplicate table outcome: A"
+        assert cat.outcome_index.contains("A")
+        assert record_issue(mut cat, "B", .Error) == ""
+        assert cat.outcomes.len() == 2u64
+        init(mut cat, td.path().clone(), "1.0", 196608i64, none, "")
+        assert !cat.outcome_index.contains("A")
+        assert record_issue(mut cat, "A", .Absent) == ""
+        td.close_quiet()
+    }
 }

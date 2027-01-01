@@ -12,6 +12,7 @@ pub struct TableFile {
     pub path: str = ""
     pub known: bool = false
     pub header: i64 = -1i64
+    pub description: str = ""
 }
 
 pub struct BuildInput {
@@ -44,14 +45,14 @@ fn table_name(key: str) -> str {
 }
 
 fn lowercase_arena(text: str) -> str {
-    let out = ""
+    let b = std.bytes.Bytes.new()
     for i in 0u64..text.len() {
         let c = text.byte(i)
-        if c == 92u8 { out.push("/") }
-        else if c >= 65u8 && c <= 90u8 { std.text.push_scalar(mut out, (c + 32u8).to_u32()) }
-        else { out = "${out}${text[i..i + 1u64]}" }
+        if c == 92u8 { b.push_byte(47u8) }
+        else if c >= 65u8 && c <= 90u8 { b.push_byte(c + 32u8) }
+        else { b.push_byte(c) }
     }
-    out
+    b.to_str() ?? ""
 }
 
 /// Discover table files in casefold order, using the supplied existence check.
@@ -60,6 +61,7 @@ pub fn discover_tables(specs: Vec<pypoe_blood.game.TableSpec>, directories: Vec<
     let keys: Vec<str> = []
     let lowers: Vec<str> = []
     let headers: Vec<i64> = []
+    let descriptions: Vec<str> = []
     let index: Map<str, i64> = Map.new<str, i64>()
     for spec in specs {
         if !spec.name.ends_with(".dat") { continue }
@@ -69,12 +71,14 @@ pub fn discover_tables(specs: Vec<pypoe_blood.game.TableSpec>, directories: Vec<
             .Some(at) => {
                 keys[at.to_u64()] = key.clone()
                 headers[at.to_u64()] = spec.header
+                descriptions[at.to_u64()] = spec.description.clone()
             },
             .None => {
                 index.insert(lower.clone(), keys.len().to_i64())
                 keys.push(key.clone())
                 lowers.push(lower)
                 headers.push(spec.header)
+                descriptions.push(spec.description.clone())
             },
         }
     }
@@ -96,31 +100,95 @@ pub fn discover_tables(specs: Vec<pypoe_blood.game.TableSpec>, directories: Vec<
             keys.push(key.clone())
             lowers.push(lower)
             headers.push(-1i64)
+            descriptions.push("")
         }
     }
     let order: Vec<i64> = []
     for i in 0u64..keys.len() { order.push(i.to_i64()) }
-    for i in 1u64..order.len() {
-        let j = i
-        while j > 0u64 && std.text.cmp(lowers[order[j].to_u64()].clone(), lowers[order[j - 1u64].to_u64()].clone()) == .Less {
-            let tmp = order[j]
-            order[j] = order[j - 1u64]
-            order[j - 1u64] = tmp
-            j -= 1u64
-        }
-    }
+    order.sort_by { a, b => std.text.cmp(lowers[a.to_u64()], lowers[b.to_u64()]) }
     for idx in order {
         let i = idx.to_u64()
         let key = keys[i]
         let candidates = table_candidates(key)
         let present = for path in candidates {
             if exists(path) {
-                out.push(TableFile { key: key.clone(), path: path.clone(), known: headers[i] >= 0i64, header: headers[i] })
+                out.push(TableFile { key: key.clone(), path: path.clone(), known: headers[i] >= 0i64, header: headers[i], description: descriptions[i].clone() })
                 break true
             }
         } else { false }
-        if !present { out.push(TableFile { key: key.clone(), path: "", known: headers[i] >= 0i64, header: headers[i] }) }
+        if !present { out.push(TableFile { key: key.clone(), path: "", known: headers[i] >= 0i64, header: headers[i], description: descriptions[i].clone() }) }
     }
+}
+
+pub fn discover_tables_paths(specs: Vec<pypoe_blood.game.TableSpec>, directories: Vec<str>) -> Vec<TableFile> {
+    let out: Vec<TableFile> = []
+    let keys: Vec<str> = []
+    let lowers: Vec<str> = []
+    let headers: Vec<i64> = []
+    let descriptions: Vec<str> = []
+    let index: Map<str, i64> = Map.new<str, i64>()
+    for spec in specs {
+        if !spec.name.ends_with(".dat") { continue }
+        let key = spec.name
+        let lower = lowercase_arena(key)
+        match index.lookup(lower.clone()) {
+            .Some(at) => {
+                keys[at.to_u64()] = key.clone()
+                headers[at.to_u64()] = spec.header
+                descriptions[at.to_u64()] = spec.description.clone()
+            },
+            .None => {
+                index.insert(lower.clone(), keys.len().to_i64())
+                keys.push(key.clone())
+                lowers.push(lower)
+                headers.push(spec.header)
+                descriptions.push(spec.description.clone())
+            },
+        }
+    }
+    let best_rank: Map<str, i64> = Map.new<str, i64>()
+    for path in directories {
+        let folded = lowercase_arena(path)
+        if !folded.starts_with("data/") { continue }
+        let rest = "${folded[5u64..]}"
+        let slash = rest.find("/") catch { std.NotFound { .. } => u64.MAX }
+        let has_slash = slash != u64.MAX
+        let base = if !has_slash { rest.clone() } else if rest.starts_with("balance/") && !rest[8u64..].contains("/") { "${rest[8u64..]}" } else { continue }
+        let suffix_rank = if base.ends_with(".datc64") { 0i64 } else if base.ends_with(".dat64") { 1i64 } else if base.ends_with(".dat") { 2i64 } else { continue }
+        let folder_rank = if !has_slash { 1i64 } else { 0i64 }
+        let rank = folder_rank * 3i64 + suffix_rank
+        let key = table_key_from_path(path)
+        let lower = lowercase_arena(key)
+        if index.lookup(lower.clone()).is_none() {
+            index.insert(lower.clone(), keys.len().to_i64())
+            keys.push(key.clone())
+            lowers.push(lower.clone())
+            headers.push(-1i64)
+            descriptions.push("")
+        }
+        let better = match best_rank.lookup(lower.clone()) {
+            .Some(old) => rank < old,
+            .None => true,
+        }
+        if better { best_rank.insert(lower.clone(), rank) }
+    }
+    let order: Vec<i64> = []
+    for i in 0u64..keys.len() { order.push(i.to_i64()) }
+    order.sort_by { a, b => std.text.cmp(lowers[a.to_u64()], lowers[b.to_u64()]) }
+    for idx_o in order {
+        let i = idx_o.to_u64()
+        let key = keys[i]
+        let lower = lowers[i]
+        let path = match best_rank.lookup(lower.clone()) {
+            .Some(rank) => {
+                let candidates = table_candidates(key)
+                if rank >= 0i64 && rank < candidates.len().to_i64() { candidates[rank.to_u64()].clone() } else { "" }
+            },
+            .None => "",
+        }
+        out.push(TableFile { key: key.clone(), path: path, known: headers[i] >= 0i64, header: headers[i], description: descriptions[i].clone() })
+    }
+    out
 }
 
 fn table_key_from_path(path: str) -> str {
@@ -151,21 +219,29 @@ fn json_spaces(mut out: str, n: i64) {
 fn json_string(mut out: str, text: str) {
     let hex = "0123456789abcdef"
     out.push_byte(34u8)
-    for i in 0u64..text.len() {
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i < text.len() {
         let c = text.byte(i)
-        if c == 34u8 { out.push("\\\"") }
-        else if c == 92u8 { out.push("\\\\") }
-        else if c == 8u8 { out.push("\\b") }
-        else if c == 12u8 { out.push("\\f") }
-        else if c == 10u8 { out.push("\\n") }
-        else if c == 13u8 { out.push("\\r") }
-        else if c == 9u8 { out.push("\\t") }
-        else if c < 32u8 {
-            out.push("\\u00")
-            std.text.push_scalar(mut out, hex.byte(c.to_u64() / 16u64).to_u32())
-            std.text.push_scalar(mut out, hex.byte(c.to_u64() % 16u64).to_u32())
-        } else { out.push(text[i..i + 1u64]) }
+        if c == 34u8 || c == 92u8 || c < 32u8 {
+            if i > start { out.push(text[start..i]) }
+            if c == 34u8 { out.push("\\\"") }
+            else if c == 92u8 { out.push("\\\\") }
+            else if c == 8u8 { out.push("\\b") }
+            else if c == 12u8 { out.push("\\f") }
+            else if c == 10u8 { out.push("\\n") }
+            else if c == 13u8 { out.push("\\r") }
+            else if c == 9u8 { out.push("\\t") }
+            else {
+                out.push("\\u00")
+                std.text.push_scalar(mut out, hex.byte(c.to_u64() / 16u64).to_u32())
+                std.text.push_scalar(mut out, hex.byte(c.to_u64() % 16u64).to_u32())
+            }
+            start = i + 1u64
+        }
+        i += 1u64
     }
+    if text.len() > start { out.push(text[start..]) }
     out.push_byte(34u8)
 }
 
@@ -372,11 +448,11 @@ fn is_empty_marker(raw: [u8]) -> bool {
     true
 }
 
-fn add_table(input: BuildInput, mut cat: Catalog, entry: TableFile, raw: Vec<u8>, name: str, mut row: JsonObj, mut ds: Dataset) -> str needs { std.sys.Fs } {
+fn add_table(input: BuildInput, mut cat: Catalog, entry: TableFile, raw: Vec<u8>, name: str, mut row: JsonObj, mut ds: Dataset, keys: Map<str, str>) -> str needs { std.sys.Fs } {
     json_prop_string(mut row, "sha256", catalog_digest_bytes(raw.view_of()))
     let failure = ""
     if entry.known {
-        failure = add_known_table(mut cat, name, raw, entry, input, mut row, mut ds)
+        failure = add_known_table(mut cat, name, raw, entry, input, mut row, mut ds, keys)
     } else {
         let lower = ascii_lower(entry.path)
         if lower == "data/balance/languages.dat" {
@@ -458,12 +534,18 @@ fn header_links(header: i64, fields: Vec<str>, mut links: Vec<ColumnLink>) -> bo
     }
 }
 
-fn add_known_table(mut cat: Catalog, name: str, raw: Vec<u8>, entry: TableFile, input: BuildInput, mut row: JsonObj, mut ds: Dataset) -> str needs { std.sys.Fs } {
+fn add_known_table(mut cat: Catalog, name: str, raw: Vec<u8>, entry: TableFile, input: BuildInput, mut row: JsonObj, mut ds: Dataset, keys: Map<str, str>) -> str needs { std.sys.Fs } {
     let word: i64 = if entry.path.ends_with(".datc64") || entry.path.ends_with(".dat64") { 8i64 } else { 4i64 }
-    let columns = pypoe_blood.game.schema(2i64, input.build, name, word) catch {
-        std.sys.IoError { .. } => return "ValueError: Invalid DAT layout or header",
-        std.Malformed { .. } => return "ValueError: Invalid DAT layout or header",
-        pypoe_blood.game.GameError.Failure { .. } => return "ValueError: Invalid DAT layout or header",
+    let columns = if entry.description.len() > 0u64 {
+        pypoe_blood.game.layout(entry.description, word, name) catch {
+            pypoe_blood.game.GameError.Failure { .. } => return "ValueError: Invalid DAT layout or header",
+        }
+    } else {
+        pypoe_blood.game.schema(2i64, input.build, name, word) catch {
+            std.sys.IoError { .. } => return "ValueError: Invalid DAT layout or header",
+            std.Malformed { .. } => return "ValueError: Invalid DAT layout or header",
+            pypoe_blood.game.GameError.Failure { .. } => return "ValueError: Invalid DAT layout or header",
+        }
     }
     let table = pypoe_blood.game.open_dat(raw, columns, word)
     if table.width == 0i64 { return "ValueError: Invalid DAT layout or header" }
@@ -474,8 +556,15 @@ fn add_known_table(mut cat: Catalog, name: str, raw: Vec<u8>, entry: TableFile, 
         types.push(col.encoding.clone())
     }
     json_prop_strings(mut row, "fields", fields)
-    let key = ""
-    for field in fields { if field == "Id" { key = "Id"; break } }
+    let from_schema = match keys.lookup(name.clone()) {
+        .Some(v) => v.clone(),
+        .None => "",
+    }
+    let key = if from_schema.len() > 0u64 && from_schema != "-" { from_schema } else {
+        let fallback = ""
+        for field in fields { if field == "Id" { fallback = "Id"; break } }
+        fallback
+    }
     let arena = ""
     let cells: Vec<Cell> = []
     let failed = table_cells(table, name, mut arena, mut cells)
@@ -518,15 +607,26 @@ fn mat_cells(table: pypoe_blood.formats.MatTable, mut arena: str, mut cells: Vec
     }
 }
 
-fn add_mat_table(mut cat: Catalog, name: str, raw: Vec<u8>, mut row: JsonObj, mut ds: Dataset) -> str {
-    // formats::parse_mat_table is private to the formats namespace; this
-    // adapter reports the neutral error until the formats port exposes it.
+fn add_mat_table(mut cat: Catalog, name: str, raw: Vec<u8>, mut row: JsonObj, mut ds: Dataset) -> str needs { std.sys.Fs } {
     let fields: Vec<str> = ["Section", "Key", "Unknown0", "Offset", "Words"]
-    let _types: Vec<str> = ["uint", "ulong", "ulong", "uint", "ref|list|ushort"]
+    let types: Vec<str> = ["uint", "ulong", "ulong", "uint", "ref|list|ushort"]
     json_prop_string(mut row, "layout", "mat_table")
     json_prop_strings(mut row, "fields", fields)
-    if raw.len() < 4u64 { return "ValueError: Truncated mat_table header" }
-    "ValueError: mat_table readers live in formats::parse_mat_table"
+    let parsed = pypoe_blood.formats.MatTable {}
+    let ok = pypoe_blood.formats.parse_mat_table(raw.view_of(), mut parsed)
+    let arena = ""
+    let cells: Vec<Cell> = []
+    if !ok {
+        mat_cells(parsed, mut arena, mut cells)
+        if cells.len() > 0u64 {
+            let partial = Dataset {}
+            let ignored = add_rows(mut cat, name, fields, types, "", cells, parsed.records.len().to_i64() + 1i64, mut partial, [])
+            let _ = ignored
+        }
+        return "ValueError: ${parsed.error}"
+    }
+    mat_cells(parsed, mut arena, mut cells)
+    add_table_cells(mut cat, name, fields, types, "", cells, parsed.records.len().to_i64(), mut ds)
 }
 
 fn b_u16(raw: [u8], at: u64) -> (u16, bool) {
@@ -601,7 +701,16 @@ fn add_empty_table(mut cat: Catalog, name: str, mut row: JsonObj, mut ds: Datase
     add_table_cells(mut cat, name, [], [], "", [], -1i64, mut ds)
 }
 
-pub fn build_catalog_with(input: BuildInput, entries: Vec<TableFile>, mut cat: Catalog) -> str needs { std.sys.Fs } {
+pub fn build_catalog_with(input: BuildInput, entries: Vec<TableFile>, mut cat: Catalog) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let idx = pypoe_blood.storage.Index {}
+    build_catalog_impl(input, entries, mut cat, idx, false)
+}
+
+pub fn build_catalog_with_index(input: BuildInput, entries: Vec<TableFile>, mut cat: Catalog, idx: pypoe_blood.storage.Index) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    build_catalog_impl(input, entries, mut cat, idx, true)
+}
+
+fn build_catalog_impl(input: BuildInput, entries: Vec<TableFile>, mut cat: Catalog, idx: pypoe_blood.storage.Index, use_index: bool) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let invalid = validate_input(input)
     if invalid.len() > 0u64 { return invalid }
     if cat.directory.len() > 0u64 || cat.build.len() > 0u64 || cat.outcomes.len() > 0u64 {
@@ -612,35 +721,58 @@ pub fn build_catalog_with(input: BuildInput, entries: Vec<TableFile>, mut cat: C
     cat.layout_digest = layout_digest_for(input.build)
     cat.page_bytes = BUILDER_PAGE_BYTES
     cat.has_expected = entries.len() > 0u64
+    let keys = pypoe_blood.game.schema_keys(2i64, input.build) catch {
+        std.sys.IoError { .. } => Map.new<str, str>(),
+        std.Malformed { .. } => Map.new<str, str>(),
+    }
     for entry in entries { cat.expected.push(table_name(entry.key)) }
     let records = ""
     records.push_byte(123u8)
     let first_record = true
     for entry in entries {
         let name = table_name(entry.key)
+        if entry.path.len() == 0u64 {
+            let recorded = record_issue(mut cat, name.clone(), .Absent)
+            if recorded.len() > 0u64 { return "ValueError: $recorded" }
+            if !first_record { records.push_byte(44u8) }
+            first_record = false
+            records.push("\n  ")
+            json_string(mut records, name)
+            records.push(": {\n    \"path\": null,\n    \"status\": \"absent\"\n  }")
+            continue
+        }
         let before = cat.shards.len()
         let row = JsonObj { indent: 4i64 }
         json_prop(mut row, "path")
-        if entry.path.len() > 0u64 { json_string(mut row.text, entry.path) } else { row.text.push("null") }
+        json_string(mut row.text, entry.path)
         let failure = ""
-        if entry.path.len() == 0u64 {
-            let recorded = record_issue(mut cat, name, .Absent)
-            if recorded.len() > 0u64 { return "ValueError: $recorded" }
-            json_prop_string(mut row, "status", "absent")
+        let read = if use_index {
+            let got = pypoe_blood.storage.load(input.root, entry.path, idx)
+            (got.0, got.1)
         } else {
-            let read = read_file_bytes("${input.root}/${entry.path}")
-            if !read.1 {
-                failure = "OSError: Specified file '${entry.path}' can not be found in the Index, content.ggpk or disk"
-            } else {
-                let ds = Dataset {}
-                failure = add_table(input, mut cat, entry, read.0, name, mut row, mut ds)
+            read_file_bytes("${input.root}/${entry.path}")
+        }
+        if !read.1 {
+            failure = "OSError: Specified file '${entry.path}' can not be found in the Index, content.ggpk or disk"
+            if use_index {
+                let bundle = pypoe_blood.storage.bundle_number(idx, entry.path)
+                let bundle_file = pypoe_blood.storage.bundle_name(idx, bundle)
+                if bundle_file.len() > 0u64 {
+                    let loc = pypoe_blood.storage.Region {}
+                    if pypoe_blood.storage.bundle_source(input.root, "${bundle_file}.bundle.bin", mut loc) == 0i64 {
+                        failure = "${failure}MissingBundleError: Bundle \"Bundles2/${bundle_file}.bundle.bin\" for \"${entry.path}\" is missing"
+                    }
+                }
             }
+        } else {
+            let ds = Dataset {}
+            failure = add_table(input, mut cat, entry, read.0, name.clone(), mut row, mut ds, keys)
         }
         if failure.len() > 0u64 {
             let rollback_error = rollback_shards(mut cat, before)
             if rollback_error.len() > 0u64 { return rollback_error }
             let issue = if failure.starts_with(UNKNOWN_LAYOUT_REASON) { CatalogIssue.Unknown } else { CatalogIssue.Error }
-            let recorded = record_issue(mut cat, name, issue)
+            let recorded = record_issue(mut cat, name.clone(), issue)
             if recorded.len() > 0u64 { return "ValueError: $recorded" }
             json_prop_string(mut row, "status", issue_name(issue))
             json_prop_string(mut row, "reason", failure)
@@ -720,10 +852,12 @@ fn layout_digest_for(patch: str) -> str needs { std.sys.Fs } {
         if line.len() < 3u64 || !line.starts_with(prefix) || line.byte(1u64) != 9u8 { continue }
         let parts = "${line[2u64..]}".split("\t")
         if parts.len() < 2u64 { continue }
+        if !pypoe_blood.game.at_least(patch, parts[0]) { continue }
         if selected_version != parts[0] {
             selected_version = parts[0].clone()
-            selected = "${parts[1]}"
+            selected = ""
         }
+        selected = "${parts[1]}"
     }
     selected
 }

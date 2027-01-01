@@ -191,6 +191,10 @@ pub fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Comman
                 }
                 let canonical = spec.1
                 let takes = spec.2
+                if canonical == "--rows" && command.program == "pypoe item export" {
+                    return (2i64, inv, RootError.Usage { route: rl_route_label(command.program),
+                        message: "unrecognized arguments: --rows\nDid you mean '--rows'?" })
+                }
                 if !rl_repeatable(command, canonical) && rl_has(inv.options, canonical) {
                     if inv.pending_duplicate.len() == 0u64 { inv.pending_duplicate = canonical.clone() }
                 }
@@ -213,7 +217,22 @@ pub fn rl_parse_level(args: Vec<str>, index: CommandIndex, start_command: Comman
                         return (2i64, inv, RootError.Usage { route: rl_route_label(command.program),
                             message: "argument ${rl_option_label(canonical)}: expected a non-blank value" })
                     }
-                    rl_add(mut inv.options, canonical, value, false)
+                    if canonical == "--rows" {
+                        if i >= args.len() {
+                            return (2i64, inv, RootError.Usage { route: rl_route_label(command.program),
+                                message: "argument --rows: expected 2 arguments" })
+                        }
+                        let second = args[i].clone()
+                        i += 1u64
+                        if second.trim().len() == 0u64 {
+                            return (2i64, inv, RootError.Usage { route: rl_route_label(command.program),
+                                message: "argument --rows: expected a non-blank value" })
+                        }
+                        rl_add(mut inv.options, canonical, value, false)
+                        rl_add(mut inv.options, canonical, second, false)
+                    } else {
+                        rl_add(mut inv.options, canonical, value, false)
+                    }
                 } else {
                     if eq != u64.MAX {
                         return (2i64, inv, rl_unknown_error(command, arg))

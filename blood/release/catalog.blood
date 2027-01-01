@@ -45,6 +45,7 @@ pub struct Catalog {
     pub layout_digest: str = ""
     pub shards: Vec<Shard> = []
     pub outcomes: Vec<Outcome> = []
+    pub outcome_index: Map<str, i64> = Map.new<str, i64>()
     pub unindexed: Vec<UnindexedRow> = []
 }
 
@@ -177,20 +178,26 @@ pub fn append_u64(mut out: str, value: u64) {
 
 pub fn lua_quote(mut out: str, text: str) {
     out.push_byte(34u8)
-    for i in 0u64..text.len() {
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i < text.len() {
         let c = text.byte(i)
-        if c < 32u8 || c == 127u8 {
-            out.push("\\")
-            std.text.push_scalar(mut out, (48u8 + c / 100u8).to_u32())
-            std.text.push_scalar(mut out, (48u8 + (c / 10u8) % 10u8).to_u32())
-            std.text.push_scalar(mut out, (48u8 + c % 10u8).to_u32())
-        } else if c == 34u8 || c == 92u8 {
-            std.text.push_scalar(mut out, 92u32)
-            std.text.push_scalar(mut out, c.to_u32())
-        } else {
-            out.push(text[i..i + 1u64])
+        if c < 32u8 || c == 127u8 || c == 34u8 || c == 92u8 {
+            if i > start { out.push(text[start..i]) }
+            if c < 32u8 || c == 127u8 {
+                out.push("\\")
+                out.push_byte(48u8 + c / 100u8)
+                out.push_byte(48u8 + (c / 10u8) % 10u8)
+                out.push_byte(48u8 + c % 10u8)
+            } else {
+                out.push_byte(92u8)
+                out.push_byte(c)
+            }
+            start = i + 1u64
         }
+        i += 1u64
     }
+    if text.len() > start { out.push(text[start..]) }
     out.push_byte(34u8)
 }
 
@@ -337,6 +344,7 @@ pub fn init(mut cat: Catalog, directory: str, build: str, page_bytes: i64, expec
     cat.layout_digest = layout_digest.clone()
     cat.shards.clear()
     cat.outcomes.clear()
+    cat.outcome_index = Map.new<str, i64>()
     cat.unindexed.clear()
 }
 
@@ -409,23 +417,21 @@ pub fn store(mut cat: Catalog, body: str, mut out: Vec<u8>) -> str needs { std.s
 }
 
 pub fn record_issue(mut cat: Catalog, name: str, issue: CatalogIssue) -> str {
-    for o in cat.outcomes {
-        if o.name == name { return "Duplicate table outcome: $name" }
-    }
+    if cat.outcome_index.contains(name.clone()) { return "Duplicate table outcome: $name" }
     let code = match issue { .Absent => 1i64, .Unknown => 2i64, .Error => 3i64 }
+    cat.outcome_index.insert(name.clone(), cat.outcomes.len().to_i64())
     cat.outcomes.push(Outcome { name: name.clone(), issue: code })
     ""
 }
 
 pub fn record_dataset(mut cat: Catalog, name: str, ds: Dataset) -> str {
-    for o in cat.outcomes {
-        if o.name == name { return "Duplicate table outcome: $name" }
-    }
+    if cat.outcome_index.contains(name.clone()) { return "Duplicate table outcome: $name" }
     let invalid = dataset_error(ds)
     if invalid.len() > 0u64 { return invalid }
     if ds.name != name || ds.build != cat.build || find_shard(cat, ds.digest) < 0i64 {
         return "Dataset does not belong to this catalog: $name"
     }
+    cat.outcome_index.insert(name.clone(), cat.outcomes.len().to_i64())
     cat.outcomes.push(Outcome { name: name.clone(), issue: 0i64, dataset: ds.clone() })
     ""
 }
@@ -636,7 +642,7 @@ priv fn directory_literal(fields: Vec<str>, types: Vec<str>, key: str, count: i6
             lua_quote(mut out, part.digest)
             out.push_byte(125u8)
         }
-        out.push("},\"keyParts\"]={")
+        out.push("},[\"keyParts\"]={")
         let first_key = true
         for part in parts {
             if part.kind != 1i64 { continue }
@@ -702,7 +708,6 @@ pub fn add_rows(mut cat: Catalog, name: str, fields: Vec<str>, types: Vec<str>, 
             emit_parts(mut cat, entries, 0i64, mut parts, mut emit_error)
             if emit_error.len() > 0u64 { return emit_error }
             lines.clear()
-            size = 0i64
         }
     }
     if expected >= 0i64 && count != expected { return "${name}: decoded row count differs from the DAT header" }
@@ -820,15 +825,7 @@ pub fn manifest(cat: Catalog, previous: Manifest) -> str {
         let found = for t in tables { if t.name == old.name { break true } } else { false }
         if !found { tables.push(old.clone()) }
     }
-    for i in 1u64..tables.len() {
-        let j = i
-        while j > 0u64 && tables[j].name < tables[j - 1u64].name {
-            let tmp = tables[j].clone()
-            tables[j] = tables[j - 1u64].clone()
-            tables[j - 1u64] = tmp
-            j -= 1u64
-        }
-    }
+    tables.sort_by { a, b => std.text.cmp(a.name, b.name) }
     let body = ""
     body.push("return {format=1,build=")
     lua_quote(mut body, cat.build)

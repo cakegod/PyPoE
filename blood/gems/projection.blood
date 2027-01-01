@@ -236,22 +236,10 @@ fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, lev
     }
     let help = ""
     let chain_err = ""
-    let class_id = gem_table_text(classes, cls, "Id")
-    if class_id == "UncutSkillGemStackable" || class_id == "UncutSupportGemStackable" || class_id == "UncutReservationGemStackable" {
-        let cache: Map<str, Vec<u8>> = Map.new<str, Vec<u8>>()
-        let ok_id = gem_it_chain_cached(s.client.root, files, base_id.clone(), mut cache, mut tags, mut help, false, mut chain_err)
-        let ok_parent = gem_it_chain_cached(s.client.root, files, gem_table_text(base, pick.base, "InheritsFrom"), mut cache, mut tags, mut help, true, mut chain_err)
-        if !ok_id || !ok_parent { page.error = chain_err; return false }
-    } else if class_id == "Support Skill Gem" {
-        tags = gem_comma(tags, "support_gem, gem, default")
-        help = "ItemDescriptionSupportSkillGem"
-    } else if class_id == "Meta Skill Gem" {
-        tags = gem_comma(tags, "gem, default")
-        help = "ItemDescriptionMetaSkillGem"
-    } else {
-        tags = gem_comma(tags, "gem, default")
-        help = "ItemDescriptionActiveSkillGem"
-    }
+    let cache: Map<str, Vec<u8>> = Map.new<str, Vec<u8>>()
+    let ok_id = gem_it_chain_cached(s.client.root, files, base_id.clone(), mut cache, mut tags, mut help, false, mut chain_err)
+    let ok_parent = gem_it_chain_cached(s.client.root, files, gem_table_text(base, pick.base, "InheritsFrom"), mut cache, mut tags, mut help, true, mut chain_err)
+    if !ok_id || !ok_parent { page.error = chain_err; return false }
     if help.len() > 0u64 {
         let text = gem_client_string(s.client, help)
         if text.len() > 0u64 { page.field("help_text", text) }
@@ -266,7 +254,7 @@ fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, lev
             gem_tags = gem_comma(gem_tags, gem_table_text(gem_tags_table, tr, "Name"))
         }
     }
-    page.field("gem_tags", links.keywords(gem_tags, pypoe_blood.game.KeywordFlags { first: false, strip: true }))
+    page.field_raw("gem_tags", links.keywords(gem_tags, pypoe_blood.game.KeywordFlags { first: false, strip: true }))
     let tier = gem_header_tier(s.skills, pick.gem)
     page.field("gem_tier", "${tier}")
     if levels.first > 1i64 { page.field("gem_min_level", "${levels.first}") }

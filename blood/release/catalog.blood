@@ -1,12 +1,9 @@
 namespace pypoe_blood.release
-
 // Goose suite: goose/release/catalog.goose
 // Idempotent Scribunto catalog writer. Shards are content addressed Lua data
 // literals; no Lua code is executed while reading or validating them.
-
 @derive(Eq, Copy)
 pub enum CatalogIssue { Absent, Unknown, Error }
-
 pub struct Dataset {
     pub name: str = ""
     pub digest: str = ""
@@ -14,28 +11,23 @@ pub struct Dataset {
     pub key: str = ""
     pub build: str = ""
 }
-
 pub struct Manifest {
     pub datasets: Vec<Dataset> = []
 }
-
 pub struct Shard {
     pub digest: str = ""
     pub path: str = ""
 }
-
 pub struct UnindexedRow {
     pub table: str = ""
     pub key: str = ""
     pub row: i64 = 0
 }
-
 pub struct Outcome {
     pub name: str = ""
     pub issue: i64 = 0
     pub dataset: Dataset = Dataset {}
 }
-
 pub struct Catalog {
     pub directory: str = ""
     pub build: str = ""
@@ -48,13 +40,11 @@ pub struct Catalog {
     pub outcome_index: Map<str, i64> = Map.new<str, i64>()
     pub unindexed: Vec<UnindexedRow> = []
 }
-
 pub struct ReleaseResult {
     pub text: str = ""
     pub retained: Vec<Dataset> = []
     pub shards: Vec<Shard> = []
 }
-
 pub struct Cell {
     pub kind: i64 = 0
     pub b: bool = false

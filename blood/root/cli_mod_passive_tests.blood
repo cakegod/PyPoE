@@ -593,3 +593,20 @@ test "mod export suppresses dummy conflict only for a complete stat set" {
         assert incomplete_out.pages[0u64].hold.contains("Conflicting ranges for dummy_stat_display_nothing")
     }
 }
+
+test "passive alternate success clears a primary no-match" {
+    assert passive_export_outcome("No matching drafts.", "") == ""
+    assert passive_export_outcome("Cannot read", "") == "Cannot read"
+    assert passive_export_outcome("", "Alternate failed") == "Alternate failed"
+    assert passive_export_outcome("No matching drafts.", "Alternate failed") == "Alternate failed"
+}
+
+test "passive artwork conflict rejects different bodies" {
+    let out = CmpDrafts {}
+    assert cmp_passive_art_add(mut out, "icon.dds", "one") == ""
+    assert out.art.len() == 1u64
+    assert cmp_passive_art_add(mut out, "icon.dds", "one") == ""
+    assert out.art.len() == 1u64
+    assert cmp_passive_art_add(mut out, "icon.dds", "two") == "Different passive artwork maps to icon.dds"
+    assert out.art.len() == 1u64
+}

@@ -1,0 +1,179 @@
+// Shared helpers for the Blood tool suite. Keep only operations used by
+// more than one tool; tool-specific formatting stays in its module.
+namespace blood_tools.common
+
+pub fn wout(s: str) needs { std.sys.Stdio } {
+    try { std.sys.Stdio.write_out(std.bytes.of_str(s).view_of())? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn werr(s: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(s)
+}
+
+pub fn exists(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+}
+
+pub fn is_dir(path: str) -> bool needs { std.sys.Fs } {
+    try { let _ = std.sys.Fs.list(path)?; true } catch { std.sys.IoError { .. } => false }
+}
+
+pub fn read_all(path: str) -> Vec<u8> needs { std.sys.Fs } {
+    try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
+}
+
+pub fn read_text(path: str) -> str needs { std.sys.Fs } {
+    try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => ""
+        std.Malformed { .. } => ""
+    }
+}
+
+pub fn read_lossy(path: str) -> str needs { std.sys.Fs } {
+    let bytes = std.sys.Fs.read(path) catch { std.sys.IoError { .. } => return "" }
+    std.text.from_utf8_lossy(bytes.view_of())
+}
+
+pub fn remove_tree(path: str) needs { std.sys.Fs } {
+    try { std.sys.Fs.remove_tree(path)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn make_dirs(path: str) needs { std.sys.Fs } {
+    try { std.sys.Fs.make_dir_all(path)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn write_bytes(path: str, data: Vec<u8>) needs { std.sys.Fs } {
+    try { std.sys.Fs.write(path, data)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn write_text(path: str, text: str) needs { std.sys.Fs } {
+    write_bytes(path, std.bytes.of_str(text))
+}
+
+pub fn wtext(path: str, text: str) needs { std.sys.Fs } {
+    try { std.sys.Fs.write(path, std.bytes.of_str(text))? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn walk_suffix(dir: str, rel: str, suffix: str, mut out: Vec<str>) needs { std.sys.Fs } {
+    let entries = std.sys.Fs.list(dir) catch { std.sys.IoError { .. } => return }
+    for e in entries {
+        let child = if rel.len() == 0u64 { e.name.clone() } else { "${rel}/${e.name}" }
+        match e.kind {
+            .Dir => walk_suffix("${dir}/${e.name}", child, suffix, mut out),
+            .File => { if child.ends_with(suffix) { out.push(child.clone()) } },
+            .Symlink => (),
+            .Other => (),
+        }
+    }
+}
+
+pub fn status_code(st: std.sys.Exit) -> i64 {
+    match st {
+        .Code { code } => code.to_i64(),
+        .Signal { number } => -number.to_i64(),
+        .Unknown => -1i64,
+    }
+}
+
+pub fn code_of(exit: std.sys.Exit) -> i64 {
+    match exit {
+        .Code { code } => code.to_i64(),
+        .Signal { number } => 128i64 + number.to_i64(),
+        .Unknown => 1i64,
+    }
+}
+
+pub fn concat(a: Vec<str>, b: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for x in a.clone() { out.push(x.clone()) }
+    for x in b.clone() { out.push(x.clone()) }
+    out
+}
+
+pub fn pad_right(s: str, width: u64) -> str {
+    let out = s.clone()
+    while out.len() < width { out.push(" ") }
+    out
+}
+
+pub fn pad_left(s: str, width: u64) -> str {
+    let out = ""
+    let pad = if s.len() < width { width - s.len() } else { 0u64 }
+    for _ in 0..pad { out.push(" ") }
+    out.push(s)
+    out
+}
+
+pub fn sha_str(data: [u8]) -> str {
+    std.enc.hex_32(std.crypto.sha256(data))
+}
+
+pub fn hex_of(data: Vec<u8>) -> str {
+    sha_str(data.view_of())
+}
+
+pub fn sha_file(path: str) -> str needs { std.sys.Fs } {
+    sha_str(read_all(path).view_of())
+}
+
+pub fn same_bytes(a: [u8], b: [u8]) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() { if a[i] != b[i] { return false } }
+    true
+}
+
+pub fn vec_eq(a: Vec<u8>, b: Vec<u8>) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0u64..a.len() { if a[i] != b[i] { return false } }
+    true
+}
+
+pub fn pairs_eq(a: Vec<(str, str)>, b: Vec<(str, str)>) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0u64..a.len() {
+        if a[i].0 != b[i].0 || a[i].1 != b[i].1 { return false }
+    }
+    true
+}
+
+pub fn normalize_bytes(data: Vec<u8>, needle: [u8]) -> Vec<u8> {
+    if needle.len() == 0u64 { return data.clone() }
+    let out = Vec.new<u8>()
+    let i = 0u64
+    while i < data.len() {
+        if i + needle.len() <= data.len() {
+            let hit = true
+            for j in 0u64..needle.len() {
+                if data[i + j] != needle[j] { hit = false; break }
+            }
+            if hit {
+                for c in std.bytes.of_str("{WORK}").view_of() { out.push(c) }
+                i += needle.len()
+                continue
+            }
+        }
+        out.push(data[i])
+        i += 1u64
+    }
+    out
+}
+
+pub fn shorten(data: Vec<u8>, limit: u64) -> str {
+    let text = std.text.from_utf8_lossy(data.view_of()).replace("\n", "\\n")
+    if text.len() <= limit { return text }
+    let at = std.text.floor_char_boundary(text.clone(), limit)
+    "${text[0u64..at]}…"
+}
+
+pub fn run_capture(base: str, argv: Vec<str>, envs: Vec<str>, timeout_ns: u64) -> (i64, Vec<u8>, Vec<u8>) needs { std.sys.Process } {
+    let cmd = std.sys.command("/usr/bin/env")
+    for e in envs.clone() { std.sys.arg(mut cmd, e.clone()) }
+    std.sys.arg(mut cmd, base.clone())
+    for a in argv.clone() { std.sys.arg(mut cmd, a.clone()) }
+    std.sys.timeout(mut cmd, timeout_ns)
+    let res = try { std.sys.run_bytes(cmd, 64u64 * 1024u64 * 1024u64)? } catch {
+        std.sys.IoError { .. } => return (124i64, Vec.new<u8>(), std.bytes.of_str("[timeout]"))
+    }
+    let rc = if res.timed_out { 124i64 } else { code_of(res.status) }
+    (rc, res.stdout.clone(), res.stderr.clone())
+}

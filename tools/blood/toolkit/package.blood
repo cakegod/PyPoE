@@ -1,0 +1,5 @@
+Package {
+    name: "blood_tools"
+    version: "0.1.0"
+    entry: "blood_tools.benchmark.main"
+}

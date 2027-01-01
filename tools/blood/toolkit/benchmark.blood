@@ -1,0 +1,260 @@
+namespace blood_tools.benchmark
+
+// Blood vs Goose release benchmark runner. Builds deterministic fixtures via
+// differential fixtures, verifies equal output and measures best-of-N wall time.
+
+priv struct Case {
+    name: str = ""
+    argv: Vec<str> = Vec.new<str>()
+    watch: Vec<str> = Vec.new<str>()
+    group: str = "cli"
+    exclude_reason: str = ""
+}
+
+priv struct RunResult {
+    rc: i64 = 0
+    stdout: str = ""
+    stderr: str = ""
+    files: Vec<(str, str)> = Vec.new<(str, str)>()
+    wall_ms: f64 = 0.0
+    rss_mib: f64 = 0.0
+}
+
+priv struct Options {
+    verify_only: bool = false
+    render_only: bool = false
+    write_path: str = ""
+    runs: i64 = 5i64
+    measure_systems: bool = false
+    systems_only: bool = false
+    goose_timeout: f64 = 1200.0
+    help: bool = false
+    bad: str = ""
+}
+
+priv fn parse_args(args: Vec<str>) -> Options {
+    let o = Options {}
+    let i = 0u64
+    while i < args.len() {
+        let a = args[i].clone()
+        if a == "--help" || a == "-h" { o.help = true; return o }
+        if a == "--verify-only" { o.verify_only = true; i += 1u64 }
+        else if a == "--render-only" { o.render_only = true; i += 1u64 }
+        else if a == "--measure-systems" { o.measure_systems = true; i += 1u64 }
+        else if a == "--systems-only" { o.systems_only = true; i += 1u64 }
+        else if a == "--write" || a == "--runs" || a == "--goose-test-timeout" {
+            if i + 1u64 >= args.len() { o.bad = "error: ${a} expects a value"; return o }
+            if a == "--write" { o.write_path = args[i + 1u64].clone() }
+            else if a == "--runs" {
+                let n = 0i64
+                let ok = true
+                try { n = std.num.parse_i64(args[i + 1u64])? } catch { std.Malformed { .. } => { ok = false }, std.Overflow { .. } => { ok = false } }
+                if !ok || n < 1i64 { o.bad = "error: --runs expects a positive integer"; return o }
+                o.runs = n
+            } else {
+                let n = 0.0
+                let ok = true
+                try { n = std.num.parse_f64(args[i + 1u64])? } catch { std.Malformed { .. } => { ok = false } }
+                if !ok || n <= 0.0 { o.bad = "error: --goose-test-timeout expects a positive number"; return o }
+                o.goose_timeout = n
+            }
+            i += 2u64
+        } else {
+            o.bad = "error: unknown option or argument ${a}"
+            return o
+        }
+    }
+    o
+}
+
+priv fn make_cases(root: str) -> Vec<Case> {
+    let out: Vec<Case> = Vec.new<Case>()
+    let raw = [
+    Case { name: "version", argv: ["--version"], watch: [], group: "cli", exclude_reason: "" },
+    Case { name: "help", argv: ["--help"], watch: [], group: "cli", exclude_reason: "" },
+    Case { name: "config show", argv: ["config", "show", "--config", "{CFG}"], watch: [], group: "cli", exclude_reason: "" },
+    Case { name: "config get language", argv: ["config", "get", "language", "--config", "{CFG}"], watch: [], group: "cli", exclude_reason: "" },
+    Case { name: "config set", argv: ["config", "set", "language", "French", "--config", "{CFG}"], watch: ["{CFG}"], group: "cli", exclude_reason: "" },
+    Case { name: "config unset", argv: ["config", "unset", "language", "--config", "{CFG}"], watch: ["{CFG}"], group: "cli", exclude_reason: "" },
+    Case { name: "unique find", argv: ["unique", "find", "hail"], watch: [], group: "unique", exclude_reason: "" },
+    Case { name: "unique export lua", argv: ["unique", "export", "Widowhail", "--format", "lua", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "unique", exclude_reason: "" },
+    Case { name: "unique export wikitext", argv: ["unique", "export", "Widowhail", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "unique", exclude_reason: "" },
+    Case { name: "table find real", argv: ["table", "find", "ItemClasses", "--game", "1"], watch: [], group: "table", exclude_reason: "" },
+    Case { name: "table find all real", argv: ["table", "find", "--game", "1"], watch: [], group: "table", exclude_reason: "" },
+    Case { name: "table find missing", argv: ["table", "find", "NoSuchTable", "--game", "1"], watch: [], group: "table", exclude_reason: "" },
+    Case { name: "table export real default", argv: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{ROOT}/tests/fixtures/minimal_data", "ItemClasses"], watch: [], group: "table", exclude_reason: "" },
+    Case { name: "table export real compact", argv: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{ROOT}/tests/fixtures/minimal_data", "ItemClasses", "--compact"], watch: [], group: "table", exclude_reason: "" },
+    Case { name: "table export real objects", argv: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{ROOT}/tests/fixtures/minimal_data", "ItemClasses", "--objects"], watch: [], group: "table", exclude_reason: "" },
+    Case { name: "table export real ascii", argv: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{ROOT}/tests/fixtures/minimal_data", "ItemClasses", "--ascii"], watch: [], group: "table", exclude_reason: "" },
+    Case { name: "table export real record-length", argv: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{ROOT}/tests/fixtures/minimal_data", "ItemClasses", "--record-length"], watch: [], group: "table", exclude_reason: "" },
+    Case { name: "table export real virtual-fields", argv: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{ROOT}/tests/fixtures/minimal_data", "ItemClasses", "--virtual-fields"], watch: [], group: "table", exclude_reason: "" },
+    Case { name: "table export real objects+compact+ascii", argv: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{ROOT}/tests/fixtures/minimal_data", "ItemClasses", "--objects", "--compact", "--ascii"], watch: [], group: "table", exclude_reason: "" },
+    Case { name: "table export real output file", argv: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{ROOT}/tests/fixtures/minimal_data", "ItemClasses", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "table", exclude_reason: "" },
+    Case { name: "table export real output dir", argv: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{ROOT}/tests/fixtures/minimal_data", "ItemClasses", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "table", exclude_reason: "" },
+    Case { name: "table export real parquet", argv: ["table", "export", "--offline", "--quiet", "--game", "1", "--data-dir", "{ROOT}/tests/fixtures/minimal_data", "--format", "parquet", "--output-dir", "{OUT}", "ItemClasses"], watch: ["{OUT}"], group: "table", exclude_reason: "" },
+    Case { name: "table export fixture default", argv: ["table", "export", "--offline", "--quiet", "--game", "2", "--patch", "1.0.0.5.2", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "ItemClasses", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "table", exclude_reason: "" },
+    Case { name: "table catalog", argv: ["table", "catalog", "--data-dir", "{ROOT}/.cache/benchmark/fixture/catalog", "--patch", "1.0.1.1", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "table", exclude_reason: "" },
+    Case { name: "schema generate", argv: ["schema", "generate", "{SCHEMA}", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "schema", exclude_reason: "" },
+    Case { name: "build verify", argv: ["build", "verify", "--offline", "--patch", "1.2.0", "--cache-dir", "{TMPCACHE}"], watch: [], group: "build", exclude_reason: "" },
+    Case { name: "build download offline", argv: ["build", "download", "--offline", "--patch", "1.2.0", "--cache-dir", "{TMPCACHE}"], watch: [], group: "build", exclude_reason: "" },
+    Case { name: "start", argv: ["start"], watch: [], group: "start", exclude_reason: "" },
+    Case { name: "item find", argv: ["item", "find", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "Test"], watch: [], group: "item", exclude_reason: "" },
+    Case { name: "item export wikitext", argv: ["item", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--all", "--format", "wikitext", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "item", exclude_reason: "" },
+    Case { name: "item export lua", argv: ["item", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--all", "--format", "lua", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "item", exclude_reason: "" },
+    Case { name: "item export png item+flask composition", argv: ["item", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--all", "--image-format", "png", "--images-dir", "{OUTIMG}", "-o", "{OUTFILE}"], watch: ["{OUTIMG}", "{OUTFILE}"], group: "item", exclude_reason: "" },
+    Case { name: "item export dds", argv: ["item", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--all", "--image-format", "dds", "--images-dir", "{OUTIMG}", "-o", "{OUTFILE}"], watch: ["{OUTIMG}", "{OUTFILE}"], group: "item", exclude_reason: "" },
+    Case { name: "item export md5sum", argv: ["item", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--all", "--image-format", "md5sum", "--images-dir", "{OUTIMG}", "-o", "{OUTFILE}"], watch: ["{OUTIMG}", "{OUTFILE}"], group: "item", exclude_reason: "" },
+    Case { name: "mod export fixture", argv: ["mod", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--patch", "1.0.0.5.2", "--id", "ModFire", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "mod", exclude_reason: "" },
+    Case { name: "mod export lua", argv: ["mod", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--patch", "1.0.0.5.2", "--id", "ModFire", "--format", "lua", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "mod", exclude_reason: "" },
+    Case { name: "passive export fixture", argv: ["passive", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--patch", "1.0.0.5.2", "--id", "passive_fire", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "passive", exclude_reason: "" },
+    Case { name: "passive export png alias+brotli", argv: ["passive", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--patch", "1.0.0.5.2", "--id", "passive_fire", "--image-format", "png", "--images-dir", "{OUTIMG}", "-o", "{OUTFILE}"], watch: ["{OUTIMG}", "{OUTFILE}"], group: "passive", exclude_reason: "" },
+    Case { name: "mastery export fixture", argv: ["mastery", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/3.30.0.9", "--id", "fire_mastery", "--quiet", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "mastery", exclude_reason: "" },
+    Case { name: "mastery export png alias+brotli", argv: ["mastery", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/3.30.0.9", "--id", "fire_mastery", "--quiet", "--image-format", "png", "--images-dir", "{OUTIMG}", "-o", "{OUTFILE}"], watch: ["{OUTIMG}", "{OUTFILE}"], group: "mastery", exclude_reason: "" },
+    Case { name: "ascendancy export", argv: ["ascendancy", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--patch", "1.0.0.5.2", "--all", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "ascendancy", exclude_reason: "" },
+    Case { name: "area export", argv: ["area", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--patch", "1.0.0.5.2", "--id", "G1_1", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "area", exclude_reason: "" },
+    Case { name: "monster export", argv: ["monster", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--patch", "1.0.0.5.2", "--id", "Metadata/Monsters/Goblin", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "monster", exclude_reason: "" },
+    Case { name: "map export series", argv: ["map", "export", "--kind", "series", "--data-dir", "{ROOT}/.cache/benchmark/fixture/3.30.0.9", "--patch", "3.30.0.9", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "map", exclude_reason: "" },
+    Case { name: "module export tags", argv: ["module", "export", "tags", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--patch", "1.0.0.5.2", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "module", exclude_reason: "" },
+    Case { name: "batch export fixture", argv: ["batch", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/1.0.0.5.2", "--patch", "1.0.0.5.2", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "batch", exclude_reason: "" },
+    Case { name: "gem find", argv: ["gem", "find", "--data-dir", "{ROOT}/.cache/benchmark/fixture/gem", "--patch", "1.0.0.5.2", "Fire"], watch: [], group: "gem", exclude_reason: "" },
+    Case { name: "gem check", argv: ["gem", "check", "--data-dir", "{ROOT}/.cache/benchmark/fixture/gem", "--patch", "1.0.0.5.2", "--format", "json", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "gem", exclude_reason: "" },
+    Case { name: "gem export projection", argv: ["gem", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/gem", "--patch", "1.0.0.5.2", "Fireball", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "gem", exclude_reason: "" },
+    Case { name: "gem inspect", argv: ["gem", "inspect", "--data-dir", "{ROOT}/.cache/benchmark/fixture/gem", "--patch", "1.0.0.5.2", "Fireball", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "gem", exclude_reason: "" },
+    Case { name: "gem package", argv: ["gem", "package", "--data-dir", "{ROOT}/.cache/benchmark/fixture/gem", "--patch", "1.0.0.5.2", "Fireball", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "gem", exclude_reason: "" },
+    Case { name: "wiki compare native error", argv: ["wiki", "compare", "--live"], watch: [], group: "wiki", exclude_reason: "" },
+    Case { name: "wiki audit native error", argv: ["wiki", "audit", "--live"], watch: [], group: "wiki", exclude_reason: "" },
+    Case { name: "reject repeated option", argv: ["gem", "export", "--id", "bad", "--id", "worse"], watch: [], group: "cli", exclude_reason: "" },
+    Case { name: "skill export parser bug", argv: ["skill", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/3.30.0.9", "--patch", "3.30.0.9", "--id", "FireballPlayer", "-o", "{OUTFILE}"], watch: ["{OUTFILE}"], group: "skill", exclude_reason: "Goose rejects documented --data-dir/--patch (parser bug); not equal-output" },
+    Case { name: "incursion export parser bug", argv: ["incursion", "export", "--data-dir", "{ROOT}/.cache/benchmark/fixture/3.30.0.9", "--id", "QueensChambersI", "--output-dir", "{OUT}"], watch: ["{OUT}"], group: "incursion", exclude_reason: "Goose rejects documented --data-dir (parser bug); not equal-output" },
+    Case { name: "route help: start", argv: ["start", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: tui table", argv: ["tui", "table", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: config show", argv: ["config", "show", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: config get", argv: ["config", "get", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: config set", argv: ["config", "set", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: config unset", argv: ["config", "unset", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: unique find", argv: ["unique", "find", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: unique export", argv: ["unique", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: item find", argv: ["item", "find", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: item export", argv: ["item", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: mod export", argv: ["mod", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: passive export", argv: ["passive", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: area export", argv: ["area", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: ascendancy export", argv: ["ascendancy", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: skill export", argv: ["skill", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: monster export", argv: ["monster", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: mastery export", argv: ["mastery", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: incursion export", argv: ["incursion", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: table find", argv: ["table", "find", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: table export", argv: ["table", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: table catalog", argv: ["table", "catalog", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: map export", argv: ["map", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: module export", argv: ["module", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: batch export", argv: ["batch", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: gem find", argv: ["gem", "find", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: gem check", argv: ["gem", "check", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: gem inspect", argv: ["gem", "inspect", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: gem export", argv: ["gem", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: gem package", argv: ["gem", "package", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: build download", argv: ["build", "download", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: build verify", argv: ["build", "verify", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: schema generate", argv: ["schema", "generate", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: wiki compare", argv: ["wiki", "compare", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: wiki review", argv: ["wiki", "review", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: wiki publish", argv: ["wiki", "publish", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: wiki verify", argv: ["wiki", "verify", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: wiki login", argv: ["wiki", "login", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: wiki audit", argv: ["wiki", "audit", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "route help: site export", argv: ["site", "export", "--help"], watch: [], group: "route help", exclude_reason: "" },
+    Case { name: "completion bash", argv: ["--completion", "bash"], watch: [], group: "cli", exclude_reason: "" },
+    Case { name: "completion zsh", argv: ["--completion", "zsh"], watch: [], group: "cli", exclude_reason: "" },
+    Case { name: "completion fish", argv: ["--completion", "fish"], watch: [], group: "cli", exclude_reason: "" },
+    Case { name: "completion powershell", argv: ["--completion", "powershell"], watch: [], group: "cli", exclude_reason: "" }
+    ]
+    for c in raw {
+        let argv: Vec<str> = Vec.new<str>()
+        for a in c.argv { argv.push(a.replace("{ROOT}", root)) }
+        let watch: Vec<str> = Vec.new<str>()
+        for w in c.watch { watch.push(w.replace("{ROOT}", root)) }
+        out.push(Case { name: c.name.clone(), argv: argv, watch: watch, group: c.group.clone(), exclude_reason: c.exclude_reason.clone() })
+    }
+    out
+}
+
+priv fn ensure_fixtures(root: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+    let fix = "${root}/.cache/benchmark/fixture"
+    if blood_tools.common.exists("${fix}/schema-input.json") { return true }
+    blood_tools.common.make_dirs("${root}/.cache/benchmark")
+    blood_tools.fixture.build_benchmark_fixture(fix.clone()) &&
+        blood_tools.common.exists("${fix}/schema-input.json")
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
+    let args = std.os.args()
+    let o = parse_args(args)
+    let usage_text = "usage: benchmark.blood [--verify-only] [--render-only] [--measure-systems] [--systems-only] [--write PATH] [--runs N] [--goose-test-timeout SEC]\n\nRun the Blood vs Goose release benchmark and render Markdown evidence.\n"
+    if o.help { blood_tools.common.wout(usage_text); return }
+    if o.bad.len() > 0u64 {
+        blood_tools.common.werr(o.bad)
+        blood_tools.common.werr(usage_text.trim())
+        std.sys.Process.exit(2u8)
+        return
+    }
+    let root = try { std.sys.Fs.resolve(".")? } catch { std.sys.IoError { .. } => "." }
+    if o.systems_only {
+        let _ = measure_systems(root, o.goose_timeout)
+        return
+    }
+    if o.render_only {
+        let loaded = load_results(root)
+        let systems = read_systems_table(root)
+        let doc = render_markdown(root, loaded.0, loaded.1, loaded.2, loaded.3, loaded.4, systems)
+        let target = if o.write_path.len() > 0u64 { o.write_path.clone() } else { "docs/blood-vs-goose-benchmark.md" }
+        blood_tools.common.wtext(target, doc)
+        if target == "docs/blood-vs-goose-benchmark.md" { sync_port_report(root, doc) }
+        blood_tools.common.wout("wrote ${target}\ncases=${loaded.0.len()} mismatches=${loaded.1.len()} excluded=${loaded.2.len()}\n")
+        return
+    }
+    if !ensure_fixtures(root) {
+        blood_tools.common.werr("failed to build benchmark fixtures with tools/blood/differential.blood -- --build-benchmark-fixtures")
+        std.sys.Process.exit(2u8)
+        return
+    }
+    let cases = make_cases(root)
+    let version = Case { name: "version", argv: ["--version"], group: "cli" }
+    let vruns = if o.verify_only { 1i64 } else { o.runs }
+    let sb = measure(root, "blood", version, vruns).wall_ms
+    let sg = measure(root, "goose", version, vruns).wall_ms
+    let rows: Vec<Row> = Vec.new<Row>()
+    let mismatches: Vec<str> = Vec.new<str>()
+    let excluded: Vec<Case> = Vec.new<Case>()
+    for c in cases {
+        if c.exclude_reason.len() > 0u64 { excluded.push(c.clone()); continue }
+        let runs = if o.verify_only { 1i64 } else { o.runs }
+        let vb = measure(root, "blood", c, runs)
+        let vg = measure(root, "goose", c, runs)
+        if !same_result(vb, vg) {
+            let detail = "${c.name}: rc blood=${vb.rc} goose=${vg.rc}; stdout ${vb.stdout.len()}/${vg.stdout.len()}B; stderr ${vb.stderr.len()}/${vg.stderr.len()}B; files ${vb.files.len()}/${vg.files.len()}"
+            blood_tools.common.wout("MISMATCH ${detail}\n")
+            mismatches.push(detail)
+            continue
+        }
+        rows.push(Row { group: c.group.clone(), name: c.name.clone(), blood_ms: vb.wall_ms, goose_ms: vg.wall_ms, blood_rss: vb.rss_mib, goose_rss: vg.rss_mib })
+        blood_tools.common.wout("OK ${c.name}: blood=${f2(vb.wall_ms)}ms goose=${f2(vg.wall_ms)}ms\n")
+    }
+    let mut_systems = ""
+    if o.measure_systems {
+        let _ = measure_systems(root, o.goose_timeout)
+        mut_systems = read_systems_table(root)
+    } else if o.write_path.len() > 0u64 {
+        mut_systems = read_systems_table(root)
+    }
+    let doc = render_markdown(root, rows, mismatches, excluded, sb, sg, mut_systems)
+    save_results(root, rows, mismatches, excluded, sb, sg)
+    if o.write_path.len() > 0u64 {
+        blood_tools.common.wtext(o.write_path, doc)
+        if o.write_path == "docs/blood-vs-goose-benchmark.md" { sync_port_report(root, doc) }
+        blood_tools.common.wout("wrote ${o.write_path}\n")
+    }
+    blood_tools.common.wout("cases=${rows.len()} mismatches=${mismatches.len()} excluded=${excluded.len()} startup_blood=${f2(sb)}ms startup_goose=${f2(sg)}ms\n")
+    if mismatches.len() > 0u64 { std.sys.Process.exit(1u8) }
+}

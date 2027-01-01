@@ -1,0 +1,142 @@
+// Map every Goose test suite to its Blood test file.
+/// Usage: blood run tools/blood/mapping.blood -- [--check] [--write PATH]
+namespace blood_tools.mapping
+
+
+priv fn is_ws(c: u8) -> bool {
+    c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8
+}
+
+priv fn header_suites(text: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    let needle = "Goose suite:"
+    let pos = 0u64
+    while pos < text.len() {
+        let hit = text.find_from(needle, pos) catch { std.NotFound { .. } => break }
+        let mut_at = hit + needle.len()
+        while mut_at < text.len() && is_ws(text.byte(mut_at)) { mut_at += 1u64 }
+        let start = mut_at
+        while mut_at < text.len() && !is_ws(text.byte(mut_at)) { mut_at += 1u64 }
+        let token = text[start..mut_at].clone()
+        if token.starts_with("goose/") && token.ends_with(".test.goose") { out.push(token) }
+        pos = mut_at
+        if pos <= hit { pos = hit + 1u64 }
+    }
+    out
+}
+
+
+priv fn test_count(path: str) -> i64 needs { std.sys.Fs } {
+    let text = blood_tools.common.read_lossy(path)
+    let n = 0i64
+    for line in text.split("\n") {
+        if line.starts_with("test \"") { n += 1i64 }
+    }
+    n
+}
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+    let args = std.os.args()
+    let check = false
+    let write_target = ""
+    let i = 0u64
+    while i < args.len() {
+        if args[i] == "--help" || args[i] == "-h" {
+            std.sys.Stdio.write_out("usage: mapping.blood [--check] [--write PATH]\n\nMap Goose test suites to Blood test files.\n") ?? ()
+            return 0u8
+        }
+        if args[i] == "--check" { check = true; i += 1u64 }
+        else if args[i] == "--write" {
+            if i + 1u64 >= args.len() {
+                std.sys.Stdio.write_err_bytes(std.bytes.of_str("error: --write expects a path\n").view_of()) ?? ()
+                return 2u8
+            }
+            write_target = args[i + 1u64].clone()
+            i += 2u64
+        } else {
+            std.sys.Stdio.write_err_bytes(std.bytes.of_str("error: unknown option or argument ${args[i]}\nusage: mapping.blood [--check] [--write PATH]\n").view_of()) ?? ()
+            return 2u8
+        }
+    }
+    let root = std.path.resolve(".") catch { std.sys.IoError { .. } => "." }
+    let suites: Vec<str> = Vec.new<str>()
+    blood_tools.common.walk_suffix("${root}/goose", "goose", ".test.goose", mut suites)
+    suites.sort_by { a, b => std.text.cmp(a.clone(), b.clone()) }
+    let blood_files: Vec<str> = Vec.new<str>()
+    blood_tools.common.walk_suffix("${root}/blood", "blood", ".blood", mut blood_files)
+    blood_files.sort_by { a, b => std.text.cmp(a.clone(), b.clone()) }
+    let mapped: Map<str, Vec<str>> = Map.new<str, Vec<str>>()
+    for f in blood_files.clone() {
+        let text = blood_tools.common.read_lossy("${root}/${f}")
+        for s in header_suites(text) {
+            match mapped.lookup(s.clone()) {
+                .Some(existing) => {
+                    let updated = existing.clone()
+                    updated.push(f.clone())
+                    mapped.insert(s.clone(), updated)
+                },
+                .None => {
+                    let list: Vec<str> = Vec.new<str>()
+                    list.push(f.clone())
+                    mapped.insert(s.clone(), list)
+                },
+            }
+        }
+    }
+    let out = "| Goose test suite | Blood test file(s) | Blood tests | Status |\n|---|---|---:|---|\n"
+    let mapped_count = 0u64
+    for suite in suites.clone() {
+        let count = 0i64
+        let names = "—"
+        let status = "missing"
+        match mapped.lookup(suite.clone()) {
+            .Some(files) => {
+                mapped_count += 1u64
+                names = ""
+                let first = true
+                for f in files.clone() {
+                    if !first { names.push("<br>") }
+                    names.push("`${f}`")
+                    first = false
+                    count += test_count("${root}/${f}")
+                }
+                status = "mapped"
+            },
+            .None => (),
+        }
+        out.push("| `${suite}` | ${names} | ${count} | ${status} |\n")
+    }
+    let missing = suites.len() - mapped_count
+    out.push("\nSuites: ${suites.len()} total, ${mapped_count} mapped, ${missing} missing.\n")
+    let extra: Vec<str> = Vec.new<str>()
+    let suite_set: Set<str> = Set.new<str>()
+    for s in suites.clone() { suite_set.insert(s.clone()) }
+    for k in mapped.keys_view() {
+        if !suite_set.contains(k) { extra.push(k.clone()) }
+    }
+    extra.sort_by { a, b => std.text.cmp(a.clone(), b.clone()) }
+    if extra.len() > 0u64 {
+        out.push("Headers that do not match a Goose suite: ")
+        let first = true
+        for x in extra.clone() {
+            if !first { out.push(", ") }
+            out.push("`${x}`")
+            first = false
+        }
+        out.push("\n")
+    }
+    if write_target.len() > 0u64 {
+        let target = if write_target.starts_with("/") { write_target.clone() } else { "${root}/${write_target}" }
+        let parent = std.path.parent(target) catch { std.NotFound { .. } => "" }
+        if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => () } }
+        std.sys.write_text(target, out) catch { std.sys.IoError { .. } => return 1u8 }
+        std.sys.Stdio.write_out("wrote ${target} (${mapped_count}/${suites.len()} mapped)\n") ?? ()
+    } else {
+        std.sys.Stdio.write_out(out) ?? ()
+    }
+    if check && missing > 0u64 {
+        std.sys.Stdio.write_err_bytes(std.bytes.of_str("missing ${missing} Goose suites\n").view_of()) ?? ()
+        return 1u8
+    }
+    0u8
+}

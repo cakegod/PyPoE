@@ -1,0 +1,171 @@
+namespace blood_tools.benchmark
+
+priv fn clear_caches(root: str, impl: str) needs { std.sys.Fs, std.sys.Env } {
+    if impl == "blood" {
+        let home = match std.sys.Env.var("HOME") { .Some(v) => v, .None => "" }
+        for part in ["objs", "v1/ws", "plan.key"] {
+            let target = "${home}/.cache/blood/${part}"
+            try { std.sys.Fs.remove_tree(target)? } catch { std.sys.IoError { .. } => () }
+        }
+        return
+    }
+    for rel in [".cache/goose/home/build", ".cache/goose/xdg", ".cache/goose/tmp"] {
+        try { std.sys.Fs.remove_tree("${root}/${rel}")? } catch { std.sys.IoError { .. } => () }
+    }
+    try { std.sys.Fs.make_dir_all("${root}/.cache/goose/tmp")? } catch { std.sys.IoError { .. } => () }
+}
+
+priv fn systems_env_args(root: str, impl: str) -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
+    let out = env_args(root, impl)
+    if impl == "goose" {
+        let sys = "${root}/.cache/goose-toolchain/sysroot"
+        out.push("CPATH=${sys}/usr/include:${sys}/usr/include/x86_64-linux-gnu")
+        out.push("C_INCLUDE_PATH=${sys}/usr/include:${sys}/usr/include/x86_64-linux-gnu")
+        out.push("LIBRARY_PATH=${sys}/usr/lib/x86_64-linux-gnu")
+        let old = match std.sys.Env.var("LD_LIBRARY_PATH") { .Some(v) => v, .None => "" }
+        out.push("LD_LIBRARY_PATH=${sys}/usr/lib/x86_64-linux-gnu:${root}/.cache/benchmark/magick7:${old}")
+    }
+    out
+}
+
+priv fn timed_system(root: str, name: str, command: str, impl: str, timeout_ns: u64) -> (f64, i64, str) needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let cmd = std.sys.command("env")
+    for kv in systems_env_args(root, impl) { std.sys.arg(mut cmd, kv) }
+    std.sys.arg(mut cmd, "bash")
+    std.sys.arg(mut cmd, "-lc")
+    std.sys.arg(mut cmd, command)
+    std.sys.in_dir(mut cmd, root)
+    if timeout_ns > 0u64 { std.sys.timeout(mut cmd, timeout_ns) }
+    let start = std.perf.now_ns()
+    let o = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => std.sys.Output { status: std.sys.Exit.Unknown, stdout: "", stderr: "" } }
+    let elapsed = (std.perf.now_ns() - start).to_f64() / 1000000000.0
+    let rc = match o.status {
+        std.sys.Exit.Code { code } => code.to_i64(),
+        std.sys.Exit.Signal { .. } => 128i64,
+        std.sys.Exit.Unknown => 1i64,
+    }
+    let output = "${o.stdout}${o.stderr}"
+    blood_tools.common.wtext("${root}/.cache/benchmark/${name}.log", output)
+    (elapsed, rc, output)
+}
+
+priv fn last_line(text: str) -> str {
+    let out = ""
+    for line in text.lines() {
+        let t = line.trim()
+        if t.len() > 0u64 { out = t.clone() }
+    }
+    out
+}
+
+priv fn suite_line(text: str) -> str {
+    let out = ""
+    for line in text.lines() {
+        let t = line.trim()
+        if t.contains("listed=") { out = t.clone() }
+    }
+    out
+}
+
+priv fn goose_suite_summary(root: str) -> (bool, f64, str) needs { std.sys.Fs } {
+    let path = "${root}/.cache/benchmark/goose_suites.json"
+    if !blood_tools.common.exists(path) { return (false, 0.0, "") }
+    let v = try { std.json.Value.parse(blood_tools.common.read_text(path))? } catch { std.json.Bad { .. } => return (false, 0.0, "") }
+    let results = v.get("results") ?? std.json.Value.Null
+    let passed = 0i64
+    let timedout = 0i64
+    let failed = 0i64
+    let total = 0.0
+    let count = 0u64
+    match results {
+        .List { items } => {
+            for i in 0u64..items.len() {
+                let item = items.get(i)
+                match item.get("status") ?? std.json.Value.Null {
+                    .Str { value } => {
+                        if value == "passed" { passed += 1i64 }
+                        else if value == "timeout" { timedout += 1i64 }
+                        else { failed += 1i64 }
+                    },
+                    _ => failed += 1i64,
+                }
+                try { total += std.num.parse_f64(std.json.Value.encode(item.get("seconds") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+                count += 1u64
+            }
+        },
+        _ => (),
+    }
+    let wall = total
+    try { wall = std.num.parse_f64(std.json.Value.encode(v.get("elapsed_seconds") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+    let bound = 20.0
+    try { bound = std.num.parse_f64(std.json.Value.encode(v.get("timeout_seconds") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+    let txt = "bounded runner wall time ${f2(wall)} s; ${passed} passed, ${timedout} timed out at ${bound} s per-suite bound, ${failed} failed; sum of per-suite times ${f2(total)} s (${count}/148 suites attempted; see .cache/benchmark/goose_suites.json)"
+    (true, wall, txt)
+}
+
+priv fn measure_systems(root: str, goose_timeout: f64) -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
+    let b = 0.0
+    let b1 = 0.0
+    let b2 = 0.0
+    let b3 = 0.0
+    let g = 0.0
+    let g1 = 0.0
+    let g2 = 0.0
+    let g3 = 0.0
+    let br = ""
+    let br1 = ""
+    let br2 = ""
+    let br3 = ""
+    let gr = ""
+    let gr2 = ""
+    let gr3 = ""
+    clear_caches(root, "blood")
+    let r = timed_system(root, "blood_build", "rm -f blood/pypoe_blood && cd blood && ../tools/blood/blood build --release", "blood", 0u64)
+    b = r.0
+    br = if r.1 == 0i64 { "ok (rc 0)" } else { "failed (rc ${r.1})" }
+    clear_caches(root, "blood")
+    let r = timed_system(root, "blood_check", "cd blood && ../tools/blood/blood check --all-errors", "blood", 0u64)
+    b1 = r.0
+    br1 = if r.1 == 0i64 { "ok (rc 0)" } else { "failed (rc ${r.1})" }
+    clear_caches(root, "blood")
+    let r = timed_system(root, "blood_test", "cd blood && ../tools/blood/blood test", "blood", 0u64)
+    b2 = r.0
+    let sl = suite_line(r.2)
+    br2 = if sl.len() > 0u64 { sl } else { "rc ${r.1}" }
+    clear_caches(root, "blood")
+    let r = timed_system(root, "blood_lint", "cd blood && ../tools/blood/blood lint --format=compact", "blood", 0u64)
+    b3 = r.0
+    br3 = if r.2.len() > 0u64 { last_line(r.2) } else { "rc ${r.1}" }
+    clear_caches(root, "goose")
+    let r = timed_system(root, "goose_build", "rm -rf .cache/goose/home/build .cache/goose/pypoe && tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe", "goose", 0u64)
+    g = r.0
+    gr = if r.1 == 0i64 { "ok (rc 0)" } else { "failed (rc ${r.1})" }
+    clear_caches(root, "goose")
+    let r1 = timed_system(root, "goose_check", "tools/goose-toolchain/goose check goose/main.goose --offline", "goose", 0u64)
+    clear_caches(root, "goose")
+    let r2 = timed_system(root, "goose_format", "tools/goose-toolchain/goose format --check goose tools/analysis", "goose", 0u64)
+    g1 = r1.0 + r2.0
+    let gr1 = if r1.1 == 0i64 && r2.1 == 0i64 { "ok (rc 0); main package + format check; full 148-suite make check sweep not measured" } else { "failed (check rc ${r1.1}, format rc ${r2.1})" }
+    clear_caches(root, "goose")
+    let r = timed_system(root, "goose_lint", "tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint && .cache/goose/goose-lint --deny-warnings goose", "goose", 0u64)
+    g3 = r.0
+    gr3 = if r.1 == 0i64 { "ok (rc 0); linter build + lint run" } else { "failed (rc ${r.1})" }
+    clear_caches(root, "goose")
+    let timeout_ns = (goose_timeout * 1000000000.0).to_u64()
+    let r = timed_system(root, "goose_test", "tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4 --out .cache/benchmark/goose_suites.json", "goose", timeout_ns)
+    let suite = goose_suite_summary(root)
+    g2 = if suite.0 { suite.1 } else { r.0 }
+    gr2 = if suite.0 { suite.2 } else if r.1 == 0i64 { "ok (rc 0); ${last_line(r.2)}" } else { "failed (rc ${r.1}); ${last_line(r.2)}" }
+    let bjson = "{\"blood_seconds\":${b},\"goose_seconds\":${g},\"blood_command\":${q("rm -f blood/pypoe_blood; cd blood && ../tools/blood/blood build --release")},\"goose_command\":${q("rm -rf .cache/goose/home/build .cache/goose/pypoe; tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe")},\"blood_result\":${q(br)},\"goose_result\":${q(gr)}}"
+    let cjson = "{\"blood_seconds\":${b1},\"goose_seconds\":${g1},\"blood_command\":${q("cd blood && ../tools/blood/blood check --all-errors")},\"goose_command\":${q("tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis")},\"blood_result\":${q(br1)},\"goose_result\":${q(gr1)}}"
+    let tjson = "{\"blood_seconds\":${b2},\"goose_seconds\":${g2},\"blood_command\":${q("cd blood && ../tools/blood/blood test")},\"goose_command\":${q("tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4")},\"blood_result\":${q(br2)},\"goose_result\":${q(gr2)}}"
+    let ljson = "{\"blood_seconds\":${b3},\"goose_seconds\":${g3},\"blood_command\":${q("cd blood && ../tools/blood/blood lint --format=compact")},\"goose_command\":${q("tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint; .cache/goose/goose-lint --deny-warnings goose")},\"blood_result\":${q(br3)},\"goose_result\":${q(gr3)}}"
+    let json = "{\"build\":${bjson},\"check\":${cjson},\"test\":${tjson},\"lint\":${ljson}}\n"
+    blood_tools.common.wtext("${root}/.cache/benchmark/systems.json", json)
+    blood_tools.common.wout("| Metric | Blood | Goose | Ratio / note |\n|---|---:|---:|---|\n")
+    blood_tools.common.wout("| release build (both compiler caches cold) | ${f2(b)} s | ${f2(g)} s | G/B ${f2(g / b)}x; Blood: ${br}; Goose: ${gr} |\n")
+    blood_tools.common.wout("| check (both compiler caches cold) | ${f2(b1)} s | ${f2(g1)} s | G/B ${f2(g1 / b1)}x; Blood: ${br1}; Goose: ${gr1} |\n")
+    blood_tools.common.wout("| test suite (both compiler caches cold) | ${f2(b2)} s | ${f2(g2)} s | G/B ${f2(g2 / b2)}x; Blood: ${br2}; Goose: ${gr2} |\n")
+    blood_tools.common.wout("| lint (both compiler caches cold) | ${f2(b3)} s | ${f2(g3)} s | G/B ${f2(g3 / b3)}x; Blood: ${br3}; Goose: ${gr3} |\n")
+    true
+}

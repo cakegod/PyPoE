@@ -1,0 +1,420 @@
+namespace blood_tools.benchmark
+
+priv struct SizeCount {
+    prod_files: i64 = 0i64
+    prod_lines: i64 = 0i64
+    prod_tokens: i64 = 0i64
+    test_files: i64 = 0i64
+    test_lines: i64 = 0i64
+}
+
+priv struct Row {
+    group: str = ""
+    name: str = ""
+    blood_ms: f64 = 0.0
+    goose_ms: f64 = 0.0
+    blood_rss: f64 = 0.0
+    goose_rss: f64 = 0.0
+}
+
+priv fn q(s: str) -> str {
+    let out = "\""
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c == 34u8 { out.push("\\\"") }
+        else if c == 92u8 { out.push("\\\\") }
+        else if c == 10u8 { out.push("\\n") }
+        else if c == 13u8 { out.push("\\r") }
+        else if c == 9u8 { out.push("\\t") }
+        else if c < 32u8 { out.push(" ") }
+        else { std.text.push_scalar(mut out, c.to_u32()) }
+    }
+    out.push("\"")
+    out
+}
+
+priv fn f2(x: f64) -> str {
+    let n = (x * 100.0 + 0.5).to_u64()
+    let frac = n % 100u64
+    "${n / 100u64}.${if frac < 10u64 { "0" } else { "" }}${frac}"
+}
+
+priv fn capture(root: str, exe: str, args: Vec<str>) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let cmd = std.sys.command(exe)
+    for a in args { std.sys.arg(mut cmd, a) }
+    std.sys.in_dir(mut cmd, root)
+    let o = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => std.sys.Output { status: std.sys.Exit.Unknown, stdout: "", stderr: "" } }
+    o.stdout.trim().clone()
+}
+
+priv fn after_colon(line: str) -> str {
+    for i in 0u64..line.len() {
+        if line.byte(i) == 58u8 { return line[i + 1u64..].trim().clone() }
+    }
+    ""
+}
+
+priv fn machine_lines(root: str) -> Vec<str> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let harm = "${root}/.cache/benchmark/magick7/libMagickWand-7.Q16HDRI.so.10"
+    let avail = blood_tools.common.exists(harm)
+    let out: Vec<str> = Vec.new<str>()
+    let kernel = capture(root, "uname", ["-r"])
+    let machine = capture(root, "uname", ["-m"])
+    let cpus = capture(root, "nproc", [])
+    let cpu_model = "unknown"
+    for line in blood_tools.common.read_text("/proc/cpuinfo").lines() {
+        let t = line.trim()
+        if t.starts_with("model name") { cpu_model = after_colon(t) }
+    }
+    let mem_kb = 0.0
+    for line in blood_tools.common.read_text("/proc/meminfo").lines() {
+        let t = line.trim()
+        if t.starts_with("MemTotal:") {
+            let digits = ""
+            for i in 6u64..t.len() {
+                let c = t.byte(i)
+                if c >= 48u8 && c <= 57u8 { digits.push_scalar(c.to_u32()) }
+                else if digits.len() > 0u64 { break }
+            }
+            try { mem_kb = std.num.parse_f64(digits)? } catch { std.Malformed { .. } => () }
+        }
+    }
+    let gver = capture(root, "${root}/.cache/goose/pypoe", ["--version"])
+    let bver = capture(root, "${root}/blood/pypoe_blood", ["--version"])
+    out.push("- Platform: `Linux` (`${machine}`), kernel `${kernel}`")
+    out.push("- CPU: ${cpu_model} (${cpus} logical CPUs)")
+    out.push("- Memory: ${f1(mem_kb * 1024.0 / 1073741824.0)} GiB")
+    out.push("- Blood toolchain: `0.0.29`; binary: `${bver}` via `tools/blood/blood build --release`")
+    out.push("- Goose: `${gver}` via `tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe`")
+    if !avail { out.push("- ImageMagick note: `.cache/benchmark/magick7` shim is not present.") }
+    out.push("- ImageMagick note: Blood uses the unpacked ImageMagick 6 `libMagickWand-6.Q16`; Goose dynamically")
+    out.push("  loads an ImageMagick 7 soname. This VM exposes the ABI-compatible symbols through")
+    out.push("  `.cache/benchmark/magick7/libMagickWand-7.Q16HDRI.so.10` for Goose. Both ports call the")
+    out.push("  same ImageMagick 6 codec library; PNG byte hashes are checked equally.")
+    out
+}
+
+priv fn is_word(c: u8) -> bool { (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 95u8 }
+
+priv fn is_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+
+priv fn token_count(text: str) -> i64 {
+    let n = 0i64
+    let i = 0u64
+    while i < text.len() {
+        let c = text.byte(i)
+        if c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8 { i += 1u64; continue }
+        if is_word(c) {
+            i += 1u64
+            while i < text.len() && (is_word(text.byte(i)) || is_digit(text.byte(i))) { i += 1u64 }
+            n += 1i64
+            continue
+        }
+        if is_digit(c) {
+            i += 1u64
+            while i < text.len() && is_digit(text.byte(i)) { i += 1u64 }
+            n += 1i64
+            continue
+        }
+        n += 1i64
+        i += 1u64
+    }
+    n
+}
+
+priv fn line_count(text: str) -> i64 {
+    if text.len() == 0u64 { return 0i64 }
+    let n = 0i64
+    for i in 0u64..text.len() { if text.byte(i) == 10u8 { n += 1i64 } }
+    if text.byte(text.len() - 1u64) != 10u8 { n += 1i64 }
+    n
+}
+
+priv fn count_size(dir: str, suffix: str, test_suffix: str, mut c: SizeCount) needs { std.sys.Fs } {
+    let entries = try { std.sys.Fs.list(dir)? } catch { std.sys.IoError { .. } => return }
+    for e in entries {
+        let full = "${dir}/${e.name}"
+        let is_dir = try { std.sys.Fs.stat(full)?.kind is .Dir } catch { std.sys.IoError { .. } => false }
+        if is_dir { count_size(full, suffix, test_suffix, mut c); continue }
+        if !e.name.ends_with(suffix) { continue }
+        let text = blood_tools.common.read_text(full)
+        let lines = line_count(text)
+        if e.name.ends_with(test_suffix) {
+            c.test_files += 1i64
+            c.test_lines += lines
+        } else {
+            c.prod_files += 1i64
+            c.prod_lines += lines
+            c.prod_tokens += token_count(text)
+        }
+    }
+}
+
+priv fn f1(x: f64) -> str {
+    let n = (x * 10.0 + 0.5).to_u64()
+    "${n / 10u64}.${n % 10u64}"
+}
+
+priv fn max1(n: i64) -> f64 { if n < 1i64 { 1.0 } else { n.to_f64() } }
+
+priv fn read_systems_table(root: str) -> str needs { std.sys.Fs } {
+    let path = "${root}/.cache/benchmark/systems.json"
+    if !blood_tools.common.exists(path) { return "" }
+    let v = try { std.json.Value.parse(blood_tools.common.read_text(path))? } catch { std.json.Bad { .. } => return "" }
+    let out = "| Metric | Blood | Goose | Ratio / note |\n|---|---:|---:|---|\n"
+    for item in [("build", "release build (both compiler caches cold)"), ("check", "check (both compiler caches cold)"), ("test", "test suite (both compiler caches cold)"), ("lint", "lint (both compiler caches cold)")] {
+        let sec = v.get(item.0) ?? std.json.Value.Null
+        let bs = 0.0
+        let gs = 0.0
+        try { bs = std.num.parse_f64(std.json.Value.encode(sec.get("blood_seconds") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+        try { gs = std.num.parse_f64(std.json.Value.encode(sec.get("goose_seconds") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+        let br = match sec.get("blood_result") ?? std.json.Value.Null { .Str { value } => value, _ => "" }
+        let gr = match sec.get("goose_result") ?? std.json.Value.Null { .Str { value } => value, _ => "" }
+        let ratio = if bs > 0.0 { gs / bs } else { 0.0 }
+        out.push("| ${item.1} | ${f2(bs)} s | ${f2(gs)} s | G/B ${f2(ratio)}x; Blood: ${br}; Goose: ${gr} |\n")
+    }
+    out
+}
+
+priv fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, excluded: Vec<Case>, startup_b: f64, startup_g: f64, systems: str) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let b = SizeCount {}
+    let g = SizeCount {}
+    count_size("${root}/blood", ".blood", "_tests.blood", mut b)
+    count_size("${root}/goose", ".goose", ".test.goose", mut g)
+    let lines = "# Blood vs Goose release benchmark\n\n"
+    lines.push("Generated by `tools/blood/blood run tools/blood/benchmark.blood -- --measure-systems --write docs/blood-vs-goose-benchmark.md`;\n")
+    lines.push("that command also refreshes section 10 of `docs/blood-port-report.md`.\n")
+    lines.push("Both binaries are release builds on the same machine, same fixture files and same argv.\n")
+    lines.push("Every timed case passed an exact output check first: return code, stdout, stderr and\n")
+    lines.push("watched output file SHA-256 digests (JSON timing fields such as `report.json` elapsed\n")
+    lines.push("are stripped before hashing). Only equal-output cases are timed.\n\n")
+    lines.push("## Machine and binaries\n\n")
+    for line in machine_lines(root) { lines.push("${line}\n") }
+    lines.push("\n## Method\n\n")
+    lines.push("- Warm best-of-5 wall time: one verification/warmup run, then five fresh workdir runs; the minimum wall time is reported in milliseconds.\n")
+    lines.push("- Startup: warm best-of-5 wall time for `--version`; Blood **${f2(startup_b)} ms**, Goose **${f2(startup_g)} ms**.\n")
+    lines.push("  The same measured startup baseline applies to every CLI case (the two columns repeat it so each row is self-contained).\n")
+    lines.push("- Fresh work directory per run; output directories never pre-exist. Placeholders `{OUT}`, `{OUTFILE}`, `{OUTIMG}`, `{CFG}`, `{TMPCACHE}` and `{SCHEMA}` are per-implementation work paths and normalized before hashing stdout/stderr.\n")
+    lines.push("- Fixture provenance: synthetic tree generated on demand from `blood/data/schema.tsv` into `.cache/benchmark/fixture` by `differential.blood -- --build-benchmark-fixtures`, plus item, passive and mastery DDS artwork with an alias file and a Brotli-compressed DDS payload. Real-data table cases use `tests/fixtures/minimal_data/Data/ItemClasses.datc64` (22,081 bytes, build 3.30.0.6, SHA-256 `aa63d34e...b0038`).\n")
+    lines.push("- Ratio = Goose wall ms / Blood wall ms. A ratio above 1.00 means Blood is faster; below 1.00 means Goose is faster.\n\n")
+    lines.push("## Results\n\n")
+    lines.push("| Group | Case | Blood ms | Goose ms | Ratio (G/B) | Blood RSS MiB | Goose RSS MiB | Blood startup ms | Goose startup ms | Equal hash |\n")
+    lines.push("|---|---|---:|---:|---:|---:|---:|---:|---:|---|\n")
+    for r in rows.clone() {
+        let ratio = if r.blood_ms > 0.0 { r.goose_ms / r.blood_ms } else { 0.0 }
+        lines.push("| ${r.group} | ${r.name} | ${f2(r.blood_ms)} | ${f2(r.goose_ms)} | ${f2(ratio)} | ${f2(r.blood_rss)} | ${f2(r.goose_rss)} | ${f2(startup_b)} | ${f2(startup_g)} | yes |\n")
+    }
+    lines.push("\nTimed equal-output cases: **${rows.len()}**.\n\n")
+    let win = 0i64
+    let goose = 0i64
+    let total_ln = 0.0
+    let ops_ln = 0.0
+    let ops_n = 0i64
+    let ratios: Vec<f64> = Vec.new<f64>()
+    for r in rows.clone() {
+        if r.blood_ms <= 0.0 { continue }
+        let ratio = r.goose_ms / r.blood_ms
+        if ratio > 1.0 { win += 1i64 } else if ratio < 1.0 { goose += 1i64 }
+        let lr = std.f64.ln(if ratio < 0.000000001 { 0.000000001 } else { ratio })
+        total_ln += lr
+        ratios.push(ratio)
+        if r.group != "route help" { ops_ln += lr; ops_n += 1i64 }
+    }
+    let geom = std.f64.exp(total_ln / rows.len().to_f64())
+    let ops_geom = if ops_n > 0i64 { std.f64.exp(ops_ln / ops_n.to_f64()) } else { 0.0 }
+    for a in 1u64..ratios.len() {
+        let key = ratios[a]
+        let i = a
+        while i > 0u64 && ratios[i - 1u64] > key {
+            ratios[i] = ratios[i - 1u64]
+            i -= 1u64
+        }
+        ratios[i] = key
+    }
+    let med = if ratios.len() > 0u64 { ratios[ratios.len() / 2u64] } else { 0.0 }
+    lines.push("### Verdict\n\n")
+    lines.push("Blood is faster in **${win}/${rows.len()}** equal-output cases and Goose is faster in **${goose}/${rows.len()}**.\n")
+    lines.push("The median Goose/Blood ratio is **${f2(med)}x** and the geometric mean is **${f2(geom)}x**;\n")
+    lines.push("excluding startup-dominated `route help` cases the geometric mean is **${f2(ops_geom)}x**.\n")
+    let goose_list = ""
+    for r in rows.clone() {
+        if r.blood_ms <= 0.0 { continue }
+        let ratio = r.goose_ms / r.blood_ms
+        if ratio < 1.0 {
+            if goose_list.len() > 0u64 { goose_list.push(", ") }
+            goose_list.push("${r.name} (${f2(ratio)}x)")
+        }
+    }
+    if goose_list.len() > 0u64 { lines.push("Goose-faster cases in this run: ${goose_list}.\n\n") }
+    else { lines.push("No case has Goose faster than Blood in this run.\n\n") }
+    let used: Vec<bool> = Vec.new<bool>()
+    for _ in 0u64..rows.len() { used.push(false) }
+    let top_b = ""
+    for _ in 0..3 {
+        let best = -1i64
+        let bestr = 0.0
+        for i in 0u64..rows.len() {
+            if used[i] || rows[i].blood_ms <= 0.0 { continue }
+            let r = rows[i].goose_ms / rows[i].blood_ms
+            if best < 0i64 || r > bestr { best = i.to_i64(); bestr = r }
+        }
+        if best >= 0i64 {
+            used[best.to_u64()] = true
+            if top_b.len() > 0u64 { top_b.push(", ") }
+            top_b.push("${rows[best.to_u64()].name} (${f2(bestr)}x)")
+        }
+    }
+    let top_g = ""
+    for _ in 0..3 {
+        let best = -1i64
+        let bestr = 0.0
+        for i in 0u64..rows.len() {
+            if used[i] || rows[i].blood_ms <= 0.0 { continue }
+            let r = rows[i].goose_ms / rows[i].blood_ms
+            if best < 0i64 || r < bestr { best = i.to_i64(); bestr = r }
+        }
+        if best >= 0i64 {
+            used[best.to_u64()] = true
+            if top_g.len() > 0u64 { top_g.push(", ") }
+            top_g.push("${rows[best.to_u64()].name} (${f2(bestr)}x)")
+        }
+    }
+    lines.push("Biggest Blood wins: ${top_b}.\n")
+    lines.push("Biggest Goose wins: ${top_g}.\n\n")
+    lines.push("### Historical optimization results: before and after\n\n")
+    lines.push("This table preserves an earlier baseline of cases that were slower before the\n")
+    lines.push("table-layout/entry-cache/direct-write changes; current per-case results above\n")
+    lines.push("are authoritative. The changes cache decoded tables per command, scan\n")
+    lines.push("catalogue/schema rows without per-line string copies, cache gem schema layouts,\n")
+    lines.push("and write staged batch pages without a synced per-file write. Output hashes\n")
+    lines.push("stayed equal for every case.\n\n")
+    lines.push("| Case | Before Blood ms | Before Goose ms | Before G/B | After Blood ms | After Goose ms | After G/B |\n")
+    lines.push("|---|---:|---:|---:|---:|---:|---:|\n")
+    let names = ["batch export fixture", "table catalog", "area export", "gem export projection", "gem check", "gem inspect", "gem package", "monster export", "mod export lua", "mod export fixture", "passive export png alias+brotli", "passive export fixture"]
+    let before_b = [1016.79f64, 67.82, 33.31, 25.39, 24.97, 26.68, 28.82, 24.66, 18.26, 18.66, 20.29, 15.39]
+    let before_g = [64.33f64, 13.09, 7.93, 7.26, 7.19, 8.28, 9.19, 7.58, 9.64, 10.16, 16.29, 13.10]
+    for i in 0u64..names.len() {
+        for r in rows.clone() {
+            if r.name == names[i] {
+                let bb = before_b[i]
+                let bg = before_g[i]
+                lines.push("| ${names[i]} | ${f2(bb)} | ${f2(bg)} | ${f2(bg / bb)} | ${f2(r.blood_ms)} | ${f2(r.goose_ms)} | ${f2(r.goose_ms / r.blood_ms)} |\n")
+            }
+        }
+    }
+    lines.push("\nEarlier best-of-9/11 checks measured area export 5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).\n")
+    lines.push("Persistent trade-off: `unique find` remains the largest Goose-faster case across runs (0.55-0.78x). Goose embeds the 504 KB `poe2db_uniques.json` at compile time, while Blood reads it and parses it with `std.json`. A second fast scanner was tried and removed: it duplicated JSON grammar to save about 5 ms, so the single full parser is kept for correctness and maintenance. Other sub-1.0 rows are small absolute differences.\n\n")
+    lines.push("## Excluded cases\n\n")
+    if excluded.len() > 0u64 {
+        lines.push("| Case | Reason |\n|---|---|\n")
+        for c in excluded { lines.push("| ${c.name} | ${c.exclude_reason} |\n") }
+    } else { lines.push("None.\n") }
+    if mismatches.len() > 0u64 {
+        lines.push("\n## Verification mismatches\n\n")
+        for m in mismatches { lines.push("- ${m}\n") }
+    } else { lines.push("\nNo equal-output verification mismatches were found.\n") }
+    lines.push("\n## Production code size\n\n")
+    lines.push("Production files exclude `*_tests.blood` and `*.test.goose`. Tokens are counted with a simple lexer.\n\n")
+    lines.push("| Metric | Blood | Goose | Blood / Goose |\n|---|---:|---:|---:|\n")
+    lines.push("| Production files | ${b.prod_files} | ${g.prod_files} | ${f2(b.prod_files.to_f64() / max1(g.prod_files))}x |\n")
+    lines.push("| Production lines | ${b.prod_lines} | ${g.prod_lines} | ${f2(b.prod_lines.to_f64() / max1(g.prod_lines))}x |\n")
+    lines.push("| Production tokens | ${b.prod_tokens} | ${g.prod_tokens} | ${f2(b.prod_tokens.to_f64() / max1(g.prod_tokens))}x |\n")
+    lines.push("| Test files | ${b.test_files} | ${g.test_files} | ${f2(b.test_files.to_f64() / max1(g.test_files))}x |\n")
+    lines.push("| Test lines | ${b.test_lines} | ${g.test_lines} | ${f2(b.test_lines.to_f64() / max1(g.test_lines))}x |\n\n")
+    lines.push("## Build, check, test and lint\n\n")
+    if systems.len() > 0u64 {
+        lines.push(systems)
+        lines.push("\nCommand notes from the systems run:\n\n")
+        lines.push("Every row clears both compiler caches first: Blood removes `~/.cache/blood/objs`, `~/.cache/blood/v1/ws` and `plan.key`; Goose removes `.cache/goose/home/build`, `.cache/goose/xdg` and `.cache/goose/tmp`. Goose test times are the bounded per-suite Blood runner wall time (`tools/blood/goose-suite-times.blood`), because one whole-suite command exceeds the 1200 s systems bound; the row note also gives the per-suite sum and passed/timed-out/failed counts.\n\n")
+        lines.push("- **build**: Blood `rm -f blood/pypoe_blood; cd blood && ../tools/blood/blood build --release`; Goose `rm -rf .cache/goose/home/build .cache/goose/pypoe; tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe`.\n")
+        lines.push("- **check**: Blood `cd blood && ../tools/blood/blood check --all-errors`; Goose `tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis`.\n")
+        lines.push("- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4`.\n")
+        lines.push("- **lint**: Blood `cd blood && ../tools/blood/blood lint --format=compact`; Goose `tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint; .cache/goose/goose-lint --deny-warnings goose`.\n\n")
+    } else {
+        lines.push("The systems measurement file `.cache/benchmark/systems.json` was not present when this report was generated.\n\n")
+    }
+    lines.push("Raw results are in `.cache/benchmark/results.json` and `.cache/benchmark/systems.json`.\n")
+    lines
+}
+
+priv fn sync_port_report(root: str, standalone: str) needs { std.sys.Fs } {
+    let report_path = "${root}/docs/blood-port-report.md"
+    if !blood_tools.common.exists(report_path) { return }
+    let report = blood_tools.common.read_text(report_path)
+    let marker = "## 10. Benchmark: Blood vs Goose (same machine, release builds)"
+    let at = report.find(marker) catch { std.NotFound { .. } => return }
+    let body_marker = "## Machine and binaries"
+    let start = standalone.find(body_marker) catch { std.NotFound { .. } => 0u64 }
+    let intro = "Full method and per-case details are in `docs/blood-vs-goose-benchmark.md`;\nthe standalone document is generated by\n`tools/blood/blood run tools/blood/benchmark.blood -- --measure-systems --write docs/blood-vs-goose-benchmark.md`.\nThe same tables are reproduced below.\n\n"
+    blood_tools.common.wtext(report_path, "${report[0..at]}${marker}\n\n${intro}${standalone[start..]}\n")
+}
+
+priv fn save_results(root: str, rows: Vec<Row>, mismatches: Vec<str>, excluded: Vec<Case>, sb: f64, sg: f64) needs { std.sys.Fs } {
+    let out = "{\"startup_ms\":{\"blood\":${sb},\"goose\":${sg}},\"results\":["
+    for i in 0u64..rows.len() {
+        let r = rows[i]
+        if i > 0u64 { out.push(",") }
+        out.push("{\"group\":${q(r.group)},\"name\":${q(r.name)},\"blood_ms\":${r.blood_ms},\"goose_ms\":${r.goose_ms},\"blood_rss_mib\":${r.blood_rss},\"goose_rss_mib\":${r.goose_rss}}")
+    }
+    out.push("],\"mismatches\":[")
+    for i in 0u64..mismatches.len() {
+        if i > 0u64 { out.push(",") }
+        out.push("{\"name\":${q(mismatches[i])}}")
+    }
+    out.push("],\"excluded\":[")
+    for i in 0u64..excluded.len() {
+        let c = excluded[i]
+        if i > 0u64 { out.push(",") }
+        out.push("{\"name\":${q(c.name)},\"reason\":${q(c.exclude_reason)}}")
+    }
+    out.push("]}\n")
+    blood_tools.common.wtext("${root}/.cache/benchmark/results.json", out)
+}
+
+priv fn load_results(root: str) -> (Vec<Row>, Vec<str>, Vec<Case>, f64, f64) needs { std.sys.Fs } {
+    let rows: Vec<Row> = Vec.new<Row>()
+    let mismatches: Vec<str> = Vec.new<str>()
+    let excluded: Vec<Case> = Vec.new<Case>()
+    let v = try { std.json.Value.parse(blood_tools.common.read_text("${root}/.cache/benchmark/results.json"))? } catch { std.json.Bad { .. } => return (rows, mismatches, excluded, 0.0, 0.0) }
+    let sb = 0.0
+    let sg = 0.0
+    let sm = v.get("startup_ms") ?? std.json.Value.Null
+    try { sb = std.num.parse_f64(std.json.Value.encode(sm.get("blood") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+    try { sg = std.num.parse_f64(std.json.Value.encode(sm.get("goose") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+    match v.get("results") ?? std.json.Value.Null {
+        .List { items } => {
+            for i in 0u64..items.len() {
+                let item = items.get(i)
+                let r = Row {}
+                match item.get("group") ?? std.json.Value.Null { .Str { value } => r.group = value, _ => () }
+                match item.get("name") ?? std.json.Value.Null { .Str { value } => r.name = value, _ => () }
+                try { r.blood_ms = std.num.parse_f64(std.json.Value.encode(item.get("blood_ms") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+                try { r.goose_ms = std.num.parse_f64(std.json.Value.encode(item.get("goose_ms") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+                try { r.blood_rss = std.num.parse_f64(std.json.Value.encode(item.get("blood_rss_mib") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+                try { r.goose_rss = std.num.parse_f64(std.json.Value.encode(item.get("goose_rss_mib") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => () }
+                rows.push(r)
+            }
+        },
+        _ => (),
+    }
+    match v.get("mismatches") ?? std.json.Value.Null {
+        .List { items } => {
+            for i in 0u64..items.len() {
+                match items.get(i).get("name") ?? std.json.Value.Null { .Str { value } => mismatches.push(value), _ => () }
+            }
+        },
+        _ => (),
+    }
+    match v.get("excluded") ?? std.json.Value.Null {
+        .List { items } => {
+            for i in 0u64..items.len() {
+                let c = Case {}
+                match items.get(i).get("name") ?? std.json.Value.Null { .Str { value } => c.name = value, _ => () }
+                match items.get(i).get("reason") ?? std.json.Value.Null { .Str { value } => c.exclude_reason = value, _ => () }
+                excluded.push(c)
+            }
+        },
+        _ => (),
+    }
+    (rows, mismatches, excluded, sb, sg)
+}

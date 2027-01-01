@@ -105,3 +105,38 @@ pub fn ci_item_issue(mut hold: str, reason: str) {
 pub fn ci_item_currency_needs_components(kind: str) -> bool {
     item_currency_kind(kind) || kind == "SoulCore"
 }
+
+
+priv fn ci_render_item(fields: Vec<pypoe_blood.gems.GemField>, first: bool, lua: bool) -> str {
+    let body = if lua { "return {\n" } else { "{{Item" }
+    let ordered = first || lua
+    if ordered {
+        for field in fields {
+            if lua { lua_field(mut body, field.key, field.value) }
+            else {
+                body.push("\n|")
+                body.push(field.key)
+                if first {
+                    let pad = field.key.len()
+                    if pad < 39u64 {
+                        for _ in pad..39u64 { body.push(" ") }
+                    }
+                }
+                body.push(" = ")
+                body.push(field.value)
+            }
+        }
+    } else {
+        // PoE 2 wikitext keeps the projection order without key padding.
+        for field in fields {
+            body.push("\n|")
+            body.push(field.key)
+            body.push(" = ")
+            body.push(field.value)
+        }
+    }
+    if lua { body.push("}") } else { body.push("\n}}") }
+    body
+}
+
+

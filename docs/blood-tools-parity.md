@@ -32,11 +32,10 @@ uses. It closes the open scope question in `docs/blood-port-report.md` section 7
 | `tools/blood/mapping.blood` | Maps all 148 Goose test suites to Blood test files; `-- --check` fails on missing suites. |
 | `tools/blood/parity.blood` | Blood vs Goose table export/find parity cases and diagnostics; `RESULT PASS`. |
 | `tools/blood/compare-goose.blood` | Blood vs Goose fixture output comparison; writes `docs/blood-goose-parity.md`. |
-| `tools/blood/differential.blood` | 41-case Blood vs Goose synthetic differential runner; writes `docs/blood-differential.md` (39/41 Blood=Goose, 2 Goose parser bugs). |
+| `tools/blood/differential.blood` | 41-case Blood vs Goose synthetic differential runner; builds DAT fixtures from `blood/data/schema.tsv` into `.cache/blood-differential/`, writes `docs/blood-differential.md` (39/41 Blood=Goose, 2 Goose parser bugs); `-- --build-benchmark-fixtures DIR` builds the benchmark fixture tree. |
 | `tools/blood/differential_real.blood` | 17-case real-game-data differential runner on PoE 1 `ItemClasses.datc64`; writes `docs/blood-real-differential.md` (17/17 Blood=Goose). |
-| `tools/blood/differential-fixture/` | Checked-in synthetic DAT fixture tree used by `differential.blood`. |
-| `tools/blood/benchmark.blood` | Blood vs Goose release benchmark with equal-output checks, systems timings and Markdown output; writes `docs/blood-vs-goose-benchmark.md`. |
-| `tools/blood/goose-suite-times.blood` | Runs all 148 Goose test suites with a per-suite timeout and records bounded per-suite and wall times. |
+| `tools/blood/benchmark.blood` | Blood vs Goose release benchmark with equal-output checks, per-case wall/RSS measurement, systems timings and Markdown output; builds its fixture via `differential.blood -- --build-benchmark-fixtures .cache/benchmark/fixture` and writes `docs/blood-vs-goose-benchmark.md`. |
+| `tools/blood/goose-suite-times.blood` | Runs all 148 Goose test suites with a per-suite timeout and records bounded per-suite and wall times; `-- --write PATH` writes the Markdown table, and `-- --from-json PATH --write PATH` re-renders it from an existing JSON run. |
 
 ## Shared Goose oracle, analysis and CI tooling
 
@@ -69,7 +68,7 @@ uses. It closes the open scope question in `docs/blood-port-report.md` section 7
 - The inherited Goose CI shell scripts validate the Goose oracle; they are not part
   of the Blood gate.
 - Shared Goose analysis and vendored lint trees remain Goose-language tooling.
-- The inherited 27 Goose docs and image assets were not rewritten with Blood-specific
+- The inherited Goose docs and image assets were not rewritten with Blood-specific
   text; all Blood status, design departures and evidence live in `docs/blood-*.md`.
 - `tools/vendor/` remains the Goose vendored lint tree; Blood relies on the pinned
   Blood compiler/linter (`blood check`, `blood test`, `blood lint`).

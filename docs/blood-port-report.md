@@ -216,9 +216,9 @@ Per-area state:
 
 ## 5. Differential evidence (Blood vs Goose)
 
-`tools/blood/differential.blood -- --write docs/blood-differential.md` runs the
-checked-in shared bundle-index synthetic DAT fixtures and runs the Blood release
-binary and built Goose binary on the same argv.
+`tools/blood/differential.blood -- --write docs/blood-differential.md` generates
+synthetic DAT fixtures from `blood/data/schema.tsv` (including the shared bundle index) and runs the Blood release binary and built Goose binary on the
+same argv.
 
 Result: **41 cases; Blood = Goose on 39; Blood != Goose on 2.** Detail and file
 hashes are in `docs/blood-differential.md`.
@@ -328,7 +328,10 @@ synthetic and is not counted as real data. Full details are in
   `check.sh` (check/test/lint/build), `ci.sh` (Blood CI gate),
   `parity.blood`, `compare-goose.blood`, `differential.blood`,
   `differential_real.blood`, `benchmark.blood`, `goose-suite-times.blood`,
-  `mapping.blood`, `README.md`.
+  `mapping.blood`, `README.md`. `differential.blood` regenerates synthetic DAT
+  fixtures from `blood/data/schema.tsv`; its
+  `-- --build-benchmark-fixtures DIR` mode builds the benchmark fixture tree
+  (no checked-in fixture directories).
 - **Docs**: `docs/blood-port-report.md` (this report),
   `docs/blood-test-mapping.md` (generated 148-suite mapping),
   `docs/blood-goose-parity.md` (generated table parity),
@@ -444,8 +447,7 @@ synthetic and is not counted as real data. Full details are in
    in `docs/goose-suite-times.md` (raw data: `.cache/benchmark/goose_suites.json`).
    The failures are Goose-side harness/source failures (native compile/link
    errors or test-framework assertion failures such as numeric `t.it` names
-   and report tests with no assertions); rerunning them one at a time gave the
-   same result. `lua5.1` is absent in this VM for `release/catalog` and
+   and report tests with no assertions), not Blood failures. `lua5.1` is absent in this VM for `release/catalog` and
    `release/special_binary`; the other failures need a newer/pinned
    `goose-test` framework or permission to patch the Goose test harness (Goose
    source is untouched).
@@ -453,10 +455,10 @@ synthetic and is not counted as real data. Full details are in
    login/publish/verify/compare/audit, and upstream `schema generate` need
    network access/credentials/approval; current behavior matches Goose native
    unavailability.
-8. **Tools/docs scope confirmation.** Confirm whether shared Goose CI/helper
-   tools and the 27 Goose docs must be rewritten in Blood, or whether the
-   current shared tooling plus Blood wrappers and `docs/blood-tools-parity.md`
-   disposition is accepted.
+8. **Tools/docs scope (resolved).** Shared Goose CI/helper tools and the 27
+   inherited Goose docs remain Goose-side; the Blood gate is `tools/blood/ci.sh`
+   and `docs/blood-tools-parity.md` records every disposition. No Blood rewrite
+   of the shared Goose oracle, CI or analysis tooling is required.
 9. **Design debt.** `routes_parse`, `cli_item_export` and `modules_export`
    remain the largest modules; further splitting is optional cleanup, not a
    behavior gap. Dead gem archive helper functions were removed; the uncut
@@ -491,7 +493,7 @@ The same tables are reproduced below.
 - Startup: warm best-of-5 wall time for `--version`; Blood **1.93 ms**, Goose **6.53 ms**.
   The same measured startup baseline applies to every CLI case (the two columns repeat it so each row is self-contained).
 - Fresh work directory per run; output directories never pre-exist. Placeholders `{OUT}`, `{OUTFILE}`, `{OUTIMG}`, `{CFG}`, `{TMPCACHE}` and `{SCHEMA}` are per-implementation work paths and normalized before hashing stdout/stderr.
-- Fixture provenance: checked-in synthetic tree `tools/blood/benchmark-fixture/` generated from `blood/data/schema.tsv`, plus item, passive and mastery DDS artwork with an alias file and a Brotli-compressed DDS payload. Real-data table cases use `tests/fixtures/minimal_data/Data/ItemClasses.datc64` (22,081 bytes, build 3.30.0.6, SHA-256 `aa63d34e...b0038`).
+- Fixture provenance: synthetic tree generated on demand from `blood/data/schema.tsv` into `.cache/benchmark/fixture` by `differential.blood -- --build-benchmark-fixtures`, plus item, passive and mastery DDS artwork with an alias file and a Brotli-compressed DDS payload. Real-data table cases use `tests/fixtures/minimal_data/Data/ItemClasses.datc64` (22,081 bytes, build 3.30.0.6, SHA-256 `aa63d34e...b0038`).
 - Ratio = Goose wall ms / Blood wall ms. A ratio above 1.00 means Blood is faster; below 1.00 means Goose is faster.
 
 ## Results
@@ -671,7 +673,7 @@ Every row clears both compiler caches first: Blood removes `~/.cache/blood/objs`
 
 - **build**: Blood `rm -f blood/pypoe_blood; cd blood && ../tools/blood/blood build --release`; Goose `rm -rf .cache/goose/home/build .cache/goose/pypoe; tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe`.
 - **check**: Blood `cd blood && ../tools/blood/blood check --all-errors`; Goose `tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis`.
-- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `blood run tools/blood/goose-suite-times.blood --timeout 20 --jobs 4`.
+- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4`.
 - **lint**: Blood `cd blood && ../tools/blood/blood lint --format=compact`; Goose `tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint; .cache/goose/goose-lint --deny-warnings goose`.
 
 Raw results are in `.cache/benchmark/results.json` and `.cache/benchmark/systems.json`.

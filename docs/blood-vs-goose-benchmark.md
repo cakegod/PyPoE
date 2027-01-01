@@ -25,7 +25,7 @@ are stripped before hashing). Only equal-output cases are timed.
 - Startup: warm best-of-5 wall time for `--version`; Blood **1.93 ms**, Goose **6.53 ms**.
   The same measured startup baseline applies to every CLI case (the two columns repeat it so each row is self-contained).
 - Fresh work directory per run; output directories never pre-exist. Placeholders `{OUT}`, `{OUTFILE}`, `{OUTIMG}`, `{CFG}`, `{TMPCACHE}` and `{SCHEMA}` are per-implementation work paths and normalized before hashing stdout/stderr.
-- Fixture provenance: checked-in synthetic tree `tools/blood/benchmark-fixture/` generated from `blood/data/schema.tsv`, plus item, passive and mastery DDS artwork with an alias file and a Brotli-compressed DDS payload. Real-data table cases use `tests/fixtures/minimal_data/Data/ItemClasses.datc64` (22,081 bytes, build 3.30.0.6, SHA-256 `aa63d34e...b0038`).
+- Fixture provenance: synthetic tree generated on demand from `blood/data/schema.tsv` into `.cache/benchmark/fixture` by `differential.blood -- --build-benchmark-fixtures`, plus item, passive and mastery DDS artwork with an alias file and a Brotli-compressed DDS payload. Real-data table cases use `tests/fixtures/minimal_data/Data/ItemClasses.datc64` (22,081 bytes, build 3.30.0.6, SHA-256 `aa63d34e...b0038`).
 - Ratio = Goose wall ms / Blood wall ms. A ratio above 1.00 means Blood is faster; below 1.00 means Goose is faster.
 
 ## Results
@@ -205,7 +205,7 @@ Every row clears both compiler caches first: Blood removes `~/.cache/blood/objs`
 
 - **build**: Blood `rm -f blood/pypoe_blood; cd blood && ../tools/blood/blood build --release`; Goose `rm -rf .cache/goose/home/build .cache/goose/pypoe; tools/goose-toolchain/goose build goose/main.goose --offline -o .cache/goose/pypoe`.
 - **check**: Blood `cd blood && ../tools/blood/blood check --all-errors`; Goose `tools/goose-toolchain/goose check goose/main.goose --offline; tools/goose-toolchain/goose format --check goose tools/analysis`.
-- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `blood run tools/blood/goose-suite-times.blood --timeout 20 --jobs 4`.
+- **test**: Blood `cd blood && ../tools/blood/blood test`; Goose `tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4`.
 - **lint**: Blood `cd blood && ../tools/blood/blood lint --format=compact`; Goose `tools/goose-toolchain/goose build tools/vendor/goose-lint/main.goose --offline -o .cache/goose/goose-lint; .cache/goose/goose-lint --deny-warnings goose`.
 
 Raw results are in `.cache/benchmark/results.json` and `.cache/benchmark/systems.json`.

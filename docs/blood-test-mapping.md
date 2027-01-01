@@ -86,7 +86,7 @@
 | `goose/tests/area_monster_export.test.goose` | `blood/root/area_monster_export_tests.blood` | 2 | mapped |
 | `goose/tests/arguments.test.goose` | `blood/root/arguments_tests.blood` | 2 | mapped |
 | `goose/tests/articles.test.goose` | `blood/root/articles_tests.blood` | 2 | mapped |
-| `goose/tests/artwork.test.goose` | `blood/formats/artwork_tests.blood` | 5 | mapped |
+| `goose/tests/artwork.test.goose` | `blood/formats/artwork_tests.blood` | 7 | mapped |
 | `goose/tests/batch_acceptance.test.goose` | `blood/root/batch_acceptance_tests.blood` | 2 | mapped |
 | `goose/tests/batch_pinned.test.goose` | `blood/root/batch_pinned_tests.blood` | 2 | mapped |
 | `goose/tests/batch_release.test.goose` | `blood/root/batch_release_tests.blood` | 2 | mapped |
@@ -144,7 +144,7 @@
 | `goose/tests/textures.test.goose` | `blood/root/textures_tests.blood` | 3 | mapped |
 | `goose/tests/translation_cases.test.goose` | `blood/root/translation_cases_tests.blood` | 3 | mapped |
 | `goose/tests/translations.test.goose` | `blood/root/translations_tests.blood` | 2 | mapped |
-| `goose/tests/uncut_source.test.goose` | `blood/root/uncut_source_tests.blood` | 2 | mapped |
+| `goose/tests/uncut_source.test.goose` | `blood/root/uncut_source_tests.blood` | 3 | mapped |
 | `goose/tests/unique.test.goose` | `blood/root/unique_tests.blood` | 3 | mapped |
 | `goose/tests/validation.test.goose` | `blood/root/validation_tests.blood` | 4 | mapped |
 | `goose/tests/workflows.test.goose` | `blood/root/workflows_tests.blood` | 3 | mapped |

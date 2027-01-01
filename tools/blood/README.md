@@ -10,10 +10,10 @@ Run these from the repository root.
 | `tools/blood/ci.sh` | Blood CI gate: `check`, `test`, `lint`, `build`, `mapping`, `parity` or `all` (mirrors the Goose CI entry points). |
 | `tools/blood/parity.blood` | Compares Blood and Goose on `table export`/`table find` bytes, exit codes and errors. |
 | `tools/blood/compare-goose.blood` | Compares Blood and the built Goose CLI on the same fixture; writes `docs/blood-goose-parity.md`. |
-| `tools/blood/differential.blood` | Runs 41 synthetic Blood/Goose CLI differential cases; writes `docs/blood-differential.md` (39/41 Blood=Goose, 2 Goose parser bugs). |
+| `tools/blood/differential.blood` | Builds synthetic DAT fixtures from `blood/data/schema.tsv` and runs 41 Blood/Goose CLI differential cases; writes `docs/blood-differential.md` (39/41 Blood=Goose, 2 Goose parser bugs). `-- --build-benchmark-fixtures DIR` builds the benchmark fixture tree. |
 | `tools/blood/differential_real.blood` | Runs 17 real-data differential cases on PoE 1 `ItemClasses.datc64`; writes `docs/blood-real-differential.md` (17/17 Blood=Goose). |
-| `tools/blood/benchmark.blood` | Head-to-head Blood vs Goose release benchmark with equal-output checks, systems timings and Markdown output; writes `docs/blood-vs-goose-benchmark.md`. |
-| `tools/blood/goose-suite-times.blood` | Runs all 148 Goose test suites with a per-suite timeout and records bounded per-suite and wall times. |
+| `tools/blood/benchmark.blood` | Head-to-head Blood vs Goose release benchmark with equal-output checks, wall/RSS measurement, systems timings and Markdown output; writes `docs/blood-vs-goose-benchmark.md`. | 
+| `tools/blood/goose-suite-times.blood` | Runs all 148 Goose test suites with a per-suite timeout and records bounded per-suite and wall times; `-- --write PATH` writes Markdown, and `-- --from-json PATH --write PATH` re-renders from an existing JSON run. |
 | `tools/blood/mapping.blood` | Maps every Goose `*.test.goose` suite to its Blood `*_tests.blood` file; `--check` fails on missing suites. |
 | `tools/goose-toolchain/setup-toolchain.sh` | Unpacks the prebuilt Goose v2026.6 compiler, Ubuntu dev headers and Kraken codec sources for direct Goose builds and tests. |
 | `docs/blood-goose-matrix.md` | Full 148-suite Goose test matrix for the built Goose binary (133 passed, 7 failed, 8 compile/link failed) with setup commands and failure classification. |
@@ -62,4 +62,7 @@ tools/goose-toolchain/setup-toolchain.sh
 tools/blood/blood run tools/blood/parity.blood
 tools/blood/blood run tools/blood/compare-goose.blood -- --write docs/blood-goose-parity.md
 tools/blood/blood run tools/blood/mapping.blood -- --check
+tools/blood/blood run tools/blood/differential.blood -- --write docs/blood-differential.md
+tools/blood/blood run tools/blood/benchmark.blood -- --measure-systems --write docs/blood-vs-goose-benchmark.md
+tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4 --write docs/goose-suite-times.md
 ```

@@ -1,16 +1,13 @@
 namespace pypoe_blood.passives
-
 @derive(Copy, Eq)
 pub struct PassiveEdge {
     pub tree: i64
     pub target: i64
 }
-
 pub struct PassiveLinks {
     pub fields: Vec<(str, str)> = Vec.new<(str, str)>()
     pub issue: str = ""
 }
-
 fn pv_text(t: pypoe_blood.game.Table, row: i64, field: str) -> str {
     if row < 0i64 || row >= t.count { return "" }
     let col = t.column(field)
@@ -18,7 +15,6 @@ fn pv_text(t: pypoe_blood.game.Table, row: i64, field: str) -> str {
     let value = t.text(row, col)
     if value.1 { value.0 } else { "" }
 }
-
 fn pv_int(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
     if row < 0i64 || row >= t.count { return 0i64 }
     let col = t.column(field)
@@ -27,7 +23,6 @@ fn pv_int(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
     if value.count == 0i64 || value.missing(0i64) { return 0i64 }
     value.integer(0i64)
 }
-
 fn pv_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
     if row < 0i64 || row >= t.count { return -1i64 }
     let col = t.column(field)
@@ -36,11 +31,9 @@ fn pv_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
     if value.count == 0i64 || value.missing(0i64) { return -1i64 }
     value.integer(0i64)
 }
-
 fn pv_visible(name: str) -> bool {
     name.len() > 0u64 && !name.starts_with("[DNT") && !name.starts_with("[UNUSED")
 }
-
 fn pv_list(t: pypoe_blood.game.Table, row: i64, field: str) -> Vec<i64> {
     let out: Vec<i64> = Vec.new<i64>()
     if row < 0i64 || row >= t.count { return out }
@@ -52,7 +45,6 @@ fn pv_list(t: pypoe_blood.game.Table, row: i64, field: str) -> Vec<i64> {
     }
     out
 }
-
 // Overrides and variants can occupy an existing node without owning edges.
 pub fn passive_replacements(tables: Vec<pypoe_blood.game.Table>, present: Vec<bool>) -> Vec<bool> {
     let anchors: Vec<bool> = Vec.new<bool>()
@@ -95,17 +87,14 @@ pub fn passive_replacements(tables: Vec<pypoe_blood.game.Table>, present: Vec<bo
     }
     result
 }
-
 fn pv_read_file(path: str) -> Option<Vec<u8>> needs { std.sys.Fs } {
     try { Option.Some(std.sys.Fs.read(path)?) } catch {
         std.sys.IoError { .. } => Option.None
     }
 }
-
 fn pv_edges_of(tree: pypoe_blood.game.PassiveTree, id: u32) -> Vec<u32> {
     tree_connections(tree, id)
 }
-
 fn pv_select_rows(passives: pypoe_blood.game.Table, requested: Vec<u32>) -> (Map<i64, i64>, str) {
     let rows: Map<i64, i64> = Map.new<i64, i64>()
     for key in requested {
@@ -133,7 +122,6 @@ fn pv_select_rows(passives: pypoe_blood.game.Table, requested: Vec<u32>) -> (Map
     }
     (rows, "")
 }
-
 fn pv_row_for(mapping: Map<i64, i64>, key: u32) -> i64 {
     if key > 65535u32 { return -1i64 }
     let row = mapping.lookup(key.to_i64())
@@ -141,7 +129,6 @@ fn pv_row_for(mapping: Map<i64, i64>, key: u32) -> i64 {
     let value = row.unwrap_or(0i64)
     if value > 0i64 { value - 1i64 } else { -value - 1i64 }
 }
-
 // Build stable per-row adjacency once from every PSG tree. Missing league
 // graphs are allowed; every other read or parse error fails.
 pub fn passive_graph_index(
@@ -213,7 +200,6 @@ pub fn passive_graph_index(
     }
     (present, edges, starts, order, mut_genesis)
 }
-
 // Build tree link fields for one passive row segment.
 pub fn passive2_tree_links(
     passives: pypoe_blood.game.Table,
@@ -267,25 +253,4 @@ pub fn passive2_tree_links(
         result.issue = "Linked to hidden passive ${names}"
     }
     result
-}
-
-pub fn passive_art_paths_4k(root: str, paths: Vec<str>) -> (Vec<str>, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let out: Vec<str> = Vec.new<str>()
-    if paths.len() == 0u64 { return (out, true) }
-    let probes: Vec<str> = Vec.new<str>()
-    for body in paths.clone() {
-        let slash = body.rfind("/") catch { std.NotFound { .. } => u64.MAX }
-        probes.push(if slash == u64.MAX { "" } else { "${body[0u64..slash + 1u64]}4k/${body[slash + 1u64..]}" })
-    }
-    let idx = pypoe_blood.storage.Index {}
-    if root.len() > 0u64 && pypoe_blood.storage.index_present(root) {
-        if !pypoe_blood.storage.index_data(root, probes.view_of(), mut idx, -1i64) { return (paths.clone(), false) }
-    }
-    for i in 0u64..paths.len() {
-        let c = probes[i].clone()
-        let full = if root.ends_with("/") { "${root}${c}" } else { "${root}/${c}" }
-        let loose = c.len() > 0u64 && (try { std.sys.Fs.exists(full)? } catch { std.sys.IoError { .. } => false })
-        if c.len() > 0u64 && (pypoe_blood.storage.bundle_number(idx, c) >= 0i64 || loose) { out.push(c) } else { out.push(paths[i].clone()) }
-    }
-    (out, true)
 }

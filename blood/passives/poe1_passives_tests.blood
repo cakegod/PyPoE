@@ -32,7 +32,7 @@ test "poe2 passive artwork resolves 4k siblings" {
         let paths: Vec<str> = Vec.new<str>()
         paths.push("icons/present.dds")
         paths.push("icons/base.dds")
-        let (resolved, index_ok) = passive_art_paths_4k("/", paths)
+        let (resolved, index_ok) = pypoe_blood.storage.artwork_paths_4k("/", paths)
         assert index_ok
         assert resolved.len() == 2u64
         assert resolved[0u64] == "icons/4k/present.dds"
@@ -52,7 +52,7 @@ test "poe2 passive artwork reports an unreadable index" {
         assert ok
         let paths: Vec<str> = Vec.new<str>()
         paths.push("icons/present.dds")
-        let (resolved, index_ok) = passive_art_paths_4k("/", paths)
+        let (resolved, index_ok) = pypoe_blood.storage.artwork_paths_4k("/", paths)
         assert !index_ok
         assert resolved.len() == 1u64
         assert resolved[0u64] == "icons/present.dds"

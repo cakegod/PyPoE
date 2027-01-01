@@ -106,30 +106,9 @@ priv fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, exclude
     }
     lines.push("Biggest Blood wins: ${top_b}.\n")
     lines.push("Biggest Goose wins: ${top_g}.\n\n")
-    lines.push("### Historical optimization results: before and after\n\n")
-    lines.push("This table preserves an earlier baseline of cases that were slower before the\n")
-    lines.push("table-layout/entry-cache/direct-write changes; current per-case results above\n")
-    lines.push("are authoritative. The changes cache decoded tables per command, scan\n")
-    lines.push("catalogue/schema rows without per-line string copies, cache gem schema layouts,\n")
-    lines.push("and write staged batch pages without a synced per-file write. Output hashes\n")
-    lines.push("stayed equal for every case.\n\n")
-    lines.push("| Case | Before Blood ms | Before Goose ms | Before G/B | After Blood ms | After Goose ms | After G/B |\n")
-    lines.push("|---|---:|---:|---:|---:|---:|---:|\n")
-    let names = ["batch export fixture", "table catalog", "area export", "gem export projection", "gem check", "gem inspect", "gem package", "monster export", "mod export lua", "mod export fixture", "passive export png alias+brotli", "passive export fixture"]
-    let before_b = [1016.79f64, 67.82, 33.31, 25.39, 24.97, 26.68, 28.82, 24.66, 18.26, 18.66, 20.29, 15.39]
-    let before_g = [64.33f64, 13.09, 7.93, 7.26, 7.19, 8.28, 9.19, 7.58, 9.64, 10.16, 16.29, 13.10]
-    for i in 0u64..names.len() {
-        for j in 0..rows.len() {
-            let r = rows[j]
-            if r.name == names[i] {
-                let bb = before_b[i]
-                let bg = before_g[i]
-                lines.push("| ${names[i]} | ${f2(bb)} | ${f2(bg)} | ${f2(bg / bb)} | ${f2(r.blood_ms)} | ${f2(r.goose_ms)} | ${f2(r.goose_ms / r.blood_ms)} |\n")
-            }
-        }
-    }
-    lines.push("\nEarlier best-of-9/11 checks measured area export 5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).\n")
-    lines.push("## Excluded cases\n\n")
+    lines.push("## Excluded cases
+
+")
     if excluded.len() > 0u64 {
         lines.push("| Case | Reason |\n|---|---|\n")
         for c in excluded { lines.push("| ${c.name} | ${c.exclude_reason} |\n") }

@@ -1,5 +1,4 @@
 namespace pypoe_blood.root
-
 /// Port of `passive_export` (PoE 2) and `passive1_export` (PoE 1). The table
 /// loading and stat-slot layout follow Goose; tree links use the typed graph
 /// helpers in passives/. CSD rendering is represented by the stat values when
@@ -105,7 +104,6 @@ fn cmp_passive1_radius(text: str, radius: i64) -> str {
     }
     out
 }
-
 fn cmp_passive1_row(
     source_table: pypoe_blood.game.Table, row: i64, id: str, name: str, flavour: str,
     unfinished: bool, icon_raw: str, icon_name: str,
@@ -262,15 +260,25 @@ fn cmp_passive1_row(
     cmp_finish(mut mut_b, mut out, "passive_skill", id, mut_hold, false)
     ""
 }
-
 pub fn passive_export_request(root: str, lang: str, first: bool, r: CmpRequest, tables: CmpPassiveTables, mut out: CmpDrafts) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let err = passive_export_tables_lang(root, lang, first, r, r.rows, tables, mut out)
     if !r.every || r.rows.alternate || tables.alternate.count == 0i64 { return err }
     let alt = CmpRows { alternate: true, start: r.rows.start, stop: r.rows.stop, domain: r.rows.domain.clone(), generation: r.rows.generation.clone(), mode: r.rows.mode.clone() }
     let alt_err = passive_export_tables_lang(root, lang, first, r, alt, tables, mut out)
-    if alt_err.len() > 0u64 { alt_err } else { err }
+    if alt_err.len() > 0u64 { return alt_err }
+    if err == "No matching drafts." { return "" }
+    err
 }
-
+fn cmp_passive_art_add(mut out: CmpDrafts, label: str, body: str) -> str {
+    let exists = false
+    for old in out.art.clone() {
+        if old.label != label { continue }
+        if old.body != body { return "Different passive artwork maps to ${label}" }
+        exists = true
+    }
+    if !exists { out.art.push(CmpPage { label: label.clone(), body: body.clone(), hold: "", name: "", local: false }) }
+    ""
+}
 pub fn passive_export_tables_lang(
     root: str,
     lang: str,
@@ -443,9 +451,8 @@ pub fn passive_export_tables_lang(
         if icon_name.len() > 0u64 { cmp_put(mut mut_b, "icon", icon_name) }
         if r.images && icon_raw.len() > 0u64 && icon_name.len() > 0u64 {
             let art_label = "${icon_name} passive skill icon.dds"
-            let exists = false
-            for old in out.art.clone() { if old.label == art_label && old.body != icon_raw { return "Different passive artwork maps to ${art_label}" } else if old.label == art_label { exists = true } }
-            if !exists { out.art.push(CmpPage { label: art_label, body: icon_raw.clone(), hold: "", name: "" , local: false }) }
+            let art_err = cmp_passive_art_add(mut out, art_label, icon_raw.clone())
+            if art_err.len() > 0u64 { return art_err }
         }
         // Stat slots: PoE 2 AlternatePassiveSkills use StatNMin/Max, regular
         // skills and PoE 1 use StatNValue.

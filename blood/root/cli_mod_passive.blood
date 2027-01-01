@@ -149,7 +149,7 @@ pub fn cmp_run_export(inv: RouteInvocation, route: str, kind: str) -> i64 needs 
         if request.game_id == 2i64 && request.images && out.art.len() > 0u64 {
             let bodies: Vec<str> = Vec.new<str>()
             for page in out.art.clone() { bodies.push(page.body.clone()) }
-            let (resolved, index_ok) = pypoe_blood.passives.passive_art_paths_4k(root, bodies)
+            let (resolved, index_ok) = pypoe_blood.storage.artwork_paths_4k(root, bodies)
             if !index_ok { return rl_failure("Cannot read passive artwork index.") }
             for i in 0u64..out.art.len() { out.art[i].body = resolved[i].clone() }
         }

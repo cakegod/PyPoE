@@ -52,7 +52,7 @@ CLI parser rejection bugs) and on 33 of 33 real-game-data differential cases
 across downloaded PoE 1 `3.30.0.9.2` and PoE 2 `1.0.1.2.3` builds.
 The remaining depth gaps are listed in section 9.
 
-The Blood tree has **271 production `.blood` files (53,549 physical lines)**
+The Blood tree has **271 production `.blood` files (53,543 physical lines)**
 and **187 test files (16,314 physical lines, 678 `test` blocks)** across:
 `formats`, `game`, `storage`, `tables`, root modules and CLI, `maintainer`,
 `profiling`, `gems`, `release`, `knowledge`, `bench`, `passives`,
@@ -142,7 +142,7 @@ Goose test suites by owner: root `tests` 65, `maintainer` 29, `profiling` 20,
 
 Counts are physical lines from the working tree; `*_tests.blood` files are
 tests, all other `.blood` files are production code. Totals:
-**271 production files / 53,549 lines**, **187 test files / 16,314 lines**,
+**271 production files / 53,543 lines**, **187 test files / 16,314 lines**,
 **678 test blocks**.
 
 | Area | Prod files | Prod lines | Test files | Test lines | Tests |
@@ -170,7 +170,7 @@ tests, all other `.blood` files are production code. Totals:
 | `storage` | 5 | 919 | 1 | 260 | 8 |
 | `support` | 1 | 32 | 1 | 38 | 2 |
 | `tables` | 3 | 1,117 | 2 | 519 | 15 |
-| **Total** | **271** | **53,549** | **187** | **16,314** | **678** |
+| **Total** | **271** | **53,543** | **187** | **16,314** | **678** |
 
 Per-area state:
 
@@ -470,7 +470,7 @@ recorded in the route table.
    records, references and diagnostics. `unique find` uses the single full
    `std.json` parser for the 504 KB embedded snapshot; a duplicate fast scanner
    was removed to keep one JSON grammar. The zero-copy `std.json.Cursor` loader
-   and pre-folded alias arrays make `unique find` faster than Goose (2.49x in the final run). Part C is at 271 production files / 53,549 lines; round 10 closed `table export fixture default` (0.93x -> 1.48x) by reusing the parsed catalogue instead of parsing it twice, while the remaining Goose-faster rows and RSS losers stay an accepted gap recorded with section 10 ratios.
+   and pre-folded alias arrays make `unique find` faster than Goose (2.49x in the final run). Part C is at 271 production files / 53,543 lines; round 10 closed `table export fixture default` (0.93x -> 1.48x) by reusing the parsed catalogue instead of parsing it twice, while the remaining Goose-faster rows and RSS losers stay an accepted gap recorded with section 10 ratios.
 
 ## 10. Benchmark: Blood vs Goose (same machine, release builds)
 
@@ -625,33 +625,6 @@ Sub-1.00 cases in this run: table catalog (1.00x), real poe1 table export virtua
 Biggest Blood wins: route help: table catalog (3.98x), route help: ascendancy export (3.93x), route help: wiki publish (3.77x).
 Biggest Goose wins: real poe2 passive export attributes1 (0.06x), real poe1 passive export lava_lash1 (0.06x), real poe2 mod export Strength1 (0.06x).
 
-### Historical optimization results: before and after
-
-This table preserves an earlier baseline of cases that were slower before the
-table-layout/entry-cache/direct-write changes; current per-case results above
-are authoritative. The changes cache decoded tables per command, scan
-catalogue/schema rows without per-line string copies, cache gem schema layouts,
-and write staged batch pages without a synced per-file write. Output hashes
-stayed equal for every case.
-
-| Case | Before Blood ms | Before Goose ms | Before G/B | After Blood ms | After Goose ms | After G/B |
-|---|---:|---:|---:|---:|---:|---:|
-| batch export fixture | 1016.79 | 64.33 | 0.06 | 49.16 | 66.76 | 1.36 |
-| table catalog | 67.82 | 13.09 | 0.19 | 14.33 | 14.31 | 1.00 |
-| area export | 33.31 | 7.93 | 0.24 | 6.24 | 8.18 | 1.31 |
-| gem export projection | 25.39 | 7.26 | 0.29 | 4.31 | 8.67 | 2.01 |
-| gem check | 24.97 | 7.19 | 0.29 | 4.00 | 7.23 | 1.81 |
-| gem inspect | 26.68 | 8.28 | 0.31 | 5.26 | 8.87 | 1.69 |
-| gem package | 28.82 | 9.19 | 0.32 | 5.01 | 8.47 | 1.69 |
-| monster export | 24.66 | 7.58 | 0.31 | 6.30 | 8.41 | 1.34 |
-| mod export lua | 18.26 | 9.64 | 0.53 | 8.95 | 10.21 | 1.14 |
-| mod export fixture | 18.66 | 10.16 | 0.54 | 9.30 | 10.42 | 1.12 |
-| passive export png alias+brotli | 20.29 | 16.29 | 0.80 | 13.17 | 16.06 | 1.22 |
-| passive export fixture | 15.39 | 13.10 | 0.85 | 10.47 | 12.51 | 1.19 |
-
-Earlier best-of-9/11 checks measured area export 5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).
-## Excluded cases
-
 | Case | Reason |
 |---|---|
 | skill export parser bug | Goose rejects documented --data-dir/--patch (parser bug); not equal-output |
@@ -666,7 +639,7 @@ Production files exclude `*_tests.blood` and `*.test.goose`. Tokens are counted 
 | Metric | Blood | Goose | Blood / Goose |
 |---|---:|---:|---:|
 | Production files | 271 | 303 | 0.89x |
-| Production lines | 53549 | 50907 | 1.05x |
+| Production lines | 53543 | 50907 | 1.05x |
 | Production tokens | 613465 | 823385 | 0.75x |
 | Test files | 187 | 148 | 1.26x |
 | Test lines | 16314 | 14245 | 1.15x |

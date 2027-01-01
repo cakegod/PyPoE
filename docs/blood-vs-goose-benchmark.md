@@ -153,33 +153,6 @@ Sub-1.00 cases in this run: table catalog (1.00x), real poe1 table export virtua
 Biggest Blood wins: route help: table catalog (3.98x), route help: ascendancy export (3.93x), route help: wiki publish (3.77x).
 Biggest Goose wins: real poe2 passive export attributes1 (0.06x), real poe1 passive export lava_lash1 (0.06x), real poe2 mod export Strength1 (0.06x).
 
-### Historical optimization results: before and after
-
-This table preserves an earlier baseline of cases that were slower before the
-table-layout/entry-cache/direct-write changes; current per-case results above
-are authoritative. The changes cache decoded tables per command, scan
-catalogue/schema rows without per-line string copies, cache gem schema layouts,
-and write staged batch pages without a synced per-file write. Output hashes
-stayed equal for every case.
-
-| Case | Before Blood ms | Before Goose ms | Before G/B | After Blood ms | After Goose ms | After G/B |
-|---|---:|---:|---:|---:|---:|---:|
-| batch export fixture | 1016.79 | 64.33 | 0.06 | 49.16 | 66.76 | 1.36 |
-| table catalog | 67.82 | 13.09 | 0.19 | 14.33 | 14.31 | 1.00 |
-| area export | 33.31 | 7.93 | 0.24 | 6.24 | 8.18 | 1.31 |
-| gem export projection | 25.39 | 7.26 | 0.29 | 4.31 | 8.67 | 2.01 |
-| gem check | 24.97 | 7.19 | 0.29 | 4.00 | 7.23 | 1.81 |
-| gem inspect | 26.68 | 8.28 | 0.31 | 5.26 | 8.87 | 1.69 |
-| gem package | 28.82 | 9.19 | 0.32 | 5.01 | 8.47 | 1.69 |
-| monster export | 24.66 | 7.58 | 0.31 | 6.30 | 8.41 | 1.34 |
-| mod export lua | 18.26 | 9.64 | 0.53 | 8.95 | 10.21 | 1.14 |
-| mod export fixture | 18.66 | 10.16 | 0.54 | 9.30 | 10.42 | 1.12 |
-| passive export png alias+brotli | 20.29 | 16.29 | 0.80 | 13.17 | 16.06 | 1.22 |
-| passive export fixture | 15.39 | 13.10 | 0.85 | 10.47 | 12.51 | 1.19 |
-
-Earlier best-of-9/11 checks measured area export 5.57 ms Blood vs 8.50 ms Goose (1.53x), table catalog 13.44 ms vs 12.93 ms (0.96x) and table export real parquet 14.32 ms vs 15.95 ms (1.11x).
-## Excluded cases
-
 | Case | Reason |
 |---|---|
 | skill export parser bug | Goose rejects documented --data-dir/--patch (parser bug); not equal-output |
@@ -194,7 +167,7 @@ Production files exclude `*_tests.blood` and `*.test.goose`. Tokens are counted 
 | Metric | Blood | Goose | Blood / Goose |
 |---|---:|---:|---:|
 | Production files | 271 | 303 | 0.89x |
-| Production lines | 53549 | 50907 | 1.05x |
+| Production lines | 53543 | 50907 | 1.05x |
 | Production tokens | 613465 | 823385 | 0.75x |
 | Test files | 187 | 148 | 1.26x |
 | Test lines | 16314 | 14245 | 1.15x |

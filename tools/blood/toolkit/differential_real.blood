@@ -74,7 +74,8 @@ priv fn walk_files(dir: str, base: str, mut out: Vec<str>) needs { std.sys.Fs } 
 
 priv fn collect_watch(pattern: str, workdir: str, mut out: Vec<(str, str)>) needs { std.sys.Fs } {
     let target = "${workdir}/${pattern}"
-    if blood_tools.common.is_dir(target) {
+    let target_dir = try { std.sys.Fs.stat(target)?.kind is .Dir } catch { std.sys.IoError { .. } => false }
+    if target_dir {
         let files: Vec<str> = Vec.new<str>()
         walk_files(target, pattern, mut files)
         files.sort()

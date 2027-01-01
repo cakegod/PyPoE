@@ -10,9 +10,6 @@ priv struct Row {
     tail: str = ""
 }
 
-
-
-
 priv fn two_digits(n: u64) -> str {
     if n < 10u64 { "0${n}" } else { "${n}" }
 }
@@ -49,7 +46,6 @@ priv fn jstr(s: str) -> str {
     out.push("\"")
     out
 }
-
 
 priv fn make_env(root: str) -> Vec<str> needs { std.sys.Env, std.sys.Fs } {
     let out: Vec<str> = Vec.new<str>()
@@ -92,7 +88,6 @@ priv fn last_tail(stdout: str, stderr: str) -> str {
     }
     out
 }
-
 
 priv fn jf(v: std.json.Value) -> f64 {
     try { std.num.parse_f64(std.json.Value.encode(v))? } catch { std.Malformed { .. } => 0.0 }
@@ -157,10 +152,10 @@ priv fn render_from_json(root: str, src: str, timeout_s: f64, out_path: str, job
     out.push("| Suite | Status | Seconds | Note |\n|---|---|---:|---|\n")
     out.push(table)
     let target = if out_path.starts_with("/") { out_path.clone() } else { "${root}/${out_path}" }
-    let parent = std.path.parent(target) catch { std.NotFound { .. } => { blood_tools.common.ignore_io(); "" } }
-    if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() } }
+    let parent = std.path.parent(target) catch { std.NotFound { .. } => "." }
+    if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => return 1u8 } }
     std.sys.write_text(target, out) catch { std.sys.IoError { .. } => return 1u8 }
-    std.sys.Stdio.write_out("wrote ${out_path}\n") catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() }
+    blood_tools.common.wout("wrote ${out_path}\n")
     0u8
 }
 
@@ -240,7 +235,7 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
     let batch_err = std.sys.run_batch_each(cmds, jobs, mut outs, mut progress, { p, o =>
         let row = make_row(suites[p.last_index].clone(), o)
         let line = "${blood_tools.common.pad_right(row.status, 7u64)} ${blood_tools.common.pad_left(fixed2(row.cs), 6u64)}s ${row.suite}\n"
-        std.sys.Stdio.write_out(line) catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() }
+        blood_tools.common.wout(line)
         rows.push(row)
         true
     })
@@ -277,8 +272,8 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Proc
     }
     text.push("  ]\n}\n")
     let target = if out_path.starts_with("/") { out_path.clone() } else { "${root}/${out_path}" }
-    let parent = std.path.parent(target) catch { std.NotFound { .. } => { blood_tools.common.ignore_io(); "" } }
-    if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() } }
+    let parent = std.path.parent(target) catch { std.NotFound { .. } => "." }
+    if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => return 1u8 } }
     std.sys.write_text(target, text) catch { std.sys.IoError { .. } => return 1u8 }
     let counts = "{"
     for idx in 0..order.len() {

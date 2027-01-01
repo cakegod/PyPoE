@@ -165,7 +165,10 @@ priv fn render_markdown(root: str, rows: Vec<Row>, mismatches: Vec<str>, exclude
 priv fn sync_port_report(root: str, standalone: str) needs { std.sys.Fs } {
     let report_path = "${root}/docs/blood-port-report.md"
     if !blood_tools.common.exists(report_path) { return }
-    let report = blood_tools.common.read_text(report_path)
+    let report = try { std.sys.Fs.read_text(report_path)? } catch {
+        std.sys.IoError { .. } => return
+        std.Malformed { .. } => return
+    }
     let marker = "## 10. Benchmark: Blood vs Goose (same machine, release builds)"
     let at = report.find(marker) catch { std.NotFound { .. } => return }
     let body_marker = "## Machine and binaries"

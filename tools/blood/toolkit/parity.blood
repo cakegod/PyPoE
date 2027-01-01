@@ -8,7 +8,6 @@ priv struct Proc {
     stderr: Vec<u8> = Vec.new<u8>()
 }
 
-
 priv fn env_entries(root: str) -> Vec<str> needs { std.sys.Env, std.sys.Fs } {
     let out: Vec<str> = Vec.new<str>()
     for pair in std.sys.Env.vars() {
@@ -36,11 +35,6 @@ priv fn run_cmd(argv: Vec<str>, root: str, env: Vec<str>) -> Proc needs { std.sy
 priv fn same_proc(a: Proc, b: Proc) -> bool {
     a.rc == b.rc && blood_tools.common.same_bytes(a.stdout.view_of(), b.stdout.view_of()) && blood_tools.common.same_bytes(a.stderr.view_of(), b.stderr.view_of())
 }
-
-
-
-
-
 
 priv fn bytes_repr(data: Vec<u8>) -> str {
     let has_single = false

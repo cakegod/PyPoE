@@ -62,7 +62,8 @@ priv fn watch_label(pattern: str) -> str {
 priv fn collect_watch(pattern: str, ctx: WatchCtx, mut out: Vec<(str, str)>) needs { std.sys.Fs } {
     let text = pattern.replace("{OUT}", ctx.outdir).replace("{OUTFILE}", ctx.outfile).replace("{CFG}", ctx.cfg)
     let target = "${ctx.workdir}/${text}"
-    if blood_tools.common.is_dir(target) {
+    let target_dir = try { std.sys.Fs.stat(target)?.kind is .Dir } catch { std.sys.IoError { .. } => false }
+    if target_dir {
         let name = watch_label(pattern)
         let entries: Vec<(str, str)> = Vec.new<(str, str)>()
         blood_tools.common.collect_tree(target, name, mut entries)
@@ -90,7 +91,13 @@ priv fn run_impl(base: str, argv: Vec<str>, envs: Vec<str>, workdir: str, watch:
     blood_tools.common.make_dirs(workdir)
     if joined.contains("{SCHEMA}") {
         let src = "${blood_tools.fixture.fixture_root()}/schema-input.json"
-        if blood_tools.common.exists(src) { blood_tools.common.write_bytes(schema_file, blood_tools.common.read_all(src)) }
+        if blood_tools.common.exists(src) {
+            let schema_text = try { std.sys.Fs.read_text(src)? } catch {
+                std.sys.IoError { .. } => return Res { rc: 1i64, out: Vec.new<u8>(), err: Vec.new<u8>(), files: Vec.new<(str, str)>() }
+                std.Malformed { .. } => return Res { rc: 1i64, out: Vec.new<u8>(), err: Vec.new<u8>(), files: Vec.new<(str, str)>() }
+            }
+            blood_tools.common.write_text(schema_file, schema_text)
+        }
     }
     let (rc, out, err) = blood_tools.common.run_capture(base, resolved, envs, 120000000000u64)
     let marker = workdir.clone()

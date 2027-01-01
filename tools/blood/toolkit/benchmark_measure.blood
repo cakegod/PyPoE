@@ -34,12 +34,12 @@ priv fn watch_digest(path: str, work: str) -> Vec<(str, str)> needs { std.sys.Fs
 }
 
 priv fn prepare_work(work: str, case: Case) needs { std.sys.Fs } {
-    try { std.sys.Fs.remove_tree(work)? } catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() }
-    try { std.sys.Fs.make_dir_all(work)? } catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() }
+    blood_tools.common.remove_tree(work)
+    blood_tools.common.make_dirs(work)
     for arg in case.argv {
         if arg.contains("{SCHEMA}") {
             let data = try { std.sys.Fs.read(".cache/benchmark/fixture/schema-input.json")? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
-            if data.len() > 0u64 { try { std.sys.Fs.write("${work}/schema.json", data)? } catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() } }
+            if data.len() > 0u64 { blood_tools.common.write_text("${work}/schema.json", std.text.from_utf8_lossy(data.view_of())) }
         }
     }
 }
@@ -105,8 +105,8 @@ priv fn run_once(root: str, impl: str, case: Case, work: str) -> RunResult needs
         std.sys.Exit.Unknown => 1i64,
     }
     let rss_mib = (waited.1.peak_rss_bytes ?? 0u64).to_f64() / 1048576.0
-    let stdout = (out.to_str() catch { std.Malformed { .. } => { blood_tools.common.ignore_io(); "" } }).replace(work, "{WORK}")
-    let stderr = (err.to_str() catch { std.Malformed { .. } => { blood_tools.common.ignore_io(); "" } }).replace(work, "{WORK}")
+    let stdout = (out.to_str() catch { std.Malformed { .. } => std.text.from_utf8_lossy(Vec.new<u8>().view_of()) }).replace(work, "{WORK}")
+    let stderr = (err.to_str() catch { std.Malformed { .. } => std.text.from_utf8_lossy(Vec.new<u8>().view_of()) }).replace(work, "{WORK}")
     let files: Vec<(str, str)> = Vec.new<(str, str)>()
     for w in case.watch {
         let wf = watch_digest(watch_path(w, work), work)

@@ -27,7 +27,8 @@ priv fn header_suites(text: str) -> Vec<str> {
 
 
 priv fn test_count(path: str) -> i64 needs { std.sys.Fs } {
-    let text = blood_tools.common.read_lossy(path)
+    let bytes = std.sys.Fs.read(path) catch { std.sys.IoError { .. } => Vec.new<u8>() }
+    let text = std.text.from_utf8_lossy(bytes.view_of())
     let n = 0i64
     for line in text.split("\n") {
         if line.starts_with("test \"") { n += 1i64 }
@@ -67,7 +68,8 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     blood_files.sort_by { a, b => std.text.cmp(a, b) }
     let mapped: Map<str, Vec<str>> = Map.new<str, Vec<str>>()
     for f in blood_files.clone() {
-        let text = blood_tools.common.read_lossy("${root}/${f}")
+        let bytes = std.sys.Fs.read("${root}/${f}") catch { std.sys.IoError { .. } => Vec.new<u8>() }
+        let text = std.text.from_utf8_lossy(bytes.view_of())
         for s in header_suites(text) {
             match mapped.lookup(s.clone()) {
                 .Some(existing) => {
@@ -127,8 +129,8 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     }
     if write_target.len() > 0u64 {
         let target = if write_target.starts_with("/") { write_target.clone() } else { "${root}/${write_target}" }
-        let parent = std.path.parent(target) catch { std.NotFound { .. } => { blood_tools.common.ignore_io(); "" } }
-        if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => blood_tools.common.ignore_io() } }
+        let parent = std.path.parent(target) catch { std.NotFound { .. } => "." }
+        if parent.len() > 0u64 { std.sys.Fs.make_dir_all(parent) catch { std.sys.IoError { .. } => return 1u8 } }
         std.sys.write_text(target, out) catch { std.sys.IoError { .. } => return 1u8 }
         std.sys.Stdio.write_out("wrote ${target} (${mapped_count}/${suites.len()} mapped)\n") ?? ()
     } else {

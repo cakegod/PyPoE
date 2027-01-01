@@ -45,12 +45,20 @@ priv fn machine_lines(root: str) -> Vec<str> needs { std.sys.Fs, std.sys.Process
     let machine = capture(root, "uname", ["-m"])
     let cpus = capture(root, "nproc", [])
     let cpu_model = "unknown"
-    for line in blood_tools.common.read_text("/proc/cpuinfo").lines() {
+    let cpuinfo = try { std.sys.Fs.read_text("/proc/cpuinfo")? } catch {
+        std.sys.IoError { .. } => return out
+        std.Malformed { .. } => return out
+    }
+    for line in cpuinfo.lines() {
         let t = line.trim()
         if t.starts_with("model name") { cpu_model = after_colon(t) }
     }
     let mem_kb = 0.0
-    for line in blood_tools.common.read_text("/proc/meminfo").lines() {
+    let meminfo = try { std.sys.Fs.read_text("/proc/meminfo")? } catch {
+        std.sys.IoError { .. } => return out
+        std.Malformed { .. } => return out
+    }
+    for line in meminfo.lines() {
         let t = line.trim()
         if t.starts_with("MemTotal:") {
             let digits = ""
@@ -59,7 +67,7 @@ priv fn machine_lines(root: str) -> Vec<str> needs { std.sys.Fs, std.sys.Process
                 if c >= 48u8 && c <= 57u8 { digits.push_scalar(c.to_u32()) }
                 else if digits.len() > 0u64 { break }
             }
-            try { mem_kb = std.num.parse_f64(digits)? } catch { std.Malformed { .. } => blood_tools.common.ignore_io() }
+            try { mem_kb = std.num.parse_f64(digits)? } catch { std.Malformed { .. } => mem_kb = 0.0 }
         }
     }
     let gver = capture(root, "${root}/.cache/goose/pypoe", ["--version"])
@@ -120,7 +128,10 @@ priv fn count_size(dir: str, suffix: str, test_suffix: str, mut c: SizeCount) ne
         let is_dir = try { std.sys.Fs.stat(full)?.kind is .Dir } catch { std.sys.IoError { .. } => false }
         if is_dir { count_size(full, suffix, test_suffix, mut c); continue }
         if !e.name.ends_with(suffix) { continue }
-        let text = blood_tools.common.read_text(full)
+        let text = std.sys.Fs.read_text(full) catch {
+            std.sys.IoError { .. } => continue
+            std.Malformed { .. } => continue
+        }
         let lines = line_count(text)
         if e.name.ends_with(test_suffix) {
             c.test_files += 1i64

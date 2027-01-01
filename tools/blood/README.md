@@ -28,9 +28,10 @@ JSON/string, hashing and formatting helpers; `fixture.blood` builds the
 schema-driven DAT/bundle/artwork fixtures for differential and benchmark runs.
 Each tool has its own module with a `pub fn main()` entry, and the benchmark is
 split into orchestration (`benchmark.blood`), measurement
-(`benchmark_measure.blood`), systems (`benchmark_systems.blood`), machine/size
-stats (`benchmark_stats.blood`), result persistence (`benchmark_results.blood`)
-and report rendering (`benchmark_report.blood`).
+(`benchmark_measure.blood`), systems measurement (`benchmark_systems.blood`),
+systems reporting (`benchmark_system_report.blood`), machine/size stats
+(`benchmark_stats.blood`), result persistence (`benchmark_results.blood`) and
+report rendering (`benchmark_report.blood`).
 
 The `tools/blood/*.blood` files at the command paths are thin wrappers that run
 the matching package entry. Either form works from the repository root:

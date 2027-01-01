@@ -35,12 +35,16 @@ priv fn load_results(root: str) -> (Vec<Row>, Vec<str>, Vec<Case>, f64, f64) nee
     let rows: Vec<Row> = Vec.new<Row>()
     let mismatches: Vec<str> = Vec.new<str>()
     let excluded: Vec<Case> = Vec.new<Case>()
-    let v = try { std.json.Value.parse(blood_tools.common.read_text("${root}/.cache/benchmark/results.json"))? } catch { std.json.Bad { .. } => return (rows, mismatches, excluded, 0.0, 0.0) }
+    let raw = try { std.sys.Fs.read_text("${root}/.cache/benchmark/results.json")? } catch {
+        std.sys.IoError { .. } => return (rows, mismatches, excluded, 0.0, 0.0)
+        std.Malformed { .. } => return (rows, mismatches, excluded, 0.0, 0.0)
+    }
+    let v = try { std.json.Value.parse(raw)? } catch { std.json.Bad { .. } => return (rows, mismatches, excluded, 0.0, 0.0) }
     let sb = 0.0
     let sg = 0.0
     let sm = v.get("startup_ms") ?? std.json.Value.Null
-    try { sb = std.num.parse_f64(std.json.Value.encode(sm.get("blood") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => blood_tools.common.ignore_io() }
-    try { sg = std.num.parse_f64(std.json.Value.encode(sm.get("goose") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => blood_tools.common.ignore_io() }
+    try { sb = std.num.parse_f64(std.json.Value.encode(sm.get("blood") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => sb = 0.0 }
+    try { sg = std.num.parse_f64(std.json.Value.encode(sm.get("goose") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => sg = 0.0 }
     match v.get("results") ?? std.json.Value.Null {
         .List { items } => {
             for i in 0u64..items.len() {
@@ -48,10 +52,10 @@ priv fn load_results(root: str) -> (Vec<Row>, Vec<str>, Vec<Case>, f64, f64) nee
                 let r = Row {}
                 match item.get("group") ?? std.json.Value.Null { .Str { value } => r.group = value, _ => () }
                 match item.get("name") ?? std.json.Value.Null { .Str { value } => r.name = value, _ => () }
-                try { r.blood_ms = std.num.parse_f64(std.json.Value.encode(item.get("blood_ms") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => blood_tools.common.ignore_io() }
-                try { r.goose_ms = std.num.parse_f64(std.json.Value.encode(item.get("goose_ms") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => blood_tools.common.ignore_io() }
-                try { r.blood_rss = std.num.parse_f64(std.json.Value.encode(item.get("blood_rss_mib") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => blood_tools.common.ignore_io() }
-                try { r.goose_rss = std.num.parse_f64(std.json.Value.encode(item.get("goose_rss_mib") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => blood_tools.common.ignore_io() }
+                try { r.blood_ms = std.num.parse_f64(std.json.Value.encode(item.get("blood_ms") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => r.blood_ms = 0.0 }
+                try { r.goose_ms = std.num.parse_f64(std.json.Value.encode(item.get("goose_ms") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => r.goose_ms = 0.0 }
+                try { r.blood_rss = std.num.parse_f64(std.json.Value.encode(item.get("blood_rss_mib") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => r.blood_rss = 0.0 }
+                try { r.goose_rss = std.num.parse_f64(std.json.Value.encode(item.get("goose_rss_mib") ?? std.json.Value.Null))? } catch { std.Malformed { .. } => r.goose_rss = 0.0 }
                 rows.push(r)
             }
         },

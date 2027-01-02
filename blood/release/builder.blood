@@ -402,7 +402,7 @@ fn table_cells(t: pypoe_blood.game.Table, table: str, mut arena: str, mut cells:
                     if err.len() > 0u64 { return err }
                 }
                 arena.push_byte(125u8)
-                cells.push(raw_cell("${arena[start..]}"))
+                cells.push(raw_cell_move("${arena[start..]}"))
                 continue
             }
             let xs = pypoe_blood.game.cells(t, row, c)
@@ -410,7 +410,7 @@ fn table_cells(t: pypoe_blood.game.Table, table: str, mut arena: str, mut cells:
             if xs.kind == pypoe_blood.game.Kind.Text {
                 let r = pypoe_blood.game.string_at(t, pypoe_blood.game.integer(xs, 0i64))
                 if !r.1 { return literal_error(table, row, c.name, "invalid string") }
-                cells.push(text_cell(r.0))
+                cells.push(text_cell_move(r.0))
                 continue
             }
             if pypoe_blood.game.missing_integer(xs.kind, pypoe_blood.game.integer(xs, 0i64)) && xs.size >= 4i64 {
@@ -426,7 +426,7 @@ fn table_cells(t: pypoe_blood.game.Table, table: str, mut arena: str, mut cells:
                 if !lua_float_literal(mut arena, r.0) {
                     return literal_error(table, row, c.name, "unrepresentable float")
                 }
-                cells.push(raw_cell("${arena[start..]}"))
+                cells.push(raw_cell_move("${arena[start..]}"))
             } else if xs.kind == pypoe_blood.game.Kind.Flag {
                 cells.push(bool_cell(pypoe_blood.game.integer(xs, 0i64) != 0i64))
             } else if xs.kind == pypoe_blood.game.Kind.Unsigned || xs.kind == pypoe_blood.game.Kind.Ref {
@@ -602,7 +602,7 @@ fn mat_cells(table: pypoe_blood.formats.MatTable, mut arena: str, mut cells: Vec
                 arena.push("${table.words[(record.first + j).to_u64()]}")
             }
             arena.push_byte(125u8)
-            cells.push(raw_cell("${arena[start..]}"))
+            cells.push(raw_cell_move("${arena[start..]}"))
         }
     }
 }

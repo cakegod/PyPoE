@@ -30,11 +30,11 @@ fn currency_empty_table() -> pypoe_blood.game.Table {
 /// Load the PoE 1 currency, quest, divination card, fragment and oil tables
 /// once and index their BaseItemTypes rows. `base` is accepted for parity with
 /// the Goose signature and future row validation.
-pub fn init_item_currency1(mut e: ItemCurrency1, mut rich: HarvestLinks, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn init_item_currency1(mut e: ItemCurrency1, mut rich: HarvestLinks, root: str, build: str, lang: str, base: pypoe_blood.game.Table, src: CiSource, pre_mods: pypoe_blood.game.Table, pre_client: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if e.tables.len() > 0u64 { return }
     let names: Vec<str> = ["CurrencyItems", "QuestItems", "DivinationCardArt", "MapFragmentMods", "BlightCraftingItems", "ClientStrings", "Words", "ItemClassCategories", "Mods"]
     for name in names {
-        let loaded = ci_load(root, 1i64, build, lang, name)
+        let loaded = if name == "Mods" && pre_mods.count > 0i64 { CiTable { ok: true, table: pre_mods.clone() } } else if name == "ClientStrings" && pre_client.count > 0i64 { CiTable { ok: true, table: pre_client.clone() } } else { ci_load_source(root, 1i64, build, lang, name, src) }
         if loaded.ok { e.tables.push(loaded.table) } else { e.tables.push(currency_empty_table()) }
     }
     let fields: Vec<str> = ["BaseItemTypesKey", "Item", "BaseItemTypesKey", "BaseItemTypesKey", "Oil"]

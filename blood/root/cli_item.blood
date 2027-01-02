@@ -124,3 +124,55 @@ pub fn run_cli_item(inv: pypoe_blood.root.RouteInvocation) -> i64 needs { std.sy
     if route == "ascendancy export" { return run_cli_ascendancy(inv) }
     ci_failure("Unsupported item route: $route")
 }
+
+pub struct CiSource {
+    pub idx: pypoe_blood.storage.Index = pypoe_blood.storage.Index {}
+    pub ok: bool = false
+}
+
+pub fn ci_source_build(root: str, game: i64, lang: str, tables: Vec<str>, english: Vec<str>, extra: Vec<str>) -> CiSource needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let paths: Vec<str> = Vec.new<str>()
+    let rest: Vec<str> = Vec.new<str>()
+    let mut_primary: i64 = 0i64
+    for table in tables {
+        let c = cs_path_candidates(game, lang, table)
+        if c.len() > 0u64 { paths.push(c[0].clone()); for j in 1..c.len() { rest.push(c[j].clone()) }; mut_primary += 1i64 }
+    }
+    for table in english {
+        let c = cs_path_candidates(game, "English", table)
+        if c.len() > 0u64 { paths.push(c[0].clone()); for j in 1..c.len() { rest.push(c[j].clone()) }; mut_primary += 1i64 }
+    }
+    for path in extra { paths.push(path.clone()); mut_primary += 1i64 }
+    for path in rest { paths.push(path.clone()) }
+    let idx = pypoe_blood.storage.Index {}
+    let ok = pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, mut_primary)
+    CiSource { idx: idx, ok: ok }
+}
+
+pub fn ci_load_source(root: str, game: i64, patch: str, lang: str, table: str, src: CiSource) -> CiTable needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    if !src.ok { return CiTable {} }
+    for path in cs_path_candidates(game, lang, table) {
+        let loaded = pypoe_blood.storage.load(root, path, src.idx)
+        if !loaded.1 || loaded.0.len() < 12u64 { continue }
+        let word: i64 = if path.ends_with(".dat") { 4i64 } else { 8i64 }
+        let columns = try { pypoe_blood.game.schema(game, patch, table, word)? } catch {
+            std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
+            std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
+            pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
+        }
+        if columns.len() == 0u64 { continue }
+        let raw = loaded.0
+        let count = std.bytes.load_u32_le(raw.view_of(), 0u64).to_i64()
+        let last = columns[columns.len() - 1u64].clone()
+        let width = last.offset + last.size
+        if width <= 0i64 || count > (raw.len().to_i64() - 12i64) / width { continue }
+        let base = 4i64 + width * count
+        if base < 0i64 || base + 8i64 > raw.len().to_i64() { continue }
+        let mut_magic = for k in 0u64..8u64 {
+            if raw.byte((base + k.to_i64()).to_u64()) != 0xbbu8 { break false }
+        } else { true }
+        if !mut_magic { continue }
+        return CiTable { ok: true, table: pypoe_blood.game.Table { data: raw, columns: columns, word: word, count: count, width: width, base: base } }
+    }
+    CiTable {}
+}

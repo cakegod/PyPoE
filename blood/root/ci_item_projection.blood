@@ -82,6 +82,50 @@ struct CiItemBuild {
     pub weapon_rows: Map<i64, i64>, pub shield_rows: Map<i64, i64>, pub armour_rows: Map<i64, i64>
     pub flask_rows: Map<i64, i64>, pub drafts: Vec<CmpPage>, pub skipped: i64
 }
+fn ci_def_paths(root: str, inv: RouteInvocation, base: pypoe_blood.game.Table) -> Vec<str> needs { std.sys.Fs } {
+    let out: Vec<str> = Vec.new<str>()
+    if !pypoe_blood.storage.index_present(root) { return out }
+    let id_filter = try { item_filter(ci_opt(inv, "--filter-id"), "--filter-id")? } catch { RootError.Failure { .. } => return ci_all_def_paths(base), RootError.Usage { .. } => return ci_all_def_paths(base) }
+    let name_filter = try { item_filter(ci_opt(inv, "--filter-name"), "--filter-name")? } catch { RootError.Failure { .. } => return ci_all_def_paths(base), RootError.Usage { .. } => return ci_all_def_paths(base) }
+    let names = inv.operands.clone()
+    let ids = ci_vals(inv, "--id")
+    let class_terms = ci_vals(inv, "--class")
+    let class_ids = ci_vals(inv, "--class-id")
+    let narrow = class_terms.len() == 0u64 && class_ids.len() == 0u64 && (id_filter.active || name_filter.active || names.len() > 0u64 || ids.len() > 0u64)
+    for r in 0i64..base.count {
+        let def_id = ci_text(base, r, ["Id"])
+        if def_id.len() == 0u64 { continue }
+        let mut_keep = !narrow
+        if narrow {
+            let name = ci_text(base, r, ["Name"])
+            mut_keep = accepts(id_filter, def_id) && accepts(name_filter, name)
+            if mut_keep && ids.len() > 0u64 && names.len() == 0u64 { mut_keep = ids.contains(def_id) }
+            if mut_keep && names.len() > 0u64 && ids.len() == 0u64 { mut_keep = names.contains(name) }
+            if mut_keep && names.len() > 0u64 && ids.len() > 0u64 { mut_keep = names.contains(name) || ids.contains(def_id) }
+        }
+        if !mut_keep { continue }
+        out.push("${def_id}.it")
+        let def_parent = ci_text(base, r, ["InheritsFrom"])
+        if def_parent.len() > 0u64 { out.push("${def_parent}.it") }
+    }
+    out.push("Metadata/Items/Item.it")
+    out.push("Metadata/Items/Gems/AbstractSkillGem.it")
+    out.push("Metadata/Items/QuestItems/AbstractQuestItem.it")
+    out
+}
+fn ci_all_def_paths(base: pypoe_blood.game.Table) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for r in 0i64..base.count {
+        let def_id = ci_text(base, r, ["Id"])
+        if def_id.len() > 0u64 { out.push("${def_id}.it") }
+        let def_parent = ci_text(base, r, ["InheritsFrom"])
+        if def_parent.len() > 0u64 { out.push("${def_parent}.it") }
+    }
+    out.push("Metadata/Items/Item.it")
+    out.push("Metadata/Items/Gems/AbstractSkillGem.it")
+    out.push("Metadata/Items/QuestItems/AbstractQuestItem.it")
+    out
+}
 pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let root_opt = ci_opt(inv, "--data-dir")
     if root_opt.len() == 0u64 {
@@ -103,11 +147,16 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
     let fmt = ci_opt(inv, "--format")
     let lua = fmt == "lua"
     let every = ci_has(inv.options, "--all")
-    let base_loaded = ci_load(root, game, patch, lang, "BaseItemTypes")
+    let base_src = ci_source_build(root, game, lang, ["BaseItemTypes"], Vec.new<str>(), Vec.new<str>())
+    let base_loaded = ci_load_source(root, game, patch, lang, "BaseItemTypes", base_src)
     if !base_loaded.ok { return CiItemResult { failure: "Cannot read BaseItemTypes from $root" } }
-    let classes_loaded = ci_load(root, game, patch, lang, "ItemClasses")
-    if !classes_loaded.ok { return CiItemResult { failure: "Cannot read ItemClasses from $root" } }
     let base = base_loaded.table
+    let req_name = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" }
+    let lang_tables: Vec<str> = if first { ["ItemClasses", "Tags", "Quest", "Tinctures", "PantheonSouls", "PantheonPanelLayout", "CurrencyItems", "QuestItems", "DivinationCardArt", "MapFragmentMods", "BlightCraftingItems", "ClientStrings", "Words", "ItemClassCategories", req_name, "WeaponTypes", "ShieldTypes", "ArmourTypes", "Flasks", "ComponentCharges", "FlavourText", "ItemVisualIdentity"] } else { ["ItemClasses", "Tags", "ClientStrings", "Words", "ItemClassCategories", req_name, "WeaponTypes", "ShieldTypes", "ArmourTypes", "Flasks", "ComponentCharges", "FlavourText", "ItemVisualIdentity"] }
+    let def_paths = ci_def_paths(root, inv, base)
+    let src = ci_source_build(root, game, lang, lang_tables, ["Mods", "BaseItemTypes"], def_paths)
+    let classes_loaded = ci_load_source(root, game, patch, lang, "ItemClasses", src)
+    if !classes_loaded.ok { return CiItemResult { failure: "Cannot read ItemClasses from $root" } }
     let classes = classes_loaded.table
     let english = lang.len() == 0u64 || lang == "English"
     let titles = ItemTitles {}
@@ -116,7 +165,7 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
         RootError.Failure { .. } => false, RootError.Usage { .. } => false,
     }
     let rules = ci_rules(if first { "poe1-excluded.tsv" } else { "item-rules.tsv" })
-    let tags_loaded = ci_load(root, game, patch, lang, "Tags")
+    let tags_loaded = ci_load_source(root, game, patch, lang, "Tags", src)
     let tag_rows = ci_item_tag_rows(first, tags_loaded)
     let hidden_tag_row = tag_rows.0
     let scarab_tag = tag_rows.1
@@ -152,27 +201,12 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
     }
     if !first { item_local_drafts(mut titles, root, patch, lang, base, classes) }
     let defs = Definitions { entries: [] }
-    let def_files = pypoe_blood.storage.Index {}
-    let def_indexed = false
-    if pypoe_blood.storage.index_present(root) {
-        let def_paths: Vec<str> = Vec.new<str>()
-        for r in 0i64..base.count {
-            let def_id = ci_text(base, r, ["Id"])
-            if def_id.len() > 0u64 { def_paths.push("${def_id}.it") }
-            let def_parent = ci_text(base, r, ["InheritsFrom"])
-            if def_parent.len() > 0u64 { def_paths.push("${def_parent}.it") }
-        }
-        def_paths.push("Metadata/Items/Item.it")
-        def_paths.push("Metadata/Items/Gems/AbstractSkillGem.it")
-        def_paths.push("Metadata/Items/QuestItems/AbstractQuestItem.it")
-        if pypoe_blood.storage.index_data(root, def_paths.view_of(), mut def_files, def_paths.len().to_i64()) {
-            def_indexed = true
-        }
-    }
+    let def_files = src.idx.clone()
+    let def_indexed = src.ok
     let item_links = pypoe_blood.game.Links {}
     item_links.init_links(false)
     let identities1 = ItemIdentity1 {}
-    if first { load_item_identity1(mut identities1, root, patch, lang, base) }
+    if first { load_item_identity1(mut identities1, root, patch, lang, base, src) }
     let extra = ItemComponents {}
     let waystones = ItemWaystones {}
     let old_currency = ItemCurrency1 {}
@@ -183,23 +217,23 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
     let grants = ItemGrants {}
     let inherent_classes: Vec<str> = ["Amulet", "Belt", "Body Armour", "Boots", "Bow", "Buckler", "Claw", "CrestShield", "Crossbow", "Dagger", "FishingRod", "Flail", "Focus", "Gloves", "Helmet", "One Hand Axe", "One Hand Mace", "One Hand Sword", "Quiver", "Ring", "Sceptre", "Shield", "Spear", "Staff", "Talisman", "Targe", "TowerShield", "TrapTool", "Two Hand Axe", "Two Hand Mace", "Two Hand Sword", "Wand", "Warstaff"]
     let components_ready = false
-    if first { init_item_currency1(mut old_currency, mut old_rich, root, patch, lang, base) }
     let images_enabled = ci_opt(inv, "--images-dir").len() > 0u64
     let artworks: Vec<CsArtwork> = Vec.new<CsArtwork>()
     let req_name = if first { "ComponentAttributeRequirements" } else { "AttributeRequirements" }
-    let req_loaded = ci_load(root, game, patch, lang, req_name)
-    let weapon_loaded = ci_load(root, game, patch, lang, "WeaponTypes")
-    let shield_loaded = ci_load(root, game, patch, lang, "ShieldTypes")
-    let armour_loaded = ci_load(root, game, patch, lang, "ArmourTypes")
-    let flasks_loaded = ci_load(root, game, patch, lang, "Flasks")
-    let charges_loaded = ci_load(root, game, patch, lang, "ComponentCharges")
-    let flavour_loaded = ci_load(root, game, patch, lang, "FlavourText")
-    let visual_loaded = ci_load(root, game, patch, lang, "ItemVisualIdentity")
-    let mods_loaded = ci_load(root, game, patch, "English", "Mods")
-    let client_loaded = ci_load(root, game, patch, lang, "ClientStrings")
+    let req_loaded = ci_load_source(root, game, patch, lang, req_name, src)
+    let weapon_loaded = ci_load_source(root, game, patch, lang, "WeaponTypes", src)
+    let shield_loaded = ci_load_source(root, game, patch, lang, "ShieldTypes", src)
+    let armour_loaded = ci_load_source(root, game, patch, lang, "ArmourTypes", src)
+    let flasks_loaded = ci_load_source(root, game, patch, lang, "Flasks", src)
+    let charges_loaded = ci_load_source(root, game, patch, lang, "ComponentCharges", src)
+    let flavour_loaded = ci_load_source(root, game, patch, lang, "FlavourText", src)
+    let visual_loaded = ci_load_source(root, game, patch, lang, "ItemVisualIdentity", src)
+    let mods_loaded = ci_load_source(root, game, patch, "English", "Mods", src)
+    let client_loaded = ci_load_source(root, game, patch, lang, "ClientStrings", src)
     let english_base = if lang != "English" && lang.len() > 0u64 {
-        ci_load(root, game, patch, "English", "BaseItemTypes")
+        ci_load_source(root, game, patch, "English", "BaseItemTypes", src)
     } else { CiTable { ok: false } }
+    if first { init_item_currency1(mut old_currency, mut old_rich, root, patch, lang, base, src, mods_loaded.table, client_loaded.table) }
     let sel = ci_item_selection(inv, base, classes, first, req_loaded, weapon_loaded, shield_loaded, armour_loaded, flasks_loaded)
     if sel.failure.len() > 0u64 { return CiItemResult { failure: sel.failure } }
     if sel.usage_route.len() > 0u64 { return CiItemResult { usage_route: sel.usage_route, usage_message: sel.usage_message } }
@@ -800,6 +834,18 @@ fn ci_item_row_maps(first: bool, base: pypoe_blood.game.Table, req_loaded: CiTab
     let shield_rows = Map.new<i64, i64>()
     let armour_rows = Map.new<i64, i64>()
     let flask_rows = Map.new<i64, i64>()
+    let base_ids = Map.new<str, i64>()
+    if first {
+        for b in 0i64..base.count {
+            let bid = ci_text(base, b, ["Id"])
+            if bid.len() > 0u64 {
+                match base_ids.lookup_str("${bid}") {
+                    .Some(_) => (),
+                    .None => base_ids.insert("${bid}", b),
+                }
+            }
+        }
+    }
     if req_loaded.ok {
         let t = req_loaded.table
         for r in 0i64..t.count {
@@ -807,11 +853,10 @@ fn ci_item_row_maps(first: bool, base: pypoe_blood.game.Table, req_loaded: CiTab
             let row = if first {
                 let idref = t.text(r, ci_col(t, "BaseItemTypesKey"))
                 if idref.1 {
-                    let mut_found: i64 = -1i64
-                    for b in 0i64..base.count {
-                        if ci_text(base, b, ["Id"]) == idref.0 { mut_found = b; break }
+                    match base_ids.lookup_str("${idref.0}") {
+                        .Some(found) => found,
+                        .None => -1i64,
                     }
-                    mut_found
                 } else { ref }
             } else { ref }
             if row >= 0i64 && row < base.count && !req_rows.contains(row) { req_rows.insert(row, r) }

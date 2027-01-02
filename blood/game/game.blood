@@ -315,6 +315,35 @@ pub fn list(t: Table, row: i64, c: Column) -> (Cells, bool) {
     (Cells { data: t.data[start..end].to_vec(), kind: kind, count: n, size: size, word: t.word }, true)
 }
 
+/// Read one scalar cell directly from the table bytes without allocating.
+pub fn cell_int(t: Table, row: i64, c: Column) -> i64 {
+    if row < 0 || row >= t.count || c.size <= 0 || c.offset < 0 || c.offset > t.width - c.size { return -1 }
+    let at: i64 = 4i64 + row * t.width + c.offset
+    if c.kind == Kind.IntPointer {
+        let off = pointer(t.data, at, t.word)
+        let tail_len = t.data.len().to_i64() - t.base
+        if off < 8 || off > tail_len - 4 { return -1 }
+        return read_i32le(t.data, t.base + off).0
+    }
+    if at < 0 || at + c.size > t.data.len().to_i64() { return -1 }
+    if c.size == 1 {
+        let v = t.data[at.to_u64()].to_i64()
+        if c.kind == Kind.Signed && v >= 128 { return v - 256i64 }
+        return v
+    }
+    if c.size == 2 {
+        let v = read_u16le(t.data, at).0
+        if c.kind == Kind.Signed && v >= 32768 { return v - 65536i64 }
+        return v
+    }
+    if c.size == 8 && (c.kind == Kind.Signed || c.kind == Kind.Unsigned) {
+        return pointer(t.data, at, 8)
+    }
+    if c.kind == Kind.Signed { return read_i32le(t.data, at).0 }
+    if c.kind == Kind.Unsigned { return read_u32le(t.data, at).0 }
+    pointer(t.data, at, t.word)
+}
+
 pub fn integer(xs: Cells, i: i64) -> i64 {
     if i < 0 || i >= xs.count { return -1 }
     let pos = i * xs.size

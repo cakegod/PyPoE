@@ -1,0 +1,206 @@
+namespace pypoe_blood.game
+
+// Typed row views for the hot entity tables. Each view borrows a Reader and
+// keeps a Row handle; methods read named columns through that reader. Nothing
+// copies a row or a cell list.
+
+@derive(Eq)
+pub struct TextId { pub value: str }
+
+@derive(Copy, Eq)
+pub struct RowRef { pub raw: i64 }
+
+@derive(Copy, Eq)
+pub struct ModDomain { pub raw: i64 }
+
+@derive(Copy, Eq)
+pub struct ModGenerationType { pub raw: i64 }
+
+@derive(Copy, Eq)
+pub struct ItemFlags {
+    pub corrupted: bool = false
+    pub unmodifiable: bool = false
+}
+
+@derive(Copy, Eq)
+pub struct GemFlags {
+    pub gem: bool = false
+    pub hidden_on_website: bool = false
+}
+
+@derive(Copy, Eq)
+pub struct PassiveFlags {
+    pub keystone: bool = false
+    pub notable: bool = false
+    pub jewel_socket: bool = false
+    pub anointment_only: bool = false
+}
+
+@derive(Copy, Eq)
+pub struct StatFlags {
+    pub public: bool = false
+    pub local: bool = false
+    pub weapon_local: bool = false
+    pub virtual_field: bool = false
+}
+
+@derive(Copy)
+pub struct PassiveStats {
+    pub values: [i64; 5] = [0i64, 0i64, 0i64, 0i64, 0i64]
+}
+
+@derive(Copy)
+pub struct ModStat {
+    pub key: RowRef
+    pub low: i64
+    pub high: i64
+}
+
+priv fn view_column(reader: view Reader, name: str) -> i64 {
+    Reader.physical(reader, name)
+}
+
+priv fn view_int(reader: view Reader, row: Row, name: str) -> i64 {
+    let column = view_column(reader, name)
+    if column < 0i64 { return -1i64 }
+    Reader.peek_int(reader, row, column)
+}
+
+priv fn view_bool(reader: view Reader, row: Row, name: str) -> bool {
+    view_int(reader, row, name) != 0i64
+}
+
+priv fn view_text(reader: view Reader, row: Row, name: str) -> str {
+    let column = view_column(reader, name)
+    if column < 0i64 { return "" }
+    let field = reader.table.columns[column.to_u64()].clone()
+    let decoded = reader.table.text(row.index, field)
+    if decoded.1 { decoded.0 } else { "" }
+}
+
+//
+// BaseItemTypes -> Item
+
+@derive(Copy)
+pub struct Item { reader: view Reader, row: Row }
+
+pub fn Item.from(reader: Reader, row: Row) -> Item from { reader } {
+    Item { reader: reader, row: row }
+}
+
+pub fn Item.id(item: Item) -> TextId { TextId { value: view_text(item.reader, item.row, "Id") } }
+pub fn Item.name(item: Item) -> str { view_text(item.reader, item.row, "Name") }
+pub fn Item.item_class(item: Item) -> RowRef { RowRef { raw: view_int(item.reader, item.row, "ItemClassesKey") } }
+pub fn Item.base_type(item: Item) -> TextId { TextId { value: view_text(item.reader, item.row, "InheritsFrom") } }
+pub fn Item.drop_level(item: Item) -> i64 { view_int(item.reader, item.row, "DropLevel") }
+pub fn Item.flags(item: Item) -> ItemFlags {
+    ItemFlags {
+        corrupted: view_bool(item.reader, item.row, "IsCorrupted"),
+        unmodifiable: view_bool(item.reader, item.row, "Unmodifiable"),
+    }
+}
+
+//
+// Mods -> Mod
+
+@derive(Copy)
+pub struct Mod { reader: view Reader, row: Row }
+
+pub fn Mod.from(reader: Reader, row: Row) -> Mod from { reader } {
+    Mod { reader: reader, row: row }
+}
+
+pub fn Mod.id(mod_: Mod) -> TextId { TextId { value: view_text(mod_.reader, mod_.row, "Id") } }
+pub fn Mod.name(mod_: Mod) -> str { view_text(mod_.reader, mod_.row, "Name") }
+pub fn Mod.domain(mod_: Mod) -> ModDomain { ModDomain { raw: view_int(mod_.reader, mod_.row, "Domain") } }
+pub fn Mod.generation_type(mod_: Mod) -> ModGenerationType {
+    ModGenerationType { raw: view_int(mod_.reader, mod_.row, "GenerationType") }
+}
+pub fn Mod.level(mod_: Mod) -> i64 { view_int(mod_.reader, mod_.row, "Level") }
+pub fn Mod.stats(mod_: Mod) -> Vec<ModStat> {
+    let result: Vec<ModStat> = Vec.new<ModStat>()
+    for slot in 1..9i64 {
+        let key = view_int(mod_.reader, mod_.row, "StatsKey${slot}")
+        let low = view_int(mod_.reader, mod_.row, "Stat${slot}Min")
+        let high = view_int(mod_.reader, mod_.row, "Stat${slot}Max")
+        if key != -1i64 || low != -1i64 || high != -1i64 {
+            result.push(ModStat { key: RowRef { raw: key }, low: low, high: high })
+        }
+    }
+    result
+}
+
+//
+// ActiveSkills -> Gem
+
+@derive(Copy)
+pub struct Gem { reader: view Reader, row: Row }
+
+pub fn Gem.from(reader: Reader, row: Row) -> Gem from { reader } {
+    Gem { reader: reader, row: row }
+}
+
+pub fn Gem.id(gem: Gem) -> TextId { TextId { value: view_text(gem.reader, gem.row, "Id") } }
+pub fn Gem.name(gem: Gem) -> str { view_text(gem.reader, gem.row, "DisplayedName") }
+pub fn Gem.description(gem: Gem) -> str { view_text(gem.reader, gem.row, "Description") }
+pub fn Gem.flags(gem: Gem) -> GemFlags {
+    GemFlags {
+        gem: view_bool(gem.reader, gem.row, "IsGem"),
+        hidden_on_website: view_bool(gem.reader, gem.row, "HideOnWebsite"),
+    }
+}
+pub fn Gem.is_manually_cast(gem: Gem) -> bool { view_bool(gem.reader, gem.row, "IsManuallyCasted") }
+
+//
+// PassiveSkills -> Passive
+
+@derive(Copy)
+pub struct Passive { reader: view Reader, row: Row }
+
+pub fn Passive.from(reader: Reader, row: Row) -> Passive from { reader } {
+    Passive { reader: reader, row: row }
+}
+
+pub fn Passive.id(passive: Passive) -> TextId { TextId { value: view_text(passive.reader, passive.row, "Id") } }
+pub fn Passive.name(passive: Passive) -> str { view_text(passive.reader, passive.row, "Name") }
+pub fn Passive.graph_id(passive: Passive) -> RowRef { RowRef { raw: view_int(passive.reader, passive.row, "PassiveSkillGraphId") } }
+pub fn Passive.stat_values(passive: Passive) -> PassiveStats {
+    PassiveStats {
+        values: [
+            view_int(passive.reader, passive.row, "Stat1Value"),
+            view_int(passive.reader, passive.row, "Stat2Value"),
+            view_int(passive.reader, passive.row, "Stat3Value"),
+            view_int(passive.reader, passive.row, "Stat4Value"),
+            view_int(passive.reader, passive.row, "Stat5Value"),
+        ],
+    }
+}
+pub fn Passive.flags(passive: Passive) -> PassiveFlags {
+    PassiveFlags {
+        keystone: view_bool(passive.reader, passive.row, "IsKeystone"),
+        notable: view_bool(passive.reader, passive.row, "IsNotable"),
+        jewel_socket: view_bool(passive.reader, passive.row, "IsJewelSocket"),
+        anointment_only: view_bool(passive.reader, passive.row, "IsAnointmentOnly"),
+    }
+}
+
+//
+// Stats -> StatDescription
+
+@derive(Copy)
+pub struct StatDescription { reader: view Reader, row: Row }
+
+pub fn StatDescription.from(reader: Reader, row: Row) -> StatDescription from { reader } {
+    StatDescription { reader: reader, row: row }
+}
+
+pub fn StatDescription.id(stat: StatDescription) -> TextId { TextId { value: view_text(stat.reader, stat.row, "Id") } }
+pub fn StatDescription.flags(stat: StatDescription) -> StatFlags {
+    StatFlags {
+        public: view_bool(stat.reader, stat.row, "IsPublic"),
+        local: view_bool(stat.reader, stat.row, "IsLocal"),
+        weapon_local: view_bool(stat.reader, stat.row, "IsWeaponLocal"),
+        virtual_field: view_bool(stat.reader, stat.row, "IsVirtual"),
+    }
+}
+pub fn StatDescription.category(stat: StatDescription) -> RowRef { RowRef { raw: view_int(stat.reader, stat.row, "Category") } }

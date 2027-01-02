@@ -191,7 +191,7 @@ pub fn Reader.peek_int(r: Reader, handle: Row, column: i64) -> i64 {
     let offset = r.offsets.lookup(handle.index)
     if offset is .Some(off) { return r.numbers[(off + column).to_u64()] }
     let c = r.table.columns[column.to_u64()].clone()
-    integer(cells(r.table, handle.index, c), 0i64)
+    cell_int(r.table, handle.index, c)
 }
 
 pub fn Reader.decode(mut r: Reader, handle: Row) -> i64 {
@@ -201,7 +201,7 @@ pub fn Reader.decode(mut r: Reader, handle: Row) -> i64 {
     let start = r.numbers.len().to_i64()
     for i in 0..r.table.columns.len() {
         let c = r.table.columns[i].clone()
-        let value = integer(cells(r.table, handle.index, c), 0i64)
+        let value = cell_int(r.table, handle.index, c)
         r.numbers.push(value)
     }
     r.offsets.insert(handle.index, start)

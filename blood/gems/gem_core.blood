@@ -208,37 +208,100 @@ pub fn gem_table_field(key: str) -> bool {
         || key == "gem_quality_stats" || key == "gem_level_text"
 }
 
-fn list_index(key: str, names: Vec<str>) -> i64 {
-    for i in 0u64..names.len() {
-        if names[i] == key { return i.to_i64() }
-    }
-    -1i64
+struct GemOrderRow {
+    key: str
+    group: i64
+    index: i64
+    sub: i64
+    tail: str
 }
 
-pub fn gem_field_order(key: str) -> GemOrder {
-    let first: Vec<str> = ["gem_format", "name", "class_id", "rarity_id", "base_item", "metadata_id",
-        "base_item_id", "gem_effect_id", "skill_id", "active_skill_name", "additional_skill_ids",
-        "size_x", "size_y", "tags", "inventory_icon", "skill_icon", "skill_card_cover"]
-    let i = list_index(key, first)
-    if i >= 0i64 { return GemOrder { group: 0, index: i, sub: 0, tail: "" } }
-    let second: Vec<str> = ["gem_tags", "gem_tier", "support_item_level", "gem_min_level", "drop_level",
-        "required_level", "required_strength", "required_dexterity", "required_intelligence",
-        "strength_percent", "dexterity_percent", "intelligence_percent", "item_class_id_restriction",
-        "equipment_requirement"]
-    i = list_index(key, second)
-    if i >= 0i64 { return GemOrder { group: 1, index: i, sub: 0, tail: "" } }
-    let third: Vec<str> = ["quality", "is_support", "support_gem_category", "cast_time", "gem_description",
-        "description", "help_text", "stat_text", "static_stat_text"]
-    i = list_index(key, third)
-    if i >= 0i64 { return GemOrder { group: 2, index: i, sub: 0, tail: "" } }
-    if key == "advanced_thaumaturgy_stat_text" { return GemOrder { group: 3, index: -1, sub: 2, tail: "" } }
-    if key == "gem_quality_stats" { return GemOrder { group: 3, index: 0, sub: 0, tail: "" } }
-    let fourth: Vec<str> = ["gem_static", "gem_level_count", "gem_fixed_level", "gem_levels", "gem_stats", "gem_level_text"]
-    i = list_index(key, fourth)
-    if i >= 0i64 { return GemOrder { group: 4, index: i, sub: 0, tail: "" } }
-    let fifth: Vec<str> = ["flavour_text", "release_version", "removal_version"]
-    i = list_index(key, fifth)
-    if i >= 0i64 { return GemOrder { group: 5, index: i, sub: 0, tail: "" } }
+fn gem_order_int(text: str) -> i64 {
+    if text.len() == 0u64 { return 0i64 }
+    let negative = text.byte(0u64) == 45u8
+    let at: u64 = if negative { 1u64 } else { 0u64 }
+    let value: i64 = 0i64
+    while at < text.len() && gem_is_digit(text.byte(at)) {
+        value = value * 10i64 + (text.byte(at).to_i64() - 48i64)
+        at += 1u64
+    }
+    if negative { -value } else { value }
+}
+
+// Mirror of blood/data/gem-field-order.tsv; keep in sync.
+const GEM_FIELD_ORDER_TSV: str = """
+0\t0\tgem_format\t0\t
+0\t1\tname\t0\t
+0\t2\tclass_id\t0\t
+0\t3\trarity_id\t0\t
+0\t4\tbase_item\t0\t
+0\t5\tmetadata_id\t0\t
+0\t6\tbase_item_id\t0\t
+0\t7\tgem_effect_id\t0\t
+0\t8\tskill_id\t0\t
+0\t9\tactive_skill_name\t0\t
+0\t10\tadditional_skill_ids\t0\t
+0\t11\tsize_x\t0\t
+0\t12\tsize_y\t0\t
+0\t13\ttags\t0\t
+0\t14\tinventory_icon\t0\t
+0\t15\tskill_icon\t0\t
+0\t16\tskill_card_cover\t0\t
+1\t0\tgem_tags\t0\t
+1\t1\tgem_tier\t0\t
+1\t2\tsupport_item_level\t0\t
+1\t3\tgem_min_level\t0\t
+1\t4\tdrop_level\t0\t
+1\t5\trequired_level\t0\t
+1\t6\trequired_strength\t0\t
+1\t7\trequired_dexterity\t0\t
+1\t8\trequired_intelligence\t0\t
+1\t9\tstrength_percent\t0\t
+1\t10\tdexterity_percent\t0\t
+1\t11\tintelligence_percent\t0\t
+1\t12\titem_class_id_restriction\t0\t
+1\t13\tequipment_requirement\t0\t
+2\t0\tquality\t0\t
+2\t1\tis_support\t0\t
+2\t2\tsupport_gem_category\t0\t
+2\t3\tcast_time\t0\t
+2\t4\tgem_description\t0\t
+2\t5\tdescription\t0\t
+2\t6\thelp_text\t0\t
+2\t7\tstat_text\t0\t
+2\t8\tstatic_stat_text\t0\t
+3\t-1\tadvanced_thaumaturgy_stat_text\t2\t
+3\t0\tgem_quality_stats\t0\t
+4\t0\tgem_static\t0\t
+4\t1\tgem_level_count\t0\t
+4\t2\tgem_fixed_level\t0\t
+4\t3\tgem_levels\t0\t
+4\t4\tgem_stats\t0\t
+4\t5\tgem_level_text\t0\t
+5\t0\tflavour_text\t0\t
+5\t1\trelease_version\t0\t
+5\t2\tremoval_version\t0\t
+"""
+
+fn gem_order_rows() -> Vec<GemOrderRow> {
+    let rows: Vec<GemOrderRow> = Vec.new<GemOrderRow>()
+    let source = GEM_FIELD_ORDER_TSV
+    for line in source.split("\n") {
+        if line.len() == 0u64 || line.byte(0u64) == 35u8 { continue }
+        let fields = line.split("\t")
+        if fields.len() < 3u64 { continue }
+        let sub = if fields.len() >= 4u64 { gem_order_int(fields[3]) } else { 0i64 }
+        let tail = if fields.len() >= 5u64 { fields[4].clone() } else { "" }
+        rows.push(GemOrderRow { key: fields[2].clone(), group: gem_order_int(fields[0]),
+            index: gem_order_int(fields[1]), sub: sub, tail: tail })
+    }
+    rows
+}
+
+fn gem_order_lookup(rows: [GemOrderRow], key: str) -> GemOrder {
+    for row in rows {
+        if row.key == key { return GemOrder { group: row.group, index: row.index, sub: row.sub, tail: row.tail.clone() } }
+    }
     if key.starts_with("skill_section") {
         let pos = 13u64
         let end = pos
@@ -280,6 +343,11 @@ pub fn gem_field_order(key: str) -> GemOrder {
     GemOrder { group: 2, index: 50, sub: 0, tail: key.clone() }
 }
 
+pub fn gem_field_order(key: str) -> GemOrder {
+    let rows = gem_order_rows()
+    gem_order_lookup(rows.view_of(), key)
+}
+
 pub fn gem_order_less(x: GemOrder, y: GemOrder) -> bool {
     if x.group != y.group { return x.group < y.group }
     if x.index != y.index { return x.index < y.index }
@@ -313,11 +381,11 @@ pub fn gem_cells(line: str, prose: bool) -> Vec<str> {
     cells
 }
 
-pub fn gem_sort_fields(fields: Vec<GemField>) -> Vec<GemField> {
+fn gem_sort_fields_with(fields: Vec<GemField>, rows: [GemOrderRow]) -> Vec<GemField> {
     let sorted: Vec<GemField> = fields.clone()
     for i in 1u64..sorted.len() {
         let j = i
-        while j > 0u64 && gem_order_less(gem_field_order(sorted[j].key), gem_field_order(sorted[j - 1u64].key)) {
+        while j > 0u64 && gem_order_less(gem_order_lookup(rows, sorted[j].key), gem_order_lookup(rows, sorted[j - 1u64].key)) {
             sorted.swap(j, j - 1u64)
             j -= 1u64
         }
@@ -325,11 +393,17 @@ pub fn gem_sort_fields(fields: Vec<GemField>) -> Vec<GemField> {
     sorted
 }
 
+pub fn gem_sort_fields(fields: Vec<GemField>) -> Vec<GemField> {
+    let rows = gem_order_rows()
+    gem_sort_fields_with(fields, rows.view_of())
+}
+
 pub fn gem_format_fields(fields: Vec<GemField>) -> str {
-    let sorted = gem_sort_fields(fields)
+    let rows = gem_order_rows()
+    let sorted = gem_sort_fields_with(fields, rows.view_of())
     let out = "{{Item\n"
     for f in sorted {
-        let order = gem_field_order(f.key)
+        let order = gem_order_lookup(rows.view_of(), f.key)
         let part = ""
         if gem_table_field(f.key) { part.push(gem_align(f)) }
         else if order.index == 100 && f.key.ends_with("_text") {
@@ -351,6 +425,7 @@ pub fn gem_format_fields(fields: Vec<GemField>) -> str {
     out.push("}}")
     out
 }
+
 
 fn gem_align(f: GemField) -> str {
     let widths: Vec<u64> = Vec.new<u64>()

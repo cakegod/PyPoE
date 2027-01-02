@@ -32,20 +32,20 @@ pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
     let kinds: Vec<i64> = Vec.new<i64>()
     let row: i64 = 0i64
     while row < classes.count {
-        let id = pypoe_blood.gems.gem_table_text(classes, row, "Id")
+        let id = pypoe_blood.game.field_text(classes, row, "Id")
         kinds.push(if gr_uncut_gem_class(id) { 1i64 }
             else if gr_skill_gem_class(id) { 2i64 } else { 0i64 })
         row += 1i64
     }
     let i: i64 = 0i64
     while i < base.count {
-        let cls = pypoe_blood.gems.gem_table_int(base, i, "ItemClass")
+        let cls = pypoe_blood.game.field_ref(base, i, "ItemClass")
         let kind: i64 = if cls < 0i64 || cls >= classes.count { 0i64 }
             else { kinds[cls.to_u64()] }
         if kind == 0i64 { i += 1i64; continue }
-        let base_id = pypoe_blood.gems.gem_table_text(base, i, "Id")
+        let base_id = pypoe_blood.game.field_text(base, i, "Id")
         if by_id && cmb_lower_name(base_id) != folded { i += 1i64; continue }
-        let raw = pypoe_blood.gems.gem_table_text(base, i, "Name")
+        let raw = pypoe_blood.game.field_text(base, i, "Name")
         if raw.len() == 0u64 || gr_find(raw, "[DNT") >= 0i64
             || gr_find(raw, "[UNUSED") >= 0i64 {
             mut_skipped += 1i64
@@ -59,14 +59,14 @@ pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
         let start_count = choices.len()
         let g: i64 = 0i64
         while g < skills.count {
-            if pypoe_blood.gems.gem_table_ref(skills, g, "BaseItemType") == i {
-                let (ids, ok) = pypoe_blood.gems.gem_table_list(skills, g, "GemEffects")
+            if pypoe_blood.game.field_ref(skills, g, "BaseItemType") == i {
+                let (ids, ok) = pypoe_blood.game.field_list(skills, g, "GemEffects")
                 let n: i64 = if ok { ids.count } else { 0i64 }
                 let j: i64 = 0i64
                 while j < n {
                     let v = ids.integer(j)
                     let gr: i64 = if v < 0i64 || v >= effects.count { -1i64 }
-                        else { pypoe_blood.gems.gem_table_ref(effects, v, "GrantedEffect") }
+                        else { pypoe_blood.game.field_ref(effects, v, "GrantedEffect") }
                     if gr >= 0i64 && gr < granted.count {
                         choices.push(pypoe_blood.gems.GemChoice { base: i, gem: g, variant: v, effect: gr, issue: "" })
                     }

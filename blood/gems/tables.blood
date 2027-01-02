@@ -13,7 +13,6 @@ pub struct GemTable {
 
 pub struct GemTableRequest {
     pub paths: Vec<str> = Vec.new<str>()
-    pub layout: str = ""
 }
 
 pub struct GemTablePlan {
@@ -23,43 +22,61 @@ pub struct GemTablePlan {
     pub requests: Vec<GemTableRequest> = Vec.new<GemTableRequest>()
 }
 
+fn gem_spec_use(name: str) -> Option<GemUse> {
+    if name == "Catalogue" { Option.Some(GemUse.Catalogue) }
+    else if name == "Skill" { Option.Some(GemUse.Skill) }
+    else if name == "Support" { Option.Some(GemUse.Support) }
+    else if name == "Command" { Option.Some(GemUse.Command) }
+    else if name == "Keywords" { Option.Some(GemUse.Keywords) }
+    else { Option.None }
+}
+
+// Mirror of blood/data/gem-table-specs.tsv; keep in sync.
+const GEM_TABLE_SPECS_TSV: str = """
+Catalogue\tBaseItemTypes\ttrue
+Catalogue\tItemClasses\ttrue
+Catalogue\tClientStrings\ttrue
+Catalogue\tSkillGems\ttrue
+Catalogue\tGemEffects\t
+Catalogue\tGrantedEffects\t
+Catalogue\tTags\t
+Catalogue\tFlavourText\t
+Skill\tActiveSkills\ttrue
+Skill\tGrantedEffectStatSets\ttrue
+Skill\tGrantedEffectStatSetsPerLevel\ttrue
+Skill\tGrantedEffectsPerLevel\ttrue
+Skill\tStats\ttrue
+Skill\tGemTags\ttrue
+Skill\tItemExperienceTypes\t
+Skill\tItemExperiencePerLevel\t
+Skill\tCostTypes\t
+Skill\tGrantedEffectQualityStats\t
+Skill\tGrantedEffectLabels\t
+Skill\tActiveSkillWeaponRequirement\t
+Skill\tWieldableClasses\t
+Skill\tItemClassCategories\t
+Skill\tProjectiles\t
+Skill\tActiveSkillType\t
+Support\tSupportGems\t
+Support\tSupportGemFamily\t
+Support\tUncutGemTiers\t
+Command\tMinionType\t
+Command\tMonsterVarieties\t
+Keywords\tKeywordPopups\t
+"""
+
 pub fn gem_specs() -> Vec<GemTable> {
     let out: Vec<GemTable> = Vec.new<GemTable>()
-    let catalogue = GemUse.Catalogue
-    let skill = GemUse.Skill
-    let support = GemUse.Support
-    let command = GemUse.Command
-    let keywords = GemUse.Keywords
-    out.push(GemTable { use: catalogue, name: "BaseItemTypes", required: true })
-    out.push(GemTable { use: catalogue, name: "ItemClasses", required: true })
-    out.push(GemTable { use: catalogue, name: "ClientStrings", required: true })
-    out.push(GemTable { use: catalogue, name: "SkillGems", required: true })
-    out.push(GemTable { use: catalogue, name: "GemEffects" })
-    out.push(GemTable { use: catalogue, name: "GrantedEffects" })
-    out.push(GemTable { use: catalogue, name: "Tags" })
-    out.push(GemTable { use: catalogue, name: "FlavourText" })
-    out.push(GemTable { use: skill, name: "ActiveSkills", required: true })
-    out.push(GemTable { use: skill, name: "GrantedEffectStatSets", required: true })
-    out.push(GemTable { use: skill, name: "GrantedEffectStatSetsPerLevel", required: true })
-    out.push(GemTable { use: skill, name: "GrantedEffectsPerLevel", required: true })
-    out.push(GemTable { use: skill, name: "Stats", required: true })
-    out.push(GemTable { use: skill, name: "GemTags", required: true })
-    out.push(GemTable { use: skill, name: "ItemExperienceTypes" })
-    out.push(GemTable { use: skill, name: "ItemExperiencePerLevel" })
-    out.push(GemTable { use: skill, name: "CostTypes" })
-    out.push(GemTable { use: skill, name: "GrantedEffectQualityStats" })
-    out.push(GemTable { use: skill, name: "GrantedEffectLabels" })
-    out.push(GemTable { use: skill, name: "ActiveSkillWeaponRequirement" })
-    out.push(GemTable { use: skill, name: "WieldableClasses" })
-    out.push(GemTable { use: skill, name: "ItemClassCategories" })
-    out.push(GemTable { use: skill, name: "Projectiles" })
-    out.push(GemTable { use: skill, name: "ActiveSkillType" })
-    out.push(GemTable { use: support, name: "SupportGems" })
-    out.push(GemTable { use: support, name: "SupportGemFamily" })
-    out.push(GemTable { use: support, name: "UncutGemTiers" })
-    out.push(GemTable { use: command, name: "MinionType" })
-    out.push(GemTable { use: command, name: "MonsterVarieties" })
-    out.push(GemTable { use: keywords, name: "KeywordPopups" })
+    let source = GEM_TABLE_SPECS_TSV
+    for line in source.split("\n") {
+        if line.len() == 0u64 || line.byte(0u64) == 35u8 { continue }
+        let fields = line.split("\t")
+        if fields.len() < 2u64 { continue }
+        let use = gem_spec_use(fields[0])
+        if use.is_none() { continue }
+        let required = fields.len() >= 3u64 && fields[2] == "true"
+        out.push(GemTable { use: use.unwrap_or(GemUse.Catalogue), name: fields[1].clone(), required: required })
+    }
     out
 }
 
@@ -91,7 +108,7 @@ pub fn gem_table(d: GemData, name: str) -> view pypoe_blood.game.Table {
 pub fn gem_paths(mut paths: Vec<str>, base: pypoe_blood.game.Table, row: i64) {
     let keys: Vec<str> = ["Id", "InheritsFrom"]
     for key in keys {
-        let path = gem_table_text(base, row, key)
+        let path = pypoe_blood.game.field_text(base, row, key)
         if path.len() > 0u64 { paths.push("${path}.it") }
     }
 }

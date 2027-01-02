@@ -161,6 +161,29 @@ Mechanic-to-stat lookup map.
 | `kind` | Referenced record kind (`Stat`, etc.). |
 | `key` | Stat or record key. |
 
+### `gem-field-order.tsv`
+
+Ordered gem page fields. The first matching row wins; keys not listed here are
+classified by the hand-written key-pattern rules.
+
+| Column | Meaning |
+|---|---|
+| `group` | Sort group for the field. |
+| `index` | Position inside the group; `-1` sorts before the group's named fields. |
+| `key` | Gem page field key. |
+| `sub` | Secondary position for grouped fields. |
+| `tail` | Remaining suffix carried into formatting rules. |
+
+### `gem-table-specs.tsv`
+
+The gem catalogue's ordered table plan.
+
+| Column | Meaning |
+|---|---|
+| `use` | Table group: `Catalogue`, `Skill`, `Support`, `Command`, or `Keywords`. |
+| `name` | DAT table name. |
+| `required` | `true` when a missing table is an error; empty otherwise. |
+
 ### `gem-relations.tsv`
 
 Tables linked when walking gem data.

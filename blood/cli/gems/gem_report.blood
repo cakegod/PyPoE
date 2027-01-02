@@ -32,9 +32,6 @@ pub struct GemCount {
 }
 
 pub struct GemBatch {
-    pub bytes: str = ""
-    pub cells: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
-    pub strings: Vec<str> = Vec.new<str>()
     pub records: Vec<GemRecord> = Vec.new<GemRecord>()
     pub totals: Vec<GemCount> = Vec.new<GemCount>()
     pub excluded: i64 = 0i64

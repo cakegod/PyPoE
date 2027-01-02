@@ -4,7 +4,6 @@ namespace pypoe_blood.gems
 pub struct SkillPage {
     pub fields: Vec<GemField> = []
     pub progression: GemProgression = GemProgression {}
-    pub bytes: str = ""
     pub summary: str = ""
     pub warnings: Vec<str> = []
     pub partial: Vec<str> = []
@@ -38,7 +37,6 @@ pub fn SkillPage.sources_contains(page: SkillPage, owner: i64, text: str) -> boo
 }
 
 pub struct GemResources {
-    pub index: SkillIndex = SkillIndex {}
     pub book: pypoe_blood.game.Descriptions = pypoe_blood.game.Descriptions {}
     pub links: pypoe_blood.game.Links = pypoe_blood.game.Links {}
     pub files: pypoe_blood.storage.Index = pypoe_blood.storage.Index {}
@@ -47,10 +45,11 @@ pub struct GemResources {
 fn gem_projection_uncut(mut page: SkillPage, s: SkillData, pick: GemChoice, files: pypoe_blood.storage.Index) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let base = gem_table(s.client, "BaseItemTypes")
     let classes = gem_table(s.client, "ItemClasses")
-    let cls = gem_table_ref(base, pick.base, "ItemClass")
+    let br = gm_base_item_types_row(base, pick.base)
+    let cls = gm_base_item_types_item_class(br)
     if cls < 0i64 || cls >= classes.count { page.error = "Missing item class for gem."; return false }
-    let raw_name = gem_table_text(base, pick.base, "Name")
-    let id = gem_table_text(base, pick.base, "Id")
+    let raw_name = gm_base_item_types_name(br)
+    let id = gm_base_item_types_id(br)
     let cls_id = gem_table_text(classes, cls, "Id")
     let desc_key = if cls_id == "UncutSkillGemStackable" {
         if id.contains("Quest") { "SkillGemBlueTextNoLevel" } else { "SkillGemBlueText" }
@@ -72,18 +71,18 @@ fn gem_projection_uncut(mut page: SkillPage, s: SkillData, pick: GemChoice, file
     let chain_err = ""
     let cache: Map<str, Vec<u8>> = Map.new<str, Vec<u8>>()
     let ok_id = gem_it_chain_cached(s.client.root, files, id.clone(), mut cache, mut tags, mut help, false, mut chain_err)
-    let ok_parent = gem_it_chain_cached(s.client.root, files, gem_table_text(base, pick.base, "InheritsFrom"), mut cache, mut tags, mut help, true, mut chain_err)
+    let ok_parent = gem_it_chain_cached(s.client.root, files, gm_base_item_types_inherits_from(br), mut cache, mut tags, mut help, true, mut chain_err)
     if !ok_id || !ok_parent { page.error = chain_err; return false }
     page.field("gem_format", "1")
     page.field("name", raw_name)
     page.field("class_id", cls_id)
     page.field("rarity_id", "normal")
     page.field("metadata_id", id)
-    page.field("size_x", "${gem_table_int(base, pick.base, "Width")}")
-    page.field("size_y", "${gem_table_int(base, pick.base, "Height")}")
+    page.field("size_x", "${gm_base_item_types_width(br)}")
+    page.field("size_y", "${gm_base_item_types_height(br)}")
     page.field_raw("tags", tags)
-    page.field("drop_level", "${gem_table_int(base, pick.base, "DropLevel")}")
-    let flavour = gem_table_ref(base, pick.base, "FlavourText")
+    page.field("drop_level", "${gm_base_item_types_drop_level(br)}")
+    let flavour = gm_base_item_types_flavour_text(br)
     if flavour >= 0i64 {
         let flavours = gem_table(s.client, "FlavourText")
         if flavour < flavours.count { page.field("flavour_text", gem_table_text(flavours, flavour, "Text")) }
@@ -98,7 +97,7 @@ fn gem_support_fields(mut page: SkillPage, s: SkillData, pick: GemChoice, levels
     let level = support_item_level(s.client, tier)
     if level > 0i64 { page.field("support_item_level", "${level}") }
     let timing_row = gem_axis_get(levels.timing, 1i64)
-    let multiplier = gem_table_int(s.timing, timing_row, "ReservationMultiplier")
+    let multiplier = pypoe_blood.game.field_int(s.timing, timing_row, "ReservationMultiplier")
     if multiplier != 0i64 && multiplier != 100i64 { page.field("reservation_multiplier", "${multiplier}") }
     let required = gem_table_int(s.skills, pick.gem, "MinLevelReq")
     let show_level = gem_value(page.fields, "class_id") == "Support Skill Gem"
@@ -106,25 +105,27 @@ fn gem_support_fields(mut page: SkillPage, s: SkillData, pick: GemChoice, levels
     let family = gem_table(s.client, "SupportGemFamily")
     let flavours = gem_table(s.client, "FlavourText")
     for row in 0i64..s.supports.count {
-        if gem_table_ref(s.supports, row, "SkillGem") != pick.gem { continue }
-        let ids = gem_table_list(s.supports, row, "Family")
+        let sr = gm_support_gems_row(s.supports, row)
+        if gm_support_gems_skill_gem(sr) != pick.gem { continue }
+        let ids = gm_support_gems_family_list(sr)
         if !ids.1 { page.error.push("Invalid support family."); continue }
         let names = ""
         for i in 0i64..ids.0.count {
             if ids.0.missing(i) { continue }
-            names = gem_comma(names, gem_table_text(family, ids.0.integer(i), "Text"))
+            names = gem_comma(names, gm_support_gem_family_text(gm_support_gem_family_row(family, ids.0.integer(i))))
         }
         page.field_raw("support_gem_category", names)
-        let flavour = gem_table_ref(s.supports, row, "FlavourText")
+        let flavour = gm_support_gems_flavour_text(sr)
         if flavour >= 0i64 && flavour < flavours.count {
             page.field("flavour_text", gem_flavour_text(gem_table_text(flavours, flavour, "Text")))
         }
         level_override = true
-        show_level = gem_table_int(s.supports, row, "IsLineage") != 0i64 || (tier == 0i64 && required > 1i64)
+        show_level = gm_support_gems_is_lineage(sr) || (tier == 0i64 && required > 1i64)
     }
     if show_level {
         let base = gem_table(s.client, "BaseItemTypes")
-        let drop = gem_table_int(base, pick.base, "DropLevel")
+        let br = gm_base_item_types_row(base, pick.base)
+        let drop = gm_base_item_types_drop_level(br)
         page.field("drop_level", "${drop}")
         page.field("required_level", if level_override { "${required}" } else { "${drop}" })
     }
@@ -142,8 +143,8 @@ fn gem_skill_equipment(mut page: SkillPage, s: SkillData, active: i64, links: py
     let order: Vec<i64> = Vec.new<i64>()
     let ids = ""
     for i in 0i64..items.0.count {
-        let row = gem_table_ref(wieldable, items.0.integer(i), "ItemClass")
-        if row < 0i64 || row >= classes.count { page.error = "${page.error}Invalid wieldable class."; return }
+        let row = gm_wieldable_classes_item_class(gm_wieldable_classes_row(wieldable, items.0.integer(i)))
+        if row < 0i64 || row >= classes.count { page.error = "Invalid wieldable class."; return }
         order.push(row)
         ids = gem_comma(ids, gem_table_text(classes, row, "Id"))
     }
@@ -156,15 +157,16 @@ fn gem_skill_equipment(mut page: SkillPage, s: SkillData, active: i64, links: py
     } else {
         order.sort()
         for row in order.clone() {
-            let category = gem_table_text(categories, gem_table_ref(classes, row, "ItemClassCategory"), "Text")
-            let name = gem_table_text(classes, row, "Name")
+            let clr = gm_item_classes_row(classes, row)
+            let category = gm_item_class_categories_text(gm_item_class_categories_row(categories, gm_item_classes_item_class_category(clr)))
+            let name = gm_item_classes_name(clr)
             if name.len() > 0u64 {
                 if category.len() > 2u64 && category.byte(0u64) == 91u8 && category.ends_with("]")
                     && !category.contains("|") && !category[0u64..category.len() - 1u64].contains("]") {
                     text = gem_comma(text, "${category[0u64..category.len() - 1u64]}|${name}]")
                 } else { text = gem_comma(text, name) }
             } else if category.len() > 0u64 { text = gem_comma(text, category) }
-            else if s.client.lang == "English" { text = gem_comma(text, gem_table_text(classes, row, "Id")) }
+            else if s.client.lang == "English" { text = gem_comma(text, gm_item_classes_id(clr)) }
         }
     }
     page.field("equipment_requirement", links.keywords(text, pypoe_blood.game.KeywordFlags {}))
@@ -225,14 +227,17 @@ pub fn gem_it_chain_cached(root: str, files: pypoe_blood.storage.Index, start: s
 fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, levels: GemLevels, links: pypoe_blood.game.Links, files: pypoe_blood.storage.Index) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let base = gem_table(s.client, "BaseItemTypes")
     let classes = gem_table(s.client, "ItemClasses")
-    let cls = gem_table_ref(base, pick.base, "ItemClass")
+    let br = gm_base_item_types_row(base, pick.base)
+    let cls = gm_base_item_types_item_class(br)
     if cls < 0i64 || cls >= classes.count { page.error = "Missing item class for gem."; return false }
-    let variant_name = gem_table_text(s.variants, pick.variant, "Name")
+    let class_id = gem_table_text(classes, cls, "Id")
+    let vr = gm_gem_effects_row(s.variants, pick.variant)
+    let variant_name = gm_gem_effects_name(vr)
     let id = gem_table_text(s.effects, pick.effect, "Id")
-    let base_name = gem_table_text(base, pick.base, "Name")
+    let base_name = gm_base_item_types_name(br)
     let display_name = gem_name(if variant_name.len() > 0u64 { variant_name.clone() } else { base_name.clone() })
     if display_name.trim() != display_name || id.trim() != id {
-        page.error = "Wrong granted effect or name for ${gem_table_text(s.variants, pick.variant, "Id")}"
+        page.error = "Wrong granted effect or name for ${gm_gem_effects_id(vr)}"
         return false
     }
     page.field("name", display_name)
@@ -244,32 +249,31 @@ fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, lev
     if gem_table_int(s.skills, pick.gem, "IsVaalVariant") != 0i64 { page.field("is_vaal_skill_gem", "True") }
     let vaal = gem_table_ref(s.skills, pick.gem, "VaalVariant_BaseItemType")
     if vaal >= 0i64 { page.field("vaal_variant_id", gem_table_text(base, vaal, "Id")) }
-    page.field("class_id", gem_table_text(classes, cls, "Id"))
+    page.field("class_id", class_id)
     page.field("rarity_id", "normal")
-    let base_id = gem_table_text(base, pick.base, "Id")
+    let base_id = gm_base_item_types_id(br)
     if variant_name.len() > 0u64 { page.field("base_item_id", base_id) } else { page.field("metadata_id", base_id) }
-    page.field("gem_effect_id", gem_table_text(s.variants, pick.variant, "Id"))
+    page.field("gem_effect_id", gm_gem_effects_id(vr))
     page.field("skill_id", id)
-    let extra = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
-    let refs = gem_table_list(s.variants, pick.variant, "GemTags")
+    let extra = gm_gem_effects_additional_granted_effects_list(vr)
+    let refs = gm_gem_effects_gem_tags_list(vr)
     if !extra.1 || !refs.1 { page.error = "Invalid gem effects or tags."; return false }
     if extra.0.count > 0i64 {
         let ids = ""
         for i in 0i64..extra.0.count {
             if extra.0.missing(i) { continue }
-            ids = gem_comma(ids, gem_table_text(s.effects, extra.0.integer(i), "Id"))
+            ids = gem_comma(ids, gm_granted_effects_id(gm_granted_effects_row(s.effects, extra.0.integer(i))))
         }
         page.field("additional_skill_ids", ids)
     }
-    let size_x = gem_table_int(base, pick.base, "Width")
-    let size_y = gem_table_int(base, pick.base, "Height")
+    let size_x = gm_base_item_types_width(br)
+    let size_y = gm_base_item_types_height(br)
     if size_x > 0i64 { page.field("size_x", "${size_x}") }
     if size_y > 0i64 { page.field("size_y", "${size_y}") }
     let tags = gem_item_tags(base, gem_table(s.client, "Tags"), pick.base)
     let help = ""
     let chain_err = ""
-    let start_parent = gem_table_text(base, pick.base, "InheritsFrom")
-    let class_id = gem_table_text(classes, cls, "Id")
+    let start_parent = gm_base_item_types_inherits_from(br)
     let uncut = class_id == "UncutSkillGemStackable" || class_id == "UncutSupportGemStackable" || class_id == "UncutReservationGemStackable"
     if !uncut && base.count > 50i64 {
         if class_id == "Support Skill Gem" {
@@ -320,7 +324,7 @@ fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, lev
         gem_support_fields(mut page, s, pick, levels, tier)
     } else {
         if gem_value(page.fields, "class_id") == "Support Skill Gem" {
-            let drop = gem_table_int(base, pick.base, "DropLevel")
+            let drop = gm_base_item_types_drop_level(br)
             page.field("drop_level", "${drop}")
             page.field("required_level", "${drop}")
         }
@@ -333,7 +337,7 @@ fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, lev
     let speed = s.index.projectiles.lookup(id.clone())
     if speed.is_some() { let value = speed.unwrap_or(0i64); if value != 0i64 { page.field("projectile_speed", scaled_gem_number(value, 100i64)) } }
     let description = gem_table_text(s.active, display, "Description")
-    if description.len() == 0u64 && levels.support { description = gem_table_text(s.variants, pick.variant, "SupportText") }
+    if description.len() == 0u64 && levels.support { description = gm_gem_effects_support_text(vr) }
     if description.ends_with("\n") { description = "${description[0u64..description.len() - 1u64]}" }
     if description.ends_with("\r") { description = "${description[0u64..description.len() - 1u64]}" }
     if description.len() > 0u64 { page.field("gem_description", links.keywords(description, pypoe_blood.game.KeywordFlags {})) }

@@ -70,7 +70,6 @@ pub fn item_template_name(name: str) -> bool {
 
 pub struct ArticleResult {
     pub message: str = ""
-    pub after: i64 = -1i64
 }
 
 /// Parse a single top-level Item template. Unknown duplicate parameters are
@@ -84,7 +83,6 @@ pub fn project_item_article(source: str, mut fields: Vec<pypoe_blood.gems.GemFie
     let keys: Map<str, i64> = Map.new<str, i64>()
     let found = false
     let at: i64 = 0i64
-    let after: i64 = -1i64
     let length = source.len().to_i64()
     while at < length {
         let rest = "${source[at.to_u64()..]}"
@@ -147,16 +145,16 @@ pub fn project_item_article(source: str, mut fields: Vec<pypoe_blood.gems.GemFie
             if top.kind == .Template {
                 frames[frames.len() - 1u64].item = item_template_name(name)
                 if frames[frames.len() - 1u64].item && (found || frames.len() != 1u64) {
-                    return ArticleResult { message: invalid.clone(), after: after }
+                    return ArticleResult { message: invalid.clone() }
                 }
             }
         } else if top.item {
-            if top.equal < 0i64 { return ArticleResult { message: "Ambiguous Item parameter '1'", after: after } }
+            if top.equal < 0i64 { return ArticleResult { message: "Ambiguous Item parameter '1'" } }
             let key = "${source[top.parameter.to_u64()..top.equal.to_u64()]}".trim()
             let value = "${source[(top.equal + 1i64).to_u64()..at.to_u64()]}".trim()
             let previous = keys.lookup(key.clone())
             if key.len() == 0u64 || (previous.is_some() && key != "inventory_icon") {
-                return ArticleResult { message: "Ambiguous Item parameter ${pypoe_blood.gems.gem_repr(key)}", after: after }
+                return ArticleResult { message: "Ambiguous Item parameter ${pypoe_blood.gems.gem_repr(key)}" }
             }
             if previous.is_some() {
                 let idx = previous.unwrap_or(-1i64).to_u64()
@@ -169,7 +167,6 @@ pub fn project_item_article(source: str, mut fields: Vec<pypoe_blood.gems.GemFie
         if closing {
             if top.item {
                 found = true
-                after = at + 2i64
                 if generated {
                     let before = "${source[..(top.start - 2i64).to_u64()]}".trim()
                     let tail = "${source[(at + 2i64).to_u64()..]}".trim()
@@ -184,9 +181,9 @@ pub fn project_item_article(source: str, mut fields: Vec<pypoe_blood.gems.GemFie
             frames[frames.len() - 1u64].equal = -1i64
         }
     }
-    if !found { return ArticleResult { message: invalid.clone(), after: after } }
-    if outside { return ArticleResult { message: "Generated page is not a single infobox", after: after } }
-    ArticleResult { message: "", after: after }
+    if !found { return ArticleResult { message: invalid.clone() } }
+    if outside { return ArticleResult { message: "Generated page is not a single infobox" } }
+    ArticleResult { message: "" }
 }
 
 fn gr_complete_static(fields: Vec<pypoe_blood.gems.GemField>) -> i64 {

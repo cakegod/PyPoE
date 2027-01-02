@@ -155,12 +155,12 @@ fn pg_art_output(mut plan: ArtPlan, start: i64, name: str, role: str, owner: str
 fn pg_effect_row(mut plan: ArtPlan, stem: str, metadata: str, row: i64,
     s: pypoe_blood.gems.SkillData, primary: bool) -> str {
     if row < 0i64 || row >= s.effects.count { return "Invalid GrantedEffect reference." }
-    let active = pypoe_blood.gems.gem_table_ref(s.effects, row, "ActiveSkill")
+    let active = pypoe_blood.game.field_ref(s.effects, row, "ActiveSkill")
     if active < 0i64 { return "" }
     if active >= s.active.count { return "Invalid ActiveSkill reference." }
-    let effect = pypoe_blood.gems.gem_table_text(s.effects, row, "Id")
-    let active_id = pypoe_blood.gems.gem_table_text(s.active, active, "Id")
-    let icon = pypoe_blood.gems.gem_table_text(s.active, active, "Icon_DDSFile")
+    let effect = pypoe_blood.game.field_text(s.effects, row, "Id")
+    let active_id = pypoe_blood.game.field_text(s.active, active, "Id")
+    let icon = pypoe_blood.game.field_text(s.active, active, "Icon_DDSFile")
     effect_art(mut plan, EffectArtRequest { stem: stem.clone(), base_id: metadata.clone(), effect: effect, active_id: active_id, icon: icon, primary: primary })
     ""
 }
@@ -244,7 +244,7 @@ pub fn gem_package_bundle(client: GemBuild, query: str, effect: str, target: str
         let name = pypoe_blood.gems.gem_value(fields, "name")
         let variant = pypoe_blood.gems.gem_value(fields, "gem_effect_id")
         let effect_id = pypoe_blood.gems.gem_value(fields, "skill_id")
-        let metadata = pypoe_blood.gems.gem_table_text(base, choice.base, "Id")
+        let metadata = pypoe_blood.game.field_text(base, choice.base, "Id")
         let label = art_stem(name)
         if label.len() == 0u64 { return (1i64, "Gem has no usable filename.") }
         let first_file = "${label}.wiki"
@@ -262,18 +262,18 @@ pub fn gem_package_bundle(client: GemBuild, query: str, effect: str, target: str
         pg_json_nullable(mut manifest, effect_id)
         manifest.push(",\"status\":\"${if audit.reasons.len() > 0u64 { "review" } else { "checked" }}\",\"images\":[")
         let plan = ArtPlan {}
-        let vref = pypoe_blood.gems.gem_table_ref(base, choice.base, "ItemVisualIdentity")
+        let vref = pypoe_blood.game.field_ref(base, choice.base, "ItemVisualIdentity")
         if vref >= 0i64 {
             if vref >= visual.count { return (1i64, "Invalid or unavailable ItemVisualIdentity reference.") }
             let start = plan.paths.len().to_i64()
-            let dds = pypoe_blood.gems.gem_table_text(visual, vref, "DDSFile")
+            let dds = pypoe_blood.game.field_text(visual, vref, "DDSFile")
             if dds.len() > 0u64 { candidate(mut plan, dds) }
             pg_art_output(mut plan, start, "${stem} inventory icon.png", "inventory_icon", "", true)
         }
         if choice.variant >= 0i64 {
             let e1 = pg_effect_row(mut plan, stem, metadata, choice.effect, skills, true)
             if e1.len() > 0u64 { return (1i64, e1) }
-            let more = pypoe_blood.gems.gem_table_list(skills.variants, choice.variant, "AdditionalGrantedEffects")
+            let more = pypoe_blood.game.field_list(skills.variants, choice.variant, "AdditionalGrantedEffects")
             if more.1 {
                 for i in 0i64..more.0.count {
                     if more.0.missing(i) { continue }

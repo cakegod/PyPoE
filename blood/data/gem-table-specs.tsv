@@ -1,0 +1,30 @@
+Catalogue	BaseItemTypes	true
+Catalogue	ItemClasses	true
+Catalogue	ClientStrings	true
+Catalogue	SkillGems	true
+Catalogue	GemEffects	
+Catalogue	GrantedEffects	
+Catalogue	Tags	
+Catalogue	FlavourText	
+Skill	ActiveSkills	true
+Skill	GrantedEffectStatSets	true
+Skill	GrantedEffectStatSetsPerLevel	true
+Skill	GrantedEffectsPerLevel	true
+Skill	Stats	true
+Skill	GemTags	true
+Skill	ItemExperienceTypes	
+Skill	ItemExperiencePerLevel	
+Skill	CostTypes	
+Skill	GrantedEffectQualityStats	
+Skill	GrantedEffectLabels	
+Skill	ActiveSkillWeaponRequirement	
+Skill	WieldableClasses	
+Skill	ItemClassCategories	
+Skill	Projectiles	
+Skill	ActiveSkillType	
+Support	SupportGems	
+Support	SupportGemFamily	
+Support	UncutGemTiers	
+Command	MinionType	
+Command	MonsterVarieties	
+Keywords	KeywordPopups	

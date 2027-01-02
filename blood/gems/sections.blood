@@ -167,11 +167,11 @@ fn section_hit(s: SkillData, rows: Vec<i64>, parents: Vec<i64>, attack: bool, mu
     if parents.len() > 0u64 && parents[0u64] >= 0i64 && parents[parents.len() - 1u64] >= 0i64 {
         let keys: Vec<str> = ["SpellCritChance", "AttackCritChance"]
         for key in keys {
-            let a = gem_table_int(s.rows, first, key)
-            let b = gem_table_int(s.rows, last, key)
+            let a = pypoe_blood.game.field_int(s.rows, first, key)
+            let b = pypoe_blood.game.field_int(s.rows, last, key)
             if a == 0i64 && b == 0i64 { continue }
-            let x = a + gem_table_int(s.rows, parents[0u64], key)
-            let y = b + gem_table_int(s.rows, parents[parents.len() - 1u64], key)
+            let x = a + pypoe_blood.game.field_int(s.rows, parents[0u64], key)
+            let y = b + pypoe_blood.game.field_int(s.rows, parents[parents.len() - 1u64], key)
             if x < 0i64 || y < 0i64 { continue }
             let label = skill_string(s, "ItemDisplaySkillGemCriticalStrikeChance")
             if label.len() > 0u64 { gem_line(mut out, "${label}: ${skill_span_scaled(x, y, 100i64)}%") }
@@ -275,7 +275,7 @@ struct SectionRequest {
 }
 
 fn render_section(v: SkillView, mut page: SkillPage, mut parts: SkillSections, r: SectionRequest, samples: SkillSamples) {
-    let attack = gem_table_int(v.data.sets, r.owner, "UseSetAttackMulti") != 0i64
+    let attack = pypoe_blood.game.field_int(v.data.sets, r.owner, "UseSetAttackMulti") != 0i64
     let body = r.lead.clone()
     section_hit(v.data, r.rows, r.parents, attack, mut body)
     let has_duration = section_stats(v, mut page, r.file, samples, r.inherited, attack, r.child, mut body)
@@ -371,10 +371,11 @@ fn write_sections(v: SkillView, mut page: SkillPage, parts: SkillSections, sorte
 
 fn granted_sections(v: SkillView, mut page: SkillPage, mut parts: SkillSections, effect: i64, levels: Vec<i64>) {
     let s = v.data.clone()
-    let owner = gem_table_ref(s.effects, effect, "StatSet")
+    let er = gm_granted_effects_row(s.effects, effect)
+    let owner = gm_granted_effects_stat_set(er)
     if owner < 0i64 { return }
-    let active = gem_table_ref(s.effects, effect, "ActiveSkill")
-    let is_support = gem_table_int(s.effects, effect, "IsSupport") != 0i64
+    let active = gm_granted_effects_active_skill(er)
+    let is_support = gm_granted_effects_is_support(er)
     let support = is_support && v.meta
     let file = if active >= 0i64 { skill_file(s, effect, v.book, 0i64) } else { v.file }
     if support { file = gem_book_source(v.book, "Data/StatDescriptions/meta_gem_stat_descriptions.csd") }
@@ -386,7 +387,8 @@ fn granted_sections(v: SkillView, mut page: SkillPage, mut parts: SkillSections,
     let err = ""
     if !gem_axis_collect(mut axis, s.rows, owner, "StatSet", "GemLevel", err) { return }
     let own: Vec<i64> = []
-    if active >= 0i64 && !is_support && gem_table_int(s.effects, v.effect, "IsSupport") != 0i64 {
+    let vr = gm_granted_effects_row(s.effects, v.effect)
+    if active >= 0i64 && !is_support && gm_granted_effects_is_support(vr) {
         let count = gem_axis_consecutive(axis)
         let limit = if count < 20i64 { count } else { 20i64 }
         if limit > 0i64 {
@@ -407,7 +409,7 @@ fn granted_sections(v: SkillView, mut page: SkillPage, mut parts: SkillSections,
         let lead = ""
         if support { effect_properties(s, effect, rows, err, -1i64, pypoe_blood.gems.EffectPropertyFlags { copied: copied }, mut lead) }
         else if active >= 0i64 && !is_support && command_target(s, effect) < 0i64 {
-            let main = gem_table_ref(s.effects, v.effect, "ActiveSkill")
+            let main = gm_granted_effects_active_skill(vr)
             effect_properties(s, effect, rows, err, main, pypoe_blood.gems.EffectPropertyFlags { copied: copied }, mut lead)
             let description = gem_table_text(s.active, active, "Description")
             if description.len() > 0u64 && !description.starts_with("[DNT") && description != gem_table_text(s.active, main, "Description") {
@@ -447,11 +449,13 @@ fn action_cost(v: SkillView, mut page: SkillPage, mut parts: SkillSections, mut 
 
 fn action_sections(v: SkillView, mut page: SkillPage, mut parts: SkillSections, mut sorted: Vec<i64>, effect: i64, minimum: i64, standalone: bool) {
     let s = v.data.clone()
-    let active = gem_table_ref(s.effects, effect, "ActiveSkill")
-    let parent = gem_table_ref(s.effects, effect, "StatSet")
+    let er = gm_granted_effects_row(s.effects, effect)
+    let active = gm_granted_effects_active_skill(er)
+    let parent = gm_granted_effects_stat_set(er)
     if active < 0i64 || parent < 0i64 { return }
-    let label = gem_table_text(s.active, active, "DisplayedName")
-    let sets = gem_table_list(s.effects, effect, "AdditionalStatSets")
+    let ar = gm_active_skills_row(s.active, active)
+    let label = gm_active_skills_displayed_name(ar)
+    let sets = gm_granted_effects_additional_stat_sets_list(er)
     if !sets.1 {
         if page.error.len() == 0u64 { page.error.push("Invalid minion stat sets.") }
         return
@@ -481,7 +485,7 @@ fn action_sections(v: SkillView, mut page: SkillPage, mut parts: SkillSections, 
         if !sample_rows(s, owner, rows, mut samples, mut err, mut evidence, rows.len().to_i64()) { return }
         let lead = ""
         if i == 0i64 {
-            if !standalone { gem_line(mut lead, gem_table_text(s.active, active, "Description")) }
+            if !standalone { gem_line(mut lead, gm_active_skills_description(ar)) }
             effect_properties(s, effect, rows, err, -1i64, pypoe_blood.gems.EffectPropertyFlags {}, mut lead)
         } else if !sample_rows(s, parent, parents_keys, mut inherited, mut err, mut evidence, parents_keys.len().to_i64()) { return }
         let local = skill_file(s, effect, v.book, i)
@@ -496,7 +500,8 @@ fn action_sections(v: SkillView, mut page: SkillPage, mut parts: SkillSections, 
 pub fn skill_sections(page: SkillPage, s: SkillData, pick: GemChoice, levels: GemLevels, book: pypoe_blood.game.Descriptions, links: pypoe_blood.game.Links, visible: Vec<Vec<pypoe_blood.game.Stat>>) -> (SkillPage, bool) {
     let mut_page = page.clone()
     let effect = pick.effect
-    let id = gem_table_text(s.effects, effect, "Id")
+    let er = gm_granted_effects_row(s.effects, effect)
+    let id = gm_granted_effects_id(er)
     let mut_hint = ""
     if levels.support && levels.visible == 20i64 { mut_hint = skill_string(s, "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent") }
     let primary = links.keywords(sections_primary_body(mut_page, id, s.client.lang, mut_hint), pypoe_blood.game.KeywordFlags {})
@@ -507,7 +512,7 @@ pub fn skill_sections(page: SkillPage, s: SkillData, pick: GemChoice, levels: Ge
     let v = SkillView { data: s.clone(), book: book.clone(), links: links.clone(), effect: effect,
         file: file, title: title.clone(), primary: primary.clone(), meta: meta }
     let extra = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
-    let sets = gem_table_list(s.effects, effect, "AdditionalStatSets")
+    let sets = gm_granted_effects_additional_stat_sets_list(er)
     if !extra.1 || !sets.1 {
         if mut_page.error.len() == 0u64 { mut_page.error.push("Invalid additional skill data.") }
         return (mut_page, false)
@@ -516,7 +521,7 @@ pub fn skill_sections(page: SkillPage, s: SkillData, pick: GemChoice, levels: Ge
         if primary.len() > 0u64 { write_section(v, mut mut_page, 1i64, "", primary, false) }
         return (mut_page, true)
     }
-    let active = gem_table_ref(s.effects, effect, "ActiveSkill")
+    let active = gm_granted_effects_active_skill(er)
     let fallback = title.clone()
     if levels.support && s.client.lang == "English" { fallback = "Support" }
     else if meta && active >= 0i64 { fallback = gem_table_text(s.active, active, "DisplayedName") }
@@ -544,7 +549,7 @@ pub fn skill_sections(page: SkillPage, s: SkillData, pick: GemChoice, levels: Ge
         granted_sections(v, mut mut_page, mut extra_parts, extra.0.integer(i), keys)
         extra_parts.finish_group()
     }
-    let order = gem_table_list(s.variants, pick.variant, "GrantedEffectDisplayOrder")
+    let order = pypoe_blood.game.field_list(s.variants, pick.variant, "GrantedEffectDisplayOrder")
     let requested: Vec<i64> = []
     if order.1 {
         for i in 0i64..order.0.count {
@@ -597,7 +602,8 @@ fn sections_primary_body(page: SkillPage, effect_id: str, lang: str, hint: str) 
 }
 
 priv fn render_children(v: SkillView, mut page: SkillPage, mut parts: SkillSections, effect: i64, file: i64, levels: Vec<i64>, parent_rows: Vec<i64>, parents: Vec<Vec<pypoe_blood.game.Stat>>, label: str, child: bool, support: bool) {
-    let sets = gem_table_list(v.data.effects, effect, "AdditionalStatSets")
+    let er = gm_granted_effects_row(v.data.effects, effect)
+    let sets = gm_granted_effects_additional_stat_sets_list(er)
     if !sets.1 {
         if page.error.len() == 0u64 { page.error.push("Invalid additional stat sets.") }
         return
@@ -613,7 +619,7 @@ priv fn render_children(v: SkillView, mut page: SkillPage, mut parts: SkillSecti
         let samples = SkillSamples {}
         let evidence = StatEvidence {}
         if !sample_rows(v.data, owner, rows, mut samples, mut err, mut evidence, levels.len().to_i64()) { return }
-        let local = if support || gem_table_ref(v.data.effects, effect, "ActiveSkill") < 0i64 { file } else { skill_file(v.data, effect, v.book, i + 1i64) }
+        let local = if support || gm_granted_effects_active_skill(er) < 0i64 { file } else { skill_file(v.data, effect, v.book, i + 1i64) }
         let request = SectionRequest { owner: owner, file: local, rows: rows.clone(), parents: parent_rows.clone(),
             inherited: parents.clone(), label: label.clone(), lead: "", child: child, support: support }
         render_section(v, mut page, mut parts, request, samples)

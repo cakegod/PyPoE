@@ -132,7 +132,7 @@ fn gem_load_fallbacks(mut book: pypoe_blood.game.Descriptions, root: str, lang: 
 
 /// Build shared resources and one bundle index for a catalogue projection.
 pub fn gem_resources_prepare(s: SkillData, choices: Vec<GemChoice>, root: str, lang: str) -> GemResources needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let r = GemResources { index: s.index.clone(), book: pypoe_blood.game.Descriptions {},
+    let r = GemResources { book: pypoe_blood.game.Descriptions {},
         links: pypoe_blood.game.Links {}, files: pypoe_blood.storage.Index {} }
     let _ = r.links.init_links(false)
     let terms = gem_table(s.client, "KeywordPopups")
@@ -281,6 +281,6 @@ pub fn gem_resources_for(s: SkillData, pick: GemChoice, root: str, lang: str, fi
         // Shared fallbacks used by quality and meta gems.
         gem_load_fallbacks(mut book, root, lang, files)
     }
-    let resources = GemResources { index: s.index.clone(), book: book, links: links, files: files }
+    let resources = GemResources { book: book, links: links, files: files }
     (resources, mut_err)
 }

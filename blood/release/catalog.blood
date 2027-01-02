@@ -89,33 +89,12 @@ pub fn ascii_lower(text: str) -> str {
     out_text(out)
 }
 
-pub fn valid_digits(text: str) -> bool {
-    if text.len() == 0u64 { return false }
-    for i in 0u64..text.len() {
-        let c = text.byte(i)
-        if c < 48u8 || c > 57u8 { return false }
-    }
-    true
-}
-
 pub fn valid_patch(text: str) -> bool {
-    let parts = text.split(".")
-    if parts.len() < 2u64 { return false }
-    for part in parts {
-        if !valid_digits(part) { return false }
-    }
-    true
+    pypoe_blood.source.valid_patch_str(text)
 }
 
 pub fn valid_catalog_name(text: str) -> bool {
-    if text.len() == 0u64 { return false }
-    for i in 0u64..text.len() {
-        let c = text.byte(i)
-        let ok = (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8)
-            || (c >= 48u8 && c <= 57u8) || c == 95u8
-        if !ok { return false }
-    }
-    true
+    text.len() > 0u64 && valid_catalog_key(text)
 }
 
 pub fn valid_catalog_key(text: str) -> bool {
@@ -129,12 +108,7 @@ pub fn valid_catalog_key(text: str) -> bool {
 }
 
 pub fn valid_digest(text: str) -> bool {
-    if text.len() != 64u64 { return false }
-    for i in 0u64..text.len() {
-        let c = text.byte(i)
-        if !((c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 102u8)) { return false }
-    }
-    true
+    pypoe_blood.source.valid_sha256(std.bytes.of_str(text).view_of())
 }
 
 /// SHA-256 hex digest, byte-identical to Goose's catalog_digest.
@@ -143,8 +117,7 @@ fn rel_find(text: str, needle: str) -> i64 {
     code - 1i64
 }
 
-pub fn catalog_digest_bytes(data: [u8]) -> str {
-    let digest = std.crypto.sha256(data)
+fn sha256_hex(digest: [u8; 32]) -> str {
     let hex = "0123456789abcdef"
     let out: str = ""
     for c in digest {
@@ -153,6 +126,10 @@ pub fn catalog_digest_bytes(data: [u8]) -> str {
         std.text.push_scalar(mut out, hex.byte(n % 16u64).to_u32())
     }
     out
+}
+
+pub fn catalog_digest_bytes(data: [u8]) -> str {
+    sha256_hex(std.crypto.sha256(data))
 }
 
 pub fn catalog_digest(text: str) -> str {
@@ -211,6 +188,11 @@ pub fn lua_quote(mut out: str, text: str) {
 
 pub fn lua_u64_literal(value: u64) -> str {
     if value < 9007199254740992u64 { return "$value" }
+    "\"$value\""
+}
+
+pub fn lua_i64_literal(value: i64) -> str {
+    if value > -9007199254740992i64 && value < 9007199254740992i64 { return "$value" }
     "\"$value\""
 }
 
@@ -382,17 +364,18 @@ fn read_bytes(path: str) -> (Vec<u8>, bool) needs { std.sys.Fs } {
     } catch { std.sys.IoError { .. } => ([], false) }
 }
 
-fn write_shard(path: str, body: str) -> bool needs { std.sys.Fs } {
+fn write_file(path: str, prefix: str, body: str) -> bool needs { std.sys.Fs } {
     let fd = try { std.sys.Fs.open(path, std.sys.OpenHow.ReadWriteCreate)? } catch { std.sys.IoError { .. } => return false }
     let wrote = try {
         std.sys.Fs.truncate(fd, 0u64)?
-        std.sys.Fs.write_all(fd, "return ")?
-        std.sys.Fs.write_all(fd, body)?
+        if prefix.len() > 0u64 { std.sys.Fs.write_all(fd, prefix)? }
+        if body.len() > 0u64 { std.sys.Fs.write_all(fd, body)? }
         true
     } catch { std.sys.IoError { .. } => false }
     let closed = try { std.sys.Fs.close(fd)?; true } catch { std.sys.IoError { .. } => false }
     wrote && closed
 }
+
 pub fn store(mut cat: Catalog, body: str, mut out: Vec<u8>) -> str needs { std.sys.Fs } {
     if 7i64 + body.len().to_i64() > cat.page_bytes {
         return "A single row or table directory exceeds the module size budget"
@@ -400,20 +383,13 @@ pub fn store(mut cat: Catalog, body: str, mut out: Vec<u8>) -> str needs { std.s
     let hasher = std.crypto.Sha256.new()
     hasher.update("return ")
     hasher.update(body)
-    let raw_digest = hasher.finish()
-    let hex = "0123456789abcdef"
-    let digest = ""
-    for c in raw_digest {
-        let n = c.to_u64()
-        std.text.push_scalar(mut digest, hex.byte(n / 16u64).to_u32())
-        std.text.push_scalar(mut digest, hex.byte(n % 16u64).to_u32())
-    }
+    let digest = sha256_hex(hasher.finish())
     if !cat.shard_seen.contains(digest.clone()) {
         if !ensure_directory(cat.directory) {
             return "Cannot create catalog directory: ${cat.directory}"
         }
         let path = "${cat.directory}/${digest}.lua"
-        if !write_shard(path, body) {
+        if !write_file(path, "return ", body) {
             return "Incomplete catalog shard write: $path"
         }
         cat.shard_seen.insert(digest.clone(), true)
@@ -501,10 +477,22 @@ struct AddGroups {
     index: Map<str, i64> = Map.new<str, i64>()
 }
 
-fn append_group_row(mut groups: AddGroups, group: i64, row: i64) {
+fn group_node(mut groups: AddGroups, row: i64) -> i64 {
     let node = groups.values.len().to_i64()
     groups.values.push(row)
     groups.next.push(-1i64)
+    node
+}
+
+fn begin_group(mut groups: AddGroups, key: str, head: i64, tail: i64) {
+    groups.index.insert(key.clone(), groups.keys.len().to_i64())
+    groups.keys.push(key.clone())
+    groups.heads.push(head)
+    groups.tails.push(tail)
+}
+
+fn append_group_row(mut groups: AddGroups, group: i64, row: i64) {
+    let node = group_node(mut groups, row)
     let tail = groups.tails[group.to_u64()].to_u64()
     groups.next[tail] = node
     groups.tails[group.to_u64()] = node
@@ -514,13 +502,8 @@ fn add_group(mut groups: AddGroups, key: str, row: i64) {
     match groups.index.lookup(key) {
         .Some(at) => append_group_row(mut groups, at, row),
         .None => {
-            let node = groups.values.len().to_i64()
-            groups.values.push(row)
-            groups.next.push(-1i64)
-            groups.index.insert(key.clone(), groups.keys.len().to_i64())
-            groups.keys.push(key.clone())
-            groups.heads.push(node)
-            groups.tails.push(node)
+            let node = group_node(mut groups, row)
+            begin_group(mut groups, key, node, node)
         },
     }
 }
@@ -537,17 +520,10 @@ fn index_id(mut ids: AddIds, mut groups: AddGroups, cell: Cell, number: i64) {
             match groups.index.lookup(key) {
                 .Some(seen) => append_group_row(mut groups, seen, number - 1i64),
                 .None => {
-                    let node0 = groups.values.len().to_i64()
-                    groups.values.push(first)
-                    groups.next.push(-1i64)
-                    let node1 = groups.values.len().to_i64()
-                    groups.values.push(number - 1i64)
-                    groups.next.push(-1i64)
+                    let node0 = group_node(mut groups, first)
+                    let node1 = group_node(mut groups, number - 1i64)
                     groups.next[node0.to_u64()] = node1
-                    groups.index.insert(key.clone(), groups.keys.len().to_i64())
-                    groups.keys.push(key.clone())
-                    groups.heads.push(node0)
-                    groups.tails.push(node1)
+                    begin_group(mut groups, key, node0, node1)
                 },
             }
             ids.values[at.to_u64()] = 0i64
@@ -606,7 +582,7 @@ fn fields_literal(mut out: str, values: Vec<str>) {
     out.push_byte(125u8)
 }
 
-priv fn directory_literal(fields: Vec<str>, types: Vec<str>, key: str, count: i64, groups: AddGroups, has_groups: bool, parts: Vec<Part>, has_parts: bool, links: Vec<ColumnLink>) -> str {
+priv fn directory_literal(fields: Vec<str>, types: Vec<str>, key: str, count: i64, groups: AddGroups, parts: Vec<Part>, links: Vec<ColumnLink>) -> str {
     let out = ""
     out.push("{[\"fields\"]=")
     fields_literal(mut out, fields)
@@ -630,11 +606,11 @@ priv fn directory_literal(fields: Vec<str>, types: Vec<str>, key: str, count: i6
         out.push_byte(125u8)
     }
     out.push("}")
-    if has_groups {
+    if groups.keys.len() > 0u64 {
         out.push(",[\"unindexed\"]=")
         out.push(groups_literal(groups))
     }
-    if has_parts {
+    if parts.len() > 0u64 {
         out.push(",[\"parts\"]={")
         let first_row = true
         for part in parts {
@@ -748,9 +724,9 @@ pub fn add_rows(mut cat: Catalog, name: str, fields: Vec<str>, types: Vec<str>, 
     }
     if expected >= 0i64 && count != expected { return "${name}: decoded row count differs from the DAT header" }
     let has_groups = groups.keys.len() > 0u64
-    let directory = directory_literal(fields, types, key, count, groups, has_groups, parts, false, links)
     let inline = ""
     if size < cat.page_bytes {
+        let directory = directory_literal(fields, types, key, count, groups, parts, links)
         let body = ""
         body.push("${directory[0u64..directory.len() - 1u64]}")
         body.push(",[\"rows\"]={")
@@ -788,7 +764,7 @@ pub fn add_rows(mut cat: Catalog, name: str, fields: Vec<str>, types: Vec<str>, 
         let key_error = ""
         emit_parts_range(mut cat, key_entries.view_of(), 1i64, 0u64, key_entries.len(), mut parts, mut key_error)
         if key_error.len() > 0u64 { return key_error }
-        directory = directory_literal(fields, types, key, count, groups, has_groups, parts, true, links)
+        let directory = directory_literal(fields, types, key, count, groups, parts, links)
         let err2 = store(mut cat, directory, mut digest)
         if err2.len() > 0u64 { return err2 }
     }
@@ -836,15 +812,19 @@ fn collect_tables(cat: Catalog, mut out: Vec<Dataset>) {
     }
 }
 
+fn merge_datasets(mut tables: Vec<Dataset>, retained: Vec<Dataset>) {
+    for old in retained {
+        let found = for t in tables { if t.name == old.name { break true } } else { false }
+        if !found { tables.push(old.clone()) }
+    }
+}
+
 pub fn manifest(cat: Catalog, previous: Manifest) -> str {
     let retained: Vec<Dataset> = []
     collect_retained(cat, previous, mut retained)
     let tables: Vec<Dataset> = []
     collect_tables(cat, mut tables)
-    for old in retained {
-        let found = for t in tables { if t.name == old.name { break true } } else { false }
-        if !found { tables.push(old.clone()) }
-    }
+    merge_datasets(mut tables, retained)
     tables.sort_by { a, b => std.text.cmp(a.name, b.name) }
     let body = ""
     body.push("return {format=1,build=")
@@ -1180,13 +1160,9 @@ pub fn validate_release(mut cat: Catalog, previous: Manifest, build: str, index_
     let roundtrip = Manifest {}
     let parse_error = read_manifest(text, mut roundtrip)
     if parse_error.len() > 0u64 { return parse_error }
-    let expected_tables: Vec<Dataset> = []
-    let expected_mut = expected_tables
-    for item in retained.clone() { expected_mut.push(item.clone()) }
-    for ds in tables {
-        let found = for e in expected_mut { if e.name == ds.name { break true } } else { false }
-        if !found { expected_mut.push(ds.clone()) }
-    }
+    let expected_mut: Vec<Dataset> = []
+    merge_datasets(mut expected_mut, retained)
+    merge_datasets(mut expected_mut, tables)
     if roundtrip.datasets.len() != expected_mut.len() { return "Catalog manifest failed its round trip" }
     for ds in expected_mut {
         let at = find_dataset(roundtrip.datasets, ds.name)

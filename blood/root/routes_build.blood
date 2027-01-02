@@ -28,7 +28,7 @@ pub fn rl_build_verify(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.
         return 1i64
     }
     if req.tables.len() == 0u64 {
-        rl_out("cache complete: ${root} (1 files)\n")
+        rl_out(cache_complete_message(root, 1i64))
         return 0i64
     }
     let labels = ""

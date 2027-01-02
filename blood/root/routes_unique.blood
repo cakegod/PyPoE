@@ -176,24 +176,11 @@ pub fn rl_load_uniques(custom: str) -> (bool, UniqueSnapshot, str) needs { std.s
 }
 
 pub fn rl_ascii_fold(text: str) -> str {
-    let out = ""
-    for i in 0u64..text.len() {
-        let c = text.byte(i)
-        if c >= 65u8 && c <= 90u8 { std.text.push_scalar(mut out, (c + 32u8).to_u32()) }
-        else { std.text.push_scalar(mut out, c.to_u32()) }
-    }
-    out
+    folded(text, 0i64)
 }
 
 pub fn rl_strip_search(text: str) -> str {
-    let folded = rl_ascii_fold(text)
-    let out = ""
-    for i in 0u64..folded.len() {
-        let c = folded.byte(i)
-        let alnum = (c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 122u8)
-        if alnum { std.text.push_scalar(mut out, c.to_u32()) }
-    }
-    out
+    folded(text, 2i64)
 }
 
 pub fn rl_trim_zero(text: str) -> str {
@@ -363,25 +350,7 @@ pub fn rl_unique_infobox(row: UniqueRow, lua: bool) -> str {
 }
 
 pub fn rl_unique_filename(name: str) -> str {
-    let out = ""
-    let bad = "<>:\"/\\|?*"
-    let start: u64 = 0u64
-    for i in 0u64..name.len() {
-        let c = name.byte(i)
-        let is_bad = c < 32u8
-        if !is_bad {
-            for j in 0u64..bad.len() {
-                if bad.byte(j) == c { is_bad = true; break }
-            }
-        }
-        if is_bad {
-            if i > start { out.push("${name[start..i]}") }
-            out.push("_")
-            start = i + 1u64
-        }
-    }
-    if start < name.len() { out.push("${name[start..name.len()]}") }
-    out
+    cs_filename_basic(name)
 }
 
 pub fn rl_review_line(name: str, note: str) -> str {
@@ -412,81 +381,16 @@ priv fn rl_unique_write(rows: Vec<UniqueRow>, target: str, folder: bool, lua: bo
     if lua && !folder && rows.len() > 1u64 {
         return rl_failure("This export produces multiple Lua modules. Use --output-dir DIR.")
     }
-    let labels: Vec<str> = Vec.new<str>()
-    let drafts: Vec<str> = Vec.new<str>()
-    let combined = ""
-    for i in 0u64..rows.len() {
-        let row = rows[i]
+    let pages: Vec<CsOutPage> = Vec.new<CsOutPage>()
+    for row in rows.clone() {
         let note = row.review_note.trim()
         if note.len() > 0u64 { rl_write_err(rl_review_line(row.name, note)) }
         let ext = if lua { "lua" } else { "txt" }
         let suffix = if note.len() > 0u64 { " - review" } else { "" }
         let label = "unique_${rl_unique_filename(row.name)}${suffix}.${ext}"
-        let draft = rl_unique_infobox(row, lua)
-        labels.push(label)
-        drafts.push(draft.clone())
-        if i > 0u64 { combined.push("\n") }
-        combined.push(draft)
-        combined.push("\n")
+        pages.push(CsOutPage { label: label, body: rl_unique_infobox(row, lua) })
     }
-    let stdout = !folder && target == "-"
-    if stdout {
-        rl_out(combined)
-        return 0i64
-    }
-    if folder {
-        let target_exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
-        if target_exists {
-            let is_dir = try {
-                let st = std.sys.Fs.stat(target)?
-                st.kind is std.sys.FileKind.Dir
-            } catch { std.sys.IoError { .. } => false }
-            if !is_dir { return rl_failure("$target already exists. Choose a new destination.") }
-        } else {
-            try { std.sys.Fs.make_dir_all(target)? } catch {
-                std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.")
-            }
-        }
-        // Pre-check every destination so a conflict never leaves partial files.
-        for label in labels.clone() {
-            let path = "${target}/${label}"
-            let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
-            if exists { return rl_failure("$target already exists. Choose a new destination.") }
-        }
-        for i in 0u64..labels.len() {
-            let path = "${target}/${labels[i]}"
-            if !cs_write_file(path, drafts[i].clone()) {
-                return rl_failure("Export incomplete: $target")
-            }
-        }
-        if !quiet {
-            let word = if rows.len() == 1u64 { "file" } else { "files" }
-            rl_write_err("Saved ${rows.len()} ${word} in ${target}")
-        }
-        return 0i64
-    }
-    let exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
-    if exists { return rl_failure("$target already exists. Choose a new destination.") }
-    let parent = pypoe_blood.source.parent_path(target)
-    let parent_exists = try { std.sys.Fs.exists(parent)? } catch { std.sys.IoError { .. } => false }
-    if parent.len() > 0u64 && parent != "." && parent != "/" {
-        if !parent_exists {
-            try { std.sys.Fs.make_dir_all(parent)? } catch {
-                std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.")
-            }
-        } else {
-            let parent_dir = try {
-                let st = std.sys.Fs.stat(parent)?
-                st.kind is std.sys.FileKind.Dir
-            } catch { std.sys.IoError { .. } => false }
-            if !parent_dir { return rl_failure("A parent is not a folder. Choose a different path.") }
-        }
-    }
-    if !cs_write_file(target, combined) {
-        return rl_failure("Export incomplete: $target")
-    }
-    if !quiet { rl_write_err("Saved to ${target}") }
-    0i64
+    cs_publish_pages(pages, target, folder, quiet, true)
 }
 
 

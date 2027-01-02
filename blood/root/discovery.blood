@@ -1,7 +1,6 @@
 // Port of goose/discovery.goose: catalogue id labels and exclusion helpers.
 namespace pypoe_blood.root
 
-fn disc_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
 fn disc_lower(c: u8) -> bool { c >= 97u8 && c <= 122u8 }
 fn disc_upper(c: u8) -> bool { c >= 65u8 && c <= 90u8 }
 
@@ -13,7 +12,7 @@ pub fn id_label(id: str) -> str {
     let label = ""
     for i in 0u64..stem.len() {
         let c = stem.byte(i)
-        if i > 0u64 && disc_lower(stem.byte(i - 1u64)) && (disc_upper(c) || disc_digit(c)) {
+        if i > 0u64 && disc_lower(stem.byte(i - 1u64)) && (disc_upper(c) || root_digit(c)) {
             label.push(" ")
         }
         if c == 95u8 { label.push(" ") }

@@ -77,6 +77,20 @@ fn gem_numbered_paths(mut paths: Vec<str>, s: SkillData, effect: i64, path: str)
     }
 }
 
+fn gem_keep_err(mut err: str, next: str) {
+    if err.len() == 0u64 && next.len() > 0u64 { err = next.clone() }
+}
+
+fn gem_add_path(mut paths: Vec<str>, path: str) {
+    if !paths.contains(path.clone()) { paths.push(path.clone()) }
+}
+
+fn gem_add_effect_paths(mut paths: Vec<str>, s: SkillData, effect: i64) {
+    let path = skill_path(s, effect)
+    gem_numbered_paths(mut paths, s, effect, path.clone())
+    gem_add_path(mut paths, path)
+}
+
 fn gem_load_numbered(mut book: pypoe_blood.game.Descriptions, s: SkillData, effect: i64, root: str, lang: str, files: pypoe_blood.storage.Index) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let path = skill_path(s, effect)
     if !path.ends_with("/statset_0.csd") { return "" }
@@ -86,9 +100,34 @@ fn gem_load_numbered(mut book: pypoe_blood.game.Descriptions, s: SkillData, effe
     for i in 0i64..more.0.count {
         let extra = "${path[0u64..path.len() - 5u64]}${i + 1i64}.csd"
         let loaded = gem_csd_load_idx(mut book, root, extra, lang, true, files)
-        if loaded.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = loaded.1.clone() }
+        gem_keep_err(mut mut_err, loaded.1)
     }
     mut_err
+}
+
+fn gem_load_file(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, files: pypoe_blood.storage.Index) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let loaded = gem_csd_load_idx(mut book, root, path, lang, true, files)
+    if loaded.1.len() > 0u64 { return loaded.1 }
+    ""
+}
+
+fn gem_load_effect(mut book: pypoe_blood.game.Descriptions, s: SkillData, effect: i64, numbered: bool, root: str, lang: str, files: pypoe_blood.storage.Index) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let path = skill_path(s, effect)
+    let loaded = gem_csd_load_idx(mut book, root, path, lang, true, files)
+    let mut_err = loaded.1
+    if numbered {
+        let nested = gem_load_numbered(mut book, s, effect, root, lang, files)
+        gem_keep_err(mut mut_err, nested)
+    }
+    mut_err
+}
+
+fn gem_load_fallbacks(mut book: pypoe_blood.game.Descriptions, root: str, lang: str, files: pypoe_blood.storage.Index) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    for path in ["Data/StatDescriptions/gem_stat_descriptions.csd", "Data/StatDescriptions/meta_gem_stat_descriptions.csd",
+        "Data/StatDescriptions/stat_descriptions.csd", "Data/StatDescriptions/skill_stat_descriptions.csd",
+        "Data/StatDescriptions/active_skill_gem_stat_descriptions.csd"] {
+        let _ = gem_load_file(mut book, root, path, lang, files)
+    }
 }
 
 /// Build shared resources and one bundle index for a catalogue projection.
@@ -105,48 +144,32 @@ pub fn gem_resources_prepare(s: SkillData, choices: Vec<GemChoice>, root: str, l
         for pick in choices.clone() {
             gem_paths(mut paths, base, pick.base)
             if pick.effect < 0i64 { continue }
-            let p = skill_path(s, pick.effect)
-            gem_numbered_paths(mut paths, s, pick.effect, p.clone())
-            if !paths.contains(p.clone()) { paths.push(p) }
+            gem_add_effect_paths(mut paths, s, pick.effect)
             let more = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
             if more.1 {
                 for j in 0i64..more.0.count {
                     if more.0.missing(j) { continue }
                     let e = more.0.integer(j)
-                    let ep = skill_path(s, e)
-                    gem_numbered_paths(mut paths, s, e, ep.clone())
-                    if !paths.contains(ep.clone()) { paths.push(ep) }
+                    gem_add_effect_paths(mut paths, s, e)
                     if is_command(s, e) {
                         let target = command_target(s, e)
-                        if target >= 0i64 {
-                            let tp = skill_path(s, target)
-                            gem_numbered_paths(mut paths, s, target, tp.clone())
-                            if !paths.contains(tp.clone()) { paths.push(tp) }
-                        }
+                        if target >= 0i64 { gem_add_effect_paths(mut paths, s, target) }
                     }
                 }
             }
             if is_command(s, pick.effect) {
                 let target = command_target(s, pick.effect)
-                if target >= 0i64 {
-                    let tp = skill_path(s, target)
-                    gem_numbered_paths(mut paths, s, target, tp.clone())
-                    if !paths.contains(tp.clone()) { paths.push(tp) }
-                }
+                if target >= 0i64 { gem_add_effect_paths(mut paths, s, target) }
             }
         }
         for action in s.index.cleric.clone() {
-            let ap = skill_path(s, action)
-            if !paths.contains(ap.clone()) { paths.push(ap) }
+            gem_add_path(mut paths, skill_path(s, action))
         }
-        let fallbacks = [
-            "Data/StatDescriptions/gem_stat_descriptions.csd",
-            "Data/StatDescriptions/meta_gem_stat_descriptions.csd",
-            "Data/StatDescriptions/stat_descriptions.csd",
-            "Data/StatDescriptions/skill_stat_descriptions.csd",
-            "Data/StatDescriptions/active_skill_gem_stat_descriptions.csd",
-        ]
-        for p in fallbacks { if !paths.contains(p) { paths.push(p.clone()) } }
+        for p in ["Data/StatDescriptions/gem_stat_descriptions.csd", "Data/StatDescriptions/meta_gem_stat_descriptions.csd",
+            "Data/StatDescriptions/stat_descriptions.csd", "Data/StatDescriptions/skill_stat_descriptions.csd",
+            "Data/StatDescriptions/active_skill_gem_stat_descriptions.csd"] {
+            gem_add_path(mut paths, p)
+        }
         let idx = pypoe_blood.storage.Index {}
         if pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, -1i64) {
             r.files = idx
@@ -155,39 +178,21 @@ pub fn gem_resources_prepare(s: SkillData, choices: Vec<GemChoice>, root: str, l
     r
 }
 
-fn gem_load_one(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, files: pypoe_blood.storage.Index) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let loaded = gem_csd_load_idx(mut book, root, path, lang, true, files)
-    if loaded.1.len() > 0u64 { return loaded.1 }
-    ""
-}
-
 /// Load the CSD files needed by one variant into shared resources.
 pub fn gem_resources_add(mut r: GemResources, s: SkillData, pick: GemChoice, root: str, lang: str) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let mut_err = ""
     if pick.effect < 0i64 { return mut_err }
-    let path = skill_path(s, pick.effect)
-    let e1 = gem_load_one(mut r.book, root, path.clone(), lang, r.files)
-    if e1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = e1 }
-    let n1 = gem_load_numbered(mut r.book, s, pick.effect, root, lang, r.files)
-    if n1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = n1 }
+    gem_keep_err(mut mut_err, gem_load_effect(mut r.book, s, pick.effect, true, root, lang, r.files))
     let extra = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
     if extra.1 {
         for i in 0i64..extra.0.count {
             if extra.0.missing(i) { continue }
             let e = extra.0.integer(i)
-            let ep = skill_path(s, e)
-            let l2 = gem_load_one(mut r.book, root, ep, lang, r.files)
-            if l2.len() > 0u64 && mut_err.len() == 0u64 { mut_err = l2.clone() }
-            let n2 = gem_load_numbered(mut r.book, s, e, root, lang, r.files)
-            if n2.len() > 0u64 && mut_err.len() == 0u64 { mut_err = n2.clone() }
+            gem_keep_err(mut mut_err, gem_load_effect(mut r.book, s, e, true, root, lang, r.files))
             if is_command(s, e) {
                 let target = command_target(s, e)
                 if target >= 0i64 {
-                    let tp = skill_path(s, target)
-                    let l3 = gem_load_one(mut r.book, root, tp, lang, r.files)
-                    if l3.len() > 0u64 && mut_err.len() == 0u64 { mut_err = l3.clone() }
-                    let n3 = gem_load_numbered(mut r.book, s, target, root, lang, r.files)
-                    if n3.len() > 0u64 && mut_err.len() == 0u64 { mut_err = n3.clone() }
+                    gem_keep_err(mut mut_err, gem_load_effect(mut r.book, s, target, true, root, lang, r.files))
                 }
             }
         }
@@ -195,23 +200,13 @@ pub fn gem_resources_add(mut r: GemResources, s: SkillData, pick: GemChoice, roo
     if is_command(s, pick.effect) {
         let target = command_target(s, pick.effect)
         if target >= 0i64 {
-            let p2 = skill_path(s, target)
-            let l3 = gem_load_one(mut r.book, root, p2, lang, r.files)
-            if l3.len() > 0u64 && mut_err.len() == 0u64 { mut_err = l3.clone() }
-            let n3 = gem_load_numbered(mut r.book, s, target, root, lang, r.files)
-            if n3.len() > 0u64 && mut_err.len() == 0u64 { mut_err = n3.clone() }
+            gem_keep_err(mut mut_err, gem_load_effect(mut r.book, s, target, true, root, lang, r.files))
         }
     }
     for action in s.index.cleric.clone() {
-        let ap = skill_path(s, action)
-        let l4 = gem_load_one(mut r.book, root, ap, lang, r.files)
-        if l4.len() > 0u64 && mut_err.len() == 0u64 { mut_err = l4.clone() }
+        gem_keep_err(mut mut_err, gem_load_effect(mut r.book, s, action, false, root, lang, r.files))
     }
-    let _ = gem_load_one(mut r.book, root, "Data/StatDescriptions/gem_stat_descriptions.csd", lang, r.files)
-    let _ = gem_load_one(mut r.book, root, "Data/StatDescriptions/meta_gem_stat_descriptions.csd", lang, r.files)
-    let _ = gem_load_one(mut r.book, root, "Data/StatDescriptions/stat_descriptions.csd", lang, r.files)
-    let _ = gem_load_one(mut r.book, root, "Data/StatDescriptions/skill_stat_descriptions.csd", lang, r.files)
-    let _ = gem_load_one(mut r.book, root, "Data/StatDescriptions/active_skill_gem_stat_descriptions.csd", lang, r.files)
+    gem_load_fallbacks(mut r.book, root, lang, r.files)
     mut_err
 }
 
@@ -229,10 +224,11 @@ pub fn gem_resources_for(s: SkillData, pick: GemChoice, root: str, lang: str, fi
         let paths: Vec<str> = Vec.new<str>()
         gem_paths(mut paths, base, pick.base)
         gem_parents(mut paths)
-        let fn_paths: Vec<str> = ["Data/StatDescriptions/gem_stat_descriptions.csd", "Data/StatDescriptions/meta_gem_stat_descriptions.csd",
+        for fp in ["Data/StatDescriptions/gem_stat_descriptions.csd", "Data/StatDescriptions/meta_gem_stat_descriptions.csd",
             "Data/StatDescriptions/stat_descriptions.csd", "Data/StatDescriptions/skill_stat_descriptions.csd",
-            "Data/StatDescriptions/active_skill_gem_stat_descriptions.csd"]
-        for fp in fn_paths { if !paths.contains(fp.clone()) { paths.push(fp.clone()) } }
+            "Data/StatDescriptions/active_skill_gem_stat_descriptions.csd"] {
+            gem_add_path(mut paths, fp)
+        }
         if pick.effect >= 0i64 { gem_numbered_paths(mut paths, s, pick.effect, skill_path(s, pick.effect)) }
         if pick.effect >= 0i64 {
             let more = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
@@ -250,30 +246,20 @@ pub fn gem_resources_for(s: SkillData, pick: GemChoice, root: str, lang: str, fi
         }
     }
     if pick.effect >= 0i64 {
-        let path = skill_path(s, pick.effect)
-        let loaded = gem_csd_load_idx(mut book, root, path, lang, true, files)
-        if loaded.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = loaded.1.clone() }
-        let nested = gem_load_numbered(mut book, s, pick.effect, root, lang, files)
-        if nested.len() > 0u64 && mut_err.len() == 0u64 { mut_err = nested.clone() }
+        gem_keep_err(mut mut_err, gem_load_effect(mut book, s, pick.effect, true, root, lang, files))
         let extra = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
         if extra.1 {
             for i in 0i64..extra.0.count {
                 if extra.0.missing(i) { continue }
                 let e = extra.0.integer(i)
-                let ep = skill_path(s, e)
-                let l2 = gem_csd_load_idx(mut book, root, ep, lang, true, files)
-                if l2.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = l2.1.clone() }
-                let n2 = gem_load_numbered(mut book, s, e, root, lang, files)
-                if n2.len() > 0u64 && mut_err.len() == 0u64 { mut_err = n2.clone() }
+                gem_keep_err(mut mut_err, gem_load_effect(mut book, s, e, true, root, lang, files))
             }
         }
         // Command actions and cleric skills also carry their own CSD files.
         if is_command(s, pick.effect) {
             let target = command_target(s, pick.effect)
             if target >= 0i64 {
-                let path = skill_path(s, target)
-                let loaded = gem_csd_load_idx(mut book, root, path, lang, true, files)
-                if loaded.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = loaded.1.clone() }
+                gem_keep_err(mut mut_err, gem_load_effect(mut book, s, target, false, root, lang, files))
             }
         }
         let extra_actions = gem_table_list(s.variants, pick.variant, "AdditionalGrantedEffects")
@@ -284,24 +270,16 @@ pub fn gem_resources_for(s: SkillData, pick: GemChoice, root: str, lang: str, fi
                 if is_command(s, effect) {
                     let target = command_target(s, effect)
                     if target >= 0i64 {
-                        let path = skill_path(s, target)
-                        let loaded = gem_csd_load_idx(mut book, root, path, lang, true, files)
-                        if loaded.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = loaded.1.clone() }
+                        gem_keep_err(mut mut_err, gem_load_effect(mut book, s, target, false, root, lang, files))
                     }
                 }
             }
         }
         for action in s.index.cleric.clone() {
-            let path = skill_path(s, action)
-            let loaded = gem_csd_load_idx(mut book, root, path, lang, true, files)
-            if loaded.1.len() > 0u64 && mut_err.len() == 0u64 { mut_err = loaded.1.clone() }
+            gem_keep_err(mut mut_err, gem_load_effect(mut book, s, action, false, root, lang, files))
         }
         // Shared fallbacks used by quality and meta gems.
-        let _ = gem_csd_load_idx(mut book, root, "Data/StatDescriptions/gem_stat_descriptions.csd", lang, true, files)
-        let _ = gem_csd_load_idx(mut book, root, "Data/StatDescriptions/meta_gem_stat_descriptions.csd", lang, true, files)
-        let _ = gem_csd_load_idx(mut book, root, "Data/StatDescriptions/stat_descriptions.csd", lang, true, files)
-        let _ = gem_csd_load_idx(mut book, root, "Data/StatDescriptions/skill_stat_descriptions.csd", lang, true, files)
-        let _ = gem_csd_load_idx(mut book, root, "Data/StatDescriptions/active_skill_gem_stat_descriptions.csd", lang, true, files)
+        gem_load_fallbacks(mut book, root, lang, files)
     }
     let resources = GemResources { index: s.index.clone(), book: book, links: links, files: files }
     (resources, mut_err)

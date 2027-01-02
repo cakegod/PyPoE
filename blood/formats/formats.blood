@@ -1,28 +1,8 @@
 namespace pypoe_blood.formats
 
-/// Append the UTF-8 encoding of one Unicode scalar value.
-priv fn push_utf8(mut out: Vec<u8>, cp: u32) {
-    if cp < 0x80u32 {
-        out.push(cp.to_u8())
-    } else if cp < 0x800u32 {
-        out.push((0xc0u32 | (cp >> 6u32)).to_u8())
-        out.push((0x80u32 | (cp & 0x3fu32)).to_u8())
-    } else if cp < 0x10000u32 {
-        out.push((0xe0u32 | (cp >> 12u32)).to_u8())
-        out.push((0x80u32 | ((cp >> 6u32) & 0x3fu32)).to_u8())
-        out.push((0x80u32 | (cp & 0x3fu32)).to_u8())
-    } else {
-        out.push((0xf0u32 | (cp >> 18u32)).to_u8())
-        out.push((0x80u32 | ((cp >> 12u32) & 0x3fu32)).to_u8())
-        out.push((0x80u32 | ((cp >> 6u32) & 0x3fu32)).to_u8())
-        out.push((0x80u32 | (cp & 0x3fu32)).to_u8())
-    }
-}
-
-/// Decode UTF-16 with an optional BOM. Returns ("", false) on malformed input.
-priv fn decode_utf16(raw: [u8]) -> (str, bool) {
-    if raw.len() % 2u64 != 0u64 { return ("", false) }
-    let out: Vec<u8> = Vec.new<u8>()
+/// Decode UTF-16 with an optional BOM and append to `out`.
+pub fn decode_utf16_into(raw: [u8], mut out: str) -> bool {
+    if raw.len() % 2u64 != 0u64 { return false }
     let pos: u64 = 0
     let big = false
     if raw.len() >= 2u64 && raw[0] == 0xffu8 && raw[1] == 0xfeu8 {
@@ -39,32 +19,35 @@ priv fn decode_utf16(raw: [u8]) -> (str, bool) {
         }
         pos += 2u64
         if a >= 0xd800u32 && a <= 0xdbffu32 {
-            if pos + 1u64 >= raw.len() { return ("", false) }
+            if pos + 1u64 >= raw.len() { return false }
             let b: u32 = if big {
                 raw[pos].to_u32() * 256u32 + raw[pos + 1u64].to_u32()
             } else {
                 raw[pos + 1u64].to_u32() * 256u32 + raw[pos].to_u32()
             }
-            if b < 0xdc00u32 || b > 0xdfffu32 { return ("", false) }
+            if b < 0xdc00u32 || b > 0xdfffu32 { return false }
             pos += 2u64
-            let cp = 0x10000u32 + (a - 0xd800u32) * 1024u32 + (b - 0xdc00u32)
-            push_utf8(mut out, cp)
+            std.text.push_scalar(mut out, 0x10000u32 + (a - 0xd800u32) * 1024u32 + (b - 0xdc00u32))
         } else if a >= 0xdc00u32 && a <= 0xdfffu32 {
-            return ("", false)
+            return false
         } else {
-            push_utf8(mut out, a)
+            std.text.push_scalar(mut out, a)
         }
     }
-    (std.text.from_utf8_slice(out) ?? "", true)
+    true
 }
 
-/// Encode text as UTF-16LE, with an optional byte order mark.
-pub fn encode_utf16le(text: str, bom: bool) -> Vec<u8> {
-    let out: Vec<u8> = Vec.new<u8>()
-    if bom {
-        out.push(0xffu8)
-        out.push(0xfeu8)
-    }
+/// Decode UTF-16 with an optional BOM. Returns ("", false) on malformed input.
+priv fn decode_utf16(raw: [u8]) -> (str, bool) {
+    if raw.len() % 2u64 != 0u64 { return ("", false) }
+    let out: str = ""
+    if !decode_utf16_into(raw, mut out) { return ("", false) }
+    (out, true)
+}
+
+/// Append text as UTF-16LE, with an optional byte order mark.
+pub fn append_utf16le(text: str, mut out: Vec<u8>, bom: bool) {
+    if bom { out.push(0xffu8); out.push(0xfeu8) }
     for c in text.chars() {
         let n: u32 = c
         if n >= 0x10000u32 {
@@ -80,5 +63,11 @@ pub fn encode_utf16le(text: str, bom: bool) -> Vec<u8> {
             out.push((n >> 8u32).to_u8())
         }
     }
+}
+
+/// Encode text as UTF-16LE, with an optional byte order mark.
+pub fn encode_utf16le(text: str, bom: bool) -> Vec<u8> {
+    let out: Vec<u8> = Vec.new<u8>()
+    append_utf16le(text, mut out, bom)
     out
 }

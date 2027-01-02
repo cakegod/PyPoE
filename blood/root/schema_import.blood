@@ -33,17 +33,11 @@ pub fn schema_rules_text(mut r: SchemaRules, id: i64, text: str) {
             if parts.len() > 2u64 { r.kinds.insert(name, "${parts[2]}") }
             continue
         }
-        let params = ""
-        for j in 2u64..parts.len() {
-            if j > 2u64 { params.push("\t") }
-            params.push(parts[j])
-        }
-        let sub = params.split("\t")
-        let expr = if sub.len() > 0u64 { "${sub[0]}" } else { "" }
+        let expr = if parts.len() > 2u64 { "${parts[2u64]}" } else { "" }
         let deps = ""
-        for j in 1u64..sub.len() {
-            if j > 1u64 { deps.push("\t") }
-            deps.push(sub[j])
+        for j in 3u64..parts.len() {
+            if j > 3u64 { deps.push("\t") }
+            deps.push(parts[j])
         }
         if table == "enum" { r.enums.insert("${name}\t${expr}", deps); continue }
         let seen = r.first.lookup(table)
@@ -60,12 +54,10 @@ pub struct PhysicalField {
     pub arg: str
 }
 
-fn schema_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
-
 fn schema_digits_at(name: str) -> (i64, bool) {
     if name.len() == 0u64 { return (0i64, false) }
     let at = name.len()
-    while at > 0u64 && schema_digit(name.byte(at - 1u64)) { at -= 1u64 }
+    while at > 0u64 && root_digit(name.byte(at - 1u64)) { at -= 1u64 }
     if at == name.len() { return (0i64, false) }
     let out: i64 = 0i64
     for i in at..name.len() { out = out * 10i64 + (name.byte(i) - 48u8).to_i64() }
@@ -97,7 +89,7 @@ pub fn schema_endpoints(name: str, interval: bool) -> (str, str) {
 }
 
 fn schema_identifier(c: u8) -> bool {
-    c == 95u8 || schema_digit(c) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
+    c == 95u8 || root_digit(c) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
 }
 
 /// Collect Python field names mentioned by a generated layout body.

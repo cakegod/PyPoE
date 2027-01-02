@@ -26,7 +26,7 @@ pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
     let effects = pypoe_blood.gems.gem_table(data, "GemEffects")
     let granted = pypoe_blood.gems.gem_table(data, "GrantedEffects")
     let _ = inspect
-    let folded = gr_lower(query)
+    let folded = cmb_lower_name(query)
     let by_id = folded.starts_with("metadata/")
     let every = query.len() == 0u64
     let _ = effect
@@ -46,16 +46,16 @@ pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
             else { kinds[cls.to_u64()] }
         if kind == 0i64 { i += 1i64; continue }
         let base_id = pypoe_blood.gems.gem_table_text(base, i, "Id")
-        if by_id && gr_lower(base_id) != folded { i += 1i64; continue }
+        if by_id && cmb_lower_name(base_id) != folded { i += 1i64; continue }
         let raw = pypoe_blood.gems.gem_table_text(base, i, "Name")
-        if raw.len() == 0u64 || gr_find_str(raw, "[DNT") >= 0i64
-            || gr_find_str(raw, "[UNUSED") >= 0i64 {
+        if raw.len() == 0u64 || gr_find(raw, "[DNT") >= 0i64
+            || gr_find(raw, "[UNUSED") >= 0i64 {
             mut_skipped += 1i64
             i += 1i64
             continue
         }
         let display = pypoe_blood.gems.gem_name(raw)
-        let primary = every || by_id || folded == gr_lower(raw)
+        let primary = every || by_id || folded == cmb_lower_name(raw)
             || pypoe_blood.gems.gem_name_matches(folded, display, base_id)
         if !by_id && !primary { i += 1i64; continue }
         let start_count = choices.len()
@@ -166,16 +166,12 @@ priv fn project_catalogue(mut batch: GemBatch, client: GemBuild, keep_drafts: bo
     ""
 }
 
-fn gr_push_utf8(mut out: str, cp: u32) {
-    std.text.push_scalar(mut out, cp)
-}
-
 pub fn gr_each_char(mut out: str, text: str, limit: u64) -> u64 {
     let count: u64 = 0u64
     for ch in text.chars() {
         if count >= limit { break }
         let cp: u32 = ch
-        gr_push_utf8(mut out, cp)
+        std.text.push_scalar(mut out, cp)
         count += 1u64
     }
     count
@@ -198,8 +194,7 @@ pub fn gem_filename(name: str, ordinal: i64, review: bool) -> str {
     label.push(" (")
     let number = "${ordinal}"
     let pad: i64 = 4i64 - number.len().to_i64()
-    let p: i64 = 0i64
-    while p < pad { label.push("0"); p += 1i64 }
+    for _ in 0i64..pad { label.push("0") }
     label.push(number)
     label.push(if review { ") - review.wiki" } else { ").wiki" })
     label

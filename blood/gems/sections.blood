@@ -60,31 +60,25 @@ pub fn same_sections(parts: SkillSections, a: i64, b: i64) -> bool {
     true
 }
 
+fn append_group(parts: SkillSections, id: i64, mut out: Vec<i64>) {
+    let first = section_group_start(parts, id)
+    let last = parts.ends[id.to_u64()]
+    for j in first..last { if !out.contains(j) { out.push(j) } }
+}
+
 pub fn display_order(parts: SkillSections, order: Vec<i64>, mut out: Vec<i64>) {
-    let valid = order.len() > 0u64 && parts.ends.len() > 0u64
-    let mut_ok = valid
+    let mut_ok = order.len() > 0u64 && parts.ends.len() > 0u64
     for id in order.clone() {
         if id < 0i64 || id >= parts.ends.len().to_i64() { mut_ok = false }
     }
-    if mut_ok {
-        for id in order.clone() {
-            let group = id.to_u64()
-            let first = section_group_start(parts, id)
-            let last = parts.ends[group]
-            for j in first..last {
-                if !out.contains(j) { out.push(j) }
-            }
-        }
-    }
+    if mut_ok { for id in order.clone() { append_group(parts, id, mut out) } }
     for i in 0i64..parts.ends.len().to_i64() {
         let covered = false
         if mut_ok {
             for id in order.clone() { if same_sections(parts, i, id) { covered = true } }
         }
         if covered { continue }
-        let first = section_group_start(parts, i)
-        let last = parts.ends[i.to_u64()]
-        for j in first..last { if !out.contains(j) { out.push(j) } }
+        append_group(parts, i, mut out)
     }
 }
 
@@ -307,8 +301,7 @@ fn all_rows_valid(rows: Vec<i64>) -> bool {
 fn write_section(v: SkillView, mut page: SkillPage, n: i64, label: str, text: str, support: bool) {
     let prefix = "skill_section${n}_"
     if label.starts_with("[DNT") || label.starts_with("[UNUSED") {
-        let msg = "Client marks section ${n} label as internal: ${label}"
-        if !page.warnings.contains(msg.clone()) { page.warnings.push(msg) }
+        note_warning(mut page.warnings, "Client marks section ${n} label as internal: ${label}")
     } else if label.len() > 0u64 {
         if label.contains("<<support_context_") || label.contains("[Matching|") {
             page.field("${prefix}name", section_label(label, section_tag(v.data, v.links, "spell"), section_tag(v.data, v.links, "attack")))
@@ -348,19 +341,20 @@ fn section_label(raw: str, spell: str, attack: str) -> str {
 
 fn write_sections(v: SkillView, mut page: SkillPage, parts: SkillSections, sorted: Vec<i64>) {
     let items = parts.items.clone()
-    let has_duration = for id in sorted.clone() {
-        if id >= 0i64 && id < items.len().to_i64() && parts.duration.contains(items[id.to_u64()].text.clone()) { break true }
-    } else { false }
+    let has_duration = false
+    let all_nameless = sorted.len() > 1u64
+    for id in sorted.clone() {
+        if id < 0i64 || id >= items.len().to_i64() { all_nameless = false; continue }
+        let item = items[id.to_u64()].clone()
+        if item.name.len() > 0u64 { all_nameless = false }
+        if parts.duration.contains(item.text.clone()) { has_duration = true }
+    }
     let kept: Vec<str> = []
     for key in page.missing.clone() {
         if key == "base_skill_effect_duration" && has_duration { continue }
         kept.push(key.clone())
     }
     page.missing = kept
-    let all_nameless = sorted.len() > 1u64
-    for id in sorted.clone() {
-        if id < 0i64 || id >= items.len().to_i64() || items[id.to_u64()].name.len() > 0u64 { all_nameless = false }
-    }
     if all_nameless {
         let merged = ""
         for id in sorted.clone() { gem_line(mut merged, items[id.to_u64()].text.clone()) }
@@ -506,7 +500,7 @@ pub fn skill_sections(page: SkillPage, s: SkillData, pick: GemChoice, levels: Ge
     let id = gem_table_text(s.effects, effect, "Id")
     let mut_hint = ""
     if levels.support && levels.visible == 20i64 { mut_hint = skill_string(s, "ItemDisplaySkillGemLevelWillCopyGemLevelFromParent") }
-    let primary = links.keywords(sections_primary_body(mut_page, id, s.client.lang, mut_hint, levels), pypoe_blood.game.KeywordFlags {})
+    let primary = links.keywords(sections_primary_body(mut_page, id, s.client.lang, mut_hint), pypoe_blood.game.KeywordFlags {})
     let meta = gem_table_int(s.skills, pick.gem, "GemType") == 2i64
     let title = gem_value(mut_page.fields, "name")
     let file = skill_file(s, effect, book, 0i64)
@@ -579,13 +573,12 @@ pub fn skill_sections(page: SkillPage, s: SkillData, pick: GemChoice, levels: Ge
     (mut_page, ok)
 }
 
-fn sections_primary_body(page: SkillPage, effect_id: str, lang: str, hint: str, levels: GemLevels) -> str {
+fn sections_primary_body(page: SkillPage, effect_id: str, lang: str, hint: str) -> str {
     let body = page.summary.clone()
     if effect_id == "SupportManaFlareTwoPlayer" && body.starts_with("[DNT-UNUSED] ") {
         body = "${body[13u64..]}"
     }
     let out = hint.clone()
-    let _ = levels
     let mut_single = false
     if lang == "English" {
         for row in page.progression.rows.clone() {

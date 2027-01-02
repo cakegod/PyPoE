@@ -532,35 +532,6 @@ pub fn init_context(mut ctx: DataContext, base_path: str, language: str, patch: 
     ""
 }
 
-priv fn source_parse_i(s: str) -> (i64, bool) {
-    if s.len() == 0u64 { return (0i64, false) }
-    let negative = s.byte(0u64) == 45u8
-    let start: u64 = if negative { 1u64 } else { 0u64 }
-    if start >= s.len() { return (0i64, false) }
-    let value = 0i64
-    for i in start..s.len() {
-        let c = s.byte(i)
-        if c < 48u8 || c > 57u8 { return (0i64, false) }
-        if value > 922337203685477580i64 { return (0i64, false) }
-        value = value * 10i64 + (c - 48u8).to_i64()
-    }
-    (if negative { -value } else { value }, true)
-}
-
-priv fn source_at_least(patch: str, version: str) -> bool {
-    if version.len() == 0u64 { return true }
-    let actual = patch.split(".")
-    let parts = version.split(".")
-    for i in 0..parts.len() {
-        if i >= actual.len() { return false }
-        let a = source_parse_i(actual[i])
-        let b = source_parse_i(parts[i])
-        if !a.1 || !b.1 || a.0 < b.0 { return false }
-        if a.0 > b.0 { return true }
-    }
-    true
-}
-
 priv fn layout_digest_for(game_id: i64, patch: str) -> str needs { std.sys.Fs } {
     let source = try { pypoe_blood.game.read_data("layout-digests.tsv")? } catch {
         std.sys.IoError { .. } => return "",
@@ -575,7 +546,7 @@ priv fn layout_digest_for(game_id: i64, patch: str) -> str needs { std.sys.Fs } 
         let first = rest.find("\t") catch { std.NotFound { .. } => continue }
         let version = rest[0..first].clone()
         let digest = rest[first + 1u64..].clone()
-        if !source_at_least(patch, version) { continue }
+        if !pypoe_blood.game.at_least(patch, version) { continue }
         if selected_version != version {
             selected_version = version
             selected_digest = ""

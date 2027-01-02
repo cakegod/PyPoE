@@ -9,6 +9,14 @@ fn cmb_fail(message: str) -> RootError {
     RootError.Failure { message: message.clone() }
 }
 
+pub fn cmb_target(inv: RouteInvocation) -> (str, bool) {
+    let output_dir = cs_opt(inv, "--output-dir")
+    let output_file = cs_opt(inv, "--output")
+    let folder = output_dir.len() > 0u64
+    let target = if folder { output_dir } else if output_file.len() > 0u64 { output_file } else { "-" }
+    (target, folder)
+}
+
 
 fn cmb_json_quote(text: str) -> str {
     let raw: Vec<u8> = Vec.new<u8>()

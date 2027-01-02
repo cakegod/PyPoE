@@ -53,22 +53,6 @@ fn bf_unique_mods(mut out: str, node: std.json.Value, kind: str) {
     }
 }
 
-fn bf_unique_jbool(node: std.json.Value, key: str) -> bool {
-    let got = gr_jfield(node, key)
-    if got.is_none() { return false }
-    match got.unwrap_or(.Null) {
-        .Bool { value } => value,
-        _ => false,
-    }
-}
-
-fn bf_unique_jint(node: std.json.Value, key: str) -> (bool, i64) {
-    let got = gr_jfield(node, key)
-    if got.is_none() { return (false, 0i64) }
-    let parsed = gr_ji64(got.unwrap_or(.Null))
-    (parsed.1, parsed.0)
-}
-
 fn bf_unique_render(node: std.json.Value) -> str {
     let out = "{{Item\n"
     bf_unique_put(mut out, "name", field(node, "name"))
@@ -78,9 +62,9 @@ fn bf_unique_render(node: std.json.Value) -> str {
     let drop = field(node, "drop_info")
     if drop == "Drop disabled" { bf_unique_put(mut out, "drop_enabled", "false") }
     else if drop.len() > 0u64 { bf_unique_put(mut out, "drop_text", drop) }
-    if bf_unique_jbool(node, "is_corrupted") { bf_unique_put(mut out, "is_corrupted", "true") }
-    let limit = bf_unique_jint(node, "jewel_limit")
-    if limit.0 { bf_unique_put(mut out, "jewel_limit", "${limit.1}") }
+    if gr_jbool(gr_jfield(node, "is_corrupted").unwrap_or(.Null)).0 { bf_unique_put(mut out, "is_corrupted", "true") }
+    let limit = gr_ji64(gr_jfield(node, "jewel_limit").unwrap_or(.Null))
+    if limit.1 { bf_unique_put(mut out, "jewel_limit", "${limit.0}") }
     bf_unique_mods(mut out, node, "implicit")
     bf_unique_mods(mut out, node, "explicit")
     let flavour = field(node, "flavour_text")

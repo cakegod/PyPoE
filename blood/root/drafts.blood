@@ -17,18 +17,8 @@ pub fn local_path(value: str, home: str) -> str {
     clean
 }
 
-fn draft_bad_char(c: u8) -> bool {
-    c < 32u8 || c == 60u8 || c == 62u8 || c == 58u8 || c == 34u8 || c == 47u8
-        || c == 92u8 || c == 124u8 || c == 63u8 || c == 42u8
-}
-
 pub fn filename(name: str) -> str {
-    let bytes: Vec<u8> = Vec.new<u8>()
-    for i in 0u64..name.len() {
-        let c = name.byte(i)
-        if draft_bad_char(c) { bytes.push(95u8) } else { bytes.push(c) }
-    }
-    std.text.from_utf8_lossy(bytes.view_of())
+    cs_filename_basic(name)
 }
 
 fn draft_push_byte(mut out: str, c: u8) {

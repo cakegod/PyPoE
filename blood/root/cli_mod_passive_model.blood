@@ -140,6 +140,14 @@ pub fn cmp_select_rows(
 
 
 /// Extract the common CLI request fields shared by mod/passive/mastery.
+pub fn cmp_target(inv: RouteInvocation) -> (str, bool) {
+    let output = cs_opt(inv, "--output")
+    let folder_opt = cs_opt(inv, "--output-dir")
+    let folder = folder_opt.len() > 0u64 && output.len() == 0u64
+    let target = if output.len() > 0u64 { output } else if folder_opt.len() > 0u64 { folder_opt } else { "-" }
+    (target, folder)
+}
+
 pub fn cmp_request(inv: RouteInvocation, route: str) -> CmpRequest {
     let game = cs_opt(inv, "--game")
     let game_id: i64 = if game == "1" { 1i64 } else if game == "2" { 2i64 } else if route == "mastery export" { 1i64 } else { 2i64 }

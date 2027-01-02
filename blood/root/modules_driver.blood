@@ -3,19 +3,14 @@ namespace pypoe_blood.root
 
 // ------------------------- module export driver -----------------------------
 
-pub fn m_empty_table() -> pypoe_blood.game.Table {
-    pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
-}
-
-
 pub fn m_load_one(mut cache: TableCache, root: str, build: str, lang: str, game_id: i64, name: str, optional: bool) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { RootError } {
     let loaded = try { cs_cache_load_req(mut cache, name)? } catch {
         RootError.Failure { message } => {
-            if optional { return m_empty_table() }
+            if optional { return cs_empty_table() }
             fail RootError.Failure { message: message.clone() }
         },
         RootError.Usage { message, .. } => {
-            if optional { return m_empty_table() }
+            if optional { return cs_empty_table() }
             fail RootError.Failure { message: message.clone() }
         },
     }

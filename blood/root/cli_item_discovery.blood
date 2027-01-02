@@ -124,7 +124,7 @@ pub struct CiCatalog {
 }
 
 
-pub fn ci_offer(mut names: Vec<str>, mut keys: Vec<str>, mut items: Vec<CiFound>,
+pub fn ci_offer(mut keys: Vec<str>, mut items: Vec<CiFound>,
     mut counts: Map<str, i64>, i: i64, text: str, gem: bool) {
     let label = if gem { pypoe_blood.gems.gem_name(text) } else { text.trim().clone() }
     if label.len() == 0u64 { return }
@@ -136,14 +136,12 @@ pub fn ci_offer(mut names: Vec<str>, mut keys: Vec<str>, mut items: Vec<CiFound>
         .None => 0i64,
     }
     counts.insert(key.clone(), current + 1i64)
-    names.push(label.clone())
     items.push(CiFound { row: i, name: label })
 }
 
 
 pub fn ci_catalogue(root: str, game: i64, patch: str, lang: str, base: pypoe_blood.game.Table,
     classes: pypoe_blood.game.Table, gem: bool) -> CiCatalog needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let names: Vec<str> = Vec.new<str>()
     let keys: Vec<str> = Vec.new<str>()
     let items: Vec<CiFound> = Vec.new<CiFound>()
     let counts: Map<str, i64> = Map.new<str, i64>()
@@ -176,11 +174,11 @@ pub fn ci_catalogue(root: str, game: i64, patch: str, lang: str, base: pypoe_blo
         if raw.len() == 0u64 || raw.contains("[DNT") || raw.contains("[UNUSED") { continue }
         let label = if gem { pypoe_blood.gems.gem_name(raw) } else { raw.trim().clone() }
         if label.len() == 0u64 || !local_label_ok(label) { continue }
-        ci_offer(mut names, mut keys, mut items, mut counts, i, raw, gem)
+        ci_offer(mut keys, mut items, mut counts, i, raw, gem)
         if gem {
             for alias in found_aliases.clone() {
                 if alias.row == i {
-                    ci_offer(mut names, mut keys, mut items, mut counts, i, alias.name, true)
+                    ci_offer(mut keys, mut items, mut counts, i, alias.name, true)
                 }
             }
         }
@@ -195,11 +193,9 @@ pub fn ci_catalogue(root: str, game: i64, patch: str, lang: str, base: pypoe_blo
         }
         let name = item.name.clone()
         if count > 1i64 && !gem {
-            let id = ci_text(base, item.row, ["Id"])
             let kind = ci_text(classes, ci_linked(base, item.row, ["ItemClass", "ItemClassesKey"]), ["Id"])
             let level = ci_linked(base, item.row, ["DropLevel"])
             let suffix = ""
-            let _ = id
             if kind.len() > 0u64 { suffix = kind.clone() }
             if level > 0i64 { suffix = "${suffix} ${level}" }
             name = "${name} (${suffix})"
@@ -216,6 +212,19 @@ pub fn ci_catalogue(root: str, game: i64, patch: str, lang: str, base: pypoe_blo
     CiCatalog { names: labels, choices: choices, error: "" }
 }
 
+
+fn ci_print_matches(choices: Vec<Choice>, query: str) -> i64 needs { std.sys.Stdio } {
+    let hits = search(choices.clone(), choices.len().to_i64(), query, false)
+    let out = ""
+    for hit in hits {
+        if hit.index >= 0i64 && hit.index.to_u64() < choices.len() {
+            out.push(choices[hit.index.to_u64()].name.clone())
+            out.push("\n")
+        }
+    }
+    ci_out(out)
+    0i64
+}
 
 /// Gem discovery through the real gem catalogue loader (goose/discovery.goose).
 pub fn ci_gem_find(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
@@ -246,16 +255,7 @@ pub fn ci_gem_find(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdi
     }
     if choices.len() == 0u64 { return ci_failure("No gem names available.") }
     let query = if inv.operands.len() > 0u64 { inv.operands[0u64].clone() } else { "" }
-    let hits = search(choices.clone(), choices.len().to_i64(), query, false)
-    let out = ""
-    for hit in hits {
-        if hit.index >= 0i64 && hit.index.to_u64() < choices.len() {
-            out.push(choices[hit.index.to_u64()].name.clone())
-            out.push("\n")
-        }
-    }
-    ci_out(out)
-    0i64
+    ci_print_matches(choices, query)
 }
 
 
@@ -270,9 +270,7 @@ pub fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { std.s
     }
     let root_exists = try { std.sys.Fs.exists(root)? } catch { std.sys.IoError { .. } => false }
     if !root_exists { return ci_failure("Cannot read data directory: $root") }
-    let requested_patch = ci_opt(inv, "--patch")
-    let game = if requested_patch.len() > 0u64 && !requested_patch.contains("1") { 2i64 } else { 2i64 }
-    let patch = cs_build(root, requested_patch.clone(), game)
+    let patch = cs_build(root, ci_opt(inv, "--patch"), 2i64)
     let lang_req = ci_opt(inv, "--language")
     let lang = if lang_req.len() > 0u64 { language_name(lang_req) } else { "English" }
     let classes_loaded = ci_load(root, 2i64, patch, lang, "ItemClasses")
@@ -284,14 +282,5 @@ pub fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { std.s
         return ci_failure("No ${resource} names available.")
     }
     let query = if inv.operands.len() > 0u64 { inv.operands[0].clone() } else { "" }
-    let hits = search(catalog.choices.clone(), catalog.choices.len().to_i64(), query, false)
-    let out = ""
-    for hit in hits {
-        if hit.index >= 0i64 && hit.index.to_u64() < catalog.choices.len() {
-            out.push(catalog.choices[hit.index.to_u64()].name.clone())
-            out.push("\n")
-        }
-    }
-    ci_out(out)
-    0i64
+    ci_print_matches(catalog.choices, query)
 }

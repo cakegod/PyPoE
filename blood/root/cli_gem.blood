@@ -13,10 +13,6 @@ fn cg_language(inv: RouteInvocation) -> str needs { std.sys.Fs } {
     "English"
 }
 
-fn cg_missing_data() -> i64 needs { std.sys.Fs, std.sys.Stdio } {
-    rl_failure("No local PoE 2 data found. Run: pypoe build download --patch ${cs_default_build(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
-}
-
 fn cg_unknown_build(root: str) -> i64 needs { std.sys.Stdio } {
     rl_failure("Unknown PoE 2 build in ${root}. Specify --patch BUILD for these files.")
 }
@@ -92,7 +88,7 @@ fn cg_check(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypo
         return rl_failure("The audit output must be separate from --baseline")
     }
     let root = cs_opt(inv, "--data-dir")
-    if root.len() == 0u64 { return cg_missing_data() }
+    if root.len() == 0u64 { return cs_missing_data_poe2() }
     let patch = cs_opt(inv, "--patch")
     if patch.len() == 0u64 && !cg_has_bundle_index(root) {
         return cg_unknown_build(root)
@@ -166,7 +162,7 @@ fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, st
         }
     }
     let root = cs_opt(inv, "--data-dir")
-    if root.len() == 0u64 { return cg_missing_data() }
+    if root.len() == 0u64 { return cs_missing_data_poe2() }
     let patch = cs_opt(inv, "--patch")
     if patch.len() == 0u64 && !cg_has_bundle_index(root) {
         return cg_unknown_build(root)

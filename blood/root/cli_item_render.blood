@@ -140,9 +140,7 @@ pub fn ci_client_value(clients: pypoe_blood.game.Table, key: str, first: bool) -
 
 
 pub fn ci_item_issue(mut hold: str, reason: str) {
-    if reason.len() == 0u64 { return }
-    if hold.len() > 0u64 { hold.push(". ") }
-    hold.push(reason)
+    add_issue(mut hold, reason)
 }
 
 

@@ -121,27 +121,7 @@ pub fn file_get(idx: Index, name: str) -> Option<Vec<u8>> {
 /// Match FileSystem.__init__: an existing Content.ggpk owns the index even
 /// when the archive index is absent; there is no fallback to a loose index.
 pub fn index_source(root: str, mut loc: Region) -> i64 needs { std.sys.Fs } {
-    let archive = "${root}/Content.ggpk"
-    if file_exists(archive) {
-        let span = archive_file(archive, "Bundles2/_.index.bin")
-        if span.size > 0i64 {
-            loc.offset = span.offset
-            loc.size = span.size
-            return 2i64
-        }
-        loc.offset = 0i64
-        loc.size = 0i64
-        return 0i64
-    }
-    let loose = "${root}/Bundles2/_.index.bin"
-    if file_exists(loose) {
-        loc.offset = 0i64
-        loc.size = 0x7fffffffffffffffi64
-        return 1i64
-    }
-    loc.offset = 0i64
-    loc.size = 0i64
-    0i64
+    bundle_source(root, "_.index.bin", mut loc)
 }
 
 pub fn index_present(root: str) -> bool needs { std.sys.Fs } {

@@ -67,10 +67,6 @@ fn cam_select_rows(
 
 // ------------------------------ publication -------------------------------
 
-fn cam_filename(value: str) -> str {
-    cs_filename_basic(value)
-}
-
 pub fn cam_review_label(label: str) -> str {
     cs_review_label(label)
 }
@@ -90,6 +86,31 @@ priv fn cam_publish(pages: Vec<CamPage>, target: str, folder: bool, quiet: bool)
 }
 
 // ------------------------------ area driver -------------------------------
+
+fn cam_load_tables(
+    route: str,
+    game_id: i64,
+    root: str,
+    build: str,
+    lang: str,
+    names: Vec<str>,
+    required: i64,
+) -> (Vec<pypoe_blood.game.Table>, i64) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    let cache = cs_cache_new(root, build, lang, game_id)
+    for i in 0u64..names.len() {
+        if i.to_i64() < required {
+            let loaded = try { cs_cache_load_req(mut cache, names[i].clone())? } catch {
+                RootError.Failure { message } => return (tables, rl_failure(message)),
+                RootError.Usage { message, .. } => return (tables, rl_usage(route, message)),
+            }
+            tables.push(loaded)
+        } else {
+            tables.push(cs_cache_load(mut cache, names[i].clone()).0.clone())
+        }
+    }
+    (tables, 0i64)
+}
 
 pub fn cam_area_export_tables(
     game_id: i64,
@@ -141,20 +162,9 @@ fn cam_area_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdi
     } else {
         ["WorldAreas", "MapPins", "EndgameMaps", "Tags", "Mods", "MonsterVarieties", "QuestFlags"]
     }
-    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
-    let cache = cs_cache_new(root, build, language, game_id)
-    for i in 0u64..names.len() {
-        let required = (game_id == 1i64 && i < 3u64) || (game_id != 1i64 && i < 3u64)
-        if required {
-            let loaded = try { cs_cache_load_req(mut cache, names[i].clone())? } catch {
-                RootError.Failure { message } => return rl_failure(message),
-                RootError.Usage { message, .. } => return rl_usage(route, message),
-            }
-            tables.push(loaded)
-        } else {
-            tables.push(cs_cache_load(mut cache, names[i].clone()).0.clone())
-        }
-    }
+    let loaded = cam_load_tables(route, game_id, root, build, language, names, 3i64)
+    if loaded.1 != 0i64 { return loaded.1 }
+    let tables = loaded.0
     let (start, stop) = cs_rows(inv)
     let lua = cs_opt(inv, "--format") == "lua"
     let request = pypoe_blood.areas.AreaRequest {
@@ -208,10 +218,7 @@ fn cam_area_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdi
         if exported.skips > 5i64 { rl_write_err("Use --debug for the complete list.") }
     }
     let pages = cam_area_pages(exported, lua)
-    let output_dir = cs_opt(inv, "--output-dir")
-    let output_file = cs_opt(inv, "--output")
-    let folder = output_dir.len() > 0u64
-    let target = if folder { output_dir } else if output_file.len() > 0u64 { output_file } else { "-" }
+    let (target, folder) = cmb_target(inv)
     cam_publish(pages, target, folder, inv.quiet)
 }
 
@@ -270,19 +277,9 @@ fn cam_monster_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
     } else {
         ["MonsterVarieties", "MonsterTypes", "Tags", "GrantedEffects", "MonsterCategories"]
     }
-    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
-    let cache = cs_cache_new(root, build, language, game_id)
-    for i in 0u64..names.len() {
-        if i == 0u64 {
-            let loaded = try { cs_cache_load_req(mut cache, names[i].clone())? } catch {
-                RootError.Failure { message } => return rl_failure(message),
-                RootError.Usage { message, .. } => return rl_usage(route, message),
-            }
-            tables.push(loaded)
-        } else {
-            tables.push(cs_cache_load(mut cache, names[i].clone()).0.clone())
-        }
-    }
+    let loaded = cam_load_tables(route, game_id, root, build, language, names, 1i64)
+    if loaded.1 != 0i64 { return loaded.1 }
+    let tables = loaded.0
     let (start, stop) = cs_rows(inv)
     let lua = cs_opt(inv, "--format") == "lua"
     let every = cs_has(inv, "--all")
@@ -291,10 +288,7 @@ fn cam_monster_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         cs_opt(inv, "--filter-id"), start, stop, every,
     )
     if result.1.len() > 0u64 { return rl_failure(result.1) }
-    let output_dir = cs_opt(inv, "--output-dir")
-    let output_file = cs_opt(inv, "--output")
-    let folder = output_dir.len() > 0u64
-    let target = if folder { output_dir } else if output_file.len() > 0u64 { output_file } else { "-" }
+    let (target, folder) = cmb_target(inv)
     cam_publish(result.0, target, folder, inv.quiet)
 }
 
@@ -380,7 +374,7 @@ priv fn cam_incursion_pages(
         }
         body.push(if lua { "}" } else { "}}" })
         let ext = if lua { "lua" } else { "txt" }
-        let label = "incursion_room_${cam_filename(id)}.${ext}"
+        let label = "incursion_room_${cs_filename_basic(id)}.${ext}"
         pages.push(CamPage { label: label, body: body, hold: "", lua: lua })
     }
     if pages.len() == 0u64 { return (pages, "No matching drafts.") }
@@ -394,16 +388,11 @@ fn cam_incursion_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
     let lang = cs_opt(inv, "--language")
     let language = if lang.len() == 0u64 { "English" } else { lang }
     let build = cs_build(root, cs_opt(inv, "--patch"), 1i64)
-    let names = ["IncursionRooms", "Mods", "IncursionArchitect", "MonsterVarieties"]
-    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
-    let cache = cs_cache_new(root, build, language, 1i64)
-    for i in 0u64..names.len() {
-        let loaded = try { cs_cache_load_req(mut cache, names[i].clone())? } catch {
-            RootError.Failure { message } => return rl_failure(message),
-            RootError.Usage { message, .. } => return rl_usage(route, message),
-        }
-        tables.push(loaded)
-    }
+    let names: Vec<str> = ["IncursionRooms", "Mods", "IncursionArchitect", "MonsterVarieties"]
+    let required = names.len().to_i64()
+    let loaded = cam_load_tables(route, 1i64, root, build, language, names, required)
+    if loaded.1 != 0i64 { return loaded.1 }
+    let tables = loaded.0
     let (start, stop) = cs_rows(inv)
     let lua = cs_opt(inv, "--format") == "lua"
     let every = cs_has(inv, "--all")
@@ -412,10 +401,7 @@ fn cam_incursion_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
         lua, language, cs_vals(inv, "--id"), inv.operands, start, stop, every,
     )
     if result.1.len() > 0u64 { return rl_failure(result.1) }
-    let output_dir = cs_opt(inv, "--output-dir")
-    let output_file = cs_opt(inv, "--output")
-    let folder = output_dir.len() > 0u64
-    let target = if folder { output_dir } else if output_file.len() > 0u64 { output_file } else { "-" }
+    let (target, folder) = cmb_target(inv)
     if folder || target != "-" {
         let images = cs_opt(inv, "--images-dir")
         if images.len() > 0u64 {

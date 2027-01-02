@@ -265,16 +265,7 @@ fn gem_projection_header(mut page: SkillPage, s: SkillData, pick: GemChoice, lev
     let size_y = gem_table_int(base, pick.base, "Height")
     if size_x > 0i64 { page.field("size_x", "${size_x}") }
     if size_y > 0i64 { page.field("size_y", "${size_y}") }
-    let item_tags = gem_table_list(base, pick.base, "Tags")
-    let tags_table = gem_table(s.client, "Tags")
-    let tags = ""
-    if item_tags.1 {
-        for j in 0i64..item_tags.0.count {
-            if item_tags.0.missing(j) { continue }
-            let tr = item_tags.0.integer(j)
-            if tr >= 0i64 && tr < tags_table.count { tags = gem_comma(tags, gem_table_text(tags_table, tr, "Id")) }
-        }
-    }
+    let tags = gem_item_tags(base, gem_table(s.client, "Tags"), pick.base)
     let help = ""
     let chain_err = ""
     let start_parent = gem_table_text(base, pick.base, "InheritsFrom")
@@ -370,7 +361,7 @@ pub fn project_gem(s: SkillData, pick: GemChoice, resources: GemResources,
     if !primary_stats(mut page, resources.book, file, resources.links, samples.rows, levels) { return false }
     if levels.visible == 0i64 {
         let msg = "${gem_value(page.fields, "name")}: no primary stat-set level 1; exporting without progression."
-        if !page.warnings.contains(msg.clone()) { page.warnings.push(msg) }
+        note_warning(mut page.warnings, msg)
     } else {
         if !skill_quality(mut page, s, pick, resources.book, resources.links, visible) { return false }
         let section_result = skill_sections(page, s, pick, levels, resources.book, resources.links, visible)

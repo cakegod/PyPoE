@@ -78,22 +78,7 @@ pub fn stat_hash_key(name: str, raw: i64, offset: i64) -> i64 {
 
 fn q_at_least(build: str, minimum: str) -> bool {
     if build.len() == 0u64 { return true }
-    let a = build.split(".")
-    let b = minimum.split(".")
-    let n = if a.len() < b.len() { a.len() } else { b.len() }
-    for i in 0u64..n {
-        let x = sl_parse_i64(a[i].clone())
-        let y = sl_parse_i64(b[i].clone())
-        if x != y { return x > y }
-    }
-    a.len() >= b.len()
-}
-
-fn q_empty_table() -> pypoe_blood.game.Table {
-    pypoe_blood.game.Table {
-        data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64,
-        count: 0i64, width: 0i64, base: 0i64,
-    }
+    cmp_patch_at_least(build, minimum)
 }
 
 fn q_table_text(t: pypoe_blood.game.Table, row: i64, name: str) -> (str, bool) {
@@ -123,8 +108,8 @@ fn q_list_values(t: pypoe_blood.game.Table, row: i64, name: str) -> pypoe_blood.
 
 fn q_load_table(q: Quantifiers, name: str) -> (pypoe_blood.game.Table, bool) {
     let known = q.tables.lookup(name.clone())
-    if known.is_some() { return (known.unwrap_or(q_empty_table()), true) }
-    (q_empty_table(), false)
+    if known.is_some() { return (known.unwrap_or(cs_empty_table()), true) }
+    (cs_empty_table(), false)
 }
 
 pub fn stat_lookup_table_names() -> Vec<str> needs { std.sys.Fs } {

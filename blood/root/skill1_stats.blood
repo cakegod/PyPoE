@@ -2,21 +2,17 @@
 namespace pypoe_blood.root
 
 /// Prefix used for skill stat fields at a step (0 = static, n = level n).
-pub fn skill1_stat_prefix(step: i64) -> str {
-    if step == 0i64 { "static_" } else { "level${step}_" }
-}
-
 pub fn skill1_stat_text_key(step: i64) -> str {
-    "${skill1_stat_prefix(step)}stat_text"
+    "${skill1_prefix(step)}stat_text"
 }
 
 /// 1-based stat field names. A companion fixed stat still has one numbered id/value.
 pub fn skill1_stat_id_key(step: i64, slot: i64) -> str {
-    "${skill1_stat_prefix(step)}stat${slot}_id"
+    "${skill1_prefix(step)}stat${slot}_id"
 }
 
 pub fn skill1_stat_value_key(step: i64, slot: i64) -> str {
-    "${skill1_stat_prefix(step)}stat${slot}_value"
+    "${skill1_prefix(step)}stat${slot}_value"
 }
 
 /// The static stat_text field has no level prefix.

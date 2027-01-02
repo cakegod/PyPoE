@@ -359,14 +359,11 @@ pub fn rl_read_config(path: str) -> (Profile, str, bool) needs { std.sys.Fs } {
         st.kind is std.sys.FileKind.Dir
     } catch { std.sys.IoError { .. } => false }
     if is_dir {
-        return (profile_values("", path).0,
-            "Could not read config $path.\nUse --config PATH to select another file.", true)
+        return (profile_values("", path).0, config_read_error(path), true)
     }
     let doc = try { std.sys.Fs.read_text(path)? } catch {
-        std.sys.IoError { .. } => return (profile_values("", path).0,
-            "Could not read config $path.\nUse --config PATH to select another file.", true),
-        std.Malformed { .. } => return (profile_values("", path).0,
-            "Could not read config $path.\nUse --config PATH to select another file.", true),
+        std.sys.IoError { .. } => return (profile_values("", path).0, config_read_error(path), true),
+        std.Malformed { .. } => return (profile_values("", path).0, config_read_error(path), true),
     }
     let (prof, err) = profile_values(doc, path)
     (prof, err, true)
@@ -375,8 +372,7 @@ pub fn rl_read_config(path: str) -> (Profile, str, bool) needs { std.sys.Fs } {
 pub struct SettingOut { pub text: str }
 
 priv fn rl_write_setting_part(out_wrap: SettingOut, key: str, value: str, comment: str) -> (str, bool) {
-    let out = out_wrap.text
-    let scratch = out.clone()
+    let scratch = out_wrap.text.clone()
     write_setting(mut scratch, key, value, comment)
 }
 

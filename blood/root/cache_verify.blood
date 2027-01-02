@@ -13,12 +13,10 @@ pub fn default_cache(id: i64) -> str {
 }
 
 fn cache_safe_byte(c: u8) -> bool {
-    cache_digit(c) || (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8)
+    root_digit(c) || (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8)
         || c == 95u8 || c == 64u8 || c == 37u8 || c == 43u8 || c == 61u8 || c == 58u8
         || c == 44u8 || c == 46u8 || c == 47u8 || c == 45u8
 }
-
-fn cache_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
 
 pub fn quoted(value: str) -> str {
     let out = "'"

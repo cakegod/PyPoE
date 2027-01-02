@@ -7,10 +7,6 @@ namespace pypoe_blood.root
 
 // ------------------------------ table access ------------------------------
 
-fn sk_filename(value: str) -> str {
-    cs_filename_basic(value)
-}
-
 fn sk_put(mut body: str, lua: bool, key: str, value: str) {
     if lua {
         body.push("    [\"")
@@ -435,7 +431,7 @@ pub fn sk_skill1_pages_at(
         let page = sk_skill1_page(effect_id, active_name, description, support, cast_time, attribute, mechanical, page_pairs, lua)
         if page.1.len() > 0u64 { return (pages, "${effect_id}: ${page.1}") }
         let ext = if lua { "lua" } else { "txt" }
-        pages.push(CamPage { label: "skill_${sk_filename(effect_id)}.${ext}", body: page.0, hold: "", lua: lua })
+        pages.push(CamPage { label: "skill_${cs_filename_basic(effect_id)}.${ext}", body: page.0, hold: "", lua: lua })
         let _ = stat_set
     }
     if pages.len() == 0u64 { return (pages, "No matching drafts.") }
@@ -591,10 +587,7 @@ fn sk_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pyp
     let lua = cs_opt(inv, "--format") == "lua"
     let pages = sk_skill1_pages_at(tables, chosen_effects, lua, root, language)
     if pages.1.len() > 0u64 { return rl_failure(pages.1) }
-    let output_dir = cs_opt(inv, "--output-dir")
-    let output_file = cs_opt(inv, "--output")
-    let folder = output_dir.len() > 0u64
-    let target = if folder { output_dir } else if output_file.len() > 0u64 { output_file } else { "-" }
+    let (target, folder) = cmb_target(inv)
     cam_publish(pages.0, target, folder, inv.quiet)
 }
 

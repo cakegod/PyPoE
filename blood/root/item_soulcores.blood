@@ -124,7 +124,7 @@ pub fn load_item_soulcores(mut s: ItemSoulcores, root: str, build: str, lang: st
     for name in names {
         let loaded = ci_load(root, 2i64, build, lang, name)
         if loaded.ok { tables.push(loaded.table) } else {
-            tables.push(pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 })
+            tables.push(cs_empty_table())
         }
     }
     let cores = tables[0]

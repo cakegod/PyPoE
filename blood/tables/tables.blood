@@ -405,37 +405,20 @@ pub struct TableExportRequest {
     pub folder: bool = false,
 }
 
-pub fn export_data(opts: TableOptions, request: TableExportRequest) -> ExportData needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
-    let specs = catalog_specs(opts.game_id, request.build)?
-    export_data_with_specs(opts, request, specs)?
-}
-priv fn export_data_with_specs(opts: TableOptions, request: TableExportRequest, specs: Vec<pypoe_blood.game.TableSpec>) -> ExportData needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
-    let args = request.args.clone()
-    let every = request.every
-    let root = request.root.clone()
-    let language = request.language.clone()
-    let build = request.build.clone()
-    let folder = request.folder
-    if every == (args.len() > 0u64) {
+fn validate_export(opts: TableOptions, arg_count: u64, every: bool) fails { TableError } {
+    if every == (arg_count > 0u64) {
         fail TableError.Usage { route: "table export", message: "Give one or more table names, or use --all" }
     }
     if opts.parquet && (opts.compact || opts.lengths || opts.objects || opts.ascii_only || opts.virtual) {
         fail TableError.Usage { route: "table export", message: "JSON output options cannot be used with Parquet" }
     }
-    if opts.parquet != folder {
-        fail TableError.Usage { route: "table export", message: "Use --output-dir for Parquet and --output for JSON" }
-    }
-    if opts.parquet {
-        fail TableError.Usage { route: "table export", message: "Parquet export requires a target directory" }
-    }
-    if build.len() > 0u64 && !build_number(build) {
-        fail TableError.Failure { message: "Invalid patch version." }
-    }
-    let requests = select_requests(specs, args, every)?
+}
+
+fn request_index(root: str, requests: [Request], game_id: i64, language: str) -> pypoe_blood.storage.Index needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
     let primary: Vec<str> = []
     let alternatives: Vec<str> = []
     for req in requests {
-        let list = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
+        let list = pypoe_blood.game.candidates(req.spec.name, req.path, game_id, language, true)
         for i in 0..list.len() {
             if i == 0u64 { primary.push(list[i].clone()) } else { alternatives.push(list[i].clone()) }
         }
@@ -447,6 +430,32 @@ priv fn export_data_with_specs(opts: TableOptions, request: TableExportRequest, 
     if !pypoe_blood.storage.index_data(root, all_paths.view_of(), mut idx, requests.len().to_i64()) {
         fail TableError.Failure { message: "Could not read the bundle index." }
     }
+    idx
+}
+
+pub fn export_data(opts: TableOptions, request: TableExportRequest) -> ExportData needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
+    let specs = catalog_specs(opts.game_id, request.build)?
+    export_data_with_specs(opts, request, specs)?
+}
+priv fn export_data_with_specs(opts: TableOptions, request: TableExportRequest, specs: Vec<pypoe_blood.game.TableSpec>) -> ExportData needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
+    let args = request.args.clone()
+    let every = request.every
+    let root = request.root.clone()
+    let language = request.language.clone()
+    let build = request.build.clone()
+    let folder = request.folder
+    validate_export(opts, args.len(), every)?
+    if opts.parquet != folder {
+        fail TableError.Usage { route: "table export", message: "Use --output-dir for Parquet and --output for JSON" }
+    }
+    if opts.parquet {
+        fail TableError.Usage { route: "table export", message: "Parquet export requires a target directory" }
+    }
+    if build.len() > 0u64 && !build_number(build) {
+        fail TableError.Failure { message: "Invalid patch version." }
+    }
+    let requests = select_requests(specs, args, every)?
+    let idx = request_index(root, requests.view_of(), opts.game_id, language)?
     let json_opts = JsonOptions {
         compact: opts.compact,
         ascii: opts.ascii_only,
@@ -476,21 +485,7 @@ priv fn export_data_with_specs(opts: TableOptions, request: TableExportRequest, 
             count = count + 1i64
             break true
         } else { false }
-        if !found && !every {
-            let message = "Table \"${req.path}\" not found. Looked for: "
-            let candidates = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
-            let msg = std.bytes.Bytes.new()
-            put_bytes(mut msg, message)
-            for index in 0..candidates.len() {
-                if index > 0u64 { msg.push_byte(44u8); msg.push_byte(32u8) }
-                put_bytes(mut msg, candidates[index])
-            }
-            put_bytes(mut msg, ". (root: ")
-            put_bytes(mut msg, root)
-            msg.push_byte(41u8)
-            let text = std.text.from_utf8(msg.into_vec()) catch { std.Malformed { .. } => "Table not found." }
-            fail TableError.Failure { message: text }
-        }
+        if !found && !every { table_not_found(req, opts, root, language)? }
     }
     if count == 0i64 {
         fail TableError.Failure { message: "No tables found in $root. Check the selected game and data directory." }
@@ -646,12 +641,7 @@ pub fn export_command(opts: TableOptions, request: TableCommandRequest) -> i64 n
     let build = request.build.clone()
     let target = request.target.clone()
     let folder = request.folder
-    if every == (args.len() > 0u64) {
-        fail TableError.Usage { route: "table export", message: "Give one or more table names, or use --all" }
-    }
-    if opts.parquet && (opts.compact || opts.lengths || opts.objects || opts.ascii_only || opts.virtual) {
-        fail TableError.Usage { route: "table export", message: "JSON output options cannot be used with Parquet" }
-    }
+    validate_export(opts, args.len(), every)?
     if opts.parquet != folder {
         fail TableError.Usage { route: "table export", message: "Use --output-dir for Parquet and --output for JSON" }
     }
@@ -696,21 +686,7 @@ pub fn export_command(opts: TableOptions, request: TableCommandRequest) -> i64 n
         }
         return data.count
     }
-    let primary: Vec<str> = []
-    let alternatives: Vec<str> = []
-    for req in requests {
-        let list = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
-        for i in 0..list.len() {
-            if i == 0u64 { primary.push(list[i].clone()) } else { alternatives.push(list[i].clone()) }
-        }
-    }
-    let all_paths: Vec<str> = []
-    for path in primary { all_paths.push(path.clone()) }
-    for path in alternatives { all_paths.push(path.clone()) }
-    let idx = pypoe_blood.storage.Index {}
-    if !pypoe_blood.storage.index_data(root, all_paths.view_of(), mut idx, requests.len().to_i64()) {
-        fail TableError.Failure { message: "Could not read the bundle index." }
-    }
+    let idx = request_index(root, requests.view_of(), opts.game_id, language)?
     let count: i64 = 0i64
     for req in requests {
         let candidates = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)

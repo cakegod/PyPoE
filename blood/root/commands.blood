@@ -89,14 +89,8 @@ fn find_pipe(text: str, target: u8) -> i64 {
 }
 
 fn parse_i64_decimal(text: str) -> Option<i64> {
-    if text.len() == 0u64 { return Option.None }
-    let value: i64 = 0i64
-    for i in 0u64..text.len() {
-        let c = text.byte(i)
-        if c < 48u8 || c > 57u8 { return Option.None }
-        value = value * 10i64 + (c - 48u8).to_i64()
-    }
-    Option.Some(value)
+    let parsed = cs_parse_i64(text)
+    if parsed.1 && parsed.0 >= 0i64 { Option.Some(parsed.0) } else { Option.None }
 }
 
 /// Load both command metadata files once. The help blob is sliced by byte

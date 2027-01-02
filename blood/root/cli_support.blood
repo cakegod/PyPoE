@@ -6,30 +6,19 @@ namespace pypoe_blood.root
 // ------------------------------ options -----------------------------------
 
 pub fn cs_has_list(list: OptionList, name: str) -> bool {
-    for i in 0u64..list.names.len() {
-        if list.names[i] == name { return true }
-    }
-    false
+    rl_has(list, name)
 }
 
 pub fn cs_has(inv: RouteInvocation, name: str) -> bool {
-    cs_has_list(inv.options, name)
+    rl_has(inv.options, name)
 }
 
 pub fn cs_opt(inv: RouteInvocation, name: str) -> str {
-    let out = ""
-    for i in 0u64..inv.options.names.len() {
-        if inv.options.names[i] == name { out = inv.options.values[i].clone() }
-    }
-    out
+    rl_value(inv.options, name)
 }
 
 pub fn cs_vals(inv: RouteInvocation, name: str) -> Vec<str> {
-    let out: Vec<str> = Vec.new<str>()
-    for i in 0u64..inv.options.names.len() {
-        if inv.options.names[i] == name { out.push(inv.options.values[i].clone()) }
-    }
-    out
+    rl_values(inv.options, name)
 }
 
 pub fn cs_parse_i64(text: str) -> (i64, bool) {
@@ -71,18 +60,20 @@ pub fn cs_local_path(inv: RouteInvocation, value: str) -> str needs { std.sys.En
 
 // ------------------------------- builds -----------------------------------
 
-pub fn cs_default_build(game_id: i64) -> str needs { std.sys.Fs } {
+fn cs_default_build_text(game_id: i64) -> str needs { std.sys.Fs } {
     let name = if game_id == 1i64 { "default-build1" } else { "default-build" }
     let text = pypoe_blood.game.read_data(name) ?? ""
-    let value = text.trim()
+    text.trim()
+}
+
+pub fn cs_default_build(game_id: i64) -> str needs { std.sys.Fs } {
+    let value = cs_default_build_text(game_id)
     if value.len() > 0u64 { return value }
     if game_id == 1i64 { "3.30.0.9" } else { "1.0.0.5.2" }
 }
 
 pub fn cs_default_build_or_empty(game_id: i64) -> str needs { std.sys.Fs } {
-    let name = if game_id == 1i64 { "default-build1" } else { "default-build" }
-    let text = pypoe_blood.game.read_data(name) ?? ""
-    text.trim()
+    cs_default_build_text(game_id)
 }
 
 pub fn cs_build(root: str, patch: str, game_id: i64) -> str needs { std.sys.Fs } {
@@ -195,12 +186,8 @@ pub fn cs_table_bool(t: pypoe_blood.game.Table, row: i64, field: str) -> bool {
 }
 
 pub fn cs_table_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
-    if row < 0i64 || row >= t.count { return -1i64 }
-    let col = t.column(field)
-    if col.size == 0i64 { return -1i64 }
-    let cell = t.cells(row, col)
-    if cell.count == 0i64 || cell.missing(0i64) { return -1i64 }
-    cell.integer(0i64)
+    let pair = cs_int_at(t, row, field)
+    if pair.1 { pair.0 } else { -1i64 }
 }
 
 pub fn cs_table_list(t: pypoe_blood.game.Table, row: i64, field: str) -> pypoe_blood.game.Cells {
@@ -331,6 +318,8 @@ priv fn cs_publish_pages(
             try { std.sys.Fs.make_dir_all(parent)? } catch {
                 std.sys.IoError { .. } => return rl_failure("A parent is not a folder. Choose a different path.")
             }
+        } else if !cs_is_dir(parent) {
+            return rl_failure("A parent is not a folder. Choose a different path.")
         }
     }
     if !cs_write_file(target, combined) {
@@ -404,19 +393,7 @@ pub fn cs_filename_basic(value: str) -> str {
 }
 
 pub fn cs_filename_trim(value: str) -> str {
-    let raw_bytes: Vec<u8> = Vec.new<u8>()
-    let bad = "<>:\"/\\|?*"
-    for i in 0u64..value.len() {
-        let c = value.byte(i)
-        let mut_replace = c < 32u8
-        if !mut_replace {
-            for j in 0u64..bad.len() {
-                if bad.byte(j) == c { mut_replace = true; break }
-            }
-        }
-        if mut_replace { raw_bytes.push(95u8) } else { raw_bytes.push(c) }
-    }
-    let raw = std.text.from_utf8_lossy(raw_bytes.view_of())
+    let raw = cs_filename_basic(value)
     let a: u64 = 0u64
     let b: u64 = raw.len()
     while a < b && (raw.byte(a) == 32u8 || raw.byte(a) == 46u8) { a += 1u64 }

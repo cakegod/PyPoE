@@ -48,7 +48,7 @@ pub fn choose_gem(mut g: GemArguments, route: str, selection: GemSelector) -> st
 pub fn gem_query(g: GemArguments, route: str) -> (str, str) {
     match g.selector.clone() {
         .Name { value } => {
-            if value.trim().len() == 0u64 || gr_lower(value).starts_with("metadata/") {
+            if value.trim().len() == 0u64 || cmb_lower_name(value).starts_with("metadata/") {
                 return ("", "pypoe ${route}: Give one gem name or use --id Metadata/… for an exact game ID.")
             }
             (value.clone(), "")

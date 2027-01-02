@@ -127,10 +127,6 @@ fn links_push_bytes(mut out: Vec<u8>, s: str) {
     out.push_bytes(std.bytes.of_str(s).view_of())
 }
 
-fn links_bytes_text(b: [u8]) -> str {
-    std.text.from_utf8_lossy(b)
-}
-
 priv fn keywords(l: Links, text: str, first: bool, strip: bool) -> str {
     if !strip && (text.contains("[DNT") || text.contains("[UNUSED")) { return "${text}" }
     let bytes = std.bytes.of_str(text)
@@ -154,7 +150,7 @@ priv fn keywords(l: Links, text: str, first: bool, strip: bool) -> str {
             out.push(c)
             continue
         }
-        let token = links_bytes_text(bytes.view_of()[i..mut_end])
+        let token = std.text.from_utf8_lossy(bytes.view_of()[i..mut_end])
         let next_close = mut_end + 1u64 < bytes.len() && bytes[mut_end + 1u64] == 93u8
         if token.len() == 0u64 || token.contains("[") || next_close {
             out.push(c)

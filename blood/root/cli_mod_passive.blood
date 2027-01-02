@@ -136,12 +136,7 @@ pub fn cmp_run_export(inv: RouteInvocation, route: str, kind: str) -> i64 needs 
         if mut_error.starts_with("Invalid --") { return rl_usage(route, mut_error) }
         return rl_failure(mut_error)
     }
-    let target_arg = {
-        let o = cs_opt(inv, "--output")
-        if o.len() > 0u64 { o } else { cs_opt(inv, "--output-dir") }
-    }
-    let folder = cs_opt(inv, "--output-dir").len() > 0u64 && cs_opt(inv, "--output").len() == 0u64
-    let target = if target_arg.len() == 0u64 { "-" } else { target_arg.clone() }
+    let (target, folder) = cmp_target(inv)
     cmp_write(mut out, target, folder, inv.quiet, route)
 }
 pub fn run_cli_mod_passive(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {

@@ -271,15 +271,6 @@ fn literal_error(table: str, row: i64, column: str, problem: str) -> str {
     "$problem in $table row $row, column $column"
 }
 
-fn append_u64_literal(mut out: str, value: u64) {
-    if value < 9007199254740992u64 { out.push("$value") } else { out.push("\"$value\"") }
-}
-
-fn append_i64_literal(mut out: str, value: i64) {
-    if value > -9007199254740992i64 && value < 9007199254740992i64 { out.push("$value") }
-    else { out.push("\"$value\"") }
-}
-
 fn unsigned_cell(mut arena: str, value: u64) -> Cell {
     if value < 9007199254740992u64 { return uint_cell(value) }
     text_cell("$value")
@@ -313,11 +304,11 @@ fn append_list_value(t: pypoe_blood.game.Table, xs: pypoe_blood.game.Cells, j: i
         return ""
     }
     if xs.kind == pypoe_blood.game.Kind.Unsigned || xs.kind == pypoe_blood.game.Kind.Ref {
-        append_u64_literal(mut arena, pypoe_blood.game.integer(xs, j).to_u64())
+        arena.push(lua_u64_literal(pypoe_blood.game.integer(xs, j).to_u64()))
         return ""
     }
     if xs.kind == pypoe_blood.game.Kind.Signed || xs.kind == pypoe_blood.game.Kind.IntPointer {
-        append_i64_literal(mut arena, pypoe_blood.game.integer(xs, j))
+        arena.push(lua_i64_literal(pypoe_blood.game.integer(xs, j)))
         return ""
     }
     literal_error(table, row, column, "unsupported list value")
@@ -685,7 +676,7 @@ fn build_catalog_impl(input: BuildInput, entries: Vec<TableFile>, mut cat: Catal
             let got = pypoe_blood.storage.load(input.root, entry.path, idx)
             (got.0, got.1)
         } else {
-            read_file_bytes("${input.root}/${entry.path}")
+            read_bytes("${input.root}/${entry.path}")
         }
         if !read.1 {
             failure = "OSError: Specified file '${entry.path}' can not be found in the Index, content.ggpk or disk"
@@ -726,33 +717,15 @@ fn build_catalog_impl(input: BuildInput, entries: Vec<TableFile>, mut cat: Catal
     if !first_record { records.push_byte(10u8) }
     records.push_byte(125u8)
     records.push_byte(10u8)
-    if !write_file_bytes("${input.output}/tables.json", records) {
+    if !write_file("${input.output}/tables.json", "", records) {
         return "OSError: Short write for tables.json"
     }
     let empty = Manifest {}
     let manifest_text = manifest(cat, empty)
-    if !write_file_bytes("${input.output}/catalog.lua", manifest_text) {
+    if !write_file("${input.output}/catalog.lua", "", manifest_text) {
         return "OSError: Short write for catalog.lua"
     }
     ""
-}
-
-fn read_file_bytes(path: str) -> (Vec<u8>, bool) needs { std.sys.Fs } {
-    try {
-        let data: Vec<u8> = std.sys.Fs.read(path)?
-        (data, true)
-    } catch { std.sys.IoError { .. } => ([], false) }
-}
-
-fn write_file_bytes(path: str, text: str) -> bool needs { std.sys.Fs } {
-    let fd = try { std.sys.Fs.open(path, std.sys.OpenHow.ReadWriteCreate)? } catch { std.sys.IoError { .. } => return false }
-    let wrote = try {
-        std.sys.Fs.truncate(fd, 0u64)?
-        std.sys.Fs.write_all(fd, std.bytes.of_str(text).view_of())?
-        true
-    } catch { std.sys.IoError { .. } => false }
-    let closed = try { std.sys.Fs.close(fd)?; true } catch { std.sys.IoError { .. } => false }
-    wrote && closed
 }
 
 fn rollback_shards(mut cat: Catalog, before: u64) -> str needs { std.sys.Fs } {

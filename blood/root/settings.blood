@@ -101,6 +101,10 @@ fn settings_find_byte(s: str, needle: u8, from: u64) -> i64 {
     -1i64
 }
 
+pub fn config_read_error(path: str) -> str {
+    "Could not read config $path.\nUse --config PATH to select another file."
+}
+
 /// Parse an INI-like config. Returns the parsed values and an error message;
 /// an empty message means success.
 pub fn profile_values(document: str, path: str) -> (Profile, str) {
@@ -298,14 +302,8 @@ pub fn load_profile(file: str) -> (Profile, str, str) needs { std.sys.Fs } {
         return (profile_values("", path).0, "", path)
     }
     let document = try { std.sys.Fs.read_text(path)? } catch {
-        std.sys.IoError { .. } => {
-            return (profile_values("", path).0,
-                "Could not read config $path.\nUse --config PATH to select another file.", path)
-        },
-        std.Malformed { .. } => {
-            return (profile_values("", path).0,
-                "Could not read config $path.\nUse --config PATH to select another file.", path)
-        }
+        std.sys.IoError { .. } => return (profile_values("", path).0, config_read_error(path), path),
+        std.Malformed { .. } => return (profile_values("", path).0, config_read_error(path), path),
     }
     let (profile, err) = profile_values(document, path)
     (profile, err, path)

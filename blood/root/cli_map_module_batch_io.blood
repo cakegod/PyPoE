@@ -69,10 +69,7 @@ pub fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
                 RootError.Usage { message, .. } => return rl_usage(route, message),
             }
             pages.push(page)
-            let target_file = cs_opt(inv, "--output")
-            let target_dir = cs_opt(inv, "--output-dir")
-            let folder = target_dir.len() > 0u64
-            let target = if folder { target_dir } else if target_file.len() > 0u64 { target_file } else { "-" }
+            let (target, folder) = cmb_target(inv)
             return cmb_publish_pages(pages, target, folder, inv.quiet, route)
         }
         let base = try { cs_load_table(root, effective_build, language, 1i64, "BaseItemTypes")? } catch { RootError.Failure { message } => return rl_failure(message), RootError.Usage { message, .. } => return rl_failure(message) }
@@ -85,10 +82,7 @@ pub fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
         }
         pages.push(page)
     }
-    let target_file = cs_opt(inv, "--output")
-    let target_dir = cs_opt(inv, "--output-dir")
-    let folder = target_dir.len() > 0u64
-    let target = if folder { target_dir } else if target_file.len() > 0u64 { target_file } else { "-" }
+    let (target, folder) = cmb_target(inv)
     cmb_publish_pages(pages, target, folder, inv.quiet, route)
 }
 
@@ -110,10 +104,7 @@ pub fn cmb_module_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sy
         RootError.Usage { message, .. } => return rl_failure(message),
     }
     let pages = exported.0
-    let target_file = cs_opt(inv, "--output")
-    let target_dir = cs_opt(inv, "--output-dir")
-    let folder = target_dir.len() > 0u64
-    let target = if folder { target_dir } else if target_file.len() > 0u64 { target_file } else { "-" }
+    let (target, folder) = cmb_target(inv)
     if pages.len() > 1u64 && !folder { return rl_failure("This export produces multiple Lua modules. Use --output-dir DIR.") }
     cmb_publish_pages(pages, target, folder, inv.quiet, route)
 }
@@ -294,7 +285,7 @@ pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
         if !quiet { std.sys.Stdio.eprintln("[${i + 1u64}/${families.len()}] Building ${name}…") }
         if name == "map-series" || name == "atlas-nodes" {
             if game_id == 1i64 {
-                let series = cs_load_table(root, effective_build, language, 1i64, "MapSeries") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+                let series = cs_cache_load(mut table_cache, "MapSeries").0
                 if series.count > 0i64 {
                     if name == "map-series" {
                         let page = cmb_map_catalogue_page(series)
@@ -303,8 +294,8 @@ pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
                     } else {
                         let selected = series.count - 1i64
                         let series_id = cs_table_text(series, selected, "Id")
-                        let base_tbl = cs_load_table(root, effective_build, language, 1i64, "BaseItemTypes") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
-                        let areas_tbl = cs_load_table(root, effective_build, language, 1i64, "WorldAreas") ?? pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+                        let base_tbl = cs_cache_load(mut table_cache, "BaseItemTypes").0
+                        let areas_tbl = cs_cache_load(mut table_cache, "WorldAreas").0
                         if base_tbl.count > 0i64 && areas_tbl.count > 0i64 {
                             try {
                                 let page = cmb_atlas_page(AtlasRefs { root: root.clone(), build: effective_build.clone(), lang: language.clone(), series: series_id }, base_tbl, areas_tbl)?

@@ -24,7 +24,7 @@ fn gr_uncut_gem_class(id: str) -> bool {
 
 pub fn literal_end(source: str) -> i64 {
     if source.starts_with("<!--") {
-        let end = gr_find_str("${source[4u64..]}", "-->")
+        let end = gr_find("${source[4u64..]}", "-->")
         return if end < 0i64 { source.len().to_i64() } else { end + 7i64 }
     }
     let end: i64 = 1i64
@@ -33,8 +33,8 @@ pub fn literal_end(source: str) -> i64 {
         if (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8) { end += 1i64 } else { break }
     }
     if end == 1i64 || end >= source.len().to_i64() { return 0i64 }
-    let tag = gr_lower("${source[1u64..end.to_u64()]}")
-    if !gr_command_word("nowiki pre source syntaxhighlight math code ref gallery timeline", tag) { return 0i64 }
+    let tag = cmb_lower_name("${source[1u64..end.to_u64()]}")
+    if !command_word("nowiki pre source syntaxhighlight math code ref gallery timeline", tag) { return 0i64 }
     while end < source.len().to_i64() && source.byte(end.to_u64()) != 62u8 { end += 1i64 }
     if end == source.len().to_i64() { return 0i64 }
     if end > 0i64 && source.byte((end - 1i64).to_u64()) == 47u8 { return end + 1i64 }
@@ -42,7 +42,7 @@ pub fn literal_end(source: str) -> i64 {
     let mut_pos: i64 = end + 1i64
     while mut_pos <= source.len().to_i64() - close.len().to_i64() {
         let p = mut_pos.to_u64()
-        if source.byte(p) == 60u8 && gr_lower("${source[p..p + close.len()]}") == close {
+        if source.byte(p) == 60u8 && cmb_lower_name("${source[p..p + close.len()]}") == close {
             return mut_pos + close.len().to_i64()
         }
         mut_pos += 1i64
@@ -50,30 +50,8 @@ pub fn literal_end(source: str) -> i64 {
     return 0i64
 }
 
-fn gr_find_str(s: str, needle: str) -> i64 {
-    let at = s.find(needle) catch { std.NotFound { .. } => u64.MAX }
-    if at == u64.MAX { -1i64 } else { at.to_i64() }
-}
-
-fn gr_lower(s: str) -> str {
-    let out = ""
-    for i in 0u64..s.len() {
-        let c = s.byte(i)
-        if c >= 65u8 && c <= 90u8 { out.push_scalar((c + 32u8).to_u32()) }
-        else { out.push_scalar(c.to_u32()) }
-    }
-    out
-}
-
-fn gr_command_word(words: str, tag: str) -> bool {
-    for word in words.split(" ") {
-        if word == tag { return true }
-    }
-    false
-}
-
 pub fn item_template_name(name: str) -> bool {
-    if gr_find_str(name, "<!--") >= 0i64 {
+    if gr_find(name, "<!--") >= 0i64 {
         let clean = ""
         let mut_pos: u64 = 0u64
         while mut_pos < name.len() {
@@ -277,19 +255,19 @@ fn gr_numeric(value: str) -> bool {
 }
 
 pub fn numbered_stat(fields: Vec<pypoe_blood.gems.GemField>, key: str) -> str {
-    if !key.ends_with("_value") || gr_find_str(key, "_stat") < 0i64 { return "" }
+    if !key.ends_with("_value") || gr_find(key, "_stat") < 0i64 { return "" }
     let id_key = "${key[0u64..key.len() - 6u64]}_id"
     pypoe_blood.gems.gem_value(fields, id_key)
 }
 
 pub fn article_hold(fields: Vec<pypoe_blood.gems.GemField>, raw: str, title: str) -> str {
     if pypoe_blood.gems.gem_value(fields, "removal_version").len() > 0u64
-        || gr_lower(pypoe_blood.gems.gem_value(fields, "is_in_game")) == "false" {
+        || cmb_lower_name(pypoe_blood.gems.gem_value(fields, "is_in_game")) == "false" {
         return "Historical"
     }
-    if gr_find_str(gr_lower(pypoe_blood.gems.gem_value(fields, "drop_text")),
+    if gr_find(cmb_lower_name(pypoe_blood.gems.gem_value(fields, "drop_text")),
         "only acquired in early access standard league") >= 0i64 { return "Legacy trade" }
-    if gr_find_str(raw, "Disabled the ${title} Support Gem.") >= 0i64 { return "Disable notice" }
+    if gr_find(raw, "Disabled the ${title} Support Gem.") >= 0i64 { return "Disable notice" }
     ""
 }
 

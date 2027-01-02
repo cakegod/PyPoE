@@ -92,8 +92,7 @@ pub struct CiRule {
 
 
 priv fn ci_excluded(rules: Vec<CiRule>, kind: str, id: str, equipment: bool, first: bool) -> bool {
-    let target_kind = if first { "poe1-excluded.tsv" } else { "item-rules.tsv" }
-    let _ = target_kind
+    let _ = first
     let folded_id = folded(id, 0i64)
     for rule in rules {
         if (rule.kind == "class" || rule.kind == "id") && (rule.a == kind || rule.a == id) { return true }

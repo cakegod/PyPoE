@@ -2,13 +2,6 @@ namespace pypoe_blood.root
 
 
 
-/// Apply the `filename` sanitizer used by Goose labels: control and path
-/// separators become underscores, leading/trailing spaces and dots go away.
-pub fn cmp_filename(value: str) -> str {
-    cs_filename_trim(value)
-}
-
-
 pub fn cmp_issue(issues: str, reason: str) -> str {
     if reason.len() == 0u64 { return issues.clone() }
     if issues.len() == 0u64 { return reason.clone() }
@@ -114,7 +107,7 @@ pub fn cmp_finish(mut b: CmpBox, mut out: CmpDrafts, prefix: str, id: str, hold:
     cmp_close_box(mut b)
     let suffix = ""
     let ext = if b.lua { "lua" } else { "txt" }
-    let base = "${prefix}_${cmp_filename(id)}${suffix}.${ext}"
+    let base = "${prefix}_${cs_filename_trim(id)}${suffix}.${ext}"
     out.pages.push(CmpPage {
         label: base.clone(),
         body: b.body.clone(),

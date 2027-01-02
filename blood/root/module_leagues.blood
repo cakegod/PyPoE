@@ -97,7 +97,7 @@ pub fn blight_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fai
         for key in ["Id", "Name", "Description", "Tier"] {
             let s = table_text_at(table, i, key)?
             if key == "Tier" && s.len() == 0u64 { continue }
-            string_field(mut towers, folded_field_name(key), s)
+            string_field(mut towers, std.text.ascii_lower_str(key), s)
         }
         module_integer(mut towers, "radius", table, i, "Radius")?
         let icon = table_text_at(table, i, "Icon")?
@@ -118,10 +118,6 @@ pub fn blight_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fai
     pages.push(finish_rows(mut items, "blight_crafting_recipes_items"))
     pages.push(finish_rows(mut towers, "blight_towers"))
     pages
-}
-
-fn folded_field_name(text: str) -> str {
-    std.text.ascii_lower_str(text)
 }
 
 fn table_ref_at(t: pypoe_blood.game.Table, i: i64, key: str) -> i64 {

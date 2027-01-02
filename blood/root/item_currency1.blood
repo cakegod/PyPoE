@@ -23,10 +23,6 @@ pub fn item1_currency_kind(kind: str) -> bool {
     false
 }
 
-fn currency_empty_table() -> pypoe_blood.game.Table {
-    pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
-}
-
 /// Load the PoE 1 currency, quest, divination card, fragment and oil tables
 /// once and index their BaseItemTypes rows. `base` is accepted for parity with
 /// the Goose signature and future row validation.
@@ -35,7 +31,7 @@ pub fn init_item_currency1(mut e: ItemCurrency1, mut rich: HarvestLinks, root: s
     let names: Vec<str> = ["CurrencyItems", "QuestItems", "DivinationCardArt", "MapFragmentMods", "BlightCraftingItems", "ClientStrings", "Words", "ItemClassCategories", "Mods"]
     for name in names {
         let loaded = if name == "Mods" && pre_mods.count > 0i64 { CiTable { ok: true, table: pre_mods.clone() } } else if name == "ClientStrings" && pre_client.count > 0i64 { CiTable { ok: true, table: pre_client.clone() } } else { ci_load_source(root, 1i64, build, lang, name, src) }
-        if loaded.ok { e.tables.push(loaded.table) } else { e.tables.push(currency_empty_table()) }
+        if loaded.ok { e.tables.push(loaded.table) } else { e.tables.push(cs_empty_table()) }
     }
     let fields: Vec<str> = ["BaseItemTypesKey", "Item", "BaseItemTypesKey", "BaseItemTypesKey", "Oil"]
     for n in 0u64..5u64 {
@@ -58,14 +54,7 @@ pub fn new_harvest_links() -> HarvestLinks {
 }
 
 pub fn item1_lines(raw: str) -> str {
-    let out: Vec<u8> = Vec.new<u8>()
-    let br = std.bytes.of_str("<br>")
-    for i in 0u64..raw.len() {
-        let c = raw.byte(i)
-        if c == 10u8 { out.push_bytes(br.view_of()) }
-        else if c != 13u8 { out.push(c) }
-    }
-    std.text.from_utf8_lossy(out.view_of())
+    ci_item_markup(raw, true)
 }
 
 fn currency_cell(t: pypoe_blood.game.Table, row: i64, col_name: str) -> i64 {

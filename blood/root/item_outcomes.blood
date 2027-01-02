@@ -37,10 +37,6 @@ pub fn outcome_has_primary(group: i64, pairs: Vec<i64>) -> bool {
     base + 1u64 < pairs.len() && (pairs[base] >= 0i64 || pairs[base + 1u64] >= 0i64)
 }
 
-fn outcome_empty_table() -> pypoe_blood.game.Table {
-    pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(), word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
-}
-
 /// Load the six PoE 2 outcome source tables and index them by BaseItemTypes row.
 /// Duplicate owners stay visible through `counts` so callers can report an
 /// ambiguous patch-local match instead of picking the first row silently.
@@ -49,7 +45,7 @@ pub fn load_item_outcomes(mut s: ItemOutcomes, root: str, build: str, lang: str,
     let names: Vec<str> = ["TieredCurrency", "Essences", "BlightCraftingItems", "AbyssBenchTicketTypes", "ConquerorsCurrencyTypes", "LiquidEmotionOutcomes", "EssenceMods", "EssenceTargetItemCategories", "Mods", "ModType", "Stats", "ClientStrings", "KeywordPopups"]
     for name in names {
         let loaded = ci_load(root, 2i64, build, lang, name)
-        if loaded.ok { s.tables.push(loaded.table) } else { s.tables.push(outcome_empty_table()) }
+        if loaded.ok { s.tables.push(loaded.table) } else { s.tables.push(cs_empty_table()) }
     }
     for _ in 0i64..count * 6i64 {
         s.rows.push(-1i32)
@@ -96,7 +92,7 @@ fn outcome_client_text(strings: pypoe_blood.game.Table, key: str) -> str {
 }
 
 fn outcome_mod_stats(mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table, row: i64,
-    liquid: bool, mut issue: str) -> Vec<pypoe_blood.game.Stat> {
+    mut issue: str) -> Vec<pypoe_blood.game.Stat> {
     let values: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
     if row < 0i64 || row >= mods.count { return values }
     let mid = ci_text(mods, row, ["Id"])
@@ -117,9 +113,6 @@ fn outcome_mod_stats(mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table
             mut_high = -mut_high
         }
         let key = ci_text(stats, n, ["Id"])
-        if liquid && key != "local_jewel_effect_base_radius" {
-            // Liquid outcomes render all non-radius jewel stats.
-        }
         let mut_duplicate = false
         for old in values.clone() {
             if old.id == key {
@@ -145,7 +138,7 @@ fn outcome_render_mod(root: str, lang: str, mods: pypoe_blood.game.Table, stats:
 
 fn outcome_render_mod_ctx(renderer: StatRenderer, mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table,
     row: i64, liquid: bool, mut issue: str) -> str {
-    let values = outcome_mod_stats(mods, stats, row, liquid, mut issue)
+    let values = outcome_mod_stats(mods, stats, row, mut issue)
     if values.len() == 0u64 { return "" }
     let rendered = stat_renderer_lines_mode(renderer, values, StatLineModes { standalone: false, strip: liquid })
     if rendered.0.len() > 0u64 { return rendered.0 }
@@ -165,11 +158,21 @@ fn outcome_existing_description(fields: Vec<pypoe_blood.gems.GemField>) -> str {
     ""
 }
 
+fn outcome_append_description(mut fields: Vec<pypoe_blood.gems.GemField>, mut issue: str,
+    text: OutcomeText, sep: str) {
+    if text.body.len() > 0u64 {
+        let lines = outcome_existing_description(fields)
+        if lines.len() > 0u64 { lines.push(sep) }
+        lines.push(text.body)
+        pypoe_blood.root.set_item_field(mut fields, "description", lines)
+    }
+    if text.issue.len() > 0u64 { add_issue(mut issue, text.issue) }
+}
+
 /// Render essence and liquid-emotion outcome text once per item export.
 pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if s.rendered { return }
     s.rendered = true
-    let _ = build
     let essence = s.tables[1]
     let choices = s.tables[6]
     let targets = s.tables[7]
@@ -311,14 +314,7 @@ pub fn item_outcome_fields(s: ItemOutcomes, base: pypoe_blood.game.Table, item: 
             if id.len() > 0u64 { pypoe_blood.root.set_item_field(mut fields, "essence_monster_modifier_ids", id) }
         }
         if essence.to_u64() < s.essence.len() {
-            let text = s.essence[essence.to_u64()].clone()
-            if text.body.len() > 0u64 {
-                let lines = outcome_existing_description(fields)
-                if lines.len() > 0u64 { lines.push("<br>") }
-                lines.push(text.body)
-                pypoe_blood.root.set_item_field(mut fields, "description", lines)
-            }
-            if text.issue.len() > 0u64 { pypoe_blood.root.add_issue(mut issue, text.issue) }
+            outcome_append_description(mut fields, mut issue, s.essence[essence.to_u64()].clone(), "<br>")
         }
     }
     let liquid = action == "use_liquid_emotion" || action == "use_liquid_emotion_then_fracture"
@@ -332,14 +328,7 @@ pub fn item_outcome_fields(s: ItemOutcomes, base: pypoe_blood.game.Table, item: 
             if found >= 0i64 {
                 let table = if action == "use_liquid_emotion" { s.ordinary.clone() } else { s.fractured.clone() }
                 if found.to_u64() < table.len() {
-                    let text = table[found.to_u64()].clone()
-                    if text.body.len() > 0u64 {
-                        let lines = outcome_existing_description(fields)
-                        if lines.len() > 0u64 { lines.push("<br><br>") }
-                        lines.push(text.body)
-                        pypoe_blood.root.set_item_field(mut fields, "description", lines)
-                    }
-                    if text.issue.len() > 0u64 { pypoe_blood.root.add_issue(mut issue, text.issue) }
+                    outcome_append_description(mut fields, mut issue, table[found.to_u64()].clone(), "<br><br>")
                 }
             }
         }

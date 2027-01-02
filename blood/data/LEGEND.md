@@ -223,6 +223,15 @@ Summon ID to monster metadata path.
 Single line of tab-separated item-class names that are inherent to an item type
 (no article/prefix choice); read as a set of class labels.
 
+### `item-loader-tables.tsv`
+
+Ordered table load groups; the row order is the loader index (`tables[n]`).
+
+| Column | Meaning |
+|---|---|
+| `loader` | Loader group name (`components`, `grants`, `outcomes`, `charms`, `soulcores`, `identity1`, `currency1`). |
+| `table` | Table name loaded into the next index of that group. |
+
 ## Non-TSV text files
 
 | File | Meaning |

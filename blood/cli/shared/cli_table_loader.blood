@@ -200,6 +200,28 @@ pub fn cs_decode_bulk_word(game_id: i64, patch: str, table: str, raw_bytes: [u8]
     (opened, true)
 }
 
+/// Decode one owned bulk blob without copying its bytes into a second Table.
+pub fn cs_decode_bulk_own(game_id: i64, patch: str, table: str, move raw: Vec<u8>, word: i64) -> (pypoe_blood.game.Table, bool) needs { pypoe_blood.game.SchemaStore } {
+    if raw.len() < 12u64 { return (cs_empty_table(), false) }
+    let columns = try { pypoe_blood.game.schema_columns(game_id, patch, table, word)? } catch {
+        std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
+        std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
+        pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
+    }
+    if columns.len() == 0u64 { return (cs_empty_table(), false) }
+    let count = std.bytes.load_u32_le(raw.view_of(), 0u64).to_i64()
+    let last = columns[columns.len() - 1u64].clone()
+    let width = last.offset + last.size
+    if width <= 0i64 || count > (raw.len().to_i64() - 12i64) / width { return (cs_empty_table(), false) }
+    let base = 4i64 + width * count
+    if base < 0i64 || base + 8i64 > raw.len().to_i64() { return (cs_empty_table(), false) }
+    let mut_magic = for k in 0u64..8u64 {
+        if raw.byte((base + k.to_i64()).to_u64()) != 0xbbu8 { break false }
+    } else { true }
+    if !mut_magic { return (cs_empty_table(), false) }
+    (pypoe_blood.game.Table { data: raw, columns: columns, word: word, count: count, width: width, base: base }, true)
+}
+
 pub fn cs_bulk_source_paths(root: str, game_id: i64, lang: str, tables: Vec<str>, extra: Vec<str>) -> (pypoe_blood.storage.Index, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let paths: Vec<str> = Vec.new<str>()
     let rest: Vec<str> = Vec.new<str>()
@@ -219,7 +241,7 @@ pub fn cs_open_bulk_source(root: str, game_id: i64, patch: str, lang: str, table
         let loaded = pypoe_blood.storage.load(root, path, idx)
         if !loaded.1 || loaded.0.len() == 0u64 { continue }
         let word: i64 = if path.ends_with(".dat") { 4i64 } else { 8i64 }
-        let decoded = cs_decode_bulk_word(game_id, patch, table, loaded.0.view_of(), word)
+        let decoded = cs_decode_bulk_own(game_id, patch, table, move loaded.0, word)
         if decoded.1 { return decoded }
     }
     (cs_empty_table(), false)

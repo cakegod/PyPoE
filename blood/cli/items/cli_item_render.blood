@@ -19,13 +19,7 @@ pub fn ci_num(value: i64, scale: i64) -> str {
 
 pub fn ci_add_field(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: str) {
     if value.len() == 0u64 && key != "movement_speed" && key != "block" && key != "tags" { return }
-    for i in 0u64..fields.len() {
-        if fields[i].key == key {
-            fields[i].value = value.clone()
-            return
-        }
-    }
-    fields.push(pypoe_blood.gems.GemField { key: "${key}", value: "${value}" })
+    set_item_field(mut fields, key, value)
 }
 
 
@@ -38,7 +32,7 @@ pub fn ci_add_number(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value
 
 pub fn ci_weapon_number(t: pypoe_blood.game.Table, row: i64, field: i64) -> i64 {
     let col_name = if field == 0i64 { "DamageMin" } else if field == 1i64 { "DamageMax" } else { "Speed" }
-    let value = ci_linked(t, row, [col_name.clone()])
+    let value = cs_linked_value(t, row, [col_name.clone()])
     if value < 0i64 { return -1i64 }
     if field == 2i64 && value > 0i64 { return (100000i64 + value / 2i64) / value }
     value
@@ -99,8 +93,8 @@ pub fn ci_item_markup(raw: str, first: bool) -> str {
 
 pub fn ci_client_value(clients: pypoe_blood.game.Table, key: str, first: bool) -> str {
     for row in 0i64..clients.count {
-        if ci_text(clients, row, ["Id"]) == key {
-            return ci_item_markup(ci_text(clients, row, ["Text"]), first)
+        if cs_text_values(clients, row, ["Id"]) == key {
+            return ci_item_markup(cs_text_values(clients, row, ["Text"]), first)
         }
     }
     ""

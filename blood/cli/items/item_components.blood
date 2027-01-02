@@ -2,8 +2,6 @@
 namespace pypoe_blood.cli
 
 pub struct ItemComponents {
-    pub bytes: Vec<u8> = Vec.new<u8>()
-    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
     pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
     pub currency: Map<i64, i64> = Map.new<i64, i64>()
     pub quest: Map<i64, i64> = Map.new<i64, i64>()
@@ -38,15 +36,9 @@ pub fn item_component_text(links: pypoe_blood.game.Links, raw: str, currency: bo
 }
 
 pub struct ItemWaystones {
-    pub bytes: Vec<u8> = Vec.new<u8>()
-    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
     pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
     pub rows: Map<i64, i64> = Map.new<i64, i64>()
     pub levels: Map<i64, i64> = Map.new<i64, i64>()
-}
-
-fn components_reference(t: pypoe_blood.game.Table, row: i64, col_name: str) -> i64 {
-    ci_linked(t, row, [col_name.clone()])
 }
 
 pub fn item_waystone_fields(m: ItemWaystones, item: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> str {
@@ -57,7 +49,7 @@ pub fn item_waystone_fields(m: ItemWaystones, item: i64, mut fields: Vec<pypoe_b
         .Some(value) => value,
         .None => return "No matching Maps.dat64 record"
     }
-    let tier = components_reference(m.tables[0], row, "Tier")
+    let tier = cs_linked_value(m.tables[0], row, ["Tier"])
     fields.push(pypoe_blood.gems.GemField { key: "map_tier", value: "${tier}" })
     let level = match m.levels.lookup(tier) {
         .Some(value) => value,
@@ -69,8 +61,6 @@ pub fn item_waystone_fields(m: ItemWaystones, item: i64, mut fields: Vec<pypoe_b
 }
 
 pub struct ItemGrants {
-    pub bytes: Vec<u8> = Vec.new<u8>()
-    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
     pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
     pub max_levels: Map<i64, i64> = Map.new<i64, i64>()
     pub base_rows: Map<i64, Vec<i64>> = Map.new<i64, Vec<i64>>()
@@ -83,15 +73,11 @@ pub struct ItemGrants {
 /// clients share one path.
 pub fn load_item_components(mut e: ItemComponents, mut links: pypoe_blood.game.Links, root: str, build: str, lang: str) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if e.tables.len() > 0u64 { return }
-    let names: Vec<str> = ["CurrencyItems", "QuestItems", "ItemSpirit", "ClientStrings", "KeywordPopups"]
-    for name in names {
-        let loaded = ci_load(root, 2i64, build, lang, name)
-        if loaded.ok { e.tables.push(loaded.table) } else { e.tables.push(cs_empty_table()) }
-    }
+    e.tables = ci_tables_for(root, 2i64, build, lang, "components")
     for n in 0u64..3u64 {
         let table = e.tables[n]
         for row in 0i64..table.count {
-            let item = ci_linked(table, row, ["BaseItemType"])
+            let item = cs_linked_value(table, row, ["BaseItemType"])
             if item < 0i64 { continue }
             if n == 0u64 { e.currency.insert(item, row) }
             else if n == 1u64 { e.quest.insert(item, row) }
@@ -111,13 +97,13 @@ pub fn load_item_waystones(mut m: ItemWaystones, root: str, build: str, lang: st
     m.tables.push(if tiers.ok { tiers.table } else { cs_empty_table() })
     let map_table = m.tables[0]
     for row in 0i64..map_table.count {
-        let base = ci_linked(map_table, row, ["BaseItemType"])
+        let base = cs_linked_value(map_table, row, ["BaseItemType"])
         if base >= 0i64 { m.rows.insert(base, row) }
     }
     let tier_table = m.tables[1]
     for row in 0i64..tier_table.count {
-        let tier = ci_linked(tier_table, row, ["Tier"])
-        let level = ci_linked(tier_table, row, ["Level"])
+        let tier = cs_linked_value(tier_table, row, ["Tier"])
+        let level = cs_linked_value(tier_table, row, ["Level"])
         if tier < 0i64 { continue }
         match m.levels.lookup(tier) {
             .Some(_) => { m.levels.insert(tier, -1i64) },
@@ -135,25 +121,21 @@ fn grants_push(mut map: Map<i64, Vec<i64>>, key: i64, row: i64) {
 
 pub fn load_item_grants(mut g: ItemGrants, root: str, build: str, lang: str) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if g.tables.len() > 0u64 { return }
-    let names: Vec<str> = ["ItemInherentSkills", "CharacterSkillDisplayMods", "SkillGems", "GemEffects", "GrantedEffects", "GrantedEffectsPerLevel"]
-    for name in names {
-        let loaded = ci_load(root, 2i64, build, lang, name)
-        if loaded.ok { g.tables.push(loaded.table) } else { g.tables.push(cs_empty_table()) }
-    }
+    g.tables = ci_tables_for(root, 2i64, build, lang, "grants")
     let bases = g.tables[0]
     for row in 0i64..bases.count {
-        let base = ci_linked(bases, row, ["BaseItemType"])
+        let base = cs_linked_value(bases, row, ["BaseItemType"])
         if base >= 0i64 { grants_push(mut g.base_rows, base, row) }
     }
     let display = g.tables[1]
     for row in 0i64..display.count {
-        let mod_row = ci_linked(display, row, ["Mod"])
+        let mod_row = cs_linked_value(display, row, ["Mod"])
         if mod_row >= 0i64 { grants_push(mut g.mod_rows, mod_row, row) }
     }
     let levels = g.tables[5]
     for row in 0i64..levels.count {
-        let effect = ci_linked(levels, row, ["GrantedEffect"])
-        let level = ci_linked(levels, row, ["Level"])
+        let effect = cs_linked_value(levels, row, ["GrantedEffect"])
+        let level = cs_linked_value(levels, row, ["Level"])
         if effect < 0i64 { continue }
         match g.max_levels.lookup(effect) {
             .Some(old) => { if level > old { g.max_levels.insert(effect, level) } },
@@ -191,7 +173,7 @@ pub fn item_grant_fields(g: ItemGrants, base: pypoe_blood.game.Table, item: i64,
     match g.base_rows.lookup(item) {
         .Some(rows) => {
             for row in rows {
-                let skills = ci_list(bases, row, ["SkillsGranted"])
+                let skills = cs_list_values(bases, row, ["SkillsGranted"])
                 if !skills.1 { continue }
                 for k in 0i64..skills.0.count {
                     if skills.0.missing(k) { continue }
@@ -204,8 +186,8 @@ pub fn item_grant_fields(g: ItemGrants, base: pypoe_blood.game.Table, item: i64,
     match g.mod_rows.lookup(item) {
         .Some(rows) => {
             for row in rows {
-                if ci_linked(display, row, ["Flag0"]) == 0i64 {
-                    mut_skill_rows.push(ci_linked(display, row, ["SkillGem"]))
+                if cs_linked_value(display, row, ["Flag0"]) == 0i64 {
+                    mut_skill_rows.push(cs_linked_value(display, row, ["SkillGem"]))
                 }
             }
         },
@@ -213,18 +195,18 @@ pub fn item_grant_fields(g: ItemGrants, base: pypoe_blood.game.Table, item: i64,
     }
     for skill_row in mut_skill_rows {
         if skill_row < 0i64 || skill_row >= gems.count { continue }
-        let variants = ci_list(gems, skill_row, ["GemEffects"])
+        let variants = cs_list_values(gems, skill_row, ["GemEffects"])
         if !variants.1 || variants.0.count == 0i64 || variants.0.missing(0i64) { continue }
         let variant = variants.0.integer(0i64)
         if variant < 0i64 || variant >= effects.count { continue }
-        let effect = ci_linked(effects, variant, ["GrantedEffect"])
+        let effect = cs_linked_value(effects, variant, ["GrantedEffect"])
         if effect >= 0i64 && effect < granted.count {
-            grants_remember(mut ids, mut effect_rows, ci_text(granted, effect, ["Id"]), effect)
+            grants_remember(mut ids, mut effect_rows, cs_text_values(granted, effect, ["Id"]), effect)
         }
     }
     if display.count == 0i64 && kind == "Spear" { grants_remember(mut ids, mut effect_rows, "SpearThrowPlayer", -1i64) }
     if display.count > 0i64 {
-        let implicit = ci_list(base, item, ["Implicit_Mods"])
+        let implicit = cs_list_values(base, item, ["Implicit_Mods"])
         if implicit.1 {
             for k in 0i64..implicit.0.count {
                 if implicit.0.missing(k) { continue }
@@ -232,16 +214,16 @@ pub fn item_grant_fields(g: ItemGrants, base: pypoe_blood.game.Table, item: i64,
                 match g.mod_rows.lookup(mod_row) {
                     .Some(rows) => {
                         for row in rows {
-                            if ci_linked(display, row, ["Flag0"]) == 0i64 {
-                                let skill_row = ci_linked(display, row, ["SkillGem"])
+                            if cs_linked_value(display, row, ["Flag0"]) == 0i64 {
+                                let skill_row = cs_linked_value(display, row, ["SkillGem"])
                                 if skill_row >= 0i64 && skill_row < gems.count {
-                                    let variants = ci_list(gems, skill_row, ["GemEffects"])
+                                    let variants = cs_list_values(gems, skill_row, ["GemEffects"])
                                     if variants.1 && variants.0.count > 0i64 && !variants.0.missing(0i64) {
                                         let variant = variants.0.integer(0i64)
                                         if variant >= 0i64 && variant < effects.count {
-                                            let effect = ci_linked(effects, variant, ["GrantedEffect"])
+                                            let effect = cs_linked_value(effects, variant, ["GrantedEffect"])
                                             if effect >= 0i64 && effect < granted.count {
-                                                grants_remember(mut ids, mut effect_rows, ci_text(granted, effect, ["Id"]), effect)
+                                                grants_remember(mut ids, mut effect_rows, cs_text_values(granted, effect, ["Id"]), effect)
                                             }
                                         }
                                     }

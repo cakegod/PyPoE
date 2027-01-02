@@ -9,7 +9,6 @@ pub struct CharmDescription {
 
 pub struct ItemCharms {
     pub ready: bool = false
-    pub bytes: Vec<u8> = Vec.new<u8>()
     pub rows: Map<i64, CharmDescription> = Map.new<i64, CharmDescription>()
 }
 
@@ -31,7 +30,7 @@ fn charm_add_stats(mut issues: str, refs: pypoe_blood.game.Cells, amounts: pypoe
             add_issue(mut issues, "Missing charm buff stat ID")
             return false
         }
-        let id = ci_text(stats, stat_row, ["Id"])
+        let id = cs_text_values(stats, stat_row, ["Id"])
         if id.len() == 0u64 {
             add_issue(mut issues, "Missing or duplicate charm buff stat ID")
             return false
@@ -56,21 +55,14 @@ fn charm_add_stats(mut issues: str, refs: pypoe_blood.game.Cells, amounts: pypoe
 pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, flasks: pypoe_blood.game.Table) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if c.ready { return }
     c.ready = true
-    let names: Vec<str> = ["UtilityFlaskBuffs", "BuffDefinitions", "Stats", "ClientStrings", "KeywordPopups"]
-    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
-    for name in names {
-        let loaded = ci_load(root, 2i64, build, lang, name)
-        if loaded.ok { tables.push(loaded.table) } else {
-            tables.push(cs_empty_table())
-        }
-    }
+    let tables = ci_tables_for(root, 2i64, build, lang, "charms")
     let buffs = tables[0]
     let defs = tables[1]
     let stats = tables[2]
     let csd_names: Vec<str> = ["stat_descriptions.csd"]
     let renderer = stat_renderer_new(false, root, lang, csd_names)
     for row in 0i64..flasks.count {
-        let entries = ci_list(flasks, row, ["UtilityBuff"])
+        let entries = cs_list_values(flasks, row, ["UtilityBuff"])
         if !entries.1 || entries.0.count == 0i64 { continue }
         let body = ""
         let issues = ""
@@ -84,14 +76,14 @@ pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, fla
                 add_issue(mut issues, "Unresolved charm utility buff")
                 continue
             }
-            let rule = ci_linked(buffs, b, ["BuffDefinition"])
+            let rule = cs_linked_value(buffs, b, ["BuffDefinition"])
             if rule < 0i64 || rule >= defs.count {
                 add_issue(mut issues, "Missing charm buff definition")
                 continue
             }
-            let ids = ci_list(defs, rule, ["Stats"])
-            let amounts = ci_list(buffs, b, ["StatValues"])
-            let flags = ci_list(defs, rule, ["GrantedFlags"])
+            let ids = cs_list_values(defs, rule, ["Stats"])
+            let amounts = cs_list_values(buffs, b, ["StatValues"])
+            let flags = cs_list_values(defs, rule, ["GrantedFlags"])
             if !ids.1 || !amounts.1 || ids.0.count != amounts.0.count {
                 add_issue(mut issues, "Charm buff stat IDs and values have different lengths")
                 continue

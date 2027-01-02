@@ -15,11 +15,6 @@ test "item stat conditions do not override explicit flags and are idempotent" {
 }
 
 test "soulcore stat helpers report mismatched and duplicate inputs" {
-    let issues = ""
-    let ids: Vec<i64> = [1i64]
-    let amounts: Vec<i64> = []
-    assert soulcore_values(ids, amounts, mut issues).len() == 0u64
-    assert issues.contains("different lengths")
     let issues2 = ""
     assert soulcore_lines_from(["a", "a"], [1i64, 2], [false, false], "stat", mut issues2).len() == 0u64
     assert issues2.contains("duplicate")

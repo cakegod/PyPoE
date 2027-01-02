@@ -99,12 +99,6 @@ fn titles_reference(t: pypoe_blood.game.Table, row: i64, col_name: str) -> i64 {
     xs.integer(0i64)
 }
 
-fn titles_text(t: pypoe_blood.game.Table, row: i64, col_name: str) -> str {
-    let col = t.column(col_name)
-    let (value, ok) = t.text(row, col)
-    if ok { value } else { "" }
-}
-
 pub fn item_local_drafts(mut t: ItemTitles, root: str, patch: str, lang: str, base: pypoe_blood.game.Table, classes: pypoe_blood.game.Table) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if t.drafted { return }
     t.drafted = true
@@ -120,16 +114,16 @@ pub fn item_local_drafts(mut t: ItemTitles, root: str, patch: str, lang: str, ba
     for row in 0i64..base.count {
         let mut_ok = false
         let mut_name = ""
-        let class_idx = ci_linked(base, row, ["ItemClass", "ItemClassesKey"])
+        let class_idx = cs_linked_value(base, row, ["ItemClass", "ItemClassesKey"])
         if class_idx >= 0i64 && class_idx < classes.count {
-            let kind = titles_text(classes, class_idx, "Id")
-            let id = titles_text(base, row, "Id")
-            let name = titles_text(base, row, "Name")
+            let kind = cs_table_text(classes, class_idx, "Id")
+            let id = cs_table_text(base, row, "Id")
+            let name = cs_table_text(base, row, "Name")
             let trimmed = name.trim()
             let mut_sel = true
             if kind == "QuestItem" && !sel.available[row.to_u64()] { mut_sel = false }
             if mut_sel {
-                let equipment = ci_linked(base, row, ["ModDomain"]) == 1i64
+                let equipment = cs_linked_value(base, row, ["ModDomain"]) == 1i64
                 if ci_excluded(rules, kind, id, equipment, false) { mut_sel = false }
             }
             if mut_sel && name.len() > 0u64 && !name.contains("[DNT") && !name.contains("[UNUSED") {
@@ -152,22 +146,22 @@ pub fn item_local_drafts(mut t: ItemTitles, root: str, patch: str, lang: str, ba
         let key = folded_names[row.to_u64()].clone()
         let count = match counts.lookup_str(key.clone()) { .Some(v) => v, .None => 0i64 }
         if count <= 1i64 { continue }
-        let id = titles_text(base, row, "Id")
-        let name = titles_text(base, row, "Name")
+        let id = cs_table_text(base, row, "Id")
+        let name = cs_table_text(base, row, "Name")
         let trimmed = name.trim()
-        let class_idx = ci_linked(base, row, ["ItemClass", "ItemClassesKey"])
-        let kind = titles_text(classes, class_idx, "Id")
+        let class_idx = cs_linked_value(base, row, ["ItemClass", "ItemClassesKey"])
+        let kind = cs_table_text(classes, class_idx, "Id")
         match titles.lookup_str(id.clone()) {
             .Some(suffix) => { t.drafts.insert(row, "${trimmed}${suffix}") },
             .None => {
-                let level = ci_linked(base, row, ["DropLevel"])
+                let level = cs_linked_value(base, row, ["DropLevel"])
                 let mut_same_class = false
                 let mut_same_level = false
                 for other in 0i64..selectable.len().to_i64() {
                     if other == row || !selectable[other.to_u64()] { continue }
                     if folded_names[other.to_u64()] != key { continue }
-                    if ci_linked(base, other, ["ItemClass", "ItemClassesKey"]) == class_idx { mut_same_class = true }
-                    if ci_linked(base, other, ["DropLevel"]) == level { mut_same_level = true }
+                    if cs_linked_value(base, other, ["ItemClass", "ItemClassesKey"]) == class_idx { mut_same_class = true }
+                    if cs_linked_value(base, other, ["DropLevel"]) == level { mut_same_level = true }
                 }
                 let unique_class = !mut_same_class
                 let unique_level = !mut_same_level
@@ -185,11 +179,11 @@ pub fn item_quest_pair(extra: ItemComponents, base: pypoe_blood.game.Table,
     classes: pypoe_blood.game.Table, a: i64, b: i64) -> bool {
     let ka = titles_reference(base, a, "ItemClass")
     let kb = titles_reference(base, b, "ItemClass")
-    let qa = titles_text(classes, ka, "Id") == "QuestItem"
-    let qb = titles_text(classes, kb, "Id") == "QuestItem"
+    let qa = cs_table_text(classes, ka, "Id") == "QuestItem"
+    let qb = cs_table_text(classes, kb, "Id") == "QuestItem"
     if qa == qb { return false }
     let quest = if qa { a } else { b }
-    let other = titles_text(classes, if qa { kb } else { ka }, "Id")
+    let other = cs_table_text(classes, if qa { kb } else { ka }, "Id")
     if other != "StackableCurrency" && other != "MapFragment"
         && other != "Breachstone" && other != "PinnacleKeyStackable" { return false }
     let va = titles_reference(base, a, "ItemVisualIdentity")

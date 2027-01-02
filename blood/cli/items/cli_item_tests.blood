@@ -87,10 +87,10 @@ test "route option helpers read canonical options" {
         flags: [false, false, false],
     }
     let inv = RouteInvocation { program: "pypoe", route: "item export", options: opts }
-    assert ci_has(inv.options, "--data-dir")
-    assert !ci_has(inv.options, "--all")
-    assert ci_opt(inv, "--data-dir") == "/tmp/data"
-    let ids = ci_vals(inv, "--id")
+    assert cs_has_list(inv.options, "--data-dir")
+    assert !cs_has_list(inv.options, "--all")
+    assert cs_opt(inv, "--data-dir") == "/tmp/data"
+    let ids = cs_vals(inv, "--id")
     assert ids.len() == 2u64 && ids[0u64] == "A" && ids[1u64] == "B"
     let unused = verify.property(seed: 515u64, trials: 50u64) { mut t =>
         let n = t.uint_span(1u64, 5000u64).to_i64()

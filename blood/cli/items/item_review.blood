@@ -16,8 +16,6 @@ fn review_command_word(words: str, name: str) -> bool {
     false
 }
 
-fn review_is_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
-
 fn review_table_field(name: str) -> bool {
     name == "gem_static" || name == "gem_levels" || name == "gem_stats"
         || name == "gem_quality_stats" || name == "gem_level_text"
@@ -69,13 +67,6 @@ pub fn item_identity(fields: Map<str, str>, expected: str) -> (str, str) {
     (id.clone(), "")
 }
 
-fn review_field_value(fields: Vec<pypoe_blood.gems.GemField>, key: str) -> str {
-    for field in fields {
-        if field.key == key { return "${field.value}" }
-    }
-    ""
-}
-
 fn review_has_field(fields: Vec<pypoe_blood.gems.GemField>, key: str) -> bool {
     for field in fields {
         if field.key == key { return true }
@@ -87,7 +78,7 @@ fn review_numbered_key(value: str, prefix: str) -> bool {
     if !value.starts_with(prefix) || value.len() <= prefix.len() { return false }
     if value.byte(prefix.len()) == 48u8 { return false }
     for i in prefix.len()..value.len() {
-        if !review_is_digit(value.byte(i)) { return false }
+        if !pypoe_blood.gems.gem_is_digit(value.byte(i)) { return false }
     }
     true
 }
@@ -180,7 +171,7 @@ pub fn range_bound(text: str) -> i64 {
     let integer = if point < 0i64 { text } else { "${text[0u64..point.to_u64()]}" }
     if integer.len() == 0u64 { return -1i64 }
     for i in 0u64..integer.len() {
-        if !review_is_digit(integer.byte(i)) { return -1i64 }
+        if !pypoe_blood.gems.gem_is_digit(integer.byte(i)) { return -1i64 }
     }
     if point >= 0i64 {
         let fraction = "${text[point.to_u64() + 1u64..]}"
@@ -197,8 +188,8 @@ pub fn range_error(fields: Vec<pypoe_blood.gems.GemField>, game_id: i64) -> str 
         let low = "${stem}_min"
         let high = "${stem}_max"
         if !review_has_field(fields, low) && !review_has_field(fields, high) { continue }
-        let a = range_bound(review_field_value(fields, low))
-        let b = range_bound(review_field_value(fields, high))
+        let a = range_bound(pypoe_blood.gems.gem_value(fields, low))
+        let b = range_bound(pypoe_blood.gems.gem_value(fields, high))
         if a < 0i64 || b < a || (game_id == 2i64 && stem != "physical_damage" && a != b) {
             return "Review $stem range before replacing it"
         }

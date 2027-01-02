@@ -4,19 +4,19 @@ namespace pypoe_blood.cli
 pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let result = ci_build_item_drafts(inv)
     if result.missing_data { return cs_missing_data_poe2() }
-    if result.usage_route.len() > 0u64 { return ci_usage(result.usage_route, result.usage_message) }
+    if result.usage_route.len() > 0u64 { return rl_usage(result.usage_route, result.usage_message) }
     if result.failure.len() > 0u64 { return ci_failure(result.failure) }
-    let root_opt = ci_opt(inv, "--data-dir")
-    let root = ci_local_path(inv, root_opt)
-    let folder_opt = ci_opt(inv, "--output-dir")
+    let root_opt = cs_opt(inv, "--data-dir")
+    let root = cs_local_path(inv, root_opt)
+    let folder_opt = cs_opt(inv, "--output-dir")
     let folder = folder_opt.len() > 0u64
-    let target_opt = ci_opt(inv, "--output")
+    let target_opt = cs_opt(inv, "--output")
     let target = if folder { folder_opt } else if target_opt.len() > 0u64 { target_opt } else { "-" }
-    let lua = ci_opt(inv, "--format") == "lua"
-    let images_opt = ci_opt(inv, "--images-dir")
+    let lua = cs_opt(inv, "--format") == "lua"
+    let images_opt = cs_opt(inv, "--images-dir")
     let images_enabled = images_opt.len() > 0u64
-    let images_dir = if images_enabled { ci_local_path(inv, images_opt) } else { "" }
-    let image_format = ci_opt(inv, "--image-format")
+    let images_dir = if images_enabled { cs_local_path(inv, images_opt) } else { "" }
+    let image_format = cs_opt(inv, "--image-format")
     let format = if image_format.len() > 0u64 { image_format } else { "dds" }
     let stage = CsArtworkStage {}
     if images_enabled && result.artworks.len() > 0u64 {

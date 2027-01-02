@@ -865,20 +865,6 @@
     "suite": "fixture"
   },
   {
-    "name": "schema generate",
-    "args": [
-      "schema",
-      "generate",
-      "{SCHEMA}",
-      "-o",
-      "{OUTFILE}"
-    ],
-    "watch": [
-      "{OUTFILE}"
-    ],
-    "suite": "fixture"
-  },
-  {
     "name": "start",
     "args": [
       "start"
@@ -1347,25 +1333,6 @@
     "watch": [
       "{OUT}"
     ]
-  },
-  {
-    "suite": "fixture",
-    "name": "tui",
-    "args": [
-      "tui"
-    ],
-    "watch": []
-  },
-  {
-    "suite": "fixture",
-    "name": "tui table",
-    "args": [
-      "tui",
-      "table",
-      "--data-dir",
-      "{DATAM}"
-    ],
-    "watch": []
   },
   {
     "suite": "fixture",

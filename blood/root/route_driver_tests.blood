@@ -104,22 +104,12 @@ pub fn td_open(patch: str, table: str, rows: Vec<Vec<(str, TestDatValue)>>) -> p
     pypoe_blood.game.open_dat(raw, cols, 8i64)
 }
 
-test "schema, guide, help and completion routes succeed through run_routes" {
+test "guide, help and completion routes succeed through run_routes" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
-        let td = std.test.TempDir.with_prefix("blood-rd-schema")?
-        let source = td.join("schema.json") ?? ""
-        let target = td.join("schema.py") ?? ""
-        let doc = "{\"tables\":[{\"name\":\"Foo\",\"validFor\":2,\"columns\":[{\"name\":\"Id\",\"type\":\"string\",\"array\":false,\"interval\":false,\"unique\":true}]}]}"
-        assert td_write(source, std.bytes.of_str(doc))
-        let rc_schema = run_routes(["pypoe", "schema", "generate", source.clone(), "-o", target.clone()])
-        assert rc_schema == 0i64
-        let generated = std.sys.Fs.read_text(target) ?? ""
-        assert generated.contains("'Foo.dat': table(UNIQUE_ID)")
         assert (run_routes(["pypoe", "start"])) == 0i64
         assert (run_routes(["pypoe", "--completion", "bash"])) == 0i64
         assert (run_routes(["pypoe", "item", "export", "--help"])) == 0i64
         assert (run_routes(["pypoe", "table", "catalog", "--help"])) == 0i64
-        td.close_quiet()
     }
 }
 
@@ -251,8 +241,6 @@ test "route families dispatch to real drivers or exact native errors" {
         assert (run_routes(["pypoe", "wiki", "publish", "--sha256", "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "run"])) == 1i64
         assert (run_routes(["pypoe", "wiki", "verify", "run"])) == 1i64
         assert (run_routes(["pypoe", "build", "verify", "--offline", "--patch", "1.2.0", "--cache-dir", "/tmp/blood-rd-no-cache"])) == 1i64
-        assert (run_routes(["pypoe", "tui"])) == 1i64
-        assert (run_routes(["pypoe", "tui", "table"])) == 2i64
         let source = try { std.sys.Fs.read_text("root/routes.blood")? } catch {
             std.sys.IoError { .. } => "unreadable routes.blood",
             std.Malformed { .. } => "invalid routes.blood",

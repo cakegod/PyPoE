@@ -189,16 +189,5 @@ pub fn rl_validate(program: str, route: str, inv: RouteInvocation) -> i64 needs 
     if route == "build download" && rl_has(opts, "--latest") && rl_has(opts, "--patch") {
         return rl_usage(route, "Choose --latest or --patch.")
     }
-    if route == "schema generate" {
-        let upstream = rl_has(opts, "--upstream")
-        let source = inv.operands.len() > 0u64
-        if upstream == source { return rl_usage(route, "Choose one of --upstream or SOURCE.") }
-        if rl_has(opts, "--offline") {
-            if upstream { return rl_usage(route, "This action requires network access and cannot be used with --offline.") }
-            if source && inv.operands[0].contains("://") {
-                return rl_usage(route, "Cannot download a schema with --offline.")
-            }
-        }
-    }
     -1i64
 }

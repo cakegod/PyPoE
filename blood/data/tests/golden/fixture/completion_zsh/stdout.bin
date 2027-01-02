@@ -24,12 +24,10 @@ _shtab_pypoe_commands() {
     module:'Named wiki Lua modules.'
     monster:Monsters.
     passive:'Passive skills.'
-    schema:'Convert a DAT schema to a Python module.'
     site:'Save local copies of the PoE2Wiki modules, templates and CSS.'
     skill:'Skills and granted effects.'
     start:'Choose a PoE 2 unique item, base item or gem. Save a local draft or print it. Nothing is published.'
     table:'Look up table names or export DAT records.'
-    tui:'Browse local data or bundled uniques. Graphics terminals load wiki cards and gem artwork online; use --offline for local previews only. Choose Game data on Home to manage builds. Esc goes back, Ctrl+Q quits. Requires the optional tui extra.'
     unique:'Find unique items and export drafts offline.'
     wiki:'Only wiki publish writes to the site. Save an approval with wiki review first.'
   )
@@ -143,13 +141,6 @@ _shtab_pypoe_passive_commands() {
   _describe 'pypoe passive commands' _commands
 }
 
-_shtab_pypoe_schema_commands() {
-  local _commands=(
-    generate:'Read local schema JSON, a URL or the upstream schema. Print Python code or save a new module.'
-  )
-  _describe 'pypoe schema commands' _commands
-}
-
 _shtab_pypoe_site_commands() {
   local _commands=(
     export:'Save the PoE2Wiki reader kit. Never publishes.'
@@ -171,13 +162,6 @@ _shtab_pypoe_table_commands() {
     find:'Search the bundled schema. Omit the query to list every name. Quote a phrase as one argument.'
   )
   _describe 'pypoe table commands' _commands
-}
-
-_shtab_pypoe_tui_commands() {
-  local _commands=(
-    table:'Search bundled schema names, then preview a table from the directory you supply. Saved display and language preferences apply; no installation discovery or downloads. Not all tables may be present. Esc returns to Home.'
-  )
-  _describe 'pypoe tui commands' _commands
 }
 
 _shtab_pypoe_unique_commands() {
@@ -846,34 +830,8 @@ _shtab_pypoe_passive_export_options=(
 # guard to ensure default positional specs are added only once per session
 _shtab_pypoe_passive_export_defaults_added=0
 
-_shtab_pypoe_schema_options=(
-  "(- : *)"{-h,--help}"[Show this help]"
-  "--config[Use a different settings file]:FILE:_files"
-  "--debug[Show diagnostics and tracebacks]"
-  {-q,--quiet}"[Hide progress messages]"
-  "--offline[Reject network operations, including optional downloads]"
-  "--mem[Limit memory in MiB (Linux only)]:MIB:"
-)
-
 # guard to ensure default positional specs are added only once per session
-_shtab_pypoe_schema_defaults_added=0
-
-_shtab_pypoe_schema_generate_options=(
-  "(- : *)"{-h,--help}"[Show this help]"
-  "--config[Use a different settings file]:FILE:_files"
-  "--debug[Show diagnostics and tracebacks]"
-  {-q,--quiet}"[Hide progress messages]"
-  "--offline[Reject network operations, including optional downloads]"
-  "--mem[Limit memory in MiB (Linux only)]:MIB:"
-  "--game[Game (default\: 2)]:game:(1 2)"
-  "--upstream[Download the latest upstream schema]"
-  {-o,--output}"[Write one new Python module (default\: stdout\; - also means stdout)]:FILE:_files"
-  ":Local JSON file or HTTP(S) URL:_files"
-)
-
 # guard to ensure default positional specs are added only once per session
-_shtab_pypoe_schema_generate_defaults_added=0
-
 _shtab_pypoe_site_options=(
   "(- : *)"{-h,--help}"[Show this help]"
   "--config[Use a different settings file]:FILE:_files"
@@ -1021,33 +979,8 @@ _shtab_pypoe_table_find_options=(
 # guard to ensure default positional specs are added only once per session
 _shtab_pypoe_table_find_defaults_added=0
 
-_shtab_pypoe_tui_options=(
-  "(- : *)"{-h,--help}"[Show this help]"
-  "--config[Use a different settings file]:FILE:_files"
-  "--debug[Show diagnostics and tracebacks]"
-  {-q,--quiet}"[Hide progress messages]"
-  "--offline[Reject network operations, including optional downloads]"
-  "--mem[Limit memory in MiB (Linux only)]:MIB:"
-)
-
 # guard to ensure default positional specs are added only once per session
-_shtab_pypoe_tui_defaults_added=0
-
-_shtab_pypoe_tui_table_options=(
-  "(- : *)"{-h,--help}"[Show this help]"
-  "--config[Use a different settings file]:FILE:_files"
-  "--debug[Show diagnostics and tracebacks]"
-  {-q,--quiet}"[Hide progress messages]"
-  "--offline[Reject network operations, including optional downloads]"
-  "--mem[Limit memory in MiB (Linux only)]:MIB:"
-  "--game[Game (default\: 2)]:game:(1 2)"
-  "--data-dir[Local game or build folder]:DIR:_files -/"
-  "--language[Table language (default\: saved language or English)]:NAME:"
-)
-
 # guard to ensure default positional specs are added only once per session
-_shtab_pypoe_tui_table_defaults_added=0
-
 _shtab_pypoe_unique_options=(
   "(- : *)"{-h,--help}"[Show this help]"
   "--config[Use a different settings file]:FILE:_files"
@@ -1257,12 +1190,10 @@ _shtab_pypoe() {
         module) _shtab_pypoe_module ;;
         monster) _shtab_pypoe_monster ;;
         passive) _shtab_pypoe_passive ;;
-        schema) _shtab_pypoe_schema ;;
         site) _shtab_pypoe_site ;;
         skill) _shtab_pypoe_skill ;;
         start) _arguments -C -s $_shtab_pypoe_start_options ;;
         table) _shtab_pypoe_table ;;
-        tui) _shtab_pypoe_tui ;;
         unique) _shtab_pypoe_unique ;;
         wiki) _shtab_pypoe_wiki ;;
       esac
@@ -1600,29 +1531,6 @@ _shtab_pypoe_passive() {
   esac
 }
 
-_shtab_pypoe_schema() {
-  local context state line curcontext="$curcontext" one_or_more='(*)' remainder='(-)*:' default='*::: :->schema'
-
-  # Add default positional/remainder specs only if none exist, and only once per session
-  if (( ! _shtab_pypoe_schema_defaults_added )); then
-    if (( ${_shtab_pypoe_schema_options[(I)${(q)one_or_more}*]} +          ${_shtab_pypoe_schema_options[(I)${(q)remainder}*]} +          ${_shtab_pypoe_schema_options[(I)${(q)default}]} == 0 )); then
-      _shtab_pypoe_schema_options+=(': :_shtab_pypoe_schema_commands' '*::: :->schema')
-    fi
-    _shtab_pypoe_schema_defaults_added=1
-  fi
-  _arguments -C -s $_shtab_pypoe_schema_options
-
-  case $state in
-    schema)
-      words=($line[1] "${words[@]}")
-      (( CURRENT += 1 ))
-      curcontext="${curcontext%:*:*}:_shtab_pypoe_schema-$line[1]:"
-      case $line[1] in
-        generate) _arguments -C -s $_shtab_pypoe_schema_generate_options ;;
-      esac
-  esac
-}
-
 _shtab_pypoe_site() {
   local context state line curcontext="$curcontext" one_or_more='(*)' remainder='(-)*:' default='*::: :->site'
 
@@ -1690,29 +1598,6 @@ _shtab_pypoe_table() {
         catalog) _arguments -C -s $_shtab_pypoe_table_catalog_options ;;
         export) _arguments -C -s $_shtab_pypoe_table_export_options ;;
         find) _arguments -C -s $_shtab_pypoe_table_find_options ;;
-      esac
-  esac
-}
-
-_shtab_pypoe_tui() {
-  local context state line curcontext="$curcontext" one_or_more='(*)' remainder='(-)*:' default='*::: :->tui'
-
-  # Add default positional/remainder specs only if none exist, and only once per session
-  if (( ! _shtab_pypoe_tui_defaults_added )); then
-    if (( ${_shtab_pypoe_tui_options[(I)${(q)one_or_more}*]} +          ${_shtab_pypoe_tui_options[(I)${(q)remainder}*]} +          ${_shtab_pypoe_tui_options[(I)${(q)default}]} == 0 )); then
-      _shtab_pypoe_tui_options+=(': :_shtab_pypoe_tui_commands' '*::: :->tui')
-    fi
-    _shtab_pypoe_tui_defaults_added=1
-  fi
-  _arguments -C -s $_shtab_pypoe_tui_options
-
-  case $state in
-    tui)
-      words=($line[1] "${words[@]}")
-      (( CURRENT += 1 ))
-      curcontext="${curcontext%:*:*}:_shtab_pypoe_tui-$line[1]:"
-      case $line[1] in
-        table) _arguments -C -s $_shtab_pypoe_tui_table_options ;;
       esac
   esac
 }

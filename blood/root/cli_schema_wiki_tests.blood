@@ -1,4 +1,4 @@
-// CLI contract tests for schema generation, wiki native dispatch and start.
+// CLI contract tests for wiki native dispatch and start.
 namespace pypoe_blood.root
 
 fn sw_test_inv(route: str, operands: Vec<str>, option: str, value: str) -> RouteInvocation {
@@ -10,41 +10,6 @@ fn sw_test_inv(route: str, operands: Vec<str>, option: str, value: str) -> Route
         inv.options.flags.push(false)
     }
     inv
-}
-
-test "schema generate writes the exact Goose schema output" {
-    provide { std.sys.Host } {
-        let td = std.test.TempDir.with_prefix("blood-schema")?
-        let source = td.join("schema.json") ?? ""
-        let target = td.join("schema.py") ?? ""
-        let doc = "{\"tables\":[{\"name\":\"Foo\",\"validFor\":2,\"columns\":[{\"name\":\"Id\",\"type\":\"string\",\"array\":false,\"interval\":false,\"unique\":true}]}]}"
-        std.sys.Fs.write(source, std.bytes.of_str(doc)) ?? ()
-        let inv = sw_test_inv("schema generate", [source.clone()], "--output", target)
-        let rc = run_cli_schema_wiki(inv)
-        assert rc == 0i64
-        let out = std.sys.Fs.read_text(target) ?? ""
-        let expected = "\"\"\"Generated from poe-tool-dev/dat-schema.\"\"\"\n\nfrom pypoe.game.schemas.fields import Specification, UNIQUE_ID, table\n\nspecification = Specification(2, {\n    'Foo.dat': table(UNIQUE_ID),\n})\n"
-        assert out == expected
-        td.close() ?? ()
-    }
-}
-
-test "schema generate validates local source and destination" {
-    provide { std.sys.Host } {
-        let td = std.test.TempDir.with_prefix("blood-schema-errors")?
-        let source = td.join("schema.json") ?? ""
-        let target = td.join("schema.py") ?? ""
-        let bad = "{\"tables\":[{\"name\":\"Foo\",\"validFor\":9,\"columns\":[]}]}"
-        std.sys.Fs.write(source, std.bytes.of_str(bad)) ?? ()
-        let rc_bad = run_cli_schema_wiki(sw_test_inv("schema generate", [source.clone()], "--output", target))
-        assert rc_bad == 1i64
-        let missing = td.join("missing.json") ?? ""
-        let rc_missing = run_cli_schema_wiki(sw_test_inv("schema generate", [missing.clone()], "--output", target))
-        assert rc_missing == 1i64
-        let same = run_cli_schema_wiki(sw_test_inv("schema generate", [source.clone()], "--output", source))
-        assert same == 1i64
-        td.close() ?? ()
-    }
 }
 
 test "wiki routes use Goose native unavailable error" {

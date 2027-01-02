@@ -181,21 +181,3 @@ test "cache verify request, quoting and repair command" {
     assert cache_incomplete_message("/x", "pypoe build") == "cache incomplete: /x\nRepair this build:\n  pypoe build\n"
 }
 
-test "schema rule parsing, endpoints and numbered groups" {
-    let rules = SchemaRules {}
-    let text = "2\ttype\tint\tint32\n2\tFoo.dat\tBar\texpr\tdep1\tdep2\n1\tOther.dat\tX\t-y\n2\tenum\tCol\tA\tB\n"
-    schema_rules_text(mut rules, 2i64, text)
-    assert rules.kinds.lookup("int").unwrap_or("") == "int32"
-    assert rules.enums.lookup("Col\tA").unwrap_or("") == "B"
-    assert rules.aliases.len() == 1u64
-    assert rules.aliases[0u64].name == "Bar"
-    assert rules.aliases[0u64].deps == "dep1\tdep2"
-    assert schema_endpoints("Damage", false).0 == "Damage"
-    assert schema_endpoints("DamageValue", true) == ("DamageMin", "DamageMax")
-    let group: Vec<PhysicalField> = Vec.new<PhysicalField>()
-    for i in 0u64..4u64 {
-        group.push(PhysicalField { name: "Data${i}", kind: "ref|string", options: "", special: "", arg: "" })
-    }
-    let numbered = schema_numbered_group(group)
-    assert numbered.1 && numbered.0 == "numbered('ref|string', 'Data', 4)"
-}

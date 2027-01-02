@@ -37,12 +37,12 @@ test "validation writes preferred keys with comments and preserves other keys" {
     assert ok2 && second.contains("language = German") && second.contains("theme = contrast")
 }
 
-test "validation command metadata exposes table options and schema route" {
+test "validation command metadata exposes table options and root children" {
     provide { std.sys.Host } {
         let index = load_index()?
         let root = command_info(index, "pypoe")?
-        assert command_word(root.children, "schema")
         assert command_word(root.children, "config")
+        assert !command_word(root.children, "schema")
         let table = subcommand(index, root, "table")?
         let export_cmd = subcommand(index, table, "export")?
         let rule = option_rule(export_cmd, "--format")

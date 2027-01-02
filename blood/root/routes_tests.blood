@@ -71,13 +71,10 @@ test "routes validate and dispatch without placeholder output" {
         assert (run_routes(["pypoe", "gem", "export"])) == 2i64
         assert (run_routes(["pypoe", "gem", "export", "--id", "bad"])) == 2i64
         assert (run_routes(["pypoe", "wiki", "review"])) == 2i64
-        assert (run_routes(["pypoe", "tui"])) == 1i64
-        assert (run_routes(["pypoe", "tui", "table"])) == 2i64
         assert (run_routes(["pypoe", "build", "verify", "--offline", "--patch", "1.2.0", "--cache-dir", "/tmp/blood-no-such-cache"])) == 1i64
         assert (run_routes(["pypoe", "unique", "export", "Widowhail", "--all"])) == 2i64
         assert (run_routes(["pypoe", "unique", "export", "Widowhail", "--snapshot", "absent"])) == 2i64
         assert (run_routes(["pypoe", "wiki", "publish", "--sha256", "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"])) == 2i64
-        assert (run_routes(["pypoe", "schema", "generate", "--upstream", "-o", "x.py", "--offline"])) == 2i64
         assert (run_routes(["pypoe", "wiki", "--help"])) == 0i64
         td_check_placeholder_free()
     }

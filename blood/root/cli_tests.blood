@@ -73,7 +73,7 @@ fn ct_rejection_stage(args: Vec<str>, index: CommandIndex) -> (bool, str, i64) n
 test "route help metadata matches route cases for every documented command" {
     provide { std.sys.Host } {
         let index = load_index()?
-        let cases = ct_read_fixture("../goose/tests/fixtures/route-cases.tsv")?
+        let cases = ct_read_fixture("../tests/fixtures/route-cases.tsv")?
         let routes: i64 = 0i64
         for row in cases.split("\n") {
             if row.trim().len() == 0u64 { continue }
@@ -86,10 +86,6 @@ test "route help metadata matches route cases for every documented command" {
             assert command.text.len() > 20u64
             routes += 1i64
             let usage = command.text.split("\n")[0].clone()
-            if path == "pypoe schema generate" {
-                assert usage.contains("(--upstream | SOURCE)")
-                assert !usage.contains("-o FILE")
-            }
             if path == "pypoe wiki compare" {
                 assert usage.contains("--wiki-snapshot FILE")
                 assert usage.contains("--live")
@@ -99,16 +95,16 @@ test "route help metadata matches route cases for every documented command" {
                 assert usage.contains("--sha256 HASH")
             }
             assert command.summary.len() > 0u64
-            assert command.local_options.len() > 0u64 || path == "pypoe tui" || path == "pypoe config show"
+            assert command.local_options.len() > 0u64 || path == "pypoe config show"
         }
-        assert routes == 40i64
+        assert routes == 37i64
     }
 }
 
 test "direct help and --help parse to the same documented route" {
     provide { std.sys.Host } {
         let index = load_index()?
-        let cases = ct_read_fixture("../goose/tests/fixtures/route-cases.tsv")?
+        let cases = ct_read_fixture("../tests/fixtures/route-cases.tsv")?
         let routes: i64 = 0i64
         for row in cases.split("\n") {
             if row.trim().len() == 0u64 { continue }
@@ -126,14 +122,14 @@ test "direct help and --help parse to the same documented route" {
             assert direct.text.starts_with("Usage: ${path}")
             routes += 1i64
         }
-        assert routes == 40i64
+        assert routes == 37i64
     }
 }
 
 test "route metadata advertises every flags-column option from the cases fixture" {
     provide { std.sys.Host } {
         let index = load_index()?
-        let cases = ct_read_fixture("../goose/tests/fixtures/route-cases.tsv")?
+        let cases = ct_read_fixture("../tests/fixtures/route-cases.tsv")?
         let checked: i64 = 0i64
         for row in cases.split("\n") {
             if row.trim().len() == 0u64 { continue }
@@ -207,7 +203,7 @@ test "invalid choices and secret-bearing flags are rejected without leaking valu
 test "rejection fixture rows stop before dispatch with exit code 2" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let index = load_index()?
-        let rows = ct_read_fixture("../goose/tests/fixtures/rejections.tsv")?
+        let rows = ct_read_fixture("../tests/fixtures/rejections.tsv")?
         let total: i64 = 0i64
         for row in rows.split("\n") {
             if row.len() == 0u64 || row.starts_with("#") { continue }
@@ -228,7 +224,7 @@ test "rejection fixture rows stop before dispatch with exit code 2" {
             assert rc == 2i64
             total += 1i64
         }
-        assert total == 73i64
+        assert total == 70i64
     }
 }
 

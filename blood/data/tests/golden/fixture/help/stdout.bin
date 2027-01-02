@@ -6,7 +6,6 @@ Commands:
 
   Get started:
     start             Make a wiki draft step by step
-    tui               Browse gems, items, uniques and tables in a terminal
     config            View or change preferences
 
   Find and export:
@@ -30,7 +29,6 @@ Commands:
 
   Game data:
     build             Download or verify a build cache
-    schema            Generate DAT schema modules from JSON
 
   Wiki review and publishing:
     wiki              Compare, review, publish and verify wiki changes

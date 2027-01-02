@@ -12,7 +12,7 @@ golden CLI outputs under `blood/data/tests/golden/` are the parity oracle.
 
 ## Verification block
 
-Run after the round 16 stop-items and stat-render work:
+Run after the round 17 item projector work:
 
 | Command | Result |
 |---|---|
@@ -107,6 +107,117 @@ byte-for-byte.
   passive, skill and gem exports; no standalone stat-render CLI route exists, so
   no duplicate cases were added.
 
+## Changed in round 17
+
+- Token map: added `tools/blood/token-map` (POSIX sh/awk, Blood tokenizer, no
+  Python) and committed its generated `tools/blood/token-map.md`; the map below
+  is from that file at `78b628758`. It is the baseline map for later rounds.
+- Item data and loaders: fixed table groups moved to
+  `blood/data/item-loader-tables.tsv` (`components`, `grants`, `outcomes`,
+  `charms`, `soulcores`, `currency1`, `identity1`; columns in
+  `blood/data/LEGEND.md`). Loaders use the shared `ci_tables_for` /
+  `ci_table_names` / `ci_tables_source` helpers; `inherent-classes.tsv` is now
+  read instead of an inline class array. `ci_load_source` calls shared
+  `cs_open_bulk_source`; `cs_decode_bulk_own` was added so an owned blob is
+  decoded without the extra `Table` copy that caused a 25-40 ms item export
+  regression in the first measurement.
+- Shared calls and dead helpers: removed the item-only forwards `ci_out`,
+  `ci_usage`, `ci_has`, `ci_opt`, `ci_vals`, `ci_local_path`, `ci_col`,
+  `ci_linked`, `ci_text`, `ci_list`; callers use shared `cs_*` directly
+  (`wiki_ascendancy.blood` included). Removed `currency_cell`, `currency_text`,
+  `titles_text`, `components_reference`, `review_field_value`, `review_is_digit`,
+  `soulcore_values` and the dead `outcome_existing_description`; callers use
+  `cs_table_ref` / `cs_table_text`, `gem_value`, `gem_is_digit` and
+  `set_item_field`. `ci_add_field` now delegates to `set_item_field`; `outcome_row`
+  returns a `(row, error)` pair instead of five repeated try/catch blocks.
+- Item pipeline: merged `ci_def_paths` and `ci_all_def_paths`; the initial
+  sibling loop and `ci_item_row_skip` share `ci_row_hidden` with a guard so
+  common rows skip the helper call. Removed the dead cache fields
+  `ItemComponents.bytes/columns`, `ItemWaystones.bytes/columns`,
+  `ItemGrants.bytes/columns`, `ItemOutcomes.bytes/columns/descriptions`,
+  `ItemCurrency1.links_ready/bytes/columns`, `ItemCharms.bytes`,
+  `ItemIdentity1.bytes`, `ItemSoulcores.text` and `CiItemBuild.game`.
+- Goldens and tests: output is byte-identical; the 94 existing golden cases
+  (fixture and real item/mod/passive/skill/gem exports, including fixture
+  `item export --all` and real PoE 1/PoE 2 item exports) pass unchanged, and the
+  existing currency/waystone unit test covers the currency stack path. No new
+  golden case was needed because no new route or output shape was added.
+- Stays and why: `item_history.blood` (removal phrases, reintro markers, tag,
+  span and version rules), `item_review.blood` capability/prefix/range rules,
+  `item_titles.blood` article/`=`/`-`/PantheonSoul/Tincture/QuestItem branches
+  and `item_components.blood` per-row predicates stay typed Blood because
+  moving them to data would make conditions harder to trace than the Python
+  original. The per-row fixed field-order rank table also stays typed Blood:
+  preloading it would add data plumbing without a clear net cut. A new
+  `ItemRow` wrapper view was not added; the area already has one pipeline
+  (`ci_item_row` / `CiItemBuild`) and a wrapper over hundreds of differing fields
+  would add tokens and indirection rather than shrink. The shared publish
+  skeleton from round 16 is already the item export publish path.
+
+## Token map (round 17)
+
+Generated file: `tools/blood/token-map.md` (run `tools/blood/token-map` to refresh).
+Tokens by folder under `blood/` at `78b628758`:
+
+| Folder | Prod files | Prod lines | Prod tokens | Test files | Test lines | Test tokens | Total files | Total lines | Total tokens |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `blood/cli` | 93 | 18667 | 175330 | 74 | 6589 | 62569 | 167 | 25256 | 237899 |
+| `blood/gems` | 18 | 5189 | 51974 | 3 | 940 | 11114 | 21 | 6129 | 63088 |
+| `blood/game` | 13 | 3461 | 31893 | 14 | 1725 | 16653 | 27 | 5186 | 48546 |
+| `blood/formats` | 9 | 1850 | 16149 | 12 | 1260 | 10515 | 21 | 3110 | 26664 |
+| `blood/profiling` | 22 | 1946 | 19358 | 20 | 683 | 6507 | 42 | 2629 | 25865 |
+| `blood/catalog` | 2 | 1605 | 14295 | 2 | 257 | 2423 | 4 | 1862 | 16718 |
+| `blood/tables` | 3 | 1260 | 10763 | 2 | 517 | 4788 | 5 | 1777 | 15551 |
+| `blood/bench` | 13 | 1492 | 12498 | 1 | 284 | 2950 | 14 | 1776 | 15448 |
+| `blood/knowledge` | 9 | 1071 | 10658 | 4 | 283 | 2401 | 13 | 1354 | 13059 |
+| `blood/storage` | 5 | 885 | 8541 | 3 | 398 | 3454 | 8 | 1283 | 11995 |
+| `blood/areas` | 1 | 772 | 7278 | 1 | 86 | 863 | 2 | 858 | 8141 |
+| `blood/passives` | 5 | 517 | 4695 | 5 | 368 | 3291 | 10 | 885 | 7986 |
+| `blood/source` | 1 | 659 | 5258 | 1 | 197 | 1604 | 2 | 856 | 6862 |
+| `blood/monsters` | 1 | 313 | 2546 | 3 | 167 | 2136 | 4 | 480 | 4682 |
+| `blood/modifiers` | 3 | 308 | 2418 | 3 | 193 | 1642 | 6 | 501 | 4060 |
+| `blood/incursion` | 2 | 146 | 1186 | 2 | 91 | 875 | 4 | 237 | 2061 |
+| `blood/maps` | 3 | 162 | 1137 | 3 | 114 | 800 | 6 | 276 | 1937 |
+| `blood/selection` | 1 | 58 | 404 | 1 | 115 | 1092 | 2 | 173 | 1496 |
+| `blood/publish` | 1 | 147 | 985 | 0 | 0 | 0 | 1 | 147 | 985 |
+| `blood/support` | 1 | 32 | 266 | 1 | 37 | 414 | 2 | 69 | 680 |
+| `blood` | 2 | 41 | 256 | 0 | 0 | 0 | 2 | 41 | 256 |
+
+15 largest production files:
+
+| Rank | File | Lines | Tokens |
+|---:|---|---:|---:|
+| 1 | `blood/cli/items/ci_item_projection.blood` | 854 | 10043 |
+| 2 | `blood/areas/exporter.blood` | 772 | 7278 |
+| 3 | `blood/catalog/builder.blood` | 769 | 7152 |
+| 4 | `blood/catalog/catalog.blood` | 836 | 7143 |
+| 5 | `blood/gems/sections.blood` | 622 | 6917 |
+| 6 | `blood/tables/tables.blood` | 721 | 6540 |
+| 7 | `blood/game/game.blood` | 561 | 6160 |
+| 8 | `blood/cli/skills/cli_skill.blood` | 596 | 6125 |
+| 9 | `blood/cli/render/stat_render.blood` | 519 | 5945 |
+| 10 | `blood/cli/mods_passives/cmp_mod_export.blood` | 468 | 5519 |
+| 11 | `blood/formats/keyvalues.blood` | 637 | 5492 |
+| 12 | `blood/cli/maps_batch/modules_families.blood` | 566 | 5400 |
+| 13 | `blood/cli/maps_batch/batch_families.blood` | 449 | 5380 |
+| 14 | `blood/source/source.blood` | 659 | 5258 |
+| 15 | `blood/gems/stats.blood` | 494 | 4855 |
+
+10 largest test files:
+
+| Rank | File | Lines | Tokens |
+|---:|---|---:|---:|
+| 1 | `blood/gems/gem_pipeline_tests.blood` | 644 | 8597 |
+| 2 | `blood/cli/mods_passives/cli_mod_passive_tests.blood` | 581 | 5783 |
+| 3 | `blood/cli/maps_batch/batch_families_tests.blood` | 406 | 4941 |
+| 4 | `blood/cli/core/route_driver_tests.blood` | 393 | 4889 |
+| 5 | `blood/game/reader_tests.blood` | 411 | 4268 |
+| 6 | `blood/cli/items/cli_item_tests.blood` | 369 | 3589 |
+| 7 | `blood/cli/maps_batch/cli_map_module_batch_tests.blood` | 346 | 3492 |
+| 8 | `blood/tables/tables_tests.blood` | 322 | 3188 |
+| 9 | `blood/game/game_tests.blood` | 308 | 2978 |
+| 10 | `blood/bench/bench_tests.blood` | 284 | 2950 |
+
 ## Removed in round 14
 
 - Modules: `blood/browser`, `blood/patch_report`, `blood/maintainer` and their
@@ -134,12 +245,15 @@ estimate; the round 15 row is the real lexer measurement required from now on.
 | Baseline round 14 (`627c04a3f`) | 40,116 (206 files) | 14,151 (154 files) | 54,267 | 507,350 |
 | Round 15 (`refactor/blood`) | 40,292 (206 files) | 14,151 (154 files) | 54,443 | 508,740 |
 | Round 16 (`refactor/blood`) | 40,697 (208 files) | 14,309 (155 files) | 55,006 | 515,131 |
+| Round 17 (`78b628758`) | 40,581 (208 files) | 14,304 (155 files) | 54,885 | 513,979 |
 | Change (round 16 vs 15) | +405 (+1.0%) | +158 (+1.1%) | +563 (+1.0%) | +6,391 (+1.3%) |
+| Change (round 17 vs 16) | -116 (-0.3%) | -5 (-0.03%) | -121 (-0.2%) | -1,152 (-0.2%) |
 
 The round 15 row documents the typed views, schema-index parser and header
 bridge; data rows dropped by 6,642 and three old TSV files were deleted. The
 round 16 row adds the SchemaStore service, publish skeleton and stat data files;
-the `100k` token goal is not met yet.
+the round 17 row is the first net cut after those two increases. The `100k`
+token goal is not met yet.
 
 ## Tree before and after
 
@@ -173,34 +287,38 @@ moved the top-level table CLI to `blood/cli/table.blood` with `run_table`.
 
 ## Paired timings
 
-Old binary: `/tmp/r16base/blood/pypoe_blood`, built in a detached worktree at
-round 16 baseline `3014419ff`. New binary: `blood/pypoe_blood` built at this
-round. Run from the repository root with the golden `LD_LIBRARY_PATH`. Pairs
-alternate old/new order on the same machine; shared-VM wall jitter is about 5-10%.
-Medians are 3-21 runs per side (21 for the two shortest routes, 11 for the
-medium routes, 9 for item/mod/passive, 3 for gem inspect).
+Old binary: `/tmp/r17base/blood/pypoe_blood`, built in a detached worktree at
+round 17 baseline `65aacf38f`. New binary: `blood/pypoe_blood` built at this
+round (`78b628758`). Run from the repository root with the golden
+`LD_LIBRARY_PATH`. Pairs alternate old/new order on the same machine; the shared
+VM was noisy this round (old-vs-old medians varied by up to 10%), so the final
+medians were taken with both binaries pinned to one CPU. Values below are 21
+alternating runs per side; the table route was confirmed with 41 runs (70/70 ms)
+and item PoE 2 with a 21-run rerun (517/510 ms).
 
 | Real-data route | Old wall (ms) | New wall (ms) | Change |
 |---|---:|---:|---:|
-| `table export --game 1 ... ItemClasses` (21 runs) | 55 | 56 | +2% |
-| `mod export --game 1 ... --id Strength1` (9 runs) | 338 | 331 | -2% |
-| `item export --game 1 ... --filter-id Fireball` (9 runs) | 396 | 394 | -1% |
-| `passive export --game 2 ... --id attributes1` (11 runs) | 515 | 501 | -3% |
-| `mod export --game 2 ... --id Strength1` (11 runs) | 394 | 371 | -6% |
-| `gem find --game 2 ... Fire` (11 runs) | 97 | 85 | -12% |
-| `gem inspect --game 2 ... Fireball` (3 runs) | 385 | 382 | -1% |
-| `module export tags ...` (21 runs) | 64 | 65 | +2% |
+| `table export --game 1 ... ItemClasses` (41 runs) | 70 | 70 | 0% |
+| `mod export --game 1 ... --id Strength1` (21 runs) | 449 | 409 | -9% |
+| `item export --game 1 ... --filter-id SkillGemFireball` (21 runs) | 490 | 491 | 0% |
+| `item export --game 2 ... --filter-id Fireball` (21 runs) | 517 | 510 | -1% |
+| `passive export --game 2 ... --id attributes1` (21 runs) | 729 | 727 | 0% |
+| `mod export --game 2 ... --id Strength1` (21 runs) | 517 | 503 | -3% |
+| `gem find --game 2 ... Fire` (21 runs) | 101 | 100 | -1% |
+| `gem inspect --game 2 ... Fireball` (21 runs) | 547 | 549 | 0% |
+| `module export tags ...` (21 runs) | 93 | 92 | -1% |
 
-Short routes are at the 1-2 ms timer resolution; the two +1 ms pairs are within
-shared-VM jitter. No measured route is materially slower, and the long gem/mod
-routes improve.
+The item route improves or stays equal after the guarded row predicate; the
+guard also removed the per-row helper overhead that initially cost up to 40 ms.
+Short routes are at the 1-2 ms timer resolution, and no measured route is slower
+beyond shared-VM jitter.
 
 ## Needs from Fábio
 
 - Give the push token `workflow` scope so `.github/workflows/pr.yml` can call
   `tools/blood/ci.sh golden` instead of its current `parity` alias.
-- Confirm the next round order: item, mod, quantifier, skill, CLI merge and
+- Confirm the next round order: mod area, quantifier, skill, CLI merge and
   tests-as-data; the remaining table mapped-byte borrow still needs a 0.0.30
   way to return a view field without the four documented copy wrappers.
-- The code size is at 515,131 tokens after round 16; the `100k` goal still
-  needs larger cuts in later rounds.
+- The code size is at 513,979 tokens after round 17 (-1,152); the token map is
+  committed and the `100k` goal still needs larger cuts in later rounds.

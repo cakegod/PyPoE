@@ -18,24 +18,6 @@ pub struct MonsterRowsRequest {
     pub rows: Vec<i64> = Vec.new<i64>()
 }
 
-pub struct MonsterDraft {
-    pub label: str = ""
-    pub body: str = ""
-    pub hold: str = ""
-    pub lua: bool = false
-}
-
-pub struct MonsterDrafts {
-    pub pages: Vec<MonsterDraft> = Vec.new<MonsterDraft>()
-}
-
-pub struct MonsterBatch {
-    pub stream: str = ""
-    pub pages: i64 = 0i64
-    pub held: i64 = 0i64
-    pub local: i64 = 0i64
-}
-
 // The temporary Python selection adapter supplies client row IDs, not names.
 pub fn monster_parse_rows(
     game_id: str,
@@ -181,13 +163,6 @@ fn mn_int_opt(t: pypoe_blood.game.Table, row: i64, field: str) -> (i64, bool) {
     let xs = t.cells(row, col)
     if xs.count == 0i64 || xs.missing(0i64) { return (0i64, false) }
     (xs.integer(0i64), true)
-}
-
-fn mn_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
-    let col = t.column(field)
-    if col.size == 0i64 { return -1i64 }
-    let xs = t.cells(row, col)
-    if xs.count == 0i64 || xs.missing(0i64) { -1i64 } else { xs.integer(0i64) }
 }
 
 pub fn monster_filename(value: str) -> str {

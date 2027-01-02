@@ -6,15 +6,6 @@ namespace pypoe_blood.root
 // contract pieces typed and testable, and reports the missing projector as a
 // RootError instead of silently emitting incomplete rows.
 
-@derive(Copy)
-pub struct Parts {
-    pub req: i64 = -1i64
-    pub weapon: i64 = -1i64
-    pub shield: i64 = -1i64
-    pub armour: i64 = -1i64
-    pub flask: i64 = -1i64
-}
-
 pub fn item_path(id: i64, lang: str, table: str) -> str {
     let locale = if lang == "English" || lang.len() == 0u64 { "" } else { "$lang/" }
     let prefix = if id == 1i64 { "Data/" } else { "Data/Balance/" }

@@ -5,8 +5,6 @@ namespace pypoe_blood.maintainer
 
 pub struct CargoOrder { pub owner: i32 = 0, pub field: str = "", pub descending: bool = false }
 
-pub struct CargoOperand { pub owner: i32 = 0, pub field: str = "" }
-
 pub struct CargoFilter {
     pub owner: i32 = 0,
     pub field: str = "",
@@ -225,11 +223,4 @@ pub fn cargo_sample_key_status(p: CargoIntent, s: CargoSample) -> str {
     if s.matching_rows == 0i64 { return "no_rows" }
     if s.matching_rows == 1i64 { return "unique_in_sample" }
     "duplicate_in_sample"
-}
-
-pub fn plan_cargo_query(c: Corpus, intent: CargoIntent, wiki_facts: str, evidence: str) -> Option<str> {
-    if !cargo_intent_valid(intent) || !coverage_inputs(wiki_facts, evidence) { return Option.None }
-    if c.pages.len() == 0u64 || intent.select.len() == 0u64 { return Option.None }
-    let out = "{\"format\":\"maintainer.cargo_query_plan.v1\",\"valid\":true,\"tables\":${intent.tables.len()},\"columns\":${intent.select.len()},\"limit\":${intent.limit}}"
-    Option.Some(out)
 }

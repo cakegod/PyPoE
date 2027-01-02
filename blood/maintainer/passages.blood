@@ -3,18 +3,12 @@
 namespace pypoe_blood.maintainer
 
 pub const context_max_bytes: i64 = 16i64 * 1024i64 * 1024i64
-pub const context_max_snapshot: i64 = 64i64 * 1024i64 * 1024i64
 pub const context_max_batch: i64 = 512i64 * 1024i64 * 1024i64
-pub const context_max_page: i64 = 4i64 * 1024i64 * 1024i64
-pub const passage_max_bytes: i64 = 4096i64
-pub const passage_max_lines: i64 = 9i64
-pub const passage_radius: i64 = 2i64
 
 @derive(Copy, Eq)
 pub enum SourceStatus { Game, Uncited, Missing, Stale, Metadata, OutOfRange, NotReproduced, Oversized, Present, Budget }
 
 pub const confidence_labels: [str; 3] = ["direct", "candidate", "unresolved"]
-pub const revision_labels: [str; 4] = ["matched", "unverified", "conflict", "missing"]
 
 pub struct PassageHit {
     pub row: str = ""
@@ -36,42 +30,6 @@ pub struct Passage {
     pub offset: i64 = 0i64
     pub size: i64 = 0i64
     pub emitted: i64 = 0i64
-}
-
-@derive(Copy)
-pub struct Window {
-    pub first: i64 = 0i64
-    pub last: i64 = 0i64
-    pub passage: i64 = 0i64
-}
-
-@derive(Copy)
-pub struct ReviewedClaim {
-    pub confidence: u8 = 0u8
-    pub revision_status: u8 = 0u8
-}
-
-@derive(Copy)
-pub struct ContextRevision {
-    pub revision: i64 = 0i64
-    pub conflict: bool = false
-}
-
-@derive(Copy)
-pub struct PackCounts {
-    pub facts: i64 = 0i64
-    pub passages: i64 = 0i64
-    pub source_rows: i64 = 0i64
-    pub metadata_rows: i64 = 0i64
-    pub unavailable: i64 = 0i64
-    pub budget: i64 = 0i64
-}
-
-pub struct PassageContext {
-    pub hits: Vec<PassageHit> = Vec.new<PassageHit>()
-    pub passages: Vec<Passage> = Vec.new<Passage>()
-    pub counts: PackCounts = PackCounts {}
-    pub valid: bool = false
 }
 
 pub fn context_title(title: str) -> bool {

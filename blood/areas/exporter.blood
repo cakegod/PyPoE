@@ -142,31 +142,6 @@ fn area_finish(mut body: str, lua: bool) {
     if lua { body.push("}") } else { body.push("}}") }
 }
 
-fn ar_single_line(mut out: str, value: str) {
-    let hex = "0123456789abcdef"
-    for i in 0u64..value.len() {
-        let c = value.byte(i)
-        if c == 10u8 { out.push("\\n")
-        } else if c == 13u8 { out.push("\\r")
-        } else if c == 9u8 { out.push("\\t")
-        } else if c < 32u8 || c == 127u8 {
-            out.push("\\x")
-            ar_push_byte(mut out, hex.byte((c / 16u8).to_u64()))
-            ar_push_byte(mut out, hex.byte((c % 16u8).to_u64()))
-        } else {
-            ar_push_byte(mut out, c)
-        }
-    }
-}
-
-fn ar_count_text(mut out: str, n: i64) {
-    let digits = "${n}"
-    for i in 0u64..digits.len() {
-        if i > 0u64 && (digits.len() - i) % 3u64 == 0u64 { out.push(",") }
-        ar_push_byte(mut out, digits.byte(i))
-    }
-}
-
 fn ar_py_repr(mut out: str, value: str) {
     let single = value.contains("'")
     let double = value.contains("\"")
@@ -185,14 +160,6 @@ fn ar_py_repr(mut out: str, value: str) {
         }
     }
     ar_push_byte(mut out, quote)
-}
-
-pub fn area_add_draft(mut out: AreaDrafts, id: str, body: str, hold: str, lua: bool) {
-    let name = area_filename(id)
-    let label = "area_${name}${if lua { ".lua" } else { ".txt" }}"
-    out.labels.push(label)
-    out.bodies.push(body.clone())
-    let _ = hold
 }
 
 fn ar_json_escape(mut out: str, value: str) {

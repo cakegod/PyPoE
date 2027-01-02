@@ -99,39 +99,10 @@ pub fn topic_rules(topic: str, spawn_count: i64, generation_count: i64) -> RuleB
 @derive(Eq, Copy)
 pub enum CellMatch { Absent, Value, Disagreement }
 
-/// Compare one draft text with a DAT cell and scale, returning the audit
-/// outcome used by the summary counters.
-pub fn audit_cell(value: str, cells: pypoe_blood.game.Cells, element: i64, scale: i64) -> CellMatch {
-    if element < 0i64 || element >= cells.count || cells.missing(element) { return .Absent }
-    if pypoe_blood.profiling.matches_number(value, cells.integer(element), scale) { return .Value }
-    .Disagreement
-}
-
 /// Apply the gem requirement-weight rule: a percent attribute is stored as a
 /// share of the three weights; compare with `weight * 100 / total`.
 pub fn audit_attribute_weight(value: str, weight: i64, total: i64) -> CellMatch {
     if total <= 0i64 { return .Disagreement }
     if pypoe_blood.profiling.matches_number(value, weight * 100i64 / total, 1i64) { return .Value }
     .Disagreement
-}
-
-@derive(Copy)
-pub struct AuditSummary {
-    pub matched: i64 = 0i64
-    pub disagreed: i64 = 0i64,
-    pub no_source: i64 = 0i64,
-    pub covered: i64 = 0i64,
-}
-
-pub fn record_audit(mut summary: AuditSummary, outcome: CellMatch) -> AuditSummary {
-    match outcome {
-        .Value => summary.matched += 1i64,
-        .Disagreement => summary.disagreed += 1i64,
-        .Absent => summary.no_source += 1i64,
-    }
-    summary
-}
-
-pub fn audit_summary_line(topic: str, drafts: i64, summary: AuditSummary) -> str {
-    "audit_summary\t${topic}\tdrafts\t${drafts}\tcovered\t${summary.covered}\tmatched\t${summary.matched}\tdisagreed\t${summary.disagreed}\tno_source\t${summary.no_source}"
 }

@@ -115,25 +115,3 @@ pub fn variant_index(mut index: VariantIndex, raw: str, build: str, sha256: str,
     index.ready = true
     true
 }
-
-pub fn variant_page(mut audit: VariantAudit, title: str, ns: i64, pageid: i64, latest: i64,
-    revision: i64, model: str, content: str) -> bool {
-    if audit.failed || latest < 0i64 || (latest > 0i64 && latest < revision) { return false }
-    if content.len() > 1048576u64 || title.len() == 0u64 { return false }
-    if audit.ids.lookup(pageid).is_some() || audit.revisions.lookup(revision).is_some() ||
-        audit.titles.lookup(title.clone()).is_some() {
-        audit.failed = true
-        return false
-    }
-    audit.titles.insert(title.clone(), true)
-    audit.ids.insert(pageid, true)
-    audit.revisions.insert(revision, true)
-    if ns != 0i64 || model != "wikitext" { return true }
-    if !pypoe_blood.source.valid_utf8(std.bytes.of_str(content).view_of()) {
-        audit.failed = true
-        return false
-    }
-    // The conservative game mapper and claim conflict checks are downstream.
-    audit.arena.push("${title}\t${pageid}\t${revision}\n")
-    true
-}

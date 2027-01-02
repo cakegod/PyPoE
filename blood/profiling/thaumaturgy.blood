@@ -1,8 +1,0 @@
-// Goose source: goose/profiling/thaumaturgy.goose
-// Ported core declarations; the full Goose editor pipeline is tracked in the report.
-namespace pypoe_blood.profiling
-pub struct QualityRow { pub id: str = "", pub name: str = "", pub skill: str = "", pub text: str = "" }
-
-pub fn matches_skill(row: QualityRow, other: QualityRow) -> bool {
-    (row.id == other.id && row.id.len() > 0u64) || (row.skill.len() > 0u64 && row.skill == other.skill)
-}

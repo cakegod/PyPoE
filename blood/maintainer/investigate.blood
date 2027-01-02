@@ -4,7 +4,6 @@ namespace pypoe_blood.maintainer
 
 pub const investigation_max_queries: i64 = 32i64
 pub const investigation_max_rows: i64 = 1000i64
-pub const investigation_max_prose: i64 = 4i64
 pub const investigation_max_request_bytes: i64 = 32768i64
 
 pub struct InvestigationQuery {
@@ -12,21 +11,6 @@ pub struct InvestigationQuery {
     pub prose_query: str = ""
     pub limit: i64 = 0i64
     pub prose_limit: i64 = 0i64
-}
-
-pub struct InvestigationTrace {
-    pub route: str = ""
-    pub evidence: i64 = 0i64
-    pub ready: i64 = 0i64
-}
-
-@derive(Copy)
-pub struct InvestigationState {
-    pub first: i64 = 0i64
-    pub count: i64 = 0i64
-    pub ok: bool = false
-    pub truncated: bool = false
-    pub match_count: i64 = 0i64
 }
 
 pub fn investigation_requests_valid(requests: Vec<InvestigationQuery>) -> bool {

@@ -22,31 +22,6 @@ pub struct FieldValue {
 @derive(Copy)
 pub struct DraftPosition { pub number: i64 = 0, pub offset: i64 = 0 }
 
-pub struct FieldRecord {
-    pub key: str = "",
-    pub old: str = "",
-    pub fresh: str = "",
-    pub old_pos: DraftPosition = DraftPosition {},
-    pub new_pos: DraftPosition = DraftPosition {},
-    pub page: i32 = -1i32,
-    pub matches: i32 = 0,
-    pub direct: bool = false,
-    pub partial: i32 = -1i32,
-    pub partial_matches: i32 = 0,
-    pub next_base: i32 = -1i32,
-}
-
-pub struct FieldWikiPage {
-    pub title: str = "",
-    pub pageid: i64 = 0,
-    pub latest: i64 = 0,
-    pub revision: i64 = 0,
-    pub offset: i64 = 0,
-    pub size: i64 = 0,
-    pub reason: str = "",
-    pub digest: str = "",
-}
-
 pub struct FieldCoverage {
     pub records: i64 = 0,
     pub additions: i64 = 0,

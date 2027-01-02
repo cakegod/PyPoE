@@ -66,11 +66,6 @@ pub fn browser_row(mut out: str, row: BrowserRow) {
     out.push("}")
 }
 
-priv fn browser_row_no_file(mut out: str, labels: (str, str, str, str, str)) {
-    let (name, kind, detail, note, body) = labels
-    browser_row(mut out, BrowserRow { name: name.clone(), kind: kind.clone(), detail: detail.clone(), note: note.clone(), body: body.clone(), file: "" })
-}
-
 // Catalog rows for `browser_local` are supplied by the gems and equipment
 // layers. This assembles the final page around the catalog marker; the root
 // CLI supplies the live catalog JSON and optional local rows.

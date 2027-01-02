@@ -124,18 +124,6 @@ pub fn Identities.identity(ids: Identities, node: i64) -> str {
     std.text.from_utf8_slice(ids.text.view_of()[at..ids.ends[node.to_u64()].to_u64()]) ?? ""
 }
 
-pub fn Identities.resolve(ids: Identities, base: i64, rows: i64, key: str) -> i64 {
-    let hit: i64 = -1i64
-    if key.len() == 0u64 { return hit }
-    for row in 0u64..rows.to_u64() {
-        let node = base + row.to_i64()
-        if ids.identity(node) != key { continue }
-        if hit >= 0i64 { return -2i64 }
-        hit = node
-    }
-    hit
-}
-
 pub struct Input {
     pub path: str = "",
     pub rows: i64 = -1i64,
@@ -144,56 +132,6 @@ pub struct Input {
     pub block_id: str = "",
     pub offset: i64 = 0i64,
     pub size: i64 = 0i64,
-}
-
-pub struct Totals {
-    pub records: i64 = 0i64,
-    pub columns: i64 = 0i64,
-    pub unknown: i64 = 0i64,
-    pub cells: i64 = 0i64,
-    pub values: i64 = 0i64,
-    pub nulls: i64 = 0i64,
-    pub elements: i64 = 0i64,
-    pub malformed: i64 = 0i64,
-    pub declared: i64 = 0i64,
-    pub unavailable: i64 = 0i64,
-    pub checked: i64 = 0i64,
-    pub invalid: i64 = 0i64,
-}
-
-@derive(Copy)
-pub struct Span { pub start: i64 = 0i64, pub end: i64 = 0i64, pub same: i64 = -1i64, pub from: i64 = 0i64, pub until: i64 = 0i64 }
-
-pub struct History {
-    pub mapping: Vec<i64> = [],
-    pub ends: Vec<i64> = [],
-    pub moves: Vec<i64> = [],
-    pub spans: Vec<Span> = [],
-    pub stable: Vec<i64> = [],
-}
-
-@derive(Copy)
-pub struct IdentityField { pub unique: bool = false, pub target: i64 = -1i64 }
-
-pub struct Patch {
-    pub review_seeds: Vec<i64> = [],
-    pub quality_ok: bool = false,
-    pub quality: Vec<i64> = [],
-    pub poe2: bool = false,
-    pub levels: Vec<bool> = [],
-    pub sets: Vec<bool> = [],
-    pub owners: Vec<i64> = [],
-    pub ready: Vec<bool> = [],
-    pub seeds: Vec<i64> = [],
-    pub bases: Vec<i64> = [],
-    pub added: i64 = 0i64,
-    pub removed: i64 = 0i64,
-    pub edited: i64 = 0i64,
-    pub moved: i64 = 0i64,
-    pub values: i64 = 0i64,
-    pub links: i64 = 0i64,
-    pub opaque: i64 = 0i64,
-    pub skipped: i64 = 0i64,
 }
 
 pub struct Finding {
@@ -205,21 +143,6 @@ pub struct Finding {
     pub invalid: i64 = 0i64,
     pub minority: i64 = 0i64,
     pub values: i64 = 0i64,
-}
-
-pub struct Header {
-    pub generation: str = "",
-    pub game_id: i64 = 0i64,
-    pub patch: str = "",
-    pub schema: str = "",
-    pub graph: str = "",
-    pub archive: str = "",
-    pub listing: str = "",
-    pub coverage: str = "",
-    pub summary: str = "",
-    pub links: i64 = 0i64,
-    pub opened: i64 = 0i64,
-    pub inventory: str = "",
 }
 
 pub struct View {
@@ -247,79 +170,4 @@ pub fn kind_of(table: str) -> str {
     if table == "Quest.dat" { return "Quest" }
     if table == "Tags.dat" { return "Tag" }
     table.clone()
-}
-
-pub fn collect_ids(mut ids: Identities, t: pypoe_blood.game.Table) {
-    let c = t.column("Id")
-    for row in 0u64..t.count.to_u64() {
-        let r = row.to_i64()
-        if !c.many && c.kind == pypoe_blood.game.Kind.Text {
-            let key = t.text(r, c)
-            if key.1 { ids.record(key.0); continue }
-        } else if !c.many && (c.kind == pypoe_blood.game.Kind.Unsigned || c.kind == pypoe_blood.game.Kind.Signed) {
-            let x = t.cells(r, c)
-            if x.count > 0i64 && !x.missing(0i64) {
-                let n = x.integer(0i64)
-                if c.kind == pypoe_blood.game.Kind.Unsigned {
-                    let u = if n < 0i64 { 0u64 } else { n.to_u64() }
-                    ids.record("$u")
-                } else {
-                    ids.record("$n")
-                }
-                continue
-            }
-        }
-        ids.record("")
-    }
-}
-
-pub fn cell_json(t: pypoe_blood.game.Table, row: i64, c: pypoe_blood.game.Column) -> str {
-    let out = ""
-    let xs = t.cells(row, c)
-    if xs.count == 0i64 || xs.kind == pypoe_blood.game.Kind.Invalid { return "null" }
-    let many = c.many
-    if many { out.push("[") }
-    for i in 0i64..xs.count {
-        if i > 0i64 { out.push(",") }
-        let at = i
-        if xs.kind == pypoe_blood.game.Kind.Text {
-            let text = t.string_at(xs.integer(at))
-            if text.1 { out.push(k_quote(text.0)) } else { out.push("null") }
-        } else if xs.missing(at) {
-            out.push("null")
-        } else if xs.kind == pypoe_blood.game.Kind.Float {
-            let n = xs.number(at)
-            out.push(k_float_text(n.0))
-        } else {
-            out.push("${xs.integer(at)}")
-        }
-    }
-    if many { out.push("]") }
-    out
-}
-
-fn k_layout_checked(spec: pypoe_blood.game.TableSpec, word: i64) -> Vec<pypoe_blood.game.Column> {
-    let columns = try {
-        pypoe_blood.game.layout(spec.description, word, spec.name)?
-    } catch {
-        pypoe_blood.game.GameError.Failure { .. } => return []
-    }
-    columns
-}
-
-fn k_word(path: str) -> i64 {
-    if path.ends_with(".dat") { 4i64 } else { 8i64 }
-}
-
-fn k_table_bytes(spec: pypoe_blood.game.TableSpec, bytes: [u8], word: i64) -> pypoe_blood.game.Table {
-    let columns = k_layout_checked(spec, word)
-    if columns.len() == 0u64 && spec.description.len() > 0u64 {
-        return pypoe_blood.game.Table { data: [], columns: [], word: word, count: 0i64, width: 0i64, base: 0i64 }
-    }
-    pypoe_blood.game.open_dat(bytes, columns, word)
-}
-
-fn k_table(spec: pypoe_blood.game.TableSpec, bytes: str, word: i64) -> pypoe_blood.game.Table {
-    let bs: [u8] = bytes
-    k_table_bytes(spec, bs, word)
 }

@@ -16,41 +16,6 @@ pub struct InvalidationCapture {
     pub raw: str = ""
 }
 
-@derive(Copy)
-pub struct InvalidationPath {
-    pub depth: i64 = -1i64
-    pub via: i64 = -1i64
-    pub fact: i64 = -1i64
-    pub seed: i64 = -1i64
-    pub strength: i64 = 2i64
-}
-
-@derive(Copy)
-pub struct InvalidationReview {
-    pub pageid: i64 = 0i64
-    pub old_node: i64 = -1i64
-    pub new_node: i64 = -1i64
-    pub old_observed: i64 = -1i64
-    pub new_observed: i64 = -1i64
-    pub depth: i64 = 2147483647i64
-}
-
-@derive(Copy)
-pub struct InvalidationObserved {
-    pub capture: i64 = 0i64
-    pub target: i64 = 0i64
-    pub seed: i64 = 0i64
-    pub timed: bool = false
-}
-
-pub struct InvalidationSide {
-    pub paths: Vec<InvalidationPath> = Vec.new<InvalidationPath>()
-    pub observed: Vec<InvalidationObserved> = Vec.new<InvalidationObserved>()
-    pub unbound: i64 = 0i64
-    pub excluded: i64 = 0i64
-    pub depth_withheld: i64 = 0i64
-}
-
 pub fn invalidation_role(role: str) -> bool {
     plan_wiki_entity(role) && role != "Page:" || role == "invokes" || role == "loads_module"
         || role == "requires" || role == "populated_by" || role == "loads_stylesheet"

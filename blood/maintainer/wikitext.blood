@@ -32,8 +32,6 @@ pub struct WikiFrame {
     pub top: bool = false
 }
 
-pub struct WikiScope { pub name: str, pub line: i64 }
-
 @derive(Copy)
 pub struct WikiArgument {
     pub start: i64
@@ -47,11 +45,6 @@ pub struct WikiArgument {
 }
 
 // ------------------------------ text helpers ------------------------------
-
-pub fn m_byte(s: str, at: i64) -> u8 {
-    if at < 0i64 || at.to_u64() >= s.len() { return 0u8 }
-    s.byte(at.to_u64())
-}
 
 pub fn m_is_space(c: u8) -> bool { c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8 }
 
@@ -106,15 +99,6 @@ pub fn m_parse_int(s: str) -> (i64, bool) {
         at += 1u64
     }
     (if negative { -n } else { n }, true)
-}
-
-pub fn m_join(xs: [str], sep: str) -> str {
-    let out: str = ""
-    for i in 0..xs.len() {
-        if i > 0u64 { out.push(sep) }
-        out.push(xs[i])
-    }
-    out
 }
 
 // --------------------------- MediaWiki helpers ---------------------------
@@ -226,12 +210,6 @@ pub fn wiki_opaque(text: str, start: i64, identity_only: bool = false) -> i64 {
     text.len().to_i64() + 1i64
 }
 
-pub fn wiki_lines(text: str) -> i64 {
-    let n: i64 = 0i64
-    for i in 0u64..text.len() { if text.byte(i) == 10u8 { n += 1i64 } }
-    n
-}
-
 pub fn wiki_redirect(text: str) -> i64 {
     let at: u64 = 0u64
     if text.len() >= 3u64 && text.byte(0u64) == 239u8 && text.byte(1u64) == 187u8 && text.byte(2u64) == 191u8 { at = 3u64 }
@@ -280,19 +258,6 @@ pub fn wiki_remove_comments(raw: str) -> str {
         } else { out.push("${raw[at..at + 1u64]}"); at += 1u64 }
     }
     out
-}
-
-pub fn wiki_static_title(raw: str) -> bool {
-    if raw.len() == 0u64 || raw.len() > 1024u64 { return false }
-    if raw.starts_with(":") || raw.ends_with(":") { return false }
-    if m_contains(raw, "{{") || m_contains(raw, "}}") || m_contains(raw, "[[") { return false }
-    for i in 0u64..raw.len() {
-        let c = raw.byte(i)
-        if c < 32u8 || c == 127u8 || c == 91u8 || c == 93u8 || c == 123u8 || c == 125u8 || c == 124u8 || c == 60u8 || c == 62u8 {
-            return false
-        }
-    }
-    true
 }
 
 /// Iterative lexical walk. Malformed constructs are reported through
@@ -403,8 +368,6 @@ fn m_split_head(text: str, start: i64, end: i64) -> i64 {
     if pipe >= 0i64 { pipe } else { end }
 }
 
-fn wiki_trim_slice(s: str) -> str { m_trim(s) }
-
 pub fn each_argument(text: str, span: WikiSpan) -> Vec<WikiArgument> {
     let result: Vec<WikiArgument> = Vec.new<WikiArgument>()
     let at: u64 = span.head_end.to_u64() + 1u64
@@ -437,19 +400,6 @@ pub fn each_argument(text: str, span: WikiSpan) -> Vec<WikiArgument> {
         at += 1u64
     }
     result
-}
-
-pub fn wiki_template_parameters(raw: str) -> (bool, bool) {
-    let spans = wiki_spans(raw, false)
-    let valid = true
-    let alias_valid = true
-    for span in spans {
-        if span.kind == .Template {
-            let head = "${raw[span.head_start.to_u64()..span.head_end.to_u64()]}"
-            if !wiki_title_chars(m_trim(head)) { return (false, false) }
-        }
-    }
-    (valid, alias_valid)
 }
 
 pub fn wiki_title_chars(raw: str) -> bool {

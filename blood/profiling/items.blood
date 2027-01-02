@@ -1,9 +1,6 @@
 // Goose source: goose/profiling/items.goose (draft/index helpers)
 namespace pypoe_blood.profiling
 
-@derive(Copy)
-pub struct ComponentEdit { pub owner: i32 = 0i32, pub before: i32 = 0i32, pub after: i32 = 0i32, pub field: i32 = 0i32 }
-
 pub struct DraftFields {
     pub names: Vec<str> = Vec.new<str>()
     pub values: Vec<str> = Vec.new<str>()

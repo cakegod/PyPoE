@@ -219,19 +219,6 @@ pub fn Graph.each_in(g: Graph, node: i64) -> Vec<Edge> {
     result
 }
 
-/// Compare fact multisets and list affected dependents.
-pub fn Snapshot.differences(s: Snapshot, other: Snapshot, side: str, mut delta: Vec<u8>) {
-    for i in 0u64..s.records.len() {
-        let row = s.records[i]
-        let n = s.occurrences[i]
-        for j in 0u64..other.records.len() {
-            if other.records[j] == row { n -= other.occurrences[j] }
-        }
-        if n <= 0i64 { continue }
-        delta.push_str("$side\t$n\t$row\n")
-    }
-}
-
 pub fn each_record(text: str, kind: str, on_record: (str, str, Vec<str>) -> bool) -> bool {
     if p_trim(text).len() == 0u64 { return false }
     let open = if kind == "mod" { "{{Mod" } else if kind == "item" { "{{Item" } else if kind == "gem" { "{{Gem" } else if kind == "passive" { "{{Passive skill" } else { "{{${kind}" }

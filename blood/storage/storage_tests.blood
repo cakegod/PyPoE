@@ -9,15 +9,6 @@ fn st_push_u64(mut out: Vec<u8>, value: u64) {
     out.push_u64_le(value)
 }
 
-fn st_push_name(mut out: Vec<u8>, name: str, width: i64) {
-    // Fixed 32-byte record name slot (8 UTF-32 units for v4, 16 UTF-16 units for v2).
-    let units: i64 = if width == 4i64 { 8i64 } else { 16i64 }
-    for i in 0..units {
-        let c: u32 = if i.to_u64() < name.len() { name.byte(i.to_u64()).to_u32() } else { 0u32 }
-        if width == 4i64 { st_push_u32(mut out, c) } else { out.push_u16_le(c.to_u16()) }
-    }
-}
-
 fn st_patch_u32(mut out: Vec<u8>, at: u64, value: u32) {
     out.put_u32_le(at, value)
 }

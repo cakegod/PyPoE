@@ -247,17 +247,6 @@ pub fn identity_lookup(index: IdentityIndex, scope: str, key: str) -> IdentityMa
     }
 }
 
-pub fn identity_evidence(index: IdentityIndex, record: i64, on_occurrence: |IdentityOccurrence| -> ()) -> bool {
-    if index.failed || record < 0i64 || record >= index.records.len().to_i64() { return false }
-    let i: i64 = index.records[record.to_u64()].first
-    while i >= 0i64 {
-        let e = index.occurrences[i.to_u64()].clone()
-        on_occurrence(e.clone())
-        i = e.next
-    }
-    true
-}
-
 pub fn identity_compare(index: IdentityIndex, left: i64, right: i64) -> IdentityOwnerStatus {
     if index.failed || left < 0i64 || left >= index.records.len().to_i64()
         || right < 0i64 || right >= index.records.len().to_i64() {

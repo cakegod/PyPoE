@@ -6,15 +6,6 @@ namespace pypoe_blood.maintainer
 pub const max_fact_bytes: i64 = 134217728i64
 pub const max_fact_rows: i64 = 2000000i64
 pub const max_row_bytes: i64 = 65536i64
-pub const max_seeds: i64 = 8i64
-pub const max_visits: i64 = 64i64
-pub const max_links: i64 = 16i64
-pub const max_literals: i64 = 8i64
-pub const max_hops: i64 = 6i64
-pub const max_queries: i64 = 100i64
-pub const max_batch_rows: i64 = 10000i64
-pub const retrieval_header: str = "rank\tdistance\tmatched_entity\tmatch_kind\tmatch_count\tsource\tpredicate\ttarget\torigin\tpage\trevision\tline\tclaim_confidence\tconfidence\trevision_status\tcoverage\n"
-pub const evidence_header: str = "source\trelation\ttarget\tpage\trevision\tline\tconfidence"
 
 @derive(Copy, Eq)
 pub enum RetrievalIntent { Default, Schema, Code, Game, Acquisition, Style, Usage, Links }
@@ -92,22 +83,6 @@ pub fn edge_role(origin: u8, entity: str, predicate: str) -> EdgeRole {
     .Other
 }
 
-pub fn warning_literal(role: str) -> bool {
-    role == "unresolved" || role == "game identity unresolved" || role.ends_with("_unresolved")
-}
-
-pub fn warning_relevant(role: str, intent: RetrievalIntent) -> bool {
-    if intent == .Default || role == "unresolved" { return true }
-    if role.starts_with("cargo_") { return intent == .Schema }
-    if role == "game identity unresolved" { return intent == .Game || intent == .Acquisition }
-    if role.starts_with("css_") || role.starts_with("selector_") { return intent == .Style }
-    intent == .Code
-}
-
-pub fn experimental_page(name: str) -> bool {
-    name.starts_with("Page:") && (name.ends_with("/sandbox") || name.ends_with("/testcases"))
-}
-
 pub struct Alias { pub node: i32 = 0i32, pub text: str = "" }
 
 @derive(Copy)
@@ -120,7 +95,6 @@ pub struct Citations {
     pub confidence: u8 = 0u8
     pub revision_status: u8 = 0u8
 }
-
 
 pub struct Retrieval {
     pub input_rows: i64 = 0i64

@@ -3,22 +3,6 @@
 // Missing rows are never asserted as absent unless the inventory scope says so.
 namespace pypoe_blood.maintainer
 
-@derive(Copy)
-pub struct CoverageFamily {
-    pub ids: i64 = 0,
-    pub available: i64 = 0,
-    pub unavailable: i64 = 0,
-    pub unknown: i64 = 0,
-    pub conflicted: i64 = 0,
-}
-
-@derive(Copy)
-pub struct CoverageEntity {
-    pub family: i32 = 0,
-    pub at: i32 = 0,
-    pub len: i32 = 0,
-}
-
 pub struct CoverageReview {
     pub subject: str = "",
     pub reason: str = "",
@@ -56,13 +40,4 @@ pub fn coverage_audit(c: Corpus, game_facts: str, wiki_facts: str, evidence: str
     if c.pages.len() == 0u64 { return Option.None }
     let report = "{\"format\":\"maintainer.coverage.v1\",\"complete\":false,\"pages\":${c.pages.len()},\"limit\":${limit},\"holds\":[\"full_fact_join_not_wired\"]}"
     Option.Some(report)
-}
-
-pub fn audit_coverage(c: Corpus, game: str, wiki: str, evidence: str, limit: i64) -> Option<str> {
-    coverage_audit(c, game, wiki, evidence, limit)
-}
-
-pub fn audit_verified_coverage(c: Corpus, v: CoverageVerification, game: str, wiki: str, evidence: str, limit: i64) -> Option<str> {
-    if !coverage_binding_ok(v, coverage_corpus_binding(c), wiki, evidence) { return Option.None }
-    coverage_audit(c, game, wiki, evidence, limit)
 }

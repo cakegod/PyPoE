@@ -25,9 +25,6 @@ pub struct Logic {
     pub terms: Vec<i64> = Vec.new<i64>()
 }
 
-@derive(Copy)
-pub struct RouteCost { pub cost: i64 = -1i64, pub term: i32 = -1i32 }
-
 fn l_find(rows: [LogicRow], pred: str, x: str, y: str) -> i64 {
     for i in 0u64..rows.len() {
         if rows[i].predicate == pred && rows[i].subject == x && rows[i].object == y { return i.to_i64() }
@@ -82,32 +79,6 @@ pub fn Logic.ingest(mut db: Logic, text: str) -> bool {
         db.rows[id.to_u64()].base += 1i64
     }
     true
-}
-
-fn l_match(rule: Rule, row: LogicRow, vars: Vec<str>, vals: Vec<str>, mut nvars: Vec<str>, mut nvals: Vec<str>) -> bool {
-    for k in 0u64..2u64 {
-        let key = if k == 0u64 { rule.body[0u64].x.clone() } else { rule.body[0u64].y.clone() }
-        let value = if k == 0u64 { row.subject.clone() } else { row.object.clone() }
-        if l_is_var(key) {
-            let found = l_lookup_var(vars, key)
-            if found >= 0i64 {
-                if vals[found.to_u64()] != value { return false }
-            } else {
-                matched_push(mut nvars, mut nvals, key, value)
-            }
-        } else if key != value { return false }
-    }
-    true
-}
-
-fn l_lookup_var(vars: [str], key: str) -> i64 {
-    for i in 0u64..vars.len() { if vars[i] == key { return i.to_i64() } }
-    -1i64
-}
-
-fn matched_push(mut vars: Vec<str>, mut vals: Vec<str>, key: str, value: str) {
-    vars.push(key.clone())
-    vals.push(value.clone())
 }
 
 pub fn Logic.close_rules(mut db: Logic) {
@@ -214,38 +185,6 @@ pub fn Logic.change(mut db: Logic, row: i64, delta: i64) {
     db.rows[row.to_u64()].base += delta
     if db.rows[row.to_u64()].base < 0i64 { db.rows[row.to_u64()].base = 0i64 }
     db.close_rules()
-}
-
-pub fn Logic.cheapest(db: Logic, costs: [i64]) -> Vec<RouteCost> {
-    let result: Vec<RouteCost> = Vec.new<RouteCost>()
-    for i in 0u64..db.rows.len() {
-        let cost: i64 = -1i64
-        if db.rows[i].base > 0i64 && i < costs.len() && costs[i] >= 0i64 { cost = costs[i] }
-        result.push(RouteCost { cost, term: if cost >= 0i64 { 0i32 } else { -1i32 } })
-    }
-    let changed = true
-    let rounds = 0i64
-    while changed && rounds < 32i64 {
-        changed = false
-        rounds += 1i64
-        for i in 0u64..db.rows.len() {
-            if !db.rows[i].live { continue }
-            for pf in db.proofs[i] {
-                let sum: i64 = 0i64
-                let ok = for p in pf.premises {
-                    let pu = p.to_u64()
-                    if pu >= result.len() || result[pu].cost < 0i64 { break false }
-                    sum += result[pu].cost
-                } else { true }
-                if ok && (result[i].cost < 0i64 || sum < result[i].cost) {
-                    result[i].cost = sum
-                    result[i].term = 0i32
-                    changed = true
-                }
-            }
-        }
-    }
-    result
 }
 
 pub fn Logic.verdict(db: Logic, predicate: str, subject: str, object: str) -> str {

@@ -66,10 +66,3 @@ pub fn Facts.attributes(mut f: Facts, kind: str, id: str, fields: DraftFields) {
         }
     }
 }
-
-pub struct LevelSeries {
-    pub first: i64 = -1i64,
-    pub last: i64 = -1i64,
-    pub value: i64 = 0i64,
-    pub text: str = "",
-}

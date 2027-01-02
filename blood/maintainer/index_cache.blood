@@ -4,11 +4,7 @@ namespace pypoe_blood.maintainer
 
 pub const index_magic: str = "PMIDXV3\n"
 pub const index_max: i64 = 256i64 * 1024i64 * 1024i64
-pub const index_window: i64 = 8i64 * 1024i64 * 1024i64
 pub const index_record_bytes: i64 = 108i64
-
-@derive(Copy, Eq)
-pub enum IndexResult { Hit, Extracted, Invalid }
 
 pub struct IndexRecord {
     pub pageid: i64 = 0i64
@@ -137,14 +133,6 @@ pub fn index_unique(e: IndexCache, title: str, id: i64, revision: i64) -> bool {
 pub fn index_unique_build(e: IndexBuild, title: str, id: i64, revision: i64) -> bool {
     e.records.len().to_i64() < 500000i64 && e.titles.lookup(title).is_none()
         && e.revisions.lookup(revision).is_none() && (id == 0i64 || e.ids.lookup(id).is_none())
-}
-
-fn idx_store_common(mut records: Vec<IndexRecord>, mut names: Vec<u8>, mut titles: Map<str, i64>,
-    mut revisions: Map<i64, bool>, mut ids: Map<i64, bool>, r: IndexRecord) {
-    titles.insert(idx_slice(names.view_of(), r.title_at, r.title_at + r.title_len), records.len().to_i64())
-    revisions.insert(r.revision, true)
-    if r.pageid > 0i64 { ids.insert(r.pageid, true) }
-    records.push(r.clone())
 }
 
 pub fn index_cache_read_table(mut c: IndexCache, manifest: [u8], key: str) -> bool {

@@ -3,11 +3,7 @@
 // guess. Intermediate vertices keep one deterministic representative path.
 namespace pypoe_blood.maintainer
 
-pub const task_max_requirements: i64 = 32i64
 pub const task_max_step: i64 = 6i64
-pub const task_max_paths: i64 = 4096i64
-pub const task_max_inspected: i64 = 100000i64
-pub const task_max_planned_rows: i64 = 6000i64
 
 @derive(Copy, Eq)
 pub enum TaskDirection { Out, In, Either }
@@ -35,24 +31,6 @@ pub struct TaskPath {
     pub facts: Vec<i32> = Vec.new<i32>()
     pub reverse: u8 = 0u8
     pub wiki: u8 = 0u8
-}
-
-@derive(Copy)
-pub struct TaskMatch { pub requirement: i32 = 0i32, pub first: i32 = -1i32 }
-@derive(Copy)
-pub struct TaskEdge { pub fact: i32 = 0i32, pub neighbor: i32 = 0i32, pub reverse: bool = false, pub wiki: bool = false }
-
-@derive(Copy)
-pub struct TaskState {
-    pub first: i32 = 0i32
-    pub count: i32 = 0i32
-    pub found: i64 = 0i64
-    pub inspected: i64 = 0i64
-    pub anchor_found: bool = false
-    pub cut: bool = false
-    pub retained: i64 = 0i64
-    pub rows_omitted: i64 = 0i64
-    pub bytes_omitted: i64 = 0i64
 }
 
 pub fn task_valid(r: TaskRequirement) -> bool {

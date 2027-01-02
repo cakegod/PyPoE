@@ -1,12 +1,6 @@
 // Goose suite: goose/profiling/tests/source_stream.test.goose
 namespace pypoe_blood.profiling
 
-fn t_fields(block: str) -> DraftFields {
-    let f = DraftFields {}
-    let _ok = f.parse_fields(block)
-    f
-}
-
 test "validated record streams" {
     let source = "{{Mod\n|id=First\n|name=Strong\n|stat_text=before\nafter\n|granted_skill=Alpha, Beta\n}}\n\n{{Mod\n|id=Second\n|stat1_id=damage\n|stat1_value=3\n}}\n"
     let ids: Vec<str> = Vec.new<str>()

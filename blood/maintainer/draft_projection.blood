@@ -62,18 +62,6 @@ pub fn draft_decimal(s: str, signed: bool) -> bool {
     i == s.len() && i > fraction
 }
 
-fn dp_contains_int(text: str) -> bool {
-    let i = 0u64
-    if i < text.len() && (text.byte(i) == '-' || text.byte(i) == '+') { i += 1u64 }
-    if i >= text.len() { return false }
-    while i < text.len() {
-        let c = text.byte(i)
-        if c < '0' || c > '9' { return false }
-        i += 1u64
-    }
-    true
-}
-
 pub fn draft_validate_fields(topic: str, f: DraftFields) -> bool {
     for ni in 0u64..f.names.len() {
         let key = f.names[ni]
@@ -106,16 +94,6 @@ pub fn draft_kind(topic: str) -> str {
     if topic == "mod" { return "Modifier" }
     if topic == "passive" { return "Passive" }
     "Item"
-}
-
-fn dp_id_token(value: str) -> bool {
-    // Metadata ids use [A-Za-z0-9_.-]+ (no path separators or control bytes).
-    if value.len() == 0u64 || value.len() > 256u64 { return false }
-    for i in 0u64..value.len() {
-        let c = value.byte(i)
-        if !(dp_is_alnum(c) || c == '_' || c == '-' || c == '.') { return false }
-    }
-    true
 }
 
 pub fn draft_identity(topic: str, id: str, f: DraftFields) -> str {

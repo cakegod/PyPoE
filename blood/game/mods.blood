@@ -83,13 +83,6 @@ pub fn mod_csd(first: bool, name: str, generation: i64) -> str {
     "stat_descriptions.csd"
 }
 
-pub struct StatSlot {
-    pub index: i64
-    pub link: Column
-    pub low: Column
-    pub high: Column
-}
-
 pub struct Substitution {
     pub field: str
     pub current: i64

@@ -4,9 +4,6 @@
 // Blood game schema loading is not wired; the row/locator helpers are exact.
 namespace pypoe_blood.maintainer
 
-@derive(Copy, Eq)
-pub enum WorldTextState { Text, Null, Invalid }
-
 pub struct WorldReference {
     pub from: i64
     pub key: str
@@ -36,21 +33,6 @@ pub struct RawLineageSpec {
     pub sparse_from: i64
     pub filter_table: i64 = -1i64
     pub filter_key: str = ""
-}
-
-pub fn world_text(table: pypoe_blood.game.Table, row: i64, col: pypoe_blood.game.Column) -> (str, WorldTextState) {
-    let cell = table.cells(row, col)
-    if col.encoding != "ref|string" || cell.count != 1i64 { return ("", WorldTextState.Invalid) }
-    if cell.missing(0i64) { return ("", WorldTextState.Null) }
-    let (value, ok) = table.text(row, col)
-    if !ok { return ("", WorldTextState.Invalid) }
-    if !pypoe_blood.source.valid_utf8(std.bytes.of_str(value).view_of()) {
-        return ("", WorldTextState.Invalid)
-    }
-    if value.len() >= 3u64 && value.byte(0u64) == 239u8 && value.byte(1u64) == 187u8 && value.byte(2u64) == 191u8 {
-        return ("", WorldTextState.Invalid)
-    }
-    (value, WorldTextState.Text)
 }
 
 pub fn raw_lineage_row(kinds: [str], table: i64, row: i64) -> str {

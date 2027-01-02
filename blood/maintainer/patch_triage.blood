@@ -11,35 +11,6 @@ pub struct TriageCapture {
     pub generation_sha256: str = ""
 }
 
-pub struct TriageGroup {
-    pub key: str = ""
-    pub old_first: i64 = -1i64
-    pub old_count: i64 = 0i64
-    pub new_first: i64 = -1i64
-    pub new_count: i64 = 0i64
-    pub old_occurrences: i64 = 0i64
-    pub new_occurrences: i64 = 0i64
-}
-
-pub struct TriageReview {
-    pub entity: str = ""
-    pub old: i64 = -1i64
-    pub new: i64 = -1i64
-    pub old_binding: i64 = -1i64
-    pub new_binding: i64 = -1i64
-}
-
-@derive(Copy)
-pub struct TriageCounts {
-    pub groups: i64 = 0i64
-    pub reviews: i64 = 0i64
-    pub summaries: i64 = 0i64
-    pub group_rows: i64 = 0i64
-    pub group_bytes: i64 = 0i64
-    pub review_rows: i64 = 0i64
-    pub review_bytes: i64 = 0i64
-}
-
 pub fn triage_key(row: str) -> str {
     let at = row.rfind("\t") catch { std.NotFound { .. } => u64.MAX }
     if at == u64.MAX { row.clone() } else { row[0u64..at].clone() }

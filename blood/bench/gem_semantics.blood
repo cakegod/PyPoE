@@ -158,8 +158,3 @@ pub fn gem_checks_line(summary: ChecksSummary) -> str {
 pub fn monster_source_row(skill: str, monster_id: str, name: str) -> str {
     "${skill}\tmonster use\t${monster_id}\t${name}"
 }
-
-/// A named client example establishes a base type, not unique modifiers.
-pub fn named_unique_row(unique_name: str, base_id: str, popup_id: str) -> str {
-    "${unique_name}\t${base_id}\t${popup_id}"
-}

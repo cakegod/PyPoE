@@ -3,55 +3,10 @@
 // only a bounded ranking hint; scores are not semantic proof.
 namespace pypoe_blood.maintainer
 
-pub const prose_max_lines: i64 = 8i64
-pub const prose_max_span: i64 = 4096i64
-pub const prose_max_candidates: i64 = 500000i64
-
-@derive(Copy)
-pub struct ProseRange { pub start: i32 = 0i32, pub end: i32 = 0i32 }
-
-@derive(Copy)
-pub struct ProseSpan {
-    pub start: i32 = 0i32
-    pub end: i32 = 0i32
-    pub line: i32 = 0i32
-    pub section: i32 = 0i32
-}
-
-@derive(Copy)
-pub struct ProseSegmentation { pub blocked: i64 = 0i64, pub oversized: i64 = 0i64, pub malformed: bool = false }
-
 pub struct ProseTerms {
     pub tf: Vec<u16> = Vec.new<u16>()
     pub tokens: i32 = 0i32
     pub hits: i32 = 0i32
-}
-
-pub struct ProsePage {
-    pub page: str = ""
-    pub revision: i64 = 0i64
-    pub zone: str = ""
-    pub spans: Vec<ProseSpan> = Vec.new<ProseSpan>()
-}
-
-pub struct ProseCandidate {
-    pub rank: i64 = 0i64
-    pub page: str = ""
-    pub revision: i64 = 0i64
-    pub span: ProseSpan = ProseSpan {}
-    pub score: i64 = 0i64
-}
-
-@derive(Copy)
-pub struct ProseHint { pub revision: i64 = 0i64, pub cited: bool = false, pub conflict: bool = false }
-
-@derive(Copy)
-pub struct ProseCoverage {
-    pub candidates: i64 = 0i64
-    pub blocked: i64 = 0i64
-    pub oversized: i64 = 0i64
-    pub refused: i64 = 0i64
-    pub conflict: i64 = 0i64
 }
 
 pub fn prose_namespace(ns: i64) -> bool { ns == 0i64 || ns == 10000i64 }

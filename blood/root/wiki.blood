@@ -1,51 +1,6 @@
 // Port of goose/wiki.goose: wiki draft containers and text formatting helpers.
 namespace pypoe_blood.root
 
-pub struct WikiPage {
-    pub label: str
-    pub body: str
-    pub hold: str
-    pub out: str
-}
-
-pub struct WikiDrafts {
-    pub text: str = ""
-    pub pages: Vec<WikiPage> = Vec.new<WikiPage>()
-}
-
-pub struct WikiRequestData {
-    pub topic: str
-    pub game_id: i64 = 2i64
-    pub names: Vec<str> = Vec.new<str>()
-    pub ids: Vec<str> = Vec.new<str>()
-    pub filter: str = ""
-    pub every: bool = false
-}
-
-pub fn wiki_page(mut out: WikiDrafts, label: str, body: str) {
-    wiki_page_review(mut out, ReviewLabel { text: label.clone() }, body, "", "")
-}
-
-pub struct ReviewLabel { pub text: str }
-
-priv fn wiki_page_review(mut out: WikiDrafts, label_wrap: ReviewLabel, body: str, hold: str, name: str) {
-    let label = label_wrap.text
-    let first = out.text.len()
-    out.text.push(label)
-    let second = out.text.len()
-    out.text.push(body)
-    let third = out.text.len()
-    out.text.push(hold)
-    let fourth = out.text.len()
-    out.text.push(name)
-    out.pages.push(WikiPage {
-        label: "${out.text[first..second]}",
-        body: "${out.text[second..third]}",
-        hold: "${out.text[third..fourth]}",
-        out: "${out.text[fourth..]}",
-    })
-}
-
 fn wiki_push_byte(mut out: str, c: u8) {
     std.text.push_scalar(mut out, c.to_u32())
 }

@@ -101,10 +101,6 @@ pub fn corpus_model_valid(model: str) -> bool {
     true
 }
 
-pub fn corpus_title(c: Corpus, p: CorpusPage) -> str { p.title.clone() }
-
-pub fn corpus_model(c: Corpus, p: CorpusPage) -> str { p.model.clone() }
-
 pub fn corpus_batch_at(c: Corpus, digest: [u8; 32]) -> i64 {
     for i in 0u64..c.batches.len() {
         if c.batches[i].digest == digest { return i.to_i64() }
@@ -159,13 +155,6 @@ pub fn corpus_page_status(title: str, ns: i64, id: i64, latest: i64, revision: i
     if latest > 0i64 && latest < revision { return CorpusResult.Invalid }
     let _ = content
     CorpusResult.Added
-}
-
-// Deterministic digest text used in manifests. The production hash path uses
-// pypoe_blood.source.sha256_hex_str over the canonical manifest bytes.
-pub fn corpus_digest_text(c: Corpus) -> str {
-    if c.source_sha.len() > 0u64 { return c.source_sha.clone() }
-    corpus_manifest(c)
 }
 
 pub fn corpus_manifest(c: Corpus) -> str {

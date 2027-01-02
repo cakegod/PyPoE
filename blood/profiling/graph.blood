@@ -36,31 +36,6 @@ pub fn Graph.dependencies(g: Graph) -> Vec<Dependency> {
     result
 }
 
-pub fn Graph.impact(g: Graph, start: i64, hops: i64) -> Vec<(i64, i64)> {
-    let result: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
-    let seen: Vec<bool> = Vec.new<bool>()
-    for _ in 0u64..g.heads.len() { seen.push(false) }
-    let frontier: Vec<i32> = Vec.new<i32>()
-    frontier.push(start.to_i32())
-    seen[start.to_u64()] = true
-    let depth: i64 = 0i64
-    while depth < hops && frontier.len() > 0u64 {
-        let next: Vec<i32> = Vec.new<i32>()
-        for node in frontier {
-            for e in g.each_in(node.to_i64()) {
-                if !seen[e.src.to_u64()] {
-                    seen[e.src.to_u64()] = true
-                    next.push(e.src)
-                    result.push((e.src.to_i64(), depth + 1i64))
-                }
-            }
-        }
-        frontier = next
-        depth += 1i64
-    }
-    result
-}
-
 pub fn Graph.neighborhood(g: Graph, roots: [i32]) -> Vec<Edge> {
     let result: Vec<Edge> = Vec.new<Edge>()
     let selected: Vec<bool> = Vec.new<bool>()

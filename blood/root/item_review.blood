@@ -24,14 +24,6 @@ fn review_table_field(name: str) -> bool {
         || name == "gem_quality_stats" || name == "gem_level_text"
 }
 
-fn review_skill_class(name: str) -> bool {
-    review_command_word("active support skill_gem support_gem uncut_gem skill_gem", name)
-}
-
-fn review_uncut_class(name: str) -> bool {
-    review_command_word("uncut_gem uncut uncut_gems", name)
-}
-
 fn review_valid_metadata(id: str) -> bool {
     id.starts_with("Metadata/Items/") && id.len() > 15u64
 }
@@ -90,65 +82,6 @@ fn review_has_field(fields: Vec<pypoe_blood.gems.GemField>, key: str) -> bool {
         if field.key == key { return true }
     }
     false
-}
-
-fn review_tag_name(inner: str) -> str {
-    let lower = folded(inner, 0i64)
-    let name: str = ""
-    for i in 0u64..lower.len() {
-        let c = lower.byte(i)
-        if !root_is_space(c) && c != 95u8 { name.push_scalar(c.to_u32()) }
-    }
-    if name.starts_with("template:") { return "${name[9u64..]}" }
-    name
-}
-
-/// Explain why a guided edit cannot target an article.
-pub fn guided_error(article: str, fields: Vec<pypoe_blood.gems.GemField>) -> str {
-    let historical = false
-    let at: u64 = 0u64
-    while at < article.len() {
-        let rest = "${article[at..]}"
-        let start = history_find(rest, "{{")
-        if start < 0i64 { break }
-        at += start.to_u64() + 2u64
-        let begin = at
-        while at < article.len() && article.byte(at) != 123u8 && article.byte(at) != 125u8 {
-            at += 1u64
-        }
-        if at == article.len() && begin == at { continue }
-        let inner = "${article[begin..at]}"
-        if at == article.len() || article.byte(at) == 123u8 { continue }
-        let tag = review_tag_name(inner)
-        if tag == "bots" || tag == "nobots" { return "Article has bot restrictions" }
-        if tag == "historicalcontent" || tag == "unreleased" { historical = true }
-    }
-    if historical { return "Article is marked as historical or unreleased" }
-    let kind = review_field_value(fields, "class_id")
-    let gem_field = for field in fields {
-        if review_table_field(field.key)
-            || review_command_word("gem_format skill_id gem_effect_id", field.key) {
-            break true
-        }
-    } else { false }
-    if review_skill_class(kind) || review_uncut_class(kind) || gem_field { return "Gem infobox" }
-    if kind.len() == 0u64 || review_field_value(fields, "base_item").len() > 0u64
-        || (review_has_field(fields, "rarity_id") && review_field_value(fields, "rarity_id") != "normal") {
-        return "Expected an ordinary base item, not a unique or unidentified item"
-    }
-    if review_field_value(fields, "removal_version").len() > 0u64
-        || folded(review_field_value(fields, "release_version"), 0i64) == "unreleased" {
-        return "Item is marked as historical or unavailable"
-    }
-    for field in fields {
-        if field.key == "is_in_game" {
-            let value = folded(field.value, 0i64)
-            if value != "yes" && value != "true" && value != "1" {
-                return "Item is marked as historical or unavailable"
-            }
-        }
-    }
-    ""
 }
 
 fn review_numbered_key(value: str, prefix: str) -> bool {

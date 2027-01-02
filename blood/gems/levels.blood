@@ -236,14 +236,6 @@ pub fn gem_join_levels(mut levels: GemLevels, s: SkillData, pick: GemChoice, err
     true
 }
 
-pub struct GemRowRef {
-    pub table: str
-    pub group: i64
-    pub slot: i64
-    pub key: str
-    pub value: str
-}
-
 pub fn gem_mechanics(s: SkillData, pick: GemChoice, levels: GemLevels, mut p: GemProgression, err: str) -> bool {
     p.count = levels.visible
     if levels.fixed > 1i64 { p.fixed = levels.fixed }

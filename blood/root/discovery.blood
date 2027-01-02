@@ -1,12 +1,6 @@
 // Port of goose/discovery.goose: catalogue id labels and exclusion helpers.
 namespace pypoe_blood.root
 
-pub struct Source {
-    pub root: str
-    pub patch: str
-    pub language: str
-}
-
 fn disc_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
 fn disc_lower(c: u8) -> bool { c >= 97u8 && c <= 122u8 }
 fn disc_upper(c: u8) -> bool { c >= 65u8 && c <= 90u8 }

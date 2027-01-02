@@ -15,11 +15,6 @@ pub struct RowIndex {
     pub links: Vec<RowLink> = Vec.new<RowLink>()
 }
 
-fn row_head(index: RowIndex, key: str) -> i64 {
-    for i in 0u64..index.keys.len() { if index.keys[i] == key { return index.links[i].row.to_i64() } }
-    -1i64
-}
-
 /// Insert rows in input order; lookup returns every matching row in that
 /// same order. Keys may repeat, so the lookup materializes the small list.
 pub fn row_index_add(mut index: RowIndex, key: str, row: i64) -> bool {

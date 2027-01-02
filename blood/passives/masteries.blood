@@ -1,18 +1,7 @@
 namespace pypoe_blood.passives
 
-pub enum MasteryError {
-    Partial { message: str }
-    InvalidSelection { message: str }
-}
-
 // PoE 1 passive mastery page helpers. The full export pipeline is driven by
 // the root wiki layer; these helpers keep the byte-level formatting contracts.
-
-fn mastery_hex_byte(mut out: str, c: u8) {
-    let hex = "0123456789abcdef"
-    std.text.push_scalar(mut out, hex.byte((c / 16u8).to_u64()).to_u32())
-    std.text.push_scalar(mut out, hex.byte((c % 16u8).to_u64()).to_u32())
-}
 
 // Lua strings quote control bytes as three-digit decimal escapes.
 pub fn mastery_lua_quote(mut out: str, text: str) {
@@ -58,65 +47,4 @@ pub fn mastery_put(mut b: str, lua: bool, key: str, value: str) {
     if text.len() == 0u64 || text.byte(0u64) != 10u8 { b.push(" ") }
     b.push(text)
     b.push("\n")
-}
-
-pub fn mastery_icon_name(path: str) -> str {
-    let base = path.clone()
-    for part in path.split("/") { base = part.clone() }
-    if base.ends_with(".dds") && base.len() >= 4u64 {
-        return "${base[0u64..base.len() - 4u64]}"
-    }
-    "${base}"
-}
-
-// Python's _write_dds sanitizes the destination file name before publishing.
-pub fn mastery_icon_file(icon: str) -> str {
-    let name = "${icon} mastery icon.dds"
-    let out: str = ""
-    let mut_quotes: i64 = 0i64
-    for i in 0u64..name.len() {
-        let c = name.byte(i)
-        if c == 34u8 {
-            mut_quotes += 1i64
-            if mut_quotes <= 2i64 { out.push("'") } else { std.text.push_scalar(mut out, c.to_u32()) }
-        } else if c == 9u8 {
-            continue
-        } else if c == 58u8 {
-            out.push("_")
-        } else {
-            std.text.push_scalar(mut out, c.to_u32())
-        }
-    }
-    out
-}
-
-pub fn mastery_repr(mut out: str, value: str) {
-    let single = !value.contains("'") || value.contains("\"")
-    let quote = if single { 39u8 } else { 34u8 }
-    std.text.push_scalar(mut out, quote.to_u32())
-    for i in 0u64..value.len() {
-        let c = value.byte(i)
-        if c == quote || c == 92u8 {
-            out.push("\\")
-            std.text.push_scalar(mut out, c.to_u32())
-        } else if c == 10u8 { out.push("\\n")
-        } else if c == 13u8 { out.push("\\r")
-        } else if c == 9u8 { out.push("\\t")
-        } else if c < 32u8 || c == 127u8 {
-            out.push("\\x")
-            mastery_hex_byte(mut out, c)
-        } else {
-            std.text.push_scalar(mut out, c.to_u32())
-        }
-    }
-    std.text.push_scalar(mut out, quote.to_u32())
-}
-
-pub fn mastery_partial(missing: Vec<str>) -> () fails { MasteryError } {
-    let labels: str = ""
-    for i in 0u64..missing.len() {
-        if labels.len() > 0u64 { labels.push(", ") }
-        mastery_repr(mut labels, missing[i])
-    }
-    fail MasteryError.Partial { message: "No match for ${labels}. Refusing a partial export." }
 }

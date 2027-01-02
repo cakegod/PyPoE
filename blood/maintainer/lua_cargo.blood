@@ -286,33 +286,6 @@ pub fn code_call(text: str, ts: Vec<CodeToken>, i: i64, lua: bool) -> Vec<CodeRa
     ranges
 }
 
-pub fn dotted_path(text: str, ts: Vec<CodeToken>, r: CodeRange) -> str {
-    let result = ""
-    if r.end <= r.first { return result }
-    for i in r.first..r.end {
-        let t = ts[i.to_u64()]
-        if (i - r.first) % 2i64 == 0i64 {
-            if t.kind != CodeTokenKind.Word { return "" }
-        } else if !token_is(text, ts, i, ".") { return "" }
-        result.push(code_raw(text, t))
-    }
-    if (r.end - r.first) % 2i64 == 0i64 { return "" }
-    result
-}
-
-fn code_obj_member(text: str, ts: Vec<CodeToken>, open: i64, key: str) -> Option<CodeRange> {
-    if open < 0i64 || open >= ts.len().to_i64() || ts[open.to_u64()].mate <= open { return Option.None }
-    let close = ts[open.to_u64()].mate
-    for arg in code_args(text, ts, open + 1i64, close) {
-        if arg.end > arg.first + 2i64 && token_is(text, ts, arg.first + 1i64, "=")
-            && ts[arg.first.to_u64()].kind == CodeTokenKind.Word
-            && code_raw(text, ts[arg.first.to_u64()]) == key {
-            return Option.Some(CodeRange { first: arg.first + 2i64, end: arg.end })
-        }
-    }
-    Option.None
-}
-
 fn cargo_sql_fields(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource,
     tables: Vec<(str, str)>, spec: str, line: i64, certainty: str) {
     for part in spec.split(",") {
@@ -522,18 +495,4 @@ pub fn scan_code(mut f: pypoe_blood.profiling.Facts, mut evidence: str, title: s
         }
     }
     true
-}
-
-pub fn scan_css(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, raw: str) {
-    let ts: Vec<CodeToken> = Vec.new<CodeToken>()
-    code_tokens(raw, false, mut ts)
-    for i in 0u64..ts.len() {
-        let t = ts[i]
-        if t.kind == CodeTokenKind.Word {
-            let name = code_raw(raw, t)
-            if name.len() > 0u64 && name.len() <= 255u64 && !cdigit(name.byte(0u64)) {
-                code_link(mut f, mut e, s, t.line, CodeLink { relation: "uses_class", kind: "CSSClass", key: name.clone(), certainty: "candidate" })
-            }
-        }
-    }
 }

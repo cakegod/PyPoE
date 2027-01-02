@@ -4,14 +4,6 @@ namespace pypoe_blood.release
 // Storage-backed catalog entry point. The pure builder path is shared with
 // build_catalog_with; this adapter discovers tables through the bundle index.
 
-fn indexed_present(idx: pypoe_blood.storage.Index, path: str) -> bool {
-    let hit = pypoe_blood.storage.index_get(idx, pypoe_blood.storage.key(path, idx.seed))
-    match hit {
-        .Some(entry) => entry.bundle >= 0i64,
-        .None => false,
-    }
-}
-
 pub fn build_client_catalog(input: BuildInput, mut out: Catalog) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let invalid = validate_input(input)
     if invalid.len() > 0u64 { return invalid }

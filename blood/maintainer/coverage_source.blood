@@ -85,19 +85,3 @@ pub fn coverage_binding_ok(v: CoverageVerification, binding: [u8; 32], wiki: str
         v.wiki_sha == pypoe_blood.source.sha256_bytes(std.bytes.of_str(wiki).view_of()) &&
         v.evidence_sha == pypoe_blood.source.sha256_bytes(std.bytes.of_str(evidence).view_of())
 }
-
-pub fn coverage_generation_binding(g: ActiveGeneration, staged: bool) -> [u8; 32] {
-    if !g.ready && !(staged && g.loaded) { return [0u8; 32] }
-    let out = "generation:${g.sources.len()}:${g.active.pages.len()}"
-    pypoe_blood.source.sha256_bytes(std.bytes.of_str(out).view_of())
-}
-
-pub fn init_active_coverage_verification(mut v: CoverageVerification, g: ActiveGeneration, wiki: str, evidence: str) -> bool {
-    let binding = coverage_generation_binding(g, true)
-    if binding == [0u8; 32] { return false }
-    if !init_coverage_index(mut v, g.active, wiki, evidence, binding, g.sources.len().to_i64(), true) { return false }
-    for i in 0u64..g.sources.len() {
-        v.inactive_rows += (g.sources[i].rows - g.sources[i].selected).to_i64()
-    }
-    true
-}

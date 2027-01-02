@@ -2,77 +2,11 @@
 namespace pypoe_blood.profiling
 
 @derive(Copy)
-pub struct Alignment { pub valid: bool = false, pub moved: i64 = 0i64, pub removed: i64 = 0i64, pub added: i64 = 0i64 }
-@derive(Copy)
 pub struct Move { pub before: i64 = 0i64, pub after: i64 = 0i64 }
 @derive(Copy)
 pub struct Evidence { pub id: i64 = -1i64, pub support: i64 = 0i64, pub runner: i64 = 0i64, pub accept: bool = false }
-pub struct Anchor { pub map: Vec<i32> = Vec.new<i32>(), pub current: i64 = 0i64 }
 @derive(Copy)
 pub struct Agreement { pub retained: i64 = 0i64, pub predicted: i64 = 0i64, pub correct: i64 = 0i64, pub moved: i64 = 0i64, pub recovered: i64 = 0i64 }
-
-pub fn align(old: pypoe_blood.game.Table, now: pypoe_blood.game.Table, mut mapping: Vec<i32>, name: str, anchor: Option<Anchor>) -> Alignment {
-    let result = Alignment {}
-    let a = old.column(name)
-    let b = now.column(name)
-    if a.many || b.many || a.encoding != b.encoding || a.kind != b.kind { return result }
-    let is_text = a.kind == pypoe_blood.game.Kind.Text
-    if !is_text && anchor.is_none() { return result }
-    let keys_now: Vec<str> = Vec.new<str>()
-    let nums_now: Vec<i64> = Vec.new<i64>()
-    for row in 0i64..now.count {
-        if is_text {
-            let (text, ok) = now.text(row, b)
-            if !ok || text.len() == 0u64 { return result }
-            for k in 0u64..keys_now.len() { if keys_now[k] == text { return result } }
-            keys_now.push(text)
-        } else {
-            let cell = now.cells(row, b)
-            if cell.count == 0i64 { return result }
-            let n = cell.integer(0i64)
-            for k in 0u64..nums_now.len() { if nums_now[k] == n { return result } }
-            nums_now.push(n)
-        }
-    }
-    result.valid = true
-    result.added = now.count
-    let moved: i64 = 0i64
-    let removed: i64 = 0i64
-    for row in 0i64..old.count {
-        let hit: i64 = -1i64
-        if is_text {
-            let (text, ok) = old.text(row, a)
-            if !ok || text.len() == 0u64 { mapping.clear(); return Alignment {} }
-            for k in 0u64..keys_now.len() { if keys_now[k] == text { hit = k.to_i64(); break } }
-        } else {
-            let cell = old.cells(row, a)
-            if cell.count == 0i64 { mapping.clear(); return Alignment {} }
-            let n = cell.integer(0i64)
-            let target = n
-            if anchor.is_some() {
-                let an = anchor.clone().unwrap_or(Anchor {})
-                if n < 0i64 || n.to_u64() >= an.map.len() { mapping.clear(); return Alignment {} }
-                target = an.map[n.to_u64()].to_i64()
-                if target < 0i64 { hit = -1i64 }
-            }
-            if target >= 0i64 {
-                for k in 0u64..nums_now.len() {
-                    if nums_now[k] == target { hit = k.to_i64(); break }
-                }
-            }
-        }
-        mapping.push(hit.to_i32())
-        if hit < 0i64 { removed += 1i64 }
-        else {
-            result.added -= 1i64
-            if hit != row { moved += 1i64 }
-        }
-    }
-    result.moved = moved
-    result.removed = removed
-    result.valid = true
-    result
-}
 
 pub fn agreement(known: [i32], guess: [i32]) -> Agreement {
     let result = Agreement {}
@@ -93,14 +27,6 @@ pub fn agreement(known: [i32], guess: [i32]) -> Agreement {
 
 pub fn usable(matches: i64, smaller: i64) -> bool {
     matches >= 3i64 && 5i64 * matches >= 4i64 * smaller
-}
-
-pub fn metadata_paths(t: pypoe_blood.game.Table, c: pypoe_blood.game.Column) -> bool {
-    for row in 0i64..t.count {
-        let (text, ok) = t.text(row, c)
-        if ok && p_starts(text, "Metadata/") { return true }
-    }
-    false
 }
 
 pub fn movement(rows: [i64], ends: [i64], mapping: [i32], moves: [Move], source: i64, high: i64) -> Evidence {
@@ -126,34 +52,4 @@ pub fn movement(rows: [i64], ends: [i64], mapping: [i32], moves: [Move], source:
     }
     result.accept = result.support >= 3i64 && result.support >= result.runner + 2i64 && result.support * 5i64 >= moves.len().to_i64() * 4i64
     result
-}
-
-pub fn changes(old: pypoe_blood.game.Table, now: pypoe_blood.game.Table, c: pypoe_blood.game.Column, mapping: [i32], mut moves: Vec<Move>, mut stable: Vec<i32>) -> i64 {
-    let previous = old.column(c.name)
-    if previous.encoding != c.encoding { return -1i64 }
-    let same: i64 = 0i64
-    for row in 0u64..mapping.len() {
-        let hit = mapping[row].to_i64()
-        if hit < 0i64 || hit >= now.count { continue }
-        let a = old.cells(row.to_i64(), previous)
-        let b = now.cells(hit, c)
-        if a.count != b.count { continue }
-        for i in 0i64..a.count {
-            if a.missing(i) || b.missing(i) { continue }
-            let before = a.integer(i)
-            let after = b.integer(i)
-            if before < 0i64 || after < 0i64 { continue }
-            if before == after {
-                same += 1i64
-                let seen = false
-                for s in stable { if s == before.to_i32() { seen = true } }
-                if !seen { stable.push(before.to_i32()) }
-                continue
-            }
-            let duplicate = false
-            for m in moves { if m.before == before && m.after == after { duplicate = true } }
-            if !duplicate { moves.push(Move { before, after }) }
-        }
-    }
-    same
 }

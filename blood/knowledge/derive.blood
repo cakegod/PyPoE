@@ -235,37 +235,3 @@ pub fn proofs(v: View, program: str, withdrawal: i64) -> str {
     out.push("result\t${tuples.len()}\t${terms.len()}\n")
     out
 }
-
-pub fn derive(v: View, h: Header, path: str, withdraw: str) needs { std.sys.Fs, std.sys.Stdio } {
-    let program = k_text_file(path)
-    let .Some(text) = program else { return }
-    let edge = k_parse_int(withdraw)
-    if text.len() == 0u64 || text.len() > 1048576u64 || !edge.1 || edge.0 < -1i64 { return }
-    let ledger = proofs(v, text, edge.0)
-    let store = Store { root: v.root.clone() }
-    let ledger_bytes: [u8] = ledger
-    let run = store.publish(ledger_bytes)
-    k_print("experimental\t$run\t${edge.0}")
-    k_write_stdout(ledger)
-}
-
-pub fn recheck(root: str, run: str) needs { std.sys.Fs, std.sys.Stdio } {
-    let receipt: Vec<u8> = []
-    if !read_object(root, run, mut receipt) { return }
-    let text_opt = k_utf8(receipt.view_of())
-    let .Some(text) = text_opt else { return }
-    let f = k_split_all(text, "\t")
-    if f.len() != 5u64 || f[0] != "pypoe-research-v1" || !k_valid_sha256(f[1]) { return }
-    let edge = k_parse_int(f[3])
-    let program: Vec<u8> = []
-    let ledger: Vec<u8> = []
-    if !edge.1 || edge.0 < -1i64 || !read_object(root, f[2].clone(), mut program) || program.len() > 1048576u64 || !read_object(root, f[4].clone(), mut ledger) { return }
-    let ptext = k_utf8(program.view_of())
-    let .Some(p) = ptext else { return }
-    let loaded = load_generation(root, f[1].clone(), true)
-    if loaded.2.len() != 0u64 { return }
-    let again = proofs(loaded.0, p, edge.0)
-    let again_bytes: [u8] = again
-    if !k_bytes_eq(again_bytes, ledger.view_of()) { return }
-    k_print("reproduced\t$run\t${loaded.1.generation}\t${f[4]}")
-}

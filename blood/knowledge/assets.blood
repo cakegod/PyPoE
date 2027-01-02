@@ -108,25 +108,3 @@ pub fn load_asset(root: str, path: str, idx: AssetIndex) -> (Vec<u8>, bool, bool
     if raw is .Some(data) { return (data, true, true) }
     (none, true, false)
 }
-
-/// Capture client assets into the knowledge archive. It preserves the archive
-/// and inventory contract for resource paths supplied by the caller.
-pub fn append_assets(
-    mut inventory: str,
-    mut files: Vec<u8>,
-    mut count: i64,
-    mut unreadable: i64,
-    client: str,
-    paths: Vec<str>,
-    idx: AssetIndex,
-) needs { std.sys.Fs } {
-    for path in paths {
-        let kind = resource(path)
-        let result = load_asset(client, path, idx)
-        append_file(mut files, path, result.0.view_of(), result.2)
-        count = count + 1i64
-        if !result.2 { unreadable = unreadable + 1i64 }
-        let size: i64 = if result.2 { result.0.len().to_i64() } else { -1i64 }
-        inventory.push("asset\t$kind\t${k_quote(path)}\t$size\n")
-    }
-}

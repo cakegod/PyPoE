@@ -125,27 +125,6 @@ pub fn effect_art(mut plan: ArtPlan, req: EffectArtRequest) -> i64 {
     start.to_i64()
 }
 
-pub struct GemPackage {
-    pub stage: str = ""
-    pub output: str = ""
-    pub client: GemBuild = GemBuild {}
-    pub download: bool = false
-    pub quiet: bool = false
-    pub remaining: i64 = 536870912i64
-    pub names: Map<str, bool> = Map.new<str, bool>()
-    pub images: Map<str, str> = Map.new<str, str>()
-    pub manifest: str = ""
-}
-
-pub struct GemPackageLine {
-    pub file: str = ""
-    pub variant: str = ""
-    pub effect: str = ""
-    pub images: str = ""
-    pub review: bool = false
-    pub first: bool = false
-}
-
 
 pub fn manifest_header(client: GemBuild, metadata_id: str) -> str {
     let out = "{\"build\":"

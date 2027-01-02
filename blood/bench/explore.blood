@@ -27,10 +27,6 @@ pub fn explore_args_valid(count: u64) -> bool {
     count >= 6u64 && count <= 12u64 && count != 11u64
 }
 
-pub fn explore_usage() -> str {
-    "explore OLD_PATCH OLD_FACTS NEW_PATCH NEW_FACTS OUTPUT_PREFIX [ARTICLES_TSV [VERSION_SNAPSHOT_JSON [OBSERVATIONS_TSV [PROSE_TSV [OLD_SUGGESTIONS NEW_SUGGESTIONS]]]]] (use - to omit optional inputs)"
-}
-
 pub fn split_template(template: str) -> (str, str, bool) {
     let at = template.find("<!--graph-->") catch { std.NotFound { .. } => return (template.clone(), "", false) }
     (template[0..at].clone(), template[at + 12u64..].clone(), true)

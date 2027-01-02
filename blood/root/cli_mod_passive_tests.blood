@@ -17,10 +17,6 @@ fn ct_w32(mut out: Vec<u8>, v: i64) {
     out.push(((v >> 24) & 255i64).to_u8())
 }
 
-fn ct_w64(mut out: Vec<u8>, v: u64) {
-    for i in 0u64..8u64 { out.push(((v >> (i * 8u64)) & 255u64).to_u8()) }
-}
-
 fn ct_put_u32(mut out: Vec<u8>, at: u64, v: u32) {
     out[at] = (v & 255u32).to_u8()
     out[at + 1u64] = ((v >> 8u32) & 255u32).to_u8()
@@ -396,18 +392,6 @@ test "cli mod export reports missing tables and rejects unknown routes" {
         assert other_rc == 1i64
         td.close() ?? ()
     }
-}
-
-/// Write one synthetic `.datc64` under Data/Balance and return its row count.
-fn ct_write_table(root: str, table: str, layout: str, rows: Vec<Vec<CtValue>>) -> i64 needs { std.sys.Fs } {
-    let built = ct_table(layout, rows)
-    let dir = "${root}/Data"
-    let made = try { std.sys.Fs.make_dir_all(dir)?; true } catch { std.sys.IoError { .. } => false }
-    if !made { return -1i64 }
-    let path = "${root}/Data/${table}.datc64"
-    let bytes = built.data.clone()
-    try { std.sys.Fs.write(path, bytes)? } catch { std.sys.IoError { .. } => return -1i64 }
-    built.count
 }
 
 test "mod wiki escape protects link pipes and preserves utf8 bytes" {

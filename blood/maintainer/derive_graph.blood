@@ -6,9 +6,6 @@ namespace pypoe_blood.maintainer
 @derive(Copy, Eq)
 pub enum DeriveMode { Directed, Undirected }
 
-@derive(Copy, Eq)
-pub enum DeriveStatus { Complete, Disconnected, Limited, Invalid }
-
 @derive(Copy)
 pub struct DeriveArc { pub src: i32, pub dst: i32, pub witness: i32 }
 

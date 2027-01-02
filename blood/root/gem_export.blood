@@ -9,20 +9,6 @@ pub struct GemFile {
     pub ordinal: i64 = 0i64
 }
 
-fn gr_empty_table() -> pypoe_blood.game.Table {
-    pypoe_blood.game.Table { data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(),
-        word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
-}
-
-fn gr_empty_gem_data(client: GemBuild) -> pypoe_blood.gems.GemData {
-    pypoe_blood.gems.GemData { root: client.root.clone(), build: client.build.clone(),
-        lang: client.lang.clone(), strings: Map.new<str, str>() }
-}
-
-fn gr_empty_skill_data(client: GemBuild) -> pypoe_blood.gems.SkillData needs { std.sys.Fs } {
-    pypoe_blood.gems.gem_skill_data(gr_empty_gem_data(client), pypoe_blood.gems.SkillIndex {})
-}
-
 /// Load the real gem catalogue and skill tables for a client build.
 fn gr_load_gem_data(client: GemBuild, inspect: bool) -> (pypoe_blood.gems.GemData, bool, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let err = ""

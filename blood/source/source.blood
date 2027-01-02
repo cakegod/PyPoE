@@ -5,8 +5,6 @@ namespace pypoe_blood.source
 // are `str` instead of Goose's byte slices; callers that need bytes use
 // std.bytes.of_str(..).view_of().
 
-pub enum SourceError { Failure { message: str } }
-
 pub fn sha256_bytes(text: [u8]) -> [u8; 32] {
     std.crypto.sha256(text)
 }
@@ -121,10 +119,6 @@ pub fn valid_patch_str(raw: str) -> bool {
     patch_text_ok(raw)
 }
 
-pub fn valid_sha256_str(raw: str) -> bool {
-    sha_text_ok(raw)
-}
-
 /// Boundary wrapper: accepts only a refined patch version.
 pub fn pinned_index_typed(root: str, patch: view PatchVersion) -> PinnedResult needs { std.sys.Fs } {
     pinned_index(root, patch_text(patch))
@@ -133,14 +127,6 @@ pub fn pinned_index_typed(root: str, patch: view PatchVersion) -> PinnedResult n
 /// Boundary wrapper: resolves a pinned build from a refined patch version.
 pub fn resolve_pinned_typed(root: str, patch: view PatchVersion, mut digest: str) -> BuildChoice needs { std.sys.Fs } {
     resolve_pinned(root, patch_text(patch), mut digest)
-}
-
-/// Hash a file and return a refined digest only when the result is valid hex.
-pub fn file_sha256_digest(path: str) -> Option<Sha256Hex> needs { std.sys.Fs } {
-    match file_sha256_hex(path) {
-        Option.Some(raw) => sha256_digest(raw),
-        Option.None => Option.None,
-    }
 }
 
 /// Hash bytes and construct the refined digest from the canonical hex output.
@@ -312,20 +298,6 @@ pub fn client_build(root: str, requested: str) -> BuildChoice needs { std.sys.Fs
         return BuildChoice { found: true, failed: false, text: requested.clone() }
     }
     BuildChoice { found: false, failed: false, text: "" }
-}
-
-pub fn poe2_build(root: str, requested: str) -> BuildChoice needs { std.sys.Fs } {
-    client_build(root, requested)
-}
-
-pub fn gem_source(root: str, requested: str) -> BuildChoice needs { std.sys.Fs } {
-    let choice = client_build(root, requested)
-    if choice.failed { return choice }
-    if !choice.found {
-        return BuildChoice { found: false, failed: true,
-            text: "Unknown PoE 2 build in ${root}. Specify --patch BUILD for these files." }
-    }
-    choice
 }
 
 @sealed
@@ -634,14 +606,6 @@ pub fn resolve_specification(mut ctx: DataContext) -> str needs { std.sys.Fs } {
     ""
 }
 
-pub fn specification(mut ctx: DataContext) -> Vec<pypoe_blood.game.TableSpec> needs { std.sys.Fs } fails { SourceError } {
-    let err = resolve_specification(mut ctx)
-    if err.len() > 0u64 { fail SourceError.Failure { message: err } }
-    let out: Vec<pypoe_blood.game.TableSpec> = []
-    for table in ctx.tables { out.push(table.clone()) }
-    out
-}
-
 pub fn push_data_context(ctx: DataContext) needs { ContextStack } {
     ContextStack.push(ctx.id, ctx.language)
 }
@@ -677,10 +641,6 @@ pub fn schema_fields(game_id: i64, patch: str, table: str, field: str) -> bool n
     false
 }
 
-pub fn copy_text(text: str) -> str {
-    text.clone()
-}
-
 // ------------------------------ installed clients ------------------------------
 
 pub fn valid_install(folder: str) -> bool needs { std.sys.Fs } {
@@ -709,27 +669,6 @@ pub fn steam_libraries(root: str, mut out: Vec<str>) needs { std.sys.Fs } {
         let cleaned = std.text.replace(raw, "\\\\", "\\")
         if cleaned.len() > 0u64 { out.push(cleaned) }
     }
-}
-
-pub fn matching_steam_client(root: str, game_id: i64, digest: str, steam_root: str) -> str needs { std.sys.Fs, std.sys.Env } {
-    let index = "${root}/Bundles2/_.index.bin"
-    let root_bytes = match file_sha256_hex(index) {
-        Option.Some(_) => try { std.sys.Fs.read(index)? } catch { std.sys.IoError { .. } => return "" },
-        Option.None => return "",
-    };
-    let client = if game_id == 1i64 { "Path of Exile" } else if game_id == 2i64 { "Path of Exile 2" } else { return "" }
-    let picked_root = local_path_checked(root)
-    let libraries: Vec<str> = []
-    if steam_root.len() > 0u64 { steam_libraries(steam_root, mut libraries) }
-    for library in libraries {
-        let folder = "${library}/steamapps/common/${client}"
-        let picked_folder = local_path_checked(folder)
-        if !picked_root.failed && !picked_folder.failed && picked_root.text == picked_folder.text { continue }
-        let candidate = try { std.sys.Fs.read("${folder}/Bundles2/_.index.bin")? } catch { std.sys.IoError { .. } => continue }
-        if candidate.len() != root_bytes.len() { continue }
-        if sha256_hex(candidate.view_of()) == digest { return folder }
-    }
-    ""
 }
 
 pub fn poe1_installation(registry_ggg: str, registry_garena: str, steam_root: str, distributor: i64) -> str needs { std.sys.Fs } {

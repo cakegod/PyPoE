@@ -26,66 +26,6 @@ pub fn skill_file(s: SkillData, effect: i64, book: pypoe_blood.game.Descriptions
     gem_book_source(book, path)
 }
 
-fn gem_csd_resolve(root: str, path: str) -> str needs { std.sys.Fs } {
-    let candidates = [
-        "${root}/${path}",
-        "${root}/Data/${path}",
-        "${root}/Data/StatDescriptions/${path}",
-        "${root}/Metadata/StatDescriptions/${path}",
-    ]
-    for candidate in candidates.clone() {
-        if std.sys.Fs.exists(candidate) ?? false { return candidate.clone() }
-    }
-    ""
-}
-
-/// Load one CSD file and its includes into the description book.
-pub fn gem_csd_load(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, optional: bool) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let saved = book.sources.lookup(path.clone())
-    if saved.is_some() { return (saved.unwrap_or(-1i64), "") }
-    let raw = if pypoe_blood.storage.index_present(root) {
-        let loaded = pypoe_blood.storage.read_path(root, path)
-        if !loaded.1 {
-            if optional && !loaded.2 { return (-1i64, "") }
-            return (-1i64, "Cannot read ${path}")
-        }
-        loaded.0
-    } else {
-        let chosen = gem_csd_resolve(root, path)
-        if chosen.len() == 0u64 {
-            if optional { return (-1i64, "") }
-            return (-1i64, "Cannot read ${path}")
-        }
-        try { std.sys.Fs.read(chosen)? } catch {
-            std.sys.IoError { .. } => {
-                if optional { return (-1i64, "") }
-                return (-1i64, "Cannot read ${path}")
-            }
-        }
-    }
-    if !book.index_utf16(path, raw.view_of(), lang) {
-        return (-1i64, "${path}: invalid UTF-16 stat description near ${book.error}")
-    }
-    let hit = book.sources.lookup(path.clone())
-    if hit.is_none() { return (-1i64, "Cannot index ${path}") }
-    let idx = hit.unwrap_or(-1i64)
-    let includes = book.files[idx.to_u64()].includes.clone()
-    let dir = pypoe_blood.source.parent_path(path)
-    for parent in includes {
-        let direct = gem_csd_load(mut book, root, parent, lang, false)
-        if direct.0 >= 0i64 { continue }
-        if dir.len() > 0u64 {
-            let nested = gem_csd_load(mut book, root, "${dir}/${parent}", lang, false)
-            if nested.0 >= 0i64 {
-                book.sources.insert(parent.clone(), nested.0)
-                continue
-            }
-        }
-        return (-1i64, direct.1)
-    }
-    (idx, "")
-}
-
 /// Load one CSD through a prebuilt bundle index.
 pub fn gem_csd_load_idx(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, optional: bool, files: pypoe_blood.storage.Index) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let saved = book.sources.lookup(path.clone())

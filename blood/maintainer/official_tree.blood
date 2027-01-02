@@ -118,16 +118,6 @@ fn off_bool(v: Option<std.json.Value>) -> (bool, bool) {
     }
 }
 
-fn off_num(v: std.json.Value) -> i64 {
-    match v {
-        .Number { value } => {
-            let n = std.num.parse_i64(value.text) catch { std.Malformed { .. } => return -1i64, std.Overflow { .. } => return -1i64 }
-            if n >= 0i64 && n <= 4294967295i64 { n } else { -1i64 }
-        },
-        _ => -1i64
-    }
-}
-
 fn off_is_safe(s: str) -> bool { topology_text(s, true) }
 
 fn off_quote_json(s: str) -> str {

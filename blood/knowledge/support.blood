@@ -69,16 +69,6 @@ pub fn k_patch_at_least(next: str, old: str) -> bool {
     a.len() > b.len()
 }
 
-pub fn k_valid_patch(text: str) -> bool {
-    let parts = k_split_all(text, ".")
-    if parts.len() == 0u64 || text.ends_with(".") || text.starts_with(".") { return false }
-    for part in parts {
-        let value = k_parse_int(part)
-        if !value.1 || value.0 < 0i64 { return false }
-    }
-    true
-}
-
 pub fn k_valid_sha256(text: str) -> bool {
     if text.len() != 64u64 { return false }
     let sb: [u8] = text
@@ -154,8 +144,6 @@ pub fn k_get_u32(data: [u8], at: u64) -> (u32, bool) {
     (v, true)
 }
 
-pub fn k_float_text(value: f64) -> str { "$value" }
-
 pub fn k_quote(text: str) -> str {
     let out = "\""
     for i in 0u64..text.len() {
@@ -194,10 +182,6 @@ pub fn k_read_at(path: str, offset: i64, size: i64) -> Option<Vec<u8>> needs { s
     Option.Some(out)
 }
 
-pub fn k_utf8(bytes: [u8]) -> Option<str> {
-    try { Option.Some(std.text.from_utf8_slice(bytes)?) } catch { std.Malformed { .. } => Option.None }
-}
-
 pub fn k_read_file(path: str) -> Option<Vec<u8>> needs { std.sys.Fs } {
     try { Option.Some(std.sys.Fs.read(path)?) } catch { std.sys.IoError { .. } => Option.None }
 }
@@ -224,26 +208,6 @@ pub fn k_exists(path: str) -> bool needs { std.sys.Fs } {
     try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
 }
 
-pub fn k_is_dir(path: str) -> bool needs { std.sys.Fs } {
-    try {
-        let _ = std.sys.Fs.list(path)?
-        true
-    } catch {
-        std.sys.IoError { .. } => false
-    }
-}
-
-pub fn k_list(path: str) -> Option<Vec<str>> needs { std.sys.Fs } {
-    try {
-        let entries = std.sys.Fs.list(path)?
-        let names: Vec<str> = []
-        for entry in entries { names.push(entry.name.clone()) }
-        Option.Some(names)
-    } catch {
-        std.sys.IoError { .. } => Option.None
-    }
-}
-
 pub fn k_make_dir(path: str) -> bool needs { std.sys.Fs } {
     try {
         std.sys.Fs.make_dir_all(path)?
@@ -251,15 +215,6 @@ pub fn k_make_dir(path: str) -> bool needs { std.sys.Fs } {
     } catch {
         std.sys.IoError { .. } => false
     }
-}
-
-pub fn k_print(text: str) needs { std.sys.Stdio } {
-    k_write_stdout("$text\n")
-}
-
-pub fn k_write_stdout(text: str) needs { std.sys.Stdio } {
-    let sb: [u8] = text
-    std.sys.Stdio.write_out(sb) ?? ()
 }
 
 pub fn k_bytes_eq(a: [u8], b: [u8]) -> bool {

@@ -26,9 +26,6 @@ pub struct CargoValue {
 }
 
 @derive(Copy)
-pub struct CargoJoinObservation { pub matching_rows: i64 = 0, pub unobservable_rows: i64 = 0 }
-
-@derive(Copy)
 pub struct CargoJoinColumns { pub left: i32 = -1i32, pub right: i32 = -1i32 }
 
 pub fn cargo_ident(s: str) -> bool {
@@ -110,19 +107,4 @@ pub fn cargo_numeric_join_state(pair: CargoJoinColumns, values: Vec<CargoValue>)
         (Option.None, Option.Some(_)) => 0i32,
         (Option.None, Option.None) => 0i32,
     }
-}
-
-pub fn cargo_capture_rows_stats(response: str, tables: Vec<CargoAlias>, columns: Vec<CargoColumn>, requested: i64, joins: Vec<CargoJoin>) -> CargoJoinObservation {
-    if response.len() == 0u64 || requested < 0i64 || requested > 500i64 { return CargoJoinObservation {} }
-    let _ = tables
-    let _ = columns
-    let _ = joins
-    CargoJoinObservation { matching_rows: 0i64, unobservable_rows: 0i64 }
-}
-
-pub fn audit_cargo_capture(c: Corpus, request: str, response: str, capture: CargoCapture, wiki_facts: str, evidence: str, limit: i64) -> Option<str> {
-    if !cargo_capture_valid(capture, request, response) || limit < 0i64 || limit > 10000i64 { return Option.None }
-    if !coverage_inputs(wiki_facts, evidence) || c.pages.len() == 0u64 { return Option.None }
-    // Row-to-fact attribution needs the shared PlanWiki join. Fail closed.
-    Option.None
 }

@@ -9,38 +9,6 @@ pub const table_review_max_cells: i64 = 200000i64
 @derive(Copy)
 pub struct ReviewSpan { pub start: i64 = 0i64, pub end: i64 = 0i64 }
 
-pub struct TableSlot { pub column: str = "", pub mode: str = "", pub field: str = "" }
-
-pub struct TableRowRule {
-    pub template: str = ""
-    pub identity_arg: str = ""
-    pub selector_arg: str = ""
-    pub selector_value: str = ""
-    pub outputs: Vec<TableSlot> = Vec.new<TableSlot>()
-    pub source_page: str = ""
-    pub source_revision: i64 = 0i64
-    pub source_sha256: str = ""
-    pub source_first_line: i64 = 0i64
-    pub source_last_line: i64 = 0i64
-    pub witnesses: Vec<str> = Vec.new<str>()
-    pub observed: bool = false
-}
-
-pub struct TableResolvedCell {
-    pub key: str = ""
-    pub column: str = ""
-    pub value: str = ""
-    pub artifact: str = ""
-    pub sha256: str = ""
-    pub record: str = ""
-    pub locator: str = ""
-    pub held: bool = false
-    pub observed: bool = false
-}
-
-@derive(Copy, Eq)
-pub enum ReviewCellMode { Literal, Lookup, Argument, Unknown }
-
 @derive(Copy, Eq)
 pub enum ResolvedComparison { Absent, Lookup, Exact, LabelEqual, LabelDifferent, Unknown, Held, Missing, ByteDifferent }
 
@@ -65,15 +33,6 @@ pub struct ReviewTable {
     pub identity_column: str = ""
 }
 
-pub fn table_mode(mode: ReviewCellMode) -> str {
-    match mode {
-        .Literal => "authored_wikitext",
-        .Lookup => "declared_lookup",
-        .Argument => "declared_argument",
-        .Unknown => "unknown",
-    }
-}
-
 pub fn review_lines(text: str) -> Vec<i32> {
     let lines: Vec<i32> = Vec.new<i32>()
     lines.push(0i32)
@@ -81,16 +40,6 @@ pub fn review_lines(text: str) -> Vec<i32> {
         if text.byte(i) == 10u8 { lines.push((i + 1u64).to_i32()) }
     }
     lines
-}
-
-pub fn review_line(lines: [i32], at: i64) -> i64 {
-    let low: i64 = 0i64
-    let high = lines.len().to_i64()
-    while low < high {
-        let mid = (low + high) / 2i64
-        if lines[mid.to_u64()].to_i64() <= at { low = mid + 1i64 } else { high = mid }
-    }
-    low
 }
 
 pub fn review_label(raw: str) -> (str, bool) {
@@ -135,11 +84,6 @@ pub fn resolved_comparison_name(c: ResolvedComparison) -> str {
         .Missing => "missing",
         .ByteDifferent => "byte_different",
     }
-}
-
-fn review_protected(masks: [ReviewSpan], at: i64) -> bool {
-    for r in masks { if at >= r.start && at < r.end { return true } }
-    false
 }
 
 /// Parse one wiki table starting at `number` (zero-based among `{|` starts).
@@ -226,13 +170,5 @@ pub fn parse_review_table(text: str, number: i64, key_kind: str, identity_column
     table.header = header
     table.rows = rows
     table.cells = cells
-    true
-}
-
-pub fn review_headers_equal(a: ReviewTable, b: ReviewTable) -> bool {
-    if a.header.len() != b.header.len() { return false }
-    for i in 0u64..a.header.len() {
-        if a.header[i].text != b.header[i].text { return false }
-    }
     true
 }

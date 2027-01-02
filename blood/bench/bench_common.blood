@@ -8,11 +8,6 @@ pub enum BenchError {
     InvalidFacts { message: str }
 }
 
-pub const MAX_SNAPSHOT: i64 = 64i64 * 1024i64 * 1024i64
-pub const MAX_BATCH: i64 = 512i64 * 1024i64 * 1024i64
-pub const MAX_TSV: i64 = 256i64 * 1024i64 * 1024i64
-pub const MAX_PAGE: i64 = 4i64 * 1024i64 * 1024i64
-
 pub struct OutputPart {
     pub suffix: str
     pub data: str

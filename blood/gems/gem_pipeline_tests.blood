@@ -100,11 +100,6 @@ fn gpt_table(root: str, patch: str, table: str, rows: Vec<Vec<(str, GptValue)>>)
     a && b
 }
 
-fn gpt_empty(root: str, patch: str, table: str) -> bool needs { std.sys.Fs } {
-    let rows: Vec<Vec<(str, GptValue)>> = Vec.new<Vec<(str, GptValue)>>()
-    gpt_table(root, patch, table, rows)
-}
-
 fn gpt_build_fixture(root: str) -> bool needs { std.sys.Fs } {
     let p = "1.0.0.5.2"
     let classes: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("Active Skill Gem"))]]

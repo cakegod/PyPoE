@@ -138,13 +138,6 @@ pub fn cs_list_values(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> (
     }, false)
 }
 
-pub fn cs_column_exists(t: pypoe_blood.game.Table, name: str) -> bool {
-    for c in t.columns {
-        if c.name == name { return true }
-    }
-    false
-}
-
 // ---------------------------- table access --------------------------------
 
 pub fn cs_text_at(t: pypoe_blood.game.Table, row: i64, name: str) -> (str, bool) {

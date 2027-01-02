@@ -15,14 +15,6 @@ pub struct GemArguments {
     pub revision: str = ""
 }
 
-pub struct GemCommandOptions {
-    pub config: str = ""
-    pub language: str = ""
-    pub root: str = ""
-    pub patch: str = ""
-    pub debug: bool = false
-}
-
 pub fn selector_label(selection: GemSelector) -> str {
     match selection {
         .Unset => "",
@@ -83,60 +75,4 @@ pub fn gem_query(g: GemArguments, route: str) -> (str, str) {
 pub fn valid_utf8_bytes(bytes: Vec<u8>) -> bool {
     let ok = try { let _text = std.text.from_utf8_slice(bytes.view_of())?; true } catch { std.Malformed { .. } => false }
     ok
-}
-
-pub fn gem_route_options(route: str, g: GemArguments, target: str, folder: bool) -> str {
-    let (query, query_err) = gem_query(g, route)
-    if query_err.len() > 0u64 { return query_err }
-    let every = query.len() == 0u64
-    let package = route == "gem package"
-    if package && (every || !folder) {
-        return "pypoe ${route}: Choose one gem and --output-dir DIR."
-    }
-    if every && (!folder || g.effect.len() > 0u64) {
-        return "pypoe ${route}: Use --all with --output-dir DIR and no --effect."
-    }
-    if !package && !every && folder {
-        return "pypoe ${route}: --output-dir requires --all. For one gem, use -o FILE."
-    }
-    let _ = target
-    ""
-}
-
-/// Dispatch a validated gem route to the export, inspect or package layer.
-/// Returns (exit code, output text, error text). File publication is the CLI
-/// shell's job so this module stays independent of the host file system.
-@derive(Copy)
-pub struct GemCommandSwitches { pub folder: bool = false, pub quiet: bool = false }
-
-pub fn gem_command(options: GemCommandOptions, g: GemArguments, route: str,
-    target: str, switches: GemCommandSwitches) -> (i64, str, str) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
-    let check = gem_route_options(route, g, target, switches.folder)
-    if check.len() > 0u64 { return (2i64, "", check) }
-    let (query, _) = gem_query(g, route)
-    let every = query.len() == 0u64
-    let client = GemBuild { root: options.root.clone(), build: options.patch.clone(),
-        lang: if options.language.len() > 0u64 { options.language.clone() } else { "English" },
-        digest: "" }
-    if route == "gem inspect" {
-        let article_err = validate_inspect_arguments(g.article, g.revision)
-        if article_err.len() > 0u64 { return (2i64, "", article_err) }
-        let (report, err) = gem_inspect_client(client, query, "", "", false)
-        if err.len() > 0u64 { return (1i64, "", err) }
-        return (0i64, report, "")
-    }
-    if route == "gem package" {
-        let err = validate_gem_package(client, query, switches.folder)
-        if err.len() > 0u64 { return (2i64, "", err) }
-        let (code, pack_err) = gem_package_bundle(client, query, g.effect, target, GemPackageOptions { quiet: switches.quiet, download: false })
-        if code != 0i64 { return (1i64, "", pack_err) }
-        return (0i64, "", "")
-    }
-    if every {
-        let out_target = target.clone()
-        let (_code, out) = export_all_gems(client, mut out_target, Vec.new<GemFile>(), GemExportAllOptions { quiet: switches.quiet, debug: options.debug })
-        return (0i64, out, "")
-    }
-    let (code, out) = gem_export(client, query, g.effect, switches.quiet)
-    (code, out, if code == 0i64 { "" } else { out.clone() })
 }

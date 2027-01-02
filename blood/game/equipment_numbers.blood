@@ -24,15 +24,6 @@ pub struct WeaponNumeric {
     pub scale: i64
 }
 
-priv fn weapon_numerics() -> Vec<WeaponNumeric> {
-    let xs: Vec<WeaponNumeric> = [
-        WeaponNumeric { field: "physical_damage_min", column: "DamageMin", scale: 1i64 },
-        WeaponNumeric { field: "physical_damage_max", column: "DamageMax", scale: 1i64 },
-        WeaponNumeric { field: "attack_speed", column: "Speed", scale: 100i64 },
-    ]
-    xs
-}
-
 priv fn weapon_numeric_field(field: i64) -> WeaponNumeric {
     if field == 0i64 { return WeaponNumeric { field: "physical_damage_min", column: "DamageMin", scale: 1i64 } }
     if field == 1i64 { return WeaponNumeric { field: "physical_damage_max", column: "DamageMax", scale: 1i64 } }

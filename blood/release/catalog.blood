@@ -61,7 +61,6 @@ pub struct ColumnLink {
     pub key_id: str = ""
 }
 
-pub const CATALOG_PAGE_BYTES: i64 = 192 * 1024
 pub const CATALOG_BLOCK_ROWS: i64 = 2048
 
 pub fn nil_cell() -> Cell { Cell { kind: 0 } }
@@ -69,7 +68,6 @@ pub fn bool_cell(value: bool) -> Cell { Cell { kind: 1, b: value } }
 pub fn int_cell(value: i64) -> Cell { Cell { kind: 2, n: value } }
 pub fn uint_cell(value: u64) -> Cell { Cell { kind: 3, u: value } }
 pub fn text_cell(value: str) -> Cell { Cell { kind: 4, text: value.clone() } }
-pub fn raw_cell(value: str) -> Cell { Cell { kind: 5, text: value.clone() } }
 fn text_cell_move(move value: str) -> Cell { Cell { kind: 4, text: value } }
 fn raw_cell_move(move value: str) -> Cell { Cell { kind: 5, text: value } }
 
@@ -213,11 +211,6 @@ pub fn lua_quote(mut out: str, text: str) {
 
 pub fn lua_u64_literal(value: u64) -> str {
     if value < 9007199254740992u64 { return "$value" }
-    "\"$value\""
-}
-
-pub fn lua_i64_literal(value: i64) -> str {
-    if value > -9007199254740992i64 && value < 9007199254740992i64 { return "$value" }
     "\"$value\""
 }
 
@@ -382,29 +375,11 @@ fn ensure_directory(path: str) -> bool needs { std.sys.Fs } {
     } catch { std.sys.IoError { .. } => false }
 }
 
-fn write_bytes(path: str, data: Vec<u8>) -> bool needs { std.sys.Fs } {
-    try {
-        std.sys.Fs.write(path, data)?
-        true
-    } catch { std.sys.IoError { .. } => false }
-}
-
-fn delete_file(path: str) -> bool needs { std.sys.Fs } {
-    try {
-        std.sys.Fs.remove(path)?
-        true
-    } catch { std.sys.IoError { .. } => false }
-}
-
 fn read_bytes(path: str) -> (Vec<u8>, bool) needs { std.sys.Fs } {
     try {
         let data: Vec<u8> = std.sys.Fs.read(path)?
         (data, true)
     } catch { std.sys.IoError { .. } => ([], false) }
-}
-
-fn file_exists(path: str) -> bool needs { std.sys.Fs } {
-    std.sys.Fs.exists(path) ?? false
 }
 
 fn write_shard(path: str, body: str) -> bool needs { std.sys.Fs } {
@@ -516,10 +491,6 @@ fn emit_parts_range(mut cat: Catalog, entries: [PartEntry], kind: i64, at0: u64,
         mut_at = block_end
     }
 }
-fn emit_parts(mut cat: Catalog, entries: Vec<PartEntry>, kind: i64, mut out: Vec<Part>, mut error: str) -> () needs { std.sys.Fs } {
-    emit_parts_range(mut cat, entries.view_of(), kind, 0u64, entries.len(), mut out, mut error)
-}
-
 struct AddIds { keys: Vec<str> = [], values: Vec<i64> = [], index: Map<str, i64> = Map.new<str, i64>() }
 struct AddGroups {
     keys: Vec<str> = []
@@ -701,11 +672,6 @@ fn row_line_into(mut out: str, cells: [Cell]) {
         cell_literal(mut out, cells[i])
     }
     out.push_byte(125u8)
-}
-fn row_line(cells: [Cell]) -> str {
-    let out = std.text.with_capacity(cells.len() * 8u64 + 8u64)
-    row_line_into(mut out, cells)
-    out
 }
 fn block_offset(lens: [i64], at: u64) -> u64 {
     let off = 0u64
@@ -899,14 +865,6 @@ pub fn manifest(cat: Catalog, previous: Manifest) -> str {
     }
     body.push("\n}}")
     "-- PyPoE ${catalog_digest("${body}")}\n${body}"
-}
-
-fn store_matches(store: str, a: i64, b: i64, len: i64) -> bool {
-    if a + len > store.len().to_i64() || b + len > store.len().to_i64() || a < 0i64 || b < 0i64 { return false }
-    for i in 0i64..len {
-        if store.byte((a + i).to_u64()) != store.byte((b + i).to_u64()) { return false }
-    }
-    true
 }
 
 pub fn read_manifest(text: str, mut out: Manifest) -> str {

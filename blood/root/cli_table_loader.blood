@@ -200,20 +200,6 @@ pub fn cs_decode_bulk_word(game_id: i64, patch: str, table: str, raw_bytes: [u8]
     (opened, true)
 }
 
-pub fn cs_bulk_optional(
-    root: str,
-    build: str,
-    lang: str,
-    game_id: i64,
-    table: str,
-) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let loaded = cs_open_bulk(root, game_id, build, lang, table)
-    if loaded.1 { loaded.0 } else { cs_empty_table() }
-}
-
-pub fn cs_bulk_source(root: str, game_id: i64, lang: str, tables: Vec<str>) -> (pypoe_blood.storage.Index, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    cs_bulk_source_paths(root, game_id, lang, tables, Vec.new<str>())
-}
 pub fn cs_bulk_source_paths(root: str, game_id: i64, lang: str, tables: Vec<str>, extra: Vec<str>) -> (pypoe_blood.storage.Index, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let paths: Vec<str> = Vec.new<str>()
     let rest: Vec<str> = Vec.new<str>()

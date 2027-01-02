@@ -13,13 +13,6 @@ pub struct WikiFrame {
     pub item: bool = false
 }
 
-fn gr_any_field(fields: Vec<pypoe_blood.gems.GemField>, key: str) -> bool {
-    for f in fields {
-        if f.key == key { return true }
-    }
-    false
-}
-
 fn gr_skill_gem_class(id: str) -> bool {
     id == "Active Skill Gem" || id == "Meta Skill Gem" || id == "Support Skill Gem"
 }
@@ -27,14 +20,6 @@ fn gr_skill_gem_class(id: str) -> bool {
 fn gr_uncut_gem_class(id: str) -> bool {
     id == "UncutSkillGemStackable" || id == "UncutSupportGemStackable"
         || id == "UncutReservationGemStackable"
-}
-
-fn gr_gem_text(t: pypoe_blood.game.Table, row: i64, name: str) -> str {
-    pypoe_blood.gems.gem_table_text(t, row, name)
-}
-
-fn gr_gem_ref(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
-    pypoe_blood.gems.gem_table_ref(t, row, name)
 }
 
 pub fn literal_end(source: str) -> i64 {
@@ -227,129 +212,6 @@ pub fn project_item_article(source: str, mut fields: Vec<pypoe_blood.gems.GemFie
     ArticleResult { message: "", after: after }
 }
 
-pub fn read_item_article(source: str, mut fields: Vec<pypoe_blood.gems.GemField>) -> ArticleResult {
-    project_item_article(source, mut fields, false)
-}
-
-pub fn check_article_identity(fields: Vec<pypoe_blood.gems.GemField>, item: str) -> str {
-    let base = gr_any_field(fields, "base_item_id")
-    let other = gr_any_field(fields, "metadata_id")
-    let id_key = if base { "base_item_id" } else { "metadata_id" }
-    let id = pypoe_blood.gems.gem_value(fields, id_key)
-    if base == other || !valid_metadata(id) {
-        return "Item identity requires exactly one explicit game metadata ID"
-    }
-    for f in fields.clone() {
-        if (f.key == "skill_id" || f.key == "gem_effect_id") && !baseline_id(f.value) {
-            return "Invalid Item identity field ${f.key}"
-        }
-    }
-    let kind = pypoe_blood.gems.gem_value(fields, "class_id")
-    if id != item || (!gr_skill_gem_class(kind) && !gr_uncut_gem_class(kind)) {
-        return "Item identity or class does not match the requested source record"
-    }
-    if gr_skill_gem_class(kind) && pypoe_blood.gems.gem_value(fields, "skill_id").len() == 0u64 {
-        return "Gem Item must have an explicit skill_id"
-    }
-    ""
-}
-
-pub fn article_progression(fields: Vec<pypoe_blood.gems.GemField>) -> (pypoe_blood.gems.GemProgression, str) {
-    for f in fields.clone() {
-        if pypoe_blood.gems.gem_table_field(f.key) && !gr_any_field(fields, "gem_format") {
-            return (pypoe_blood.gems.GemProgression {}, "Missing gem_format for gem tables")
-        }
-    }
-    let rows = pypoe_blood.gems.GemProgression {}
-    let error = pypoe_blood.gems.decode_gem(fields, mut rows)
-    if error.len() > 0u64 { return (rows, "Invalid gem table: ${error}") }
-    (rows, "")
-}
-
-pub fn matching_rows(left: pypoe_blood.gems.GemProgression, right: pypoe_blood.gems.GemProgression, key: str) -> bool {
-    let i: u64 = 0u64
-    let j: u64 = 0u64
-    while true {
-        while i < left.rows.len() && left.rows[i].table != key { i += 1u64 }
-        while j < right.rows.len() && right.rows[j].table != key { j += 1u64 }
-        if i == left.rows.len() || j == right.rows.len() {
-            return i == left.rows.len() && j == right.rows.len()
-        }
-        let a = left.rows[i].clone()
-        let b = right.rows[j].clone()
-        if a.group != b.group || a.slot != b.slot || a.key != b.key || a.value != b.value { return false }
-        i += 1u64
-        j += 1u64
-    }
-    false
-}
-
-/// Compare an existing saved article with a generated gem page.
-pub fn compare_item(mut j: ReportJson, article: str, revision: str, page: pypoe_blood.gems.SkillPage, item: str, mut before: Vec<pypoe_blood.gems.GemField>) -> str {
-    let parsed = project_item_article(article, mut before, false)
-    if parsed.message.len() > 0u64 { return parsed.message }
-    let identity = check_article_identity(before, item)
-    if identity.len() > 0u64 { return identity }
-    let current_identity = check_article_identity(page.fields, item)
-    if current_identity.len() > 0u64 { return current_identity }
-    for key in ["class_id", "skill_id"] {
-        if pypoe_blood.gems.gem_value(before, key) != pypoe_blood.gems.gem_value(page.fields, key) {
-            return "Existing and generated Item identify different skill variants"
-        }
-    }
-    let (old, old_err) = article_progression(before)
-    if old_err.len() > 0u64 { return old_err }
-    let (fresh, fresh_err) = article_progression(page.fields)
-    if fresh_err.len() > 0u64 { return fresh_err }
-    let generated = pypoe_blood.gems.wiki_gem(page)
-    let current_fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
-    if pypoe_blood.gems.gem_value(before, "gem_format").len() == 0u64 {
-        let parsed_generated = project_item_article(generated, mut current_fields, false)
-        if parsed_generated.message.len() > 0u64 { return parsed_generated.message }
-    } else {
-        for f in page.fields.clone() { current_fields.push(f.clone()) }
-    }
-    before.sort_by { a, b => std.text.cmp(a.key, b.key) }
-    current_fields.sort_by { a, b => std.text.cmp(a.key, b.key) }
-    rj_object(mut j, "")
-    if revision.len() == 0u64 {
-        rj_slot(mut j, "base_revision")
-        j.out.push("null")
-    } else {
-        rj_prop_int(mut j, "base_revision", try { std.num.parse_i64(revision)? } catch { std.Malformed { .. } => 0i64, std.Overflow { .. } => 0i64 })
-    }
-    rj_array(mut j, "field_differences")
-    let a: u64 = 0u64
-    let b: u64 = 0u64
-    while a < before.len() || b < current_fields.len() {
-        let order: i64 = if a == before.len() { 1i64 }
-            else if b == current_fields.len() { -1i64 }
-            else {
-                let c = std.text.cmp(before[a].key.clone(), current_fields[b].key.clone())
-                if c == .Less { -1i64 } else if c == .Greater { 1i64 } else { 0i64 }
-            }
-        let key = if order <= 0i64 { before[a].key.clone() } else { current_fields[b].key.clone() }
-        let previous = if order <= 0i64 { before[a].value.clone() } else { "" }
-        let current = if order >= 0i64 { current_fields[b].value.trim() } else { "" }
-        if order <= 0i64 { a += 1u64 }
-        if order >= 0i64 { b += 1u64 }
-        if order == 0i64 && (previous == current
-            || (pypoe_blood.gems.gem_table_field(key) && matching_rows(old, fresh, key))) { continue }
-        rj_object(mut j, "")
-        if order <= 0i64 { rj_prop_str(mut j, "article", previous) }
-        else { rj_slot(mut j, "article"); j.out.push("null") }
-        rj_prop_str(mut j, "field", key)
-        if order >= 0i64 { rj_prop_str(mut j, "generated", current) }
-        else { rj_slot(mut j, "generated"); j.out.push("null") }
-        rj_end_object(mut j)
-    }
-    rj_end_array(mut j)
-    rj_prop_str(mut j, "generated_sha256", content_digest(generated))
-    rj_prop_str(mut j, "source_sha256", content_digest(article))
-    rj_end_object(mut j)
-    ""
-}
-
 fn gr_complete_static(fields: Vec<pypoe_blood.gems.GemField>) -> i64 {
     let n: i64 = 0i64
     for f in fields.clone() {
@@ -429,39 +291,6 @@ pub fn article_hold(fields: Vec<pypoe_blood.gems.GemField>, raw: str, title: str
         "only acquired in early access standard league") >= 0i64 { return "Legacy trade" }
     if gr_find_str(raw, "Disabled the ${title} Support Gem.") >= 0i64 { return "Disable notice" }
     ""
-}
-
-pub fn item_grants(text: str) -> Vec<str> {
-    let out: Vec<str> = Vec.new<str>()
-    if !text.starts_with("Granted as ") { return out }
-    let gr_t1 = gr_split(text, " from ")
-    let _prefix = gr_t1.0
-    let list = gr_t1.1
-    let found = gr_t1.2
-    if !found { return out }
-    let mut_index: i64 = 0i64
-    for part in list.split("{{il|") {
-        if mut_index == 0i64 {
-            mut_index += 1i64
-            continue
-        }
-        mut_index += 1i64
-        let gr_t2 = gr_split(part, "}}")
-        let title = gr_t2.0
-        let _rest = gr_t2.1
-        let closed = gr_t2.2
-        let name = title.trim()
-        if !closed || name.len() == 0u64 || gr_find_str(name, "|") >= 0i64
-            || gr_find_str(name, "=") >= 0i64 || gr_find_str(name, "{") >= 0i64 { continue }
-        out.push(name.clone())
-    }
-    out
-}
-
-fn gr_split(s: str, sep: str) -> (str, str, bool) {
-    let at = gr_find_str(s, sep)
-    if at < 0i64 { return (s.clone(), "", false) }
-    ("${s[0u64..at.to_u64()]}", "${s[(at.to_u64() + sep.len())..]}", true)
 }
 
 fn gr_protected(text: str) -> str {

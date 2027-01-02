@@ -5,12 +5,6 @@ namespace pypoe_blood.gems
 @derive(Copy, Eq)
 pub enum GemUse { Catalogue, Skill, Support, Command, Keywords }
 
-pub enum GemError {
-    Invalid { message: str }
-    MissingTable { name: str }
-    Ambiguous { message: str }
-}
-
 @derive(Eq)
 pub struct GemField {
     pub key: str

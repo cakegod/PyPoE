@@ -126,10 +126,6 @@ pub fn generation_manifest(g: ActiveGeneration) -> Option<str> {
     Option.Some(out)
 }
 
-pub fn generation_manifest_bytes(g: ActiveGeneration) -> Option<str> {
-    generation_manifest(g)
-}
-
 // Verifies a source stream by re-hashing and replaying its pages. The minimal
 // reader below accepts JSONL rows with explicit identity fields; API batches
 // return false until the full MediaWiki decoder is connected.

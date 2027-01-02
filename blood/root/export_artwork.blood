@@ -53,16 +53,3 @@ pub fn over_pixel(dst: [u8; 4], src: [u8; 4]) -> [u8; 4] {
     out[3] = if alpha > 255i64 { 255u8 } else { alpha.to_u8() }
     out
 }
-
-fn art_layer(tex: pypoe_blood.formats.Texture, x: i64, y: i64, width: i64) -> [u8; 4] {
-    let color: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
-    let px = x + width
-    if px < tex.w {
-        let at = (y * tex.w + px) * 4i64
-        if at >= 0i64 && (at + 4i64).to_u64() <= tex.rgba.len() {
-            let u = at.to_u64()
-            for i in 0u64..4u64 { color[i] = tex.rgba[u + i] }
-        }
-    }
-    color
-}

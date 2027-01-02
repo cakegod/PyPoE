@@ -5,9 +5,6 @@ namespace pypoe_blood.maintainer
 
 const DEPENDENCY_MAX_PAGES: i64 = 10000i64
 const DEPENDENCY_MAX_QUERIES: i64 = 32i64
-const DEPENDENCY_MAX_FRONTIER: i64 = 100i64
-const DEPENDENCY_MAX_VISITS: i64 = 512i64
-const DEPENDENCY_MAX_FANOUT: i64 = 32i64
 const DEPENDENCY_MAX_DEPTH: i64 = 6i64
 const DEPENDENCY_MAX_BYTES: i64 = 16777216i64
 
@@ -21,23 +18,7 @@ pub struct DependencyQuery {
 }
 
 @derive(Copy, Eq)
-pub enum DependencyPageState { Extracted, Opaque, Failed }
-
-@derive(Copy, Eq)
 pub enum DependencyKind { Direct, Candidate, Unresolved }
-
-pub struct DependencyPage {
-    pub entity: str = "",
-    pub model: str = "",
-    pub ns: i32 = 0,
-    pub id: i64 = 0,
-    pub revision: i64 = 0,
-    pub latest: i64 = 0,
-    pub digest: [u8; 32] = [0u8; 32],
-    pub source_sha: str = "",
-    pub state: DependencyPageState = DependencyPageState.Opaque,
-    pub lines: i32 = 0,
-}
 
 pub struct DependencyEdge {
     pub src: str = "",
@@ -48,12 +29,6 @@ pub struct DependencyEdge {
     pub kind: DependencyKind = DependencyKind.Unresolved,
     pub next: i32 = -1i32,
     pub reverse: i32 = -1i32,
-}
-
-pub struct DependencyIndex {
-    pub pages: Vec<DependencyPage> = []
-    pub edges: Vec<DependencyEdge> = []
-    pub failed: bool = false,
 }
 
 pub fn dependency_namespace(title: str) -> i64 {
@@ -118,13 +93,6 @@ pub fn dependency_intent(s: str) -> bool {
 
 pub fn dependency_candidate_literal(e: DependencyEdge) -> bool {
     e.kind == DependencyKind.Candidate && e.target.len() > 0u64 && e.line > 0i32
-}
-
-fn dep_contains_i32(values: Vec<i64>, target: i64) -> bool {
-    for i in 0u64..values.len() {
-        if values[i] == target { return true }
-    }
-    false
 }
 
 pub fn dependency_query_scope(q: DependencyQuery) -> bool {

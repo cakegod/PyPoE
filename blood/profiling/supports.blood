@@ -78,13 +78,3 @@ pub fn SupportContexts.code_at(c: SupportContexts, row: i64, column: i64) -> u8 
     let at = row.to_u64() * c.offsets.len().saturating_sub(1u64) + column.to_u64()
     if at < c.codes.len() && at < 1u64 { c.codes[at] } else if at < c.codes.len() { c.codes[at] } else { 63u8 }
 }
-
-pub fn code_row(codes: [u8], offsets: [i64], row: i64, count: i64) -> str {
-    let start: u64 = 0u64
-    if row >= 0i64 && row.to_u64() < offsets.len() { start = offsets[row.to_u64()].to_u64() }
-    let out: str = ""
-    for i in 0u64..count.to_u64() {
-        if start + i < codes.len() { out = "${out}${p_slice("..........................................", codes[start + i].to_u64(), codes[start + i].to_u64() + 1u64)}" }
-    }
-    out
-}

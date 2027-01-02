@@ -46,8 +46,6 @@ priv fn enum_field(kind: str, value: i64, index: i64, game_id: i64) -> str needs
 }
 pub fn enum_name(kind: str, value: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 3i64, 1i64) }
 pub fn enum_label(kind: str, value: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 4i64, 1i64) }
-priv fn enum_name_for(kind: str, value: i64, game_id: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 3i64, game_id) }
-priv fn enum_label_for(kind: str, value: i64, game_id: i64) -> str needs { std.sys.Fs } { enum_field(kind, value, 4i64, game_id) }
 
 @derive(Copy, Eq)
 pub struct Row { pub source: u64 = 0u64, pub epoch: i64 = -1i64, pub index: i64 = -1i64, pub valid: bool = false }

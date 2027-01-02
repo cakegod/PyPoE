@@ -2,16 +2,7 @@
 namespace pypoe_blood.maintainer
 
 pub const topology_limit: i64 = 256i64 * 1024i64 * 1024i64
-pub const topology_source_limit: i64 = 64i64 * 1024i64 * 1024i64
-pub const topology_sources_header: str = "source\tkind\tlogical_name\tbytes\tsha256\tbuild\tlayout_sha256\tprovenance\n"
 pub const topology_rows_header: str = "source\tlocator\tentity\trelation\tvalue\tdetail\tcertainty\n"
-pub const world_sources_header: str = "source\tkind\tlogical_name\tbytes\tsha256\tbuild\tlayout_sha256\tdeclared_language\tprovenance\n"
-
-pub struct PassiveTopologyCapture {
-    pub build: str = ""
-    pub layout_sha256: str = ""
-}
-
 pub struct PassiveTopologyInput {
     pub name: str = ""
     pub sha256: str = ""
@@ -28,14 +19,6 @@ fn lineage_is_utf8(s: str) -> bool {
     std.bytes.is_valid_utf8(std.bytes.of_str(s).view_of())
 }
 
-fn lineage_sha_valid(s: str) -> bool {
-    pypoe_blood.source.valid_sha256(std.bytes.of_str(s).view_of())
-}
-
-fn lineage_sha(s: [u8]) -> str {
-    pypoe_blood.source.sha256_hex(s)
-}
-
 pub fn topology_text(s: str, empty: bool = false) -> bool {
     if (!empty && s.len() == 0u64) || !lineage_is_utf8(s) { return false }
     if s.len() >= 3u64 && s.byte(0u64) == 0xefu8 && s.byte(1u64) == 0xbbu8 && s.byte(2u64) == 0xbfu8 {
@@ -44,32 +27,6 @@ pub fn topology_text(s: str, empty: bool = false) -> bool {
     for i in 0u64..s.len() {
         let ch = s.byte(i)
         if ch < 32u8 || ch == 127u8 { return false }
-    }
-    true
-}
-
-pub fn topology_source_id(inputs: Vec<PassiveTopologyInput>, name: str) -> i64 {
-    for i in 0u64..inputs.len() {
-        let input = inputs[i]
-        if input.name == name { return i.to_i64() }
-    }
-    -1i64
-}
-
-pub fn topology_inputs(inputs: Vec<PassiveTopologyInput>, mut total: i64) -> bool {
-    let seen: Map<str, bool> = Map.new<str, bool>()
-    for i in 0u64..inputs.len() {
-        let input = inputs[i]
-        if input.name.len() > 4096u64 || !topology_text(input.name, false)
-            || seen.lookup(input.name).is_some()
-            || input.raw.len() == 0u64 || input.raw.len().to_i64() > topology_source_limit
-            || total > 512i64 * 1024i64 * 1024i64 - input.raw.len().to_i64()
-            || !lineage_sha_valid(input.sha256)
-            || lineage_sha(input.raw.view_of()) != input.sha256 {
-            return false
-        }
-        seen.insert(input.name.clone(), true)
-        total = total + input.raw.len().to_i64()
     }
     true
 }

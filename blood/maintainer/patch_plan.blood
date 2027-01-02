@@ -1,9 +1,6 @@
 // Port of goose/maintainer/patch_plan.goose (validation and graph planning).
 namespace pypoe_blood.maintainer
 
-pub const plan_max_hops: i64 = 12i64
-pub const plan_chain_fanout: i64 = 64i64
-
 pub fn plan_text(text: str, required: bool) -> bool {
     if text.len() == 0u64 { return !required }
     if text.byte(text.len() - 1u64) != 10u8
@@ -187,9 +184,3 @@ pub fn plan_load_wiki(mut w: PlanWiki, wiki: str, evidence: str) -> bool {
     }
     true
 }
-
-pub fn plan_candidate_entity(text: str, wiki_change: bool) -> bool {
-    if wiki_change { plan_wiki_entity(text) } else { !wiki_only_node(text) }
-}
-
-pub fn topic_placeholder() -> bool { true }

@@ -23,10 +23,6 @@ pub struct Span {
 
 fn root_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
 
-fn root_is_space(c: u8) -> bool {
-    c == 32u8 || c == 9u8 || c == 10u8 || c == 11u8 || c == 12u8 || c == 13u8
-}
-
 /// ASCII case/accent folding. Non-ASCII bytes pass through in modes 0 and 1,
 /// and are dropped in search-key mode 2, matching the ASCII client alphabet.
 /// The ICU fold adapter replaces this at build time when available.

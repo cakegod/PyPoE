@@ -23,15 +23,6 @@ pub fn SkillPage.field_raw(mut page: SkillPage, key: str, value: str) {
     page.fields.push(GemField { key: key.clone(), value: value.clone() })
 }
 
-pub fn SkillPage.field_int(mut page: SkillPage, key: str, value: i64) {
-    page.field(key, "${value}")
-}
-
-pub fn SkillPage.note_stat(mut page: SkillPage, mut target: Vec<str>, id: str) {
-    for item in target.clone() { if item == id { return } }
-    target.push(id.clone())
-}
-
 pub fn SkillPage.section_gap(mut page: SkillPage, owner: i64, level: i64) {
     for g in page.gaps.clone() { if g.owner == owner && g.level == level { return } }
     page.gaps.push(SectionGap { owner: owner, level: level })

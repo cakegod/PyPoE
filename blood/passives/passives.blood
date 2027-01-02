@@ -34,17 +34,6 @@ fn pv_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
 fn pv_visible(name: str) -> bool {
     name.len() > 0u64 && !name.starts_with("[DNT") && !name.starts_with("[UNUSED")
 }
-fn pv_list(t: pypoe_blood.game.Table, row: i64, field: str) -> Vec<i64> {
-    let out: Vec<i64> = Vec.new<i64>()
-    if row < 0i64 || row >= t.count { return out }
-    let col = t.column(field)
-    let values = t.list(row, col)
-    if !values.1 { return out }
-    for i in 0i64..values.0.count {
-        if !values.0.missing(i) { out.push(values.0.integer(i)) }
-    }
-    out
-}
 // Overrides and variants can occupy an existing node without owning edges.
 pub fn passive_replacements(tables: Vec<pypoe_blood.game.Table>, present: Vec<bool>) -> Vec<bool> {
     let anchors: Vec<bool> = Vec.new<bool>()

@@ -5,17 +5,8 @@ namespace pypoe_blood.root
 // exporter is not wired yet fail with an explicit message instead of silently
 // producing incomplete output.
 
-fn write_line(text: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out(std.bytes.of_str("$text\n").view_of())?
-}
-
 fn write_err(text: str) needs { std.sys.Stdio } {
     std.sys.Stdio.eprintln(text)
-}
-
-fn failure(message: str) -> i64 needs { std.sys.Stdio } {
-    write_err("Error: $message")
-    1i64
 }
 
 fn usage(route: str, message: str) -> i64 needs { std.sys.Stdio } {

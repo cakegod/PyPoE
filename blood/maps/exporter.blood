@@ -1,23 +1,5 @@
 namespace pypoe_blood.maps
 
-pub enum MapError {
-    Usage { route: str, message: str }
-    UnknownSeries { series: str }
-    AmbiguousSeries { series: str, matches: str }
-    NoLegacyAtlas { name: str }
-    MissingMap { name: str, series: str }
-    MissingTier { tier: i64 }
-    NoAtlasNode { name: str, series: str }
-}
-
-pub struct MapOptions {
-    pub kind: str = "item"
-    pub series: str = ""
-    pub by_id: bool = false
-    pub images: str = ""
-    pub image_format: str = ""
-}
-
 pub struct MapItem {
     pub base: i64 = 0i64
     pub tier: i64 = 0i64

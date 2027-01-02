@@ -24,18 +24,8 @@ pub fn unpack(src: [u8], n: i64) -> (Vec<u8>, bool) needs { StorageCodec } {
     decode_block_exact(src, n, 0)
 }
 
-/// Brotli block used by headers.bin and directory metadata.
-pub fn brotli_exact(src: [u8], n: i64) -> (Vec<u8>, bool) needs { StorageCodec } {
-    if n <= 0i64 || n > 268435456i64 { return (Vec.new<u8>(), false) }
-    decode_block_exact(src, n, 1)
-}
-
 pub fn file_exists(path: str) -> bool needs { std.sys.Fs } {
     try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
-}
-
-pub fn read_region(path: str, offset: i64, length: i64) -> Vec<u8> needs { std.sys.Fs } {
-    read_at(path, offset, length)
 }
 
 /// Chunk offsets are relative to the containing file (loose or GGPK).

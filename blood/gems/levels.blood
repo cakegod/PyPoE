@@ -44,6 +44,7 @@ pub struct GemData {
     pub tables: Map<str, pypoe_blood.game.Table> = Map.new<str, pypoe_blood.game.Table>()
     pub strings: Map<str, str> = Map.new<str, str>()
     pub schemas: pypoe_blood.game.SchemaCache = pypoe_blood.game.SchemaCache {}
+    pub empty: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
 }
 
 pub struct SkillData {
@@ -72,20 +73,20 @@ pub struct SkillData {
 pub fn gem_skill_data(d: GemData, idx: SkillIndex) -> SkillData needs { std.sys.Fs } {
     let chosen = if idx.stats.len() == 0u64 { gem_build_index(d) } else { idx }
     SkillData { client: d.clone(), index: chosen.clone(),
-        summons: gem_table(d, "MinionType"),
-        monsters: gem_table(d, "MonsterVarieties"),
-        skills: gem_table(d, "SkillGems"),
-        variants: gem_table(d, "GemEffects"),
-        effects: gem_table(d, "GrantedEffects"),
-        active: gem_table(d, "ActiveSkills"),
-        sets: gem_table(d, "GrantedEffectStatSets"),
-        rows: gem_table(d, "GrantedEffectStatSetsPerLevel"),
-        timing: gem_table(d, "GrantedEffectsPerLevel"),
-        xp: gem_table(d, "ItemExperiencePerLevel"),
-        types: gem_table(d, "ItemExperienceTypes"),
-        quality: gem_table(d, "GrantedEffectQualityStats"),
-        costs: gem_table(d, "CostTypes"),
-        supports: gem_table(d, "SupportGems") }
+        summons: gem_table(d, "MinionType").to_owned(),
+        monsters: gem_table(d, "MonsterVarieties").to_owned(),
+        skills: gem_table(d, "SkillGems").to_owned(),
+        variants: gem_table(d, "GemEffects").to_owned(),
+        effects: gem_table(d, "GrantedEffects").to_owned(),
+        active: gem_table(d, "ActiveSkills").to_owned(),
+        sets: gem_table(d, "GrantedEffectStatSets").to_owned(),
+        rows: gem_table(d, "GrantedEffectStatSetsPerLevel").to_owned(),
+        timing: gem_table(d, "GrantedEffectsPerLevel").to_owned(),
+        xp: gem_table(d, "ItemExperiencePerLevel").to_owned(),
+        types: gem_table(d, "ItemExperienceTypes").to_owned(),
+        quality: gem_table(d, "GrantedEffectQualityStats").to_owned(),
+        costs: gem_table(d, "CostTypes").to_owned(),
+        supports: gem_table(d, "SupportGems").to_owned() }
 }
 
 pub struct GemLevels {

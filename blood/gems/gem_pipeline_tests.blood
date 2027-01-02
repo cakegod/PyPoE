@@ -634,9 +634,9 @@ test "support header fields read family, flavour, multiplier and levels" {
     d.tables.insert("UncutGemTiers", gpt_open(p, "UncutGemTiers", ladder))
     let s = SkillData {}
     s.client = d
-    s.skills = gem_table(s.client, "SkillGems")
-    s.supports = gem_table(s.client, "SupportGems")
-    s.timing = gem_table(s.client, "GrantedEffectsPerLevel")
+    s.skills = gem_table(s.client, "SkillGems").to_owned()
+    s.supports = gem_table(s.client, "SupportGems").to_owned()
+    s.timing = gem_table(s.client, "GrantedEffectsPerLevel").to_owned()
     let levels = GemLevels { timing: gem_axis_new(), primary: gem_axis_new(), requirements: gem_axis_new() }
     assert gem_axis_put(mut levels.timing, 1i64, 0i64)
     let page = SkillPage {}

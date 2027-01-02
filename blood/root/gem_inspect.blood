@@ -57,19 +57,6 @@ pub fn gem_inspect(client: GemBuild, archive: pypoe_blood.gems.GemArchive, artic
     (gem_inspect_document(client, raw, digest, manifest_sha, 1i64, article_review, legacy), "")
 }
 
-fn gi_table_exists(root: str, name: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let paths: Vec<str> = [
-        "Data/Balance/${name}.datc64", "Data/${name}.datc64",
-        "Data/Balance/${name}.dat64", "Data/${name}.dat64",
-        "Data/Balance/${name}.dat", "Data/${name}.dat",
-    ]
-    let idx = pypoe_blood.storage.Index {}
-    if !pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, 6i64) { return false }
-    for path in paths.clone() {
-        if pypoe_blood.storage.load(root, path, idx).1 { return true }
-    }
-    false
-}
 
 /// Load the gem catalogue, select a gem and capture its source records.
 pub fn gem_inspect_client(client: GemBuild, query: str, article_review: str,
@@ -77,12 +64,12 @@ pub fn gem_inspect_client(client: GemBuild, query: str, article_review: str,
     let capture_tables: Vec<str> = ["SupportGems", "MinionType", "KeywordPopups", "MonsterVarieties",
         "SupportGemFamily", "UncutGemTiers", "Projectiles", "ActiveSkillType", "CostTypes",
         "GrantedEffectQualityStats", "GrantedEffectLabels"]
-    for name in capture_tables {
-        if !gi_table_exists(client.root, name) { return ("", "Cannot read ${name}") }
-    }
     let load_err = ""
     let (data, loaded) = pypoe_blood.gems.gem_load_inspect(client.root, client.build, client.lang, mut load_err)
     if !loaded { return ("", load_err) }
+    for name in capture_tables {
+        if pypoe_blood.gems.gem_table(data, name).width == 0i64 { return ("", "Cannot read ${name}") }
+    }
     let choices: Vec<pypoe_blood.gems.GemChoice> = Vec.new<pypoe_blood.gems.GemChoice>()
     let (_skipped, sel_err) = select_gems(data, query, "", mut choices, true)
     if sel_err.len() > 0u64 { return ("", sel_err) }

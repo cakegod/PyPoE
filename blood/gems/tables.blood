@@ -2,6 +2,9 @@
 // Port of goose/gems/tables.goose.
 namespace pypoe_blood.gems
 
+@derive(Copy, Eq)
+pub enum GemCatalogueMode { Catalogue, Inspect, Find }
+
 @derive(Eq)
 pub struct GemTable {
     pub use: GemUse
@@ -79,10 +82,10 @@ pub fn gem_table_empty() -> pypoe_blood.game.Table {
     pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 }
 }
 
-pub fn gem_table(d: GemData, name: str) -> pypoe_blood.game.Table {
-    match d.tables.lookup(name) {
-        Option.Some(t) => t.clone(),
-        Option.None => gem_table_empty(),
+pub fn gem_table(d: GemData, name: str) -> view pypoe_blood.game.Table {
+    match d.tables.get_view_str(name) {
+        Option.Some(t) => t,
+        Option.None => d.empty,
     }
 }
 
@@ -118,7 +121,7 @@ pub fn gem_item_tags(base: pypoe_blood.game.Table, tags_table: pypoe_blood.game.
 pub fn gem_client_string(d: GemData, key: str) -> str {
     let cached = d.strings.lookup(key)
     if cached.is_some() { return cached.unwrap_or("") }
-    let cs = gem_table(d, "ClientStrings")
+    let cs = gem_table(d, "ClientStrings").to_owned()
     let id_col = cs.column("Id")
     let text_col = cs.column("Text")
     for i in 0i64..cs.count {
@@ -132,7 +135,7 @@ pub fn gem_client_string(d: GemData, key: str) -> str {
 }
 
 pub fn gem_load_strings(mut d: GemData) {
-    let cs = gem_table(d, "ClientStrings")
+    let cs = gem_table(d, "ClientStrings").to_owned()
     let id_col = cs.column("Id")
     let text_col = cs.column("Text")
     for i in 0i64..cs.count {
@@ -145,12 +148,14 @@ pub fn gem_load_strings(mut d: GemData) {
 }
 
 /// Build the per-table candidate path requests for the gem catalogue.
-fn gem_plan_requests(plan: GemTablePlan, d: GemData) -> GemTablePlan {
+fn gem_plan_requests(plan: GemTablePlan, d: GemData, only_catalogue: bool) -> GemTablePlan {
     let mut_plan = plan.clone()
     let mut_d = d.clone()
     for table in gem_specs() {
-        let lang = if table.use == GemUse.Keywords { "English" } else { mut_d.lang.clone() }
         let entry = GemTableRequest {}
+        let skip = only_catalogue && table.name != "BaseItemTypes" && table.name != "ItemClasses" && table.name != "SkillGems" && table.name != "GemEffects" && table.name != "GrantedEffects"
+        if skip { mut_plan.requests.push(entry); continue }
+        let lang = if table.use == GemUse.Keywords { "English" } else { mut_d.lang.clone() }
         let mut_entry = entry
         for r in 0i64..gem_root_count(lang) {
             for suffix in [".datc64", ".dat64", ".dat"] {
@@ -164,9 +169,9 @@ fn gem_plan_requests(plan: GemTablePlan, d: GemData) -> GemTablePlan {
 
 fn gem_plan_paths(plan: GemTablePlan) -> (Vec<str>, i64) {
     let all_paths: Vec<str> = Vec.new<str>()
-    let count = plan.requests.len().to_i64()
+    let count: i64 = 0i64
     for req in plan.requests.clone() {
-        if req.paths.len() > 0u64 { all_paths.push(req.paths[0u64].clone()) }
+        if req.paths.len() > 0u64 { all_paths.push(req.paths[0u64].clone()); count += 1i64 }
     }
     for req in plan.requests.clone() {
         for k in 1u64..req.paths.len() { all_paths.push(req.paths[k].clone()) }
@@ -264,8 +269,10 @@ pub fn gem_load_tables(plan: GemTablePlan, mut d: GemData, use: GemUse, mut err:
 }
 
 /// Resolve the patch layout and load the gem catalogue tables.
-pub fn gem_catalogue(mut plan: GemTablePlan, mut d: GemData, mut err: str, inspect: bool) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    let built = gem_plan_requests(plan, d)
+pub fn gem_catalogue(mut plan: GemTablePlan, mut d: GemData, mut err: str, mode: GemCatalogueMode) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let inspect = mode != GemCatalogueMode.Catalogue
+    let catalogue_only = mode == GemCatalogueMode.Find
+    let built = gem_plan_requests(plan, d, catalogue_only)
     plan.requests = built.requests.clone()
     plan.root = d.root.clone()
     let (all_paths, preferred) = gem_plan_paths(plan)
@@ -320,6 +327,19 @@ pub fn gem_catalogue_names(d: GemData) -> Vec<str> {
     let item_rows: Vec<i64> = Vec.new<i64>()
     let item_names: Vec<str> = Vec.new<str>()
     let item_keys: Vec<str> = Vec.new<str>()
+    let skills_by_base: Map<i64, Vec<i64>> = Map.new<i64, Vec<i64>>()
+    for g in 0i64..skills.count {
+        let owner_base = gem_table_ref(skills, g, "BaseItemType")
+        if owner_base < 0i64 { continue }
+        match skills_by_base.lookup(owner_base) {
+            Option.Some(rows) => { let mut_rows = rows; mut_rows.push(g); skills_by_base.insert(owner_base, mut_rows) }
+            Option.None => {
+                let rows: Vec<i64> = Vec.new<i64>()
+                rows.push(g)
+                skills_by_base.insert(owner_base, rows)
+            }
+        }
+    }
     for i in 0i64..base.count {
         let cls = gem_table_int(base, i, "ItemClass")
         let kind = if cls < 0i64 || cls >= classes.count { 0i64 } else { kinds[cls.to_u64()] }
@@ -329,8 +349,8 @@ pub fn gem_catalogue_names(d: GemData) -> Vec<str> {
         let aliases: Vec<str> = Vec.new<str>()
         let available = false
         if kind == 2i64 {
-            for g in 0i64..skills.count {
-                if gem_table_ref(skills, g, "BaseItemType") != i { continue }
+            let skill_rows: Vec<i64> = match skills_by_base.lookup(i) { Option.Some(rows) => rows, Option.None => Vec.new<i64>() }
+            for g in skill_rows {
                 let ids = gem_table_list(skills, g, "GemEffects")
                 if !ids.1 { continue }
                 let is_vaal = gem_table_int(skills, g, "IsVaalVariant") == 1i64
@@ -387,7 +407,7 @@ pub fn gem_load_inspect(root: str, build: str, lang: str, mut err: str) -> (GemD
     let plan = GemTablePlan {}
     let d = GemData { root: root.clone(), build: build.clone(), lang: lang.clone(),
         strings: Map.new<str, str>() }
-    if !gem_catalogue(mut plan, mut d, mut err, true) { return (d, false) }
+    if !gem_catalogue(mut plan, mut d, mut err, GemCatalogueMode.Inspect) { return (d, false) }
     for use in [GemUse.Catalogue, GemUse.Skill, GemUse.Support, GemUse.Command, GemUse.Keywords] {
         if !gem_load_tables(plan, mut d, use, mut err) { return (d, false) }
     }
@@ -400,7 +420,7 @@ pub fn gem_load_client(root: str, build: str, lang: str, mut err: str, inspect: 
     let plan = GemTablePlan {}
     let d = GemData { root: root.clone(), build: build.clone(), lang: lang.clone(),
         strings: Map.new<str, str>() }
-    if !gem_catalogue(mut plan, mut d, mut err, inspect) { return (d, false) }
+    if !gem_catalogue(mut plan, mut d, mut err, if inspect { GemCatalogueMode.Find } else { GemCatalogueMode.Catalogue }) { return (d, false) }
     if !inspect {
         if !gem_load_tables(plan, mut d, GemUse.Skill, mut err) { return (d, false) }
         if !gem_load_tables(plan, mut d, GemUse.Support, mut err) { return (d, false) }

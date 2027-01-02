@@ -43,7 +43,7 @@ pub fn generation_slot(batch: i64, ordinal: i64) -> i64 { batch * 2000000i64 + o
 pub struct GenerationPin { pub digest: [u8; 32] = [0u8; 32], pub pinned: bool = false }
 
 pub fn generation_pin(raw: str, sha: str) -> GenerationPin {
-    if !mt_sha_ok(sha) { return GenerationPin {} }
+    if !observed_digest(sha) { return GenerationPin {} }
     let digest = pypoe_blood.source.sha256_bytes(std.bytes.of_str(raw).view_of())
     let actual = pypoe_blood.source.sha256_hex(std.bytes.of_str(raw).view_of())
     GenerationPin { digest: digest, pinned: actual == sha }

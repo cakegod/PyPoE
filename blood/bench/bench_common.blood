@@ -42,10 +42,10 @@ pub fn bounded_number(raw: str, low: i64, high: i64) -> i64 fails { BenchError }
         let c = raw.byte(i)
         if c < 48u8 || c > 57u8 { fail BenchError.InvalidLimit { low, high } }
     }
-    let value = bench_parse_i64(raw).unwrap_or(0i64)
-    if !bench_parse_i64(raw).is_some() || value < low || value > high {
-        fail BenchError.InvalidLimit { low, high }
-    }
+    let parsed = bench_parse_i64(raw)
+    if !parsed.is_some() { fail BenchError.InvalidLimit { low, high } }
+    let value = parsed.unwrap_or(0i64)
+    if value < low || value > high { fail BenchError.InvalidLimit { low, high } }
     value
 }
 

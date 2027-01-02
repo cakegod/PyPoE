@@ -52,11 +52,11 @@ pub fn Facts.attributes(mut f: Facts, kind: str, id: str, fields: DraftFields) {
     for i in 0u64..fields.names.len() {
         let key = fields.names[i].clone()
         let value = fields.values[i].clone()
-        if p_starts(key, "stat") && p_ends(key, "_id") {
+        if key.starts_with("stat") && key.ends_with("_id") {
             let rel = p_slice(key, 0u64, key.len() - 3u64)
             f.fact_link(FactLink { kind: kind.clone(), id: id.clone(), rel: rel.clone(), target: "Stat", key: value.clone() })
         } else if key == "name" || key == "stat_text"
-            || (p_starts(key, "stat") && (p_ends(key, "_min") || p_ends(key, "_max") || p_ends(key, "_value"))) {
+            || (key.starts_with("stat") && (key.ends_with("_min") || key.ends_with("_max") || key.ends_with("_value"))) {
             f.note(FactNote { kind: kind.clone(), id: id.clone(), field: key.clone(), value: value.clone() })
         } else if key == "granted_skill" {
             for entry in value.split(",") {

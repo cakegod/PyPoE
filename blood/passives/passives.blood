@@ -81,9 +81,6 @@ fn pv_read_file(path: str) -> Option<Vec<u8>> needs { std.sys.Fs } {
         std.sys.IoError { .. } => Option.None
     }
 }
-fn pv_edges_of(tree: pypoe_blood.game.PassiveTree, id: u32) -> Vec<u32> {
-    tree_connections(tree, id)
-}
 fn pv_select_rows(passives: pypoe_blood.game.Table, requested: Vec<u32>) -> (Map<i64, i64>, str) {
     let rows: Map<i64, i64> = Map.new<i64, i64>()
     for key in requested {
@@ -166,7 +163,7 @@ pub fn passive_graph_index(
             let key = cell.integer(0i64).to_u32()
             if !tree.ids.contains(key.to_i64()) { continue }
             present[row.to_u64()] = true
-            for target in pv_edges_of(tree, key) {
+            for target in tree_connections(tree, key) {
                 let dest = pv_row_for(mapping_result.0, target)
                 if dest < 0i64 { continue }
                 edges.push(PassiveEdge { tree: j, target: dest })
@@ -225,15 +222,7 @@ pub fn passive2_tree_links(
     }
     result.fields.push(("connections", first))
     if hidden.len() > 0u64 {
-        for i in 1u64..hidden.len() {
-            let j = i
-            while j > 0u64 && hidden[j].clone() < hidden[j - 1u64].clone() {
-                let tmp = hidden[j].clone()
-                hidden[j] = hidden[j - 1u64].clone()
-                hidden[j - 1u64] = tmp
-                j -= 1u64
-            }
-        }
+        hidden.sort()
         let names: str = ""
         for i in 0u64..hidden.len() {
             if i > 0u64 { names.push(", ") }

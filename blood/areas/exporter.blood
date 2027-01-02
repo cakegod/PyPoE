@@ -190,14 +190,12 @@ pub fn area_add_batch_page(mut job: AreaBatch, id: str, body: str, hold: str, lu
     let _ = lua
     let number = job.offset + job.pages
     let num_text = "${number}"
-    let padded = "00000"
     let zeros = 5u64 - num_text.len()
     let seq = if zeros > 5u64 { "${num_text}" } else {
         let pad: str = ""
         for _i in 0u64..zeros { pad.push("0") }
         "${pad}${num_text}"
     }
-    let _ = padded
     let title = ar_title(id)
     let file = "${seq}_Area_${id}.wiki"
     job.manifest.push("{\"title\": \"")
@@ -248,7 +246,7 @@ fn ar_ref(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
     c.integer(0i64)
 }
 
-fn ar_append_list_ids(t: pypoe_blood.game.Table, row: i64, name: str, target: pypoe_blood.game.Table, distinct: bool, mut out: str) -> bool {
+fn ar_append_ref_ids(t: pypoe_blood.game.Table, row: i64, name: str, target: pypoe_blood.game.Table, skip: str, distinct: bool, mut out: str) -> bool {
     let col = t.column(name)
     if col.size <= 0i64 { return false }
     let refs = t.list(row, col)
@@ -263,6 +261,7 @@ fn ar_append_list_ids(t: pypoe_blood.game.Table, row: i64, name: str, target: py
         let id_result = ar_text_opt(target, idx, id_col.name)
         if !id_result.1 { continue }
         let id = id_result.0
+        if skip.len() > 0u64 && ar_words_has(skip, id) { continue }
         if distinct {
             let mut_already = for old in seen { if old == id { break true } } else { false }
             if mut_already { continue }
@@ -409,16 +408,10 @@ pub fn area2_flavour(areas: pypoe_blood.game.Table, pins: pypoe_blood.game.Table
 
 priv fn ar_emit_list(mut body: str, lua: bool, key: str, t: pypoe_blood.game.Table, row: i64, name: str, target: pypoe_blood.game.Table, distinct: bool) {
     let value: str = ""
-    if ar_append_list_ids(t, row, name, target, distinct, mut value) { area_emit(mut body, lua, key, value) }
+    if ar_append_ref_ids(t, row, name, target, "", distinct, mut value) { area_emit(mut body, lua, key, value) }
 }
 
-pub fn area2_page(
-    areas: pypoe_blood.game.Table, tags: pypoe_blood.game.Table, mods: pypoe_blood.game.Table, monsters: pypoe_blood.game.Table,
-    playable: Vec<bool>, flavour: AreaFlavour, row: i64, lua: bool,
-) -> AreaPage {
-    let body = area_body(lua)
-    let hold: str = ""
-    let key = ar_text_opt(areas, row, "Id").0
+fn ar_emit_header(mut body: str, lua: bool, areas: pypoe_blood.game.Table, row: i64, key: str) {
     area_emit(mut body, lua, "id", key)
     let name = ar_text_opt(areas, row, "Name")
     if name.1 && name.0.len() > 0u64 { area_emit(mut body, lua, "name", name.0) }
@@ -428,6 +421,16 @@ pub fn area2_page(
     if level.1 && level.0 > 0i64 { area_emit(mut body, lua, "area_level", "${level.0}") }
     let max_level = ar_int(areas, row, "MaxLevel")
     if max_level.1 && max_level.0 < 100i64 { area_emit(mut body, lua, "level_restriction_max", "${max_level.0}") }
+}
+
+pub fn area2_page(
+    areas: pypoe_blood.game.Table, tags: pypoe_blood.game.Table, mods: pypoe_blood.game.Table, monsters: pypoe_blood.game.Table,
+    playable: Vec<bool>, flavour: AreaFlavour, row: i64, lua: bool,
+) -> AreaPage {
+    let body = area_body(lua)
+    let hold: str = ""
+    let key = ar_text_opt(areas, row, "Id").0
+    ar_emit_header(mut body, lua, areas, row, key)
     ar_emit_list(mut body, lua, "tags", areas, row, "Tags", tags, false)
     let loading = ar_loading(areas, row)
     if loading.1 { area_emit(mut body, lua, "loading_screen", loading.0) }
@@ -498,31 +501,6 @@ fn area1_status(areas: pypoe_blood.game.Table, row: i64) -> i64 {
     0i64
 }
 
-fn ar1_connections(areas: pypoe_blood.game.Table, row: i64, mut out: str) -> bool {
-    let col = areas.column("Connections_WorldAreasKeys")
-    if col.size <= 0i64 { return false }
-    let refs = areas.list(row, col)
-    if !refs.1 || refs.0.count == 0i64 { return false }
-    let seen_bytes: Vec<u8> = Vec.new<u8>()
-    let seen: Vec<str> = Vec.new<str>()
-    for j in 0i64..refs.0.count {
-        if refs.0.missing(j) { continue }
-        let idx = refs.0.integer(j)
-        if idx < 0i64 || idx >= areas.count { continue }
-        let id_result = ar_text_opt(areas, idx, "Id")
-        if !id_result.1 || ar_words_has(AREA1_SKIP, id_result.0) { continue }
-        let id = id_result.0
-        let mut_already = for old in seen { if old == id { break true } } else { false }
-        if mut_already { continue }
-        let at = seen_bytes.len()
-        seen_bytes.push_bytes(std.bytes.of_str(id).view_of())
-        seen.push(std.text.from_utf8_lossy(seen_bytes.view_of()[at..]))
-        if out.len() > 0u64 { out.push(", ") }
-        out.push(id)
-    }
-    true
-}
-
 pub fn area1_page(
     areas: pypoe_blood.game.Table, atlas: pypoe_blood.game.Table, pins: pypoe_blood.game.Table, flavours: pypoe_blood.game.Table,
     tags: pypoe_blood.game.Table, mods: pypoe_blood.game.Table, monsters: pypoe_blood.game.Table, npcs: pypoe_blood.game.Table, audio: pypoe_blood.game.Table,
@@ -530,21 +508,13 @@ pub fn area1_page(
 ) -> AreaPage {
     let body = area_body(lua)
     let key = ar_text_opt(areas, row, "Id").0
-    area_emit(mut body, lua, "id", key)
-    let name = ar_text_opt(areas, row, "Name")
-    if name.1 && name.0.len() > 0u64 { area_emit(mut body, lua, "name", name.0) }
-    let act = ar_int(areas, row, "Act")
-    if act.1 { area_emit(mut body, lua, "act", "${act.0}") }
-    let level = ar_int(areas, row, "AreaLevel")
-    if level.1 && level.0 > 0i64 { area_emit(mut body, lua, "area_level", "${level.0}") }
-    let max_level = ar_int(areas, row, "MaxLevel")
-    if max_level.1 && max_level.0 < 100i64 { area_emit(mut body, lua, "level_restriction_max", "${max_level.0}") }
+    ar_emit_header(mut body, lua, areas, row, key)
     ar_emit_list(mut body, lua, "area_type_tags", areas, row, "AreaTypeTags", tags, false)
     ar_emit_list(mut body, lua, "tags", areas, row, "Tags", tags, false)
     let loading = ar_loading(areas, row)
     if loading.1 { area_emit(mut body, lua, "loading_screen", loading.0) }
     let connections: str = ""
-    if ar1_connections(areas, row, mut connections) { area_emit(mut body, lua, "connection_ids", connections) }
+    if ar_append_ref_ids(areas, row, "Connections_WorldAreasKeys", areas, AREA1_SKIP, true, mut connections) { area_emit(mut body, lua, "connection_ids", connections) }
     let parent = ar_ref_id(areas, row, "ParentTown_WorldAreasKey", areas)
     if parent.1 { area_emit(mut body, lua, "parent_area_id", parent.0) }
     ar_emit_list(mut body, lua, "modifier_ids", areas, row, "ModsKeys", mods, false)
@@ -657,6 +627,17 @@ pub fn area1_page(
     AreaPage { id: key, body: body, hold: "", lua: lua }
 }
 
+fn ar_range_rows(areas: pypoe_blood.game.Table, start: i64, stop: i64, filter: str, mut out: Vec<i64>) {
+    let last = if stop == 0i64 { areas.count } else if stop < areas.count { stop } else { areas.count }
+    for row in start..last {
+        if filter.len() > 0u64 {
+            let key = ar_text_opt(areas, row, "Id")
+            if !key.1 || !ar_filter_match(filter, key.0) { continue }
+        }
+        out.push(row)
+    }
+}
+
 fn ar_filter_match(filter: str, key: str) -> bool {
     if filter.len() == 0u64 { return true }
     let anchored = filter.starts_with("^")
@@ -704,14 +685,7 @@ pub fn area_export_poe1_tables(
             }
         }
     } else {
-        let last = if request.stop == 0i64 { areas.count } else if request.stop < areas.count { request.stop } else { areas.count }
-        for row in request.start..last {
-            if request.filter.len() > 0u64 {
-                let key = ar_text_opt(areas, row, "Id")
-                if !key.1 || !ar_filter_match(request.filter, key.0) { continue }
-            }
-            mut_selected.push(row)
-        }
+        ar_range_rows(areas, request.start, request.stop, request.filter, mut mut_selected)
     }
     for row in mut_selected {
         if area1_status(areas, row) == 0i64 {
@@ -780,12 +754,9 @@ pub fn area_export_poe2_tables(
         if missing.len() > 0u64 { fail AreaError.PartialExport { message: "Cannot export ${missing}" } }
         return out
     }
-    let last = if request.stop == 0i64 { areas.count } else if request.stop < areas.count { request.stop } else { areas.count }
-    for row in request.start..last {
-        if request.filter.len() > 0u64 {
-            let key = ar_text_opt(areas, row, "Id")
-            if !key.1 || !ar_filter_match(request.filter, key.0) { continue }
-        }
+    let selected: Vec<i64> = Vec.new<i64>()
+    ar_range_rows(areas, request.start, request.stop, request.filter, mut selected)
+    for row in selected {
         let status = area2_status(areas, playable, row)
         if status.0 == 1i64 {
             out.skips += 1i64

@@ -64,15 +64,6 @@ pub fn mt_find(s: str, needle: str) -> Option<u64> {
     Option.Some(at)
 }
 
-fn mt_sha_ok(s: str) -> bool {
-    if s.len() != 64u64 { return false }
-    for i in 0u64..64u64 {
-        let c = s.byte(i)
-        if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) { return false }
-    }
-    true
-}
-
 fn mt_utf8_ok(s: str) -> bool {
     // Blood strings are already valid UTF-8 at construction boundaries.
     s.len() <= 4294967296u64

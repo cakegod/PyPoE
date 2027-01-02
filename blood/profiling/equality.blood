@@ -72,7 +72,6 @@ fn parse_exact(expression: str) -> str fails { ExprError } {
                 let (m, ok2) = eq_number(b)
                 if !ok2 || m == 0.0 { fail .Invalid }
                 if ok { stack.push(eq_number_text(n / m)) }
-                else if ok && n == 0.0 { stack.push("0") }
                 else { stack.push("div($a,${eq_number_text(m)})") }
             } else if token == "min" {
                 if a == b { stack.push(a) }

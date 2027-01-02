@@ -91,27 +91,6 @@ pub fn derive_rooted(graph: BenchGraph, roots: [i32]) -> DerivedPaths {
             }
         }
     }
-    if paths.order.len().to_i64() < graph.n {
-        for node in 0i64..graph.n {
-            if paths.reachable[node.to_u64()] { continue }
-            let seen: Vec<bool> = Vec.new<bool>()
-            for _ in 0i64..graph.n { seen.push(false) }
-            let walk: Vec<i64> = Vec.new<i64>()
-            walk.push(node)
-            seen[node.to_u64()] = true
-            let at: u64 = 0u64
-            while at < walk.len() {
-                let current = walk[at]
-                at += 1u64
-                for target in derives_targets(graph, current) {
-                    if target >= 0i64 && target < graph.n && !seen[target.to_u64()] {
-                        seen[target.to_u64()] = true
-                        walk.push(target)
-                    }
-                }
-            }
-        }
-    }
     paths
 }
 

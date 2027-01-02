@@ -2,5 +2,5 @@
 // Ported core declarations; the full Goose editor pipeline is tracked in the report.
 namespace pypoe_blood.profiling
 pub fn set_role(field: str) -> bool {
-    field == "primary" || p_starts(field, "secondary ")
+    field == "primary" || field.starts_with("secondary ")
 }

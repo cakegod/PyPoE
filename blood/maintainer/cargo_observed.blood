@@ -63,7 +63,7 @@ pub fn cargo_qualified(tables: Vec<CargoAlias>, raw: str) -> CargoQualified {
 pub fn cargo_capture_valid(capture: CargoCapture, request: str, response: str) -> bool {
     if capture.site.len() == 0u64 || capture.site.len() > 512u64 { return false }
     if capture.captured_at.len() == 0u64 || capture.captured_at.len() > 64u64 { return false }
-    if !mt_sha_ok(capture.request_sha256) || !mt_sha_ok(capture.response_sha256) { return false }
+    if !observed_digest(capture.request_sha256) || !observed_digest(capture.response_sha256) { return false }
     if request.len() == 0u64 || response.len() == 0u64 { return false }
     pypoe_blood.source.sha256_hex_str(request) == capture.request_sha256 &&
         pypoe_blood.source.sha256_hex_str(response) == capture.response_sha256

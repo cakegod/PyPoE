@@ -28,12 +28,12 @@ pub fn triage_build_label(label: str) -> bool {
 
 pub fn triage_capture_valid(c: TriageCapture) -> bool {
     triage_build_label(c.old_build) && triage_build_label(c.new_build)
-        && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.old_sha256).view_of())
-        && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.new_sha256).view_of())
-        && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.wiki_sha256).view_of())
-        && pypoe_blood.source.valid_sha256(std.bytes.of_str(c.evidence_sha256).view_of())
+        && observed_digest(c.old_sha256)
+        && observed_digest(c.new_sha256)
+        && observed_digest(c.wiki_sha256)
+        && observed_digest(c.evidence_sha256)
         && (c.generation_sha256.len() == 0u64
-            || pypoe_blood.source.valid_sha256(std.bytes.of_str(c.generation_sha256).view_of()))
+            || observed_digest(c.generation_sha256))
 }
 
 pub fn triage_footer(groups: i64, reviews: i64, before: i64, after: i64) -> str {

@@ -27,13 +27,13 @@ pub fn EditorIndex.index_editor(mut index: EditorIndex, s: Snapshot) {
         if tab <= 0i64 { continue }
         let source = p_slice(row, 0u64, tab.to_u64())
         let rest = p_slice(row, tab.to_u64() + 1u64, row.len())
-        let is_gem = p_starts(source, "Gem:")
-        let is_skill = p_starts(source, "Skill:")
-        let is_stat = p_starts(source, "StatSet:")
+        let is_gem = source.starts_with("Gem:")
+        let is_skill = source.starts_with("Skill:")
+        let is_stat = source.starts_with("StatSet:")
         if !is_gem && !is_skill && !is_stat { continue }
         let id = s.node_id(source)
         if id < 0i32 { continue }
-        if (is_gem || is_skill) && p_starts(rest, "name\t=") {
+        if (is_gem || is_skill) && rest.starts_with("name\t=") {
             let v = p_slice(rest, 6u64, rest.len())
             let at = e_index_of(index.names, id)
             if at < 0i64 { index.names.push(id); index.name_values.push(v.clone()) }
@@ -58,7 +58,7 @@ pub fn EditorIndex.index_editor(mut index: EditorIndex, s: Snapshot) {
             }
         } else if !is_gem {
             let key = if is_skill { "Cooldown\t=" } else { "BaseMultiplier\t=" }
-            if !p_starts(rest, key) { continue }
+            if !rest.starts_with(key) { continue }
             let value = p_slice(rest, key.len(), rest.len())
             let at = e_index_of(index.series, id)
             if at < 0i64 { index.series.push(id); index.series_values.push(value) }

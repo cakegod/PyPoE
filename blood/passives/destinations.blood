@@ -27,6 +27,7 @@ fn dest_normalize(path: str) -> str {
 // Images may not overwrite the draft file, sit inside it, or share its path.
 // A pre-existing images path is rejected before any draft is written.
 priv fn validate_destinations(images: str, output: str, images_exists: bool, output_exists: bool) -> Option<DestinationError> {
+    let _ = output_exists
     let image_path = dest_normalize(images)
     let output_path = dest_normalize(output)
     if image_path.len() > 0u64 && output_path.len() > 0u64 {
@@ -34,8 +35,6 @@ priv fn validate_destinations(images: str, output: str, images_exists: bool, out
         let nested_output = image_path.starts_with("${output_path}/")
         let nested_images = output_path.starts_with("${image_path}/")
         if same || nested_output || nested_images { return Option.Some(DestinationError.NotSeparate) }
-        if nested_output && output_exists { return Option.Some(DestinationError.NotSeparate) }
-        if nested_images { return Option.Some(DestinationError.NotSeparate) }
     }
     if images_exists { return Option.Some(DestinationError.ImagesExists) }
     Option.None

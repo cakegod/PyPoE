@@ -134,18 +134,6 @@ pub fn p_find(text: str, needle: str) -> i64 {
     -1i64
 }
 
-pub fn p_starts(text: str, prefix: str) -> bool {
-    if text.len() < prefix.len() { return false }
-    for i in 0u64..prefix.len() { if text.byte(i) != prefix.byte(i) { return false } }
-    true
-}
-
-pub fn p_ends(text: str, suffix: str) -> bool {
-    if text.len() < suffix.len() { return false }
-    let base = text.len() - suffix.len()
-    for i in 0u64..suffix.len() { if text.byte(base + i) != suffix.byte(i) { return false } }
-    true
-}
 
 pub fn p_slice(text: str, a: u64, b: u64) -> str {
     "${text[a..b]}"
@@ -253,28 +241,10 @@ pub fn each_record(text: str, kind: str, on_record: (str, str, Vec<str>) -> bool
             }
             keys.push(key)
         }
-        if id.len() == 0u64 {
-            id = value_of_id(block, kind)
-            if id.len() == 0u64 { return false }
-        }
+        if id.len() == 0u64 { return false }
         for x in seen_ids { if x == id { return false } }
         seen_ids.push(id.clone())
         if !on_record(id, page, keys) { return false }
     }
     true
-}
-
-fn value_of_id(block: str, kind: str) -> str {
-    for line in block.split("\n") {
-        let t = p_trim(line)
-        if t.len() > 0u64 && t.byte(0u64) == 124u8 {
-            let body = p_trim(p_slice(t, 1u64, t.len()))
-            let eq = p_find(body, "=")
-            if eq > 0i64 {
-                let key = p_trim(p_slice(body, 0u64, eq.to_u64()))
-                if key == "id" || key == "metadata_id" { return p_trim(p_slice(body, eq.to_u64() + 1u64, body.len())) }
-            }
-        }
-    }
-    ""
 }

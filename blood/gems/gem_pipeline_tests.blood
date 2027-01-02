@@ -2,210 +2,131 @@
 // Covers the goose/gems/tables.goose pipeline and gem export boundaries.
 namespace pypoe_blood.gems
 
-enum GptValue {
-    Str(str)
-    Int(i64)
-    List(Vec<i64>)
-}
-
-fn gpt_w(mut out: Vec<u8>, value: i64, size: i64) {
-    for i in 0i64..size { out.push(((value >> (8i64 * i)) & 255i64).to_u8()) }
-}
-
-fn gpt_put(mut raw: Vec<u8>, at: u64, value: u64, size: i64) {
-    for i in 0i64..size { raw[at + i.to_u64()] = ((value >> (8u64 * i.to_u64())) & 255u64).to_u8() }
-}
-
-fn gpt_write(path: str, bytes: Vec<u8>) -> bool needs { std.sys.Fs } {
-    let parent = pypoe_blood.source.parent_path(path)
-    if parent.len() > 0u64 {
-        let made = try { std.sys.Fs.make_dir_all(parent)?; true } catch { std.sys.IoError { .. } => false }
-        if !made { return false }
-    }
-    try { std.sys.Fs.write(path, bytes)?; true } catch { std.sys.IoError { .. } => false }
-}
-
-fn gpt_schema_raw(game_id: i64, patch: str, table: str, rows: Vec<Vec<(str, GptValue)>>) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, pypoe_blood.game.GameError } {
-    let cols = pypoe_blood.game.schema(game_id, patch, table, 8i64)?
-    let width: i64 = 0i64
-    for col in cols.clone() {
-        let end = col.offset + col.size
-        if end > width { width = end }
-    }
-    let raw: Vec<u8> = Vec.new<u8>()
-    gpt_w(mut raw, rows.len().to_i64(), 4i64)
-    let tail: Vec<u8> = Vec.new<u8>()
-    for row in rows {
-        let row_start = raw.len()
-        for _ in 0i64..width { raw.push(0u8) }
-        for entry in row {
-            for col in cols.clone() {
-                if col.name == entry.0 && col.size > 0i64 {
-                    let at = row_start + col.offset.to_u64()
-                    match entry.1 {
-                        GptValue.Str(text) => {
-                            let pointer = 8u64 + tail.len()
-                            gpt_put(mut raw, at, pointer, 8i64)
-                            tail.push_bytes(pypoe_blood.formats.encode_utf16le(text, false).view_of())
-                            for _z in 0i64..4i64 { tail.push(0u8) }
-                        }
-                        GptValue.Int(value) => {
-                            let size = if col.size > 8i64 { 8i64 } else { col.size }
-                            gpt_put(mut raw, at, value.to_u64(), size)
-                        }
-                        GptValue.List(values) => {
-                            gpt_put(mut raw, at, values.len(), 8i64)
-                            let pointer = 8u64 + tail.len()
-                            gpt_put(mut raw, at + 8u64, pointer, 8i64)
-                            for v in values {
-                                for _z in 0i64..16i64 { tail.push(0u8) }
-                                gpt_put(mut tail, tail.len() - 16u64, v.to_u64(), 8i64)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    for _i in 0i64..8i64 { raw.push(0xbbu8) }
-    raw.push_bytes(tail.view_of())
-    for _i in 0i64..4i64 { raw.push(0u8) }
-    raw
-}
-
-
-fn gpt_open(patch: str, table: str, rows: Vec<Vec<(str, GptValue)>>) -> pypoe_blood.game.Table needs { std.sys.Fs } {
-    let raw = try { gpt_schema_raw(2i64, patch, table, rows)? } catch {
-        std.sys.IoError { .. } => Vec.new<u8>(),
-        std.Malformed { .. } => Vec.new<u8>(),
-        pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
-    }
-    let cols = try { pypoe_blood.game.schema(2i64, patch, table, 8i64)? } catch {
-        std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
-        std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
-        pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
-    }
-    pypoe_blood.game.open_dat(raw, cols, 8i64)
-}
-
-fn gpt_table(root: str, patch: str, table: str, rows: Vec<Vec<(str, GptValue)>>) -> bool needs { std.sys.Fs } {
-    let raw = try { gpt_schema_raw(2i64, patch, table, rows)? } catch {
-        std.sys.IoError { .. } => Vec.new<u8>(),
-        std.Malformed { .. } => Vec.new<u8>(),
-        pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
-    }
-    if raw.len() == 0u64 { return false }
-    let a = gpt_write("${root}/Data/Balance/${table}.datc64", raw)
-    let b = gpt_write("${root}/Data/${table}.datc64", raw)
-    a && b
-}
-
 fn gpt_build_fixture(root: str) -> bool needs { std.sys.Fs } {
     let p = "1.0.0.5.2"
-    let classes: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("Active Skill Gem"))]]
-    let base: Vec<Vec<(str, GptValue)>> = [[
-        ("Id", GptValue.Str("Metadata/Items/Gems/SkillGemFireball")),
-        ("Name", GptValue.Str("Fireball")),
-        ("ItemClass", GptValue.Int(0i64)),
-        ("Width", GptValue.Int(1i64)),
-        ("Height", GptValue.Int(1i64)),
-        ("DropLevel", GptValue.Int(1i64)),
+    let classes: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Id", pypoe_blood.root.TestDatValue.Str("Active Skill Gem"))]]
+    let base: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("Id", pypoe_blood.root.TestDatValue.Str("Metadata/Items/Gems/SkillGemFireball")),
+        ("Name", pypoe_blood.root.TestDatValue.Str("Fireball")),
+        ("ItemClass", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("Width", pypoe_blood.root.TestDatValue.Int(1i64)),
+        ("Height", pypoe_blood.root.TestDatValue.Int(1i64)),
+        ("DropLevel", pypoe_blood.root.TestDatValue.Int(1i64)),
     ]]
-    let skills: Vec<Vec<(str, GptValue)>> = [[
-        ("BaseItemType", GptValue.Int(0i64)),
-        ("GemEffects", GptValue.List([0i64])),
-        ("ItemExperienceType", GptValue.Int(0i64)),
-        ("CraftingLevel", GptValue.Int(1i64)),
-        ("StrengthRequirementPercent", GptValue.Int(0i64)),
-        ("DexterityRequirementPercent", GptValue.Int(0i64)),
-        ("IntelligenceRequirementPercent", GptValue.Int(0i64)),
-        ("CastTime", GptValue.Int(1000i64)),
+    let skills: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("BaseItemType", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("GemEffects", pypoe_blood.root.TestDatValue.List([0i64])),
+        ("ItemExperienceType", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("CraftingLevel", pypoe_blood.root.TestDatValue.Int(1i64)),
+        ("StrengthRequirementPercent", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("DexterityRequirementPercent", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("IntelligenceRequirementPercent", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("CastTime", pypoe_blood.root.TestDatValue.Int(1000i64)),
     ]]
-    let effects: Vec<Vec<(str, GptValue)>> = [[
-        ("Id", GptValue.Str("FireballPlayer")),
-        ("Name", GptValue.Str("Fireball")),
-        ("GrantedEffect", GptValue.Int(0i64)),
-        ("IsSupport", GptValue.Int(0i64)),
+    let effects: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("Id", pypoe_blood.root.TestDatValue.Str("FireballPlayer")),
+        ("Name", pypoe_blood.root.TestDatValue.Str("Fireball")),
+        ("GrantedEffect", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("IsSupport", pypoe_blood.root.TestDatValue.Int(0i64)),
     ]]
-    let granted: Vec<Vec<(str, GptValue)>> = [[
-        ("Id", GptValue.Str("FireballPlayer")),
-        ("ActiveSkill", GptValue.Int(0i64)),
-        ("StatSet", GptValue.Int(0i64)),
-        ("IsSupport", GptValue.Int(0i64)),
+    let granted: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("Id", pypoe_blood.root.TestDatValue.Str("FireballPlayer")),
+        ("ActiveSkill", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("StatSet", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("IsSupport", pypoe_blood.root.TestDatValue.Int(0i64)),
     ]]
-    let active: Vec<Vec<(str, GptValue)>> = [[
-        ("Id", GptValue.Str("FireballPlayer")),
-        ("StatDescription", GptValue.Str("gem_stat_descriptions.csd")),
-        ("WeaponRequirements", GptValue.Int(0i64)),
+    let active: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("Id", pypoe_blood.root.TestDatValue.Str("FireballPlayer")),
+        ("StatDescription", pypoe_blood.root.TestDatValue.Str("gem_stat_descriptions.csd")),
+        ("WeaponRequirements", pypoe_blood.root.TestDatValue.Int(0i64)),
     ]]
-    let weapon_req: Vec<Vec<(str, GptValue)>> = [[
-        ("Id", GptValue.Str("Any")),
-        ("WieldableClasses", GptValue.List([0i64])),
-        ("String", GptValue.Int(-1i64)),
+    let weapon_req: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("Id", pypoe_blood.root.TestDatValue.Str("Any")),
+        ("WieldableClasses", pypoe_blood.root.TestDatValue.List([0i64])),
+        ("String", pypoe_blood.root.TestDatValue.Int(-1i64)),
     ]]
-    let wieldable: Vec<Vec<(str, GptValue)>> = [[("ItemClass", GptValue.Int(0i64))]]
-    let categories: Vec<Vec<(str, GptValue)>> = [[
-        ("Id", GptValue.Str("Bow")),
-        ("Text", GptValue.Str("Bow")),
+    let wieldable: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("ItemClass", pypoe_blood.root.TestDatValue.Int(0i64))]]
+    let categories: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("Id", pypoe_blood.root.TestDatValue.Str("Bow")),
+        ("Text", pypoe_blood.root.TestDatValue.Str("Bow")),
     ]]
-    let empty: Vec<Vec<(str, GptValue)>> = []
-    let sets: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("Fireball")), ("Label", GptValue.Int(0i64))]]
-    let rows: Vec<Vec<(str, GptValue)>> = [[
-        ("StatSet", GptValue.Int(0i64)),
-        ("GemLevel", GptValue.Int(1i64)),
-        ("BaseMultiplier", GptValue.Int(10000i64)),
-        ("SpellCritChance", GptValue.Int(500i64)),
-        ("AttackCritChance", GptValue.Int(500i64)),
+    let empty: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = []
+    let sets: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Id", pypoe_blood.root.TestDatValue.Str("Fireball")), ("Label", pypoe_blood.root.TestDatValue.Int(0i64))]]
+    let rows: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("StatSet", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("GemLevel", pypoe_blood.root.TestDatValue.Int(1i64)),
+        ("BaseMultiplier", pypoe_blood.root.TestDatValue.Int(10000i64)),
+        ("SpellCritChance", pypoe_blood.root.TestDatValue.Int(500i64)),
+        ("AttackCritChance", pypoe_blood.root.TestDatValue.Int(500i64)),
     ]]
-    let timing: Vec<Vec<(str, GptValue)>> = [[
-        ("GrantedEffect", GptValue.Int(0i64)),
-        ("Level", GptValue.Int(1i64)),
-        ("CostMultiplier", GptValue.Int(100i64)),
-        ("StoredUses", GptValue.Int(1i64)),
-        ("Cooldown", GptValue.Int(500i64)),
+    let timing: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("GrantedEffect", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("Level", pypoe_blood.root.TestDatValue.Int(1i64)),
+        ("CostMultiplier", pypoe_blood.root.TestDatValue.Int(100i64)),
+        ("StoredUses", pypoe_blood.root.TestDatValue.Int(1i64)),
+        ("Cooldown", pypoe_blood.root.TestDatValue.Int(500i64)),
     ]]
-    let xptypes: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("GemProgressionSingleLevel"))]]
-    let xp: Vec<Vec<(str, GptValue)>> = [[
-        ("ItemExperienceType", GptValue.Int(0i64)),
-        ("ItemCurrentLevel", GptValue.Int(1i64)),
-        ("Level", GptValue.Int(1i64)),
+    let xptypes: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Id", pypoe_blood.root.TestDatValue.Str("GemProgressionSingleLevel"))]]
+    let xp: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("ItemExperienceType", pypoe_blood.root.TestDatValue.Int(0i64)),
+        ("ItemCurrentLevel", pypoe_blood.root.TestDatValue.Int(1i64)),
+        ("Level", pypoe_blood.root.TestDatValue.Int(1i64)),
     ]]
-    let stats: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("base_fire_damage")), ("IsPublic", GptValue.Int(1i64))]]
-    let tags: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("spell"))]]
-    let strings: Vec<Vec<(str, GptValue)>> = [[
-        ("Id", GptValue.Str("ItemDescriptionSkillGem")),
-        ("Text", GptValue.Str("Right click")),
+    let stats: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Id", pypoe_blood.root.TestDatValue.Str("base_fire_damage")), ("IsPublic", pypoe_blood.root.TestDatValue.Int(1i64))]]
+    let tags: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Id", pypoe_blood.root.TestDatValue.Str("spell"))]]
+    let strings: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+        ("Id", pypoe_blood.root.TestDatValue.Str("ItemDescriptionSkillGem")),
+        ("Text", pypoe_blood.root.TestDatValue.Str("Right click")),
     ]]
-    gpt_table(root, p, "ItemClasses", classes)
-        && gpt_table(root, p, "BaseItemTypes", base)
-        && gpt_table(root, p, "SkillGems", skills)
-        && gpt_table(root, p, "GemEffects", effects)
-        && gpt_table(root, p, "GrantedEffects", granted)
-        && gpt_table(root, p, "ActiveSkills", active)
-        && gpt_table(root, p, "GrantedEffectStatSets", sets)
-        && gpt_table(root, p, "GrantedEffectStatSetsPerLevel", rows)
-        && gpt_table(root, p, "GrantedEffectsPerLevel", timing)
-        && gpt_table(root, p, "ItemExperienceTypes", xptypes)
-        && gpt_table(root, p, "ItemExperiencePerLevel", xp)
-        && gpt_table(root, p, "Stats", stats)
-        && gpt_table(root, p, "GemTags", tags)
-        && gpt_table(root, p, "ClientStrings", strings)
-        && gpt_table(root, p, "ActiveSkillWeaponRequirement", weapon_req)
-        && gpt_table(root, p, "WieldableClasses", wieldable)
-        && gpt_table(root, p, "ItemClassCategories", categories)
-        && gpt_table(root, p, "SupportGems", empty)
-        && gpt_table(root, p, "SupportGemFamily", empty)
-        && gpt_table(root, p, "UncutGemTiers", empty)
-        && gpt_table(root, p, "MinionType", empty)
-        && gpt_table(root, p, "KeywordPopups", empty)
-        && gpt_table(root, p, "MonsterVarieties", empty)
-        && gpt_table(root, p, "Projectiles", empty)
-        && gpt_table(root, p, "ActiveSkillType", empty)
-        && gpt_table(root, p, "CostTypes", empty)
-        && gpt_table(root, p, "GrantedEffectQualityStats", empty)
-        && gpt_table(root, p, "GrantedEffectLabels", empty)
-        && gpt_write("${root}/Data/StatDescriptions/gem_stat_descriptions.csd",
+    pypoe_blood.root.td_build_table(root, p, "ItemClasses", classes)
+        && pypoe_blood.root.td_build_table(root, p, "BaseItemTypes", base)
+        && pypoe_blood.root.td_build_table(root, p, "SkillGems", skills)
+        && pypoe_blood.root.td_build_table(root, p, "GemEffects", effects)
+        && pypoe_blood.root.td_build_table(root, p, "GrantedEffects", granted)
+        && pypoe_blood.root.td_build_table(root, p, "ActiveSkills", active)
+        && pypoe_blood.root.td_build_table(root, p, "GrantedEffectStatSets", sets)
+        && pypoe_blood.root.td_build_table(root, p, "GrantedEffectStatSetsPerLevel", rows)
+        && pypoe_blood.root.td_build_table(root, p, "GrantedEffectsPerLevel", timing)
+        && pypoe_blood.root.td_build_table(root, p, "ItemExperienceTypes", xptypes)
+        && pypoe_blood.root.td_build_table(root, p, "ItemExperiencePerLevel", xp)
+        && pypoe_blood.root.td_build_table(root, p, "Stats", stats)
+        && pypoe_blood.root.td_build_table(root, p, "GemTags", tags)
+        && pypoe_blood.root.td_build_table(root, p, "ClientStrings", strings)
+        && pypoe_blood.root.td_build_table(root, p, "ActiveSkillWeaponRequirement", weapon_req)
+        && pypoe_blood.root.td_build_table(root, p, "WieldableClasses", wieldable)
+        && pypoe_blood.root.td_build_table(root, p, "ItemClassCategories", categories)
+        && pypoe_blood.root.td_build_table(root, p, "SupportGems", empty)
+        && pypoe_blood.root.td_build_table(root, p, "SupportGemFamily", empty)
+        && pypoe_blood.root.td_build_table(root, p, "UncutGemTiers", empty)
+        && pypoe_blood.root.td_build_table(root, p, "MinionType", empty)
+        && pypoe_blood.root.td_build_table(root, p, "KeywordPopups", empty)
+        && pypoe_blood.root.td_build_table(root, p, "MonsterVarieties", empty)
+        && pypoe_blood.root.td_build_table(root, p, "Projectiles", empty)
+        && pypoe_blood.root.td_build_table(root, p, "ActiveSkillType", empty)
+        && pypoe_blood.root.td_build_table(root, p, "CostTypes", empty)
+        && pypoe_blood.root.td_build_table(root, p, "GrantedEffectQualityStats", empty)
+        && pypoe_blood.root.td_build_table(root, p, "GrantedEffectLabels", empty)
+        && pypoe_blood.root.td_write("${root}/Data/StatDescriptions/gem_stat_descriptions.csd",
             pypoe_blood.formats.encode_utf16le("description\n1 base_fire_damage\n1\n# \"Deals {0} Fire Damage\"\n", false))
+}
+
+fn gpt_project(root: str, patch: str) -> (pypoe_blood.root.GemBuild, SkillPage) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let mut_err = ""
+    let (data, ok) = gem_load_client(root, patch, "English", mut mut_err, false)
+    assert ok
+    let choices: Vec<GemChoice> = []
+    let (_sk, _se) = pypoe_blood.root.select_gems(data, "Fireball", "", mut choices, false)
+    assert choices.len() == 1u64
+    let skills = gem_skill_data(data, SkillIndex {})
+    let res = gem_resources_for(skills, choices[0u64].clone(), root, "English", false)
+    assert res.1.len() == 0u64
+    assert res.0.book.files.len() > 0u64
+    let pg = SkillPage {}
+    let lv = gem_levels_new()
+    let au = GemAudit {}
+    assert project_gem(skills, choices[0u64].clone(), res.0, mut pg, mut lv, mut au)
+    let client = pypoe_blood.root.GemBuild { root: root.clone(), build: patch.clone(), lang: "English", digest: "" }
+    (client, pg)
 }
 
 test "gem table specs, candidates and lookup" {
@@ -260,21 +181,7 @@ test "gem catalogue loads tables and gem export produces a real draft" {
         assert choices.len() == 1u64
         assert choices[0u64].issue == ""
         assert choices[0u64].effect == 0i64
-        let client = pypoe_blood.root.GemBuild { root: root.clone(), build: "1.0.0.5.2", lang: "English", digest: "" }
-        let mut_err = ""
-        let (gdata, gok) = gem_load_client(root, "1.0.0.5.2", "English", mut mut_err, false)
-        assert gok
-        let gchoices: Vec<GemChoice> = []
-        let (_sk, _se) = pypoe_blood.root.select_gems(gdata, "Fireball", "", mut gchoices, false)
-        let gskills = gem_skill_data(gdata, SkillIndex {})
-        let gres = gem_resources_for(gskills, gchoices[0u64].clone(), root, "English", false)
-        assert gres.1.len() == 0u64
-        assert gres.0.book.files.len() > 0u64
-        let pg = SkillPage {}
-        let lv = gem_levels_new()
-        let au = GemAudit {}
-        let pok = project_gem(gskills, gchoices[0u64].clone(), gres.0, mut pg, mut lv, mut au)
-        assert pok
+        let (client, pg) = gpt_project(root, "1.0.0.5.2")
         let (code, body) = pypoe_blood.root.gem_export(client, "Fireball", "", true)
         assert code == 0i64
         assert body.contains("|name") && body.contains("Fireball")
@@ -299,7 +206,7 @@ test "gem routes execute real catalogue checks, exports and inspection" {
         let td = std.test.TempDir.with_prefix("blood-gem-routes")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
-        assert gpt_write("${root}/manifest.json", pypoe_blood.formats.encode_utf16le("{}\n", false))
+        assert pypoe_blood.root.td_write("${root}/manifest.json", pypoe_blood.formats.encode_utf16le("{}\n", false))
         let audit_path = td.join("audit.json") ?? ""
         let rc_check = pypoe_blood.root.run_routes([
             "pypoe", "gem", "check", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
@@ -365,7 +272,7 @@ test "gem find uses real catalogue names and config language" {
         assert (pypoe_blood.root.run_routes(["pypoe", "gem", "find", "--data-dir", root.clone(), "--patch", "1.0.0.5.2", "Fireball"])) == 0i64
         let cfg = td.join("profile.conf") ?? ""
         let profile_text = "[Config]\nlanguage = French\n"
-        assert gpt_write(cfg, std.bytes.of_str(profile_text))
+        assert pypoe_blood.root.td_write(cfg, std.bytes.of_str(profile_text))
         let out = td.join("audit_fr.json") ?? ""
         let rc_fr = pypoe_blood.root.run_routes([
             "pypoe", "gem", "check", "--data-dir", root.clone(), "--patch", "1.0.0.5.2",
@@ -383,23 +290,23 @@ test "gem package writes drafts, manifest and decoded artwork" {
         let td = std.test.TempDir.with_prefix("blood-gem-package")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
-        let vis_rows: Vec<Vec<(str, GptValue)>> = [[
-            ("DDSFile", GptValue.Str("Art/Textures/test.dds")),
+        let vis_rows: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("DDSFile", pypoe_blood.root.TestDatValue.Str("Art/Textures/test.dds")),
         ]]
-        assert gpt_table(root, "1.0.0.5.2", "ItemVisualIdentity", vis_rows)
-        let base_rows: Vec<Vec<(str, GptValue)>> = [[
-            ("Id", GptValue.Str("Metadata/Items/Gems/SkillGemFireball")),
-            ("Name", GptValue.Str("Fireball")),
-            ("ItemClass", GptValue.Int(0i64)),
-            ("Width", GptValue.Int(1i64)),
-            ("Height", GptValue.Int(1i64)),
-            ("DropLevel", GptValue.Int(1i64)),
-            ("ItemVisualIdentity", GptValue.Int(0i64)),
+        assert pypoe_blood.root.td_build_table(root, "1.0.0.5.2", "ItemVisualIdentity", vis_rows)
+        let base_rows: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("Id", pypoe_blood.root.TestDatValue.Str("Metadata/Items/Gems/SkillGemFireball")),
+            ("Name", pypoe_blood.root.TestDatValue.Str("Fireball")),
+            ("ItemClass", pypoe_blood.root.TestDatValue.Int(0i64)),
+            ("Width", pypoe_blood.root.TestDatValue.Int(1i64)),
+            ("Height", pypoe_blood.root.TestDatValue.Int(1i64)),
+            ("DropLevel", pypoe_blood.root.TestDatValue.Int(1i64)),
+            ("ItemVisualIdentity", pypoe_blood.root.TestDatValue.Int(0i64)),
         ]]
-        assert gpt_table(root, "1.0.0.5.2", "BaseItemTypes", base_rows)
+        assert pypoe_blood.root.td_build_table(root, "1.0.0.5.2", "BaseItemTypes", base_rows)
         let dds = std.sys.Fs.read("../goose/tests/fixtures/artwork/bgra.dds") ?? Vec.new<u8>()
         assert dds.len() > 0u64
-        assert gpt_write("${root}/Art/Textures/test.dds", dds)
+        assert pypoe_blood.root.td_write("${root}/Art/Textures/test.dds", dds)
         let target = td.join("pkg") ?? ""
         let digest = "0000000000000000000000000000000000000000000000000000000000000000"
         let client = pypoe_blood.root.GemBuild { root: root.clone(), build: "1.0.0.5.2", lang: "English", digest: digest.clone() }
@@ -444,42 +351,28 @@ test "gem projection renders CSD stat sections and quality text" {
         let td = std.test.TempDir.with_prefix("blood-gem-projection-csd")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
-        let rows: Vec<Vec<(str, GptValue)>> = [[
-            ("StatSet", GptValue.Int(0i64)),
-            ("GemLevel", GptValue.Int(1i64)),
-            ("FloatStats", GptValue.List([0i64])),
-            ("BaseResolvedValues", GptValue.List([1500i64])),
-            ("AdditionalStats", GptValue.List([])),
-            ("AdditionalStatsValues", GptValue.List([])),
-            ("BaseMultiplier", GptValue.Int(10000i64)),
-            ("SpellCritChance", GptValue.Int(500i64)),
-            ("AttackCritChance", GptValue.Int(500i64)),
+        let rows: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("StatSet", pypoe_blood.root.TestDatValue.Int(0i64)),
+            ("GemLevel", pypoe_blood.root.TestDatValue.Int(1i64)),
+            ("FloatStats", pypoe_blood.root.TestDatValue.List([0i64])),
+            ("BaseResolvedValues", pypoe_blood.root.TestDatValue.List([1500i64])),
+            ("AdditionalStats", pypoe_blood.root.TestDatValue.List([])),
+            ("AdditionalStatsValues", pypoe_blood.root.TestDatValue.List([])),
+            ("BaseMultiplier", pypoe_blood.root.TestDatValue.Int(10000i64)),
+            ("SpellCritChance", pypoe_blood.root.TestDatValue.Int(500i64)),
+            ("AttackCritChance", pypoe_blood.root.TestDatValue.Int(500i64)),
         ]]
-        assert gpt_table(root, "1.0.0.5.2", "GrantedEffectStatSetsPerLevel", rows)
-        let quality: Vec<Vec<(str, GptValue)>> = [[
-            ("GrantedEffect", GptValue.Int(0i64)),
-            ("Stats", GptValue.List([0i64])),
-            ("StatsValuesPermille", GptValue.List([5000i64])),
-            ("AltStats", GptValue.List([])),
-            ("AltStatValuesPermille", GptValue.List([])),
+        assert pypoe_blood.root.td_build_table(root, "1.0.0.5.2", "GrantedEffectStatSetsPerLevel", rows)
+        let quality: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("GrantedEffect", pypoe_blood.root.TestDatValue.Int(0i64)),
+            ("Stats", pypoe_blood.root.TestDatValue.List([0i64])),
+            ("StatsValuesPermille", pypoe_blood.root.TestDatValue.List([5000i64])),
+            ("AltStats", pypoe_blood.root.TestDatValue.List([])),
+            ("AltStatValuesPermille", pypoe_blood.root.TestDatValue.List([])),
         ]]
-        let qok = gpt_table(root, "1.0.0.5.2", "GrantedEffectQualityStats", quality)
+        let qok = pypoe_blood.root.td_build_table(root, "1.0.0.5.2", "GrantedEffectQualityStats", quality)
         assert qok
-        let client = pypoe_blood.root.GemBuild { root: root.clone(), build: "1.0.0.5.2", lang: "English", digest: "" }
-        let mut_err = ""
-        let (gdata, gok) = gem_load_client(root, "1.0.0.5.2", "English", mut mut_err, false)
-        assert gok
-        let gchoices: Vec<GemChoice> = []
-        let (_sk, _se) = pypoe_blood.root.select_gems(gdata, "Fireball", "", mut gchoices, false)
-        let gskills = gem_skill_data(gdata, SkillIndex {})
-        let gres = gem_resources_for(gskills, gchoices[0u64].clone(), root, "English", false)
-        assert gres.1.len() == 0u64
-        assert gres.0.book.files.len() > 0u64
-        let pg = SkillPage {}
-        let lv = gem_levels_new()
-        let au = GemAudit {}
-        let pok = project_gem(gskills, gchoices[0u64].clone(), gres.0, mut pg, mut lv, mut au)
-        assert pok
+        let (client, pg) = gpt_project(root, "1.0.0.5.2")
         assert gem_value(pg.fields, "skill_section1_text").contains("Deals 1500 Fire Damage")
         assert gem_value(pg.fields, "quality_type1_stat_text").contains("Deals")
         let (code, body) = pypoe_blood.root.gem_export(client, "Fireball", "", true)
@@ -497,46 +390,46 @@ test "gem command resolution maps minion actions and source archive" {
         let root = td.path().clone()
         assert gpt_build_fixture(root)
         let p = "1.0.0.5.2"
-        let stats: Vec<Vec<(str, GptValue)>> = [
-            [("Id", GptValue.Str("base_fire_damage")), ("IsPublic", GptValue.Int(1i64))],
-            [("Id", GptValue.Str("is_commandable_skill")), ("IsPublic", GptValue.Int(1i64))],
-            [("Id", GptValue.Str("command_minion_skill_index_offset")), ("IsPublic", GptValue.Int(1i64))],
+        let stats: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [
+            [("Id", pypoe_blood.root.TestDatValue.Str("base_fire_damage")), ("IsPublic", pypoe_blood.root.TestDatValue.Int(1i64))],
+            [("Id", pypoe_blood.root.TestDatValue.Str("is_commandable_skill")), ("IsPublic", pypoe_blood.root.TestDatValue.Int(1i64))],
+            [("Id", pypoe_blood.root.TestDatValue.Str("command_minion_skill_index_offset")), ("IsPublic", pypoe_blood.root.TestDatValue.Int(1i64))],
         ]
-        let minion_types: Vec<Vec<(str, GptValue)>> = [[
-            ("Id", GptValue.Str("CommandSkeletalReaversPlayer")),
+        let minion_types: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("Id", pypoe_blood.root.TestDatValue.Str("CommandSkeletalReaversPlayer")),
         ]]
-        let monsters: Vec<Vec<(str, GptValue)>> = [[
-            ("Id", GptValue.Str("Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonReaverPlayerSummoned")),
-            ("GrantedEffects", GptValue.List([2i64])),
+        let monsters: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("Id", pypoe_blood.root.TestDatValue.Str("Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonReaverPlayerSummoned")),
+            ("GrantedEffects", pypoe_blood.root.TestDatValue.List([2i64])),
         ]]
-        let effects: Vec<Vec<(str, GptValue)>> = [[
-            ("Id", GptValue.Str("Fireball")),
-            ("Name", GptValue.Str("Fireball")),
-            ("GrantedEffect", GptValue.Int(1i64)),
-            ("IsSupport", GptValue.Int(0i64)),
+        let effects: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("Id", pypoe_blood.root.TestDatValue.Str("Fireball")),
+            ("Name", pypoe_blood.root.TestDatValue.Str("Fireball")),
+            ("GrantedEffect", pypoe_blood.root.TestDatValue.Int(1i64)),
+            ("IsSupport", pypoe_blood.root.TestDatValue.Int(0i64)),
         ]]
-        let granted: Vec<Vec<(str, GptValue)>> = [
-            [("Id", GptValue.Str("FireballPlayer")), ("ActiveSkill", GptValue.Int(0i64)), ("StatSet", GptValue.Int(0i64)), ("IsSupport", GptValue.Int(0i64))],
-            [("Id", GptValue.Str("CommandTestPlayer")), ("ActiveSkill", GptValue.Int(1i64)), ("StatSet", GptValue.Int(1i64)), ("IsSupport", GptValue.Int(0i64))],
-            [("Id", GptValue.Str("CommandActionPlayer")), ("ActiveSkill", GptValue.Int(2i64)), ("StatSet", GptValue.Int(2i64)), ("IsSupport", GptValue.Int(0i64))],
+        let granted: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [
+            [("Id", pypoe_blood.root.TestDatValue.Str("FireballPlayer")), ("ActiveSkill", pypoe_blood.root.TestDatValue.Int(0i64)), ("StatSet", pypoe_blood.root.TestDatValue.Int(0i64)), ("IsSupport", pypoe_blood.root.TestDatValue.Int(0i64))],
+            [("Id", pypoe_blood.root.TestDatValue.Str("CommandTestPlayer")), ("ActiveSkill", pypoe_blood.root.TestDatValue.Int(1i64)), ("StatSet", pypoe_blood.root.TestDatValue.Int(1i64)), ("IsSupport", pypoe_blood.root.TestDatValue.Int(0i64))],
+            [("Id", pypoe_blood.root.TestDatValue.Str("CommandActionPlayer")), ("ActiveSkill", pypoe_blood.root.TestDatValue.Int(2i64)), ("StatSet", pypoe_blood.root.TestDatValue.Int(2i64)), ("IsSupport", pypoe_blood.root.TestDatValue.Int(0i64))],
         ]
-        let active: Vec<Vec<(str, GptValue)>> = [
-            [("Id", GptValue.Str("FireballPlayer")), ("StatDescription", GptValue.Str("gem_stat_descriptions.csd")), ("WeaponRequirements", GptValue.Int(0i64))],
-            [("Id", GptValue.Str("command_minion")), ("StatDescription", GptValue.Str("gem_stat_descriptions.csd")), ("WeaponRequirements", GptValue.Int(0i64))],
-            [("Id", GptValue.Str("CommandActionPlayer")), ("StatDescription", GptValue.Str("gem_stat_descriptions.csd")), ("WeaponRequirements", GptValue.Int(0i64))],
+        let active: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [
+            [("Id", pypoe_blood.root.TestDatValue.Str("FireballPlayer")), ("StatDescription", pypoe_blood.root.TestDatValue.Str("gem_stat_descriptions.csd")), ("WeaponRequirements", pypoe_blood.root.TestDatValue.Int(0i64))],
+            [("Id", pypoe_blood.root.TestDatValue.Str("command_minion")), ("StatDescription", pypoe_blood.root.TestDatValue.Str("gem_stat_descriptions.csd")), ("WeaponRequirements", pypoe_blood.root.TestDatValue.Int(0i64))],
+            [("Id", pypoe_blood.root.TestDatValue.Str("CommandActionPlayer")), ("StatDescription", pypoe_blood.root.TestDatValue.Str("gem_stat_descriptions.csd")), ("WeaponRequirements", pypoe_blood.root.TestDatValue.Int(0i64))],
         ]
-        let sets: Vec<Vec<(str, GptValue)>> = [
-            [("Id", GptValue.Str("Fireball")), ("Label", GptValue.Int(0i64))],
-            [("Id", GptValue.Str("CommandSet")), ("ConstantStats", GptValue.List([2i64])), ("ConstantStatsValues", GptValue.List([0i64]))],
-            [("Id", GptValue.Str("ActionSet")), ("ConstantStats", GptValue.List([1i64])), ("ConstantStatsValues", GptValue.List([1i64]))],
+        let sets: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [
+            [("Id", pypoe_blood.root.TestDatValue.Str("Fireball")), ("Label", pypoe_blood.root.TestDatValue.Int(0i64))],
+            [("Id", pypoe_blood.root.TestDatValue.Str("CommandSet")), ("ConstantStats", pypoe_blood.root.TestDatValue.List([2i64])), ("ConstantStatsValues", pypoe_blood.root.TestDatValue.List([0i64]))],
+            [("Id", pypoe_blood.root.TestDatValue.Str("ActionSet")), ("ConstantStats", pypoe_blood.root.TestDatValue.List([1i64])), ("ConstantStatsValues", pypoe_blood.root.TestDatValue.List([1i64]))],
         ]
-        assert gpt_table(root, p, "Stats", stats)
-        assert gpt_table(root, p, "MinionType", minion_types)
-        assert gpt_table(root, p, "MonsterVarieties", monsters)
-        assert gpt_table(root, p, "GemEffects", effects)
-        assert gpt_table(root, p, "GrantedEffects", granted)
-        assert gpt_table(root, p, "ActiveSkills", active)
-        assert gpt_table(root, p, "GrantedEffectStatSets", sets)
+        assert pypoe_blood.root.td_build_table(root, p, "Stats", stats)
+        assert pypoe_blood.root.td_build_table(root, p, "MinionType", minion_types)
+        assert pypoe_blood.root.td_build_table(root, p, "MonsterVarieties", monsters)
+        assert pypoe_blood.root.td_build_table(root, p, "GemEffects", effects)
+        assert pypoe_blood.root.td_build_table(root, p, "GrantedEffects", granted)
+        assert pypoe_blood.root.td_build_table(root, p, "ActiveSkills", active)
+        assert pypoe_blood.root.td_build_table(root, p, "GrantedEffectStatSets", sets)
         let load_err = ""
         let (data, loaded) = gem_load_client(root, p, "English", mut load_err, false)
         assert loaded && load_err == ""
@@ -583,22 +476,22 @@ test "gem command resolution maps minion actions and source archive" {
 test "support item level uses uncut support ladder class" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
     let p = "1.0.0.5.2"
-    let classes: Vec<Vec<(str, GptValue)>> = [
-        [("Id", GptValue.Str("UncutSkillGemStackable"))],
-        [("Id", GptValue.Str("UncutSupportGemStackable"))],
+    let classes: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [
+        [("Id", pypoe_blood.root.TestDatValue.Str("UncutSkillGemStackable"))],
+        [("Id", pypoe_blood.root.TestDatValue.Str("UncutSupportGemStackable"))],
     ]
-    let base: Vec<Vec<(str, GptValue)>> = [
-        [("DropLevel", GptValue.Int(4i64))],
-        [("DropLevel", GptValue.Int(16i64))],
+    let base: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [
+        [("DropLevel", pypoe_blood.root.TestDatValue.Int(4i64))],
+        [("DropLevel", pypoe_blood.root.TestDatValue.Int(16i64))],
     ]
-    let ladder: Vec<Vec<(str, GptValue)>> = [
-        [("Tier", GptValue.Int(2i64)), ("ItemClass", GptValue.Int(0i64)), ("BaseItemTypes", GptValue.Int(0i64))],
-        [("Tier", GptValue.Int(2i64)), ("ItemClass", GptValue.Int(1i64)), ("BaseItemTypes", GptValue.Int(1i64))],
+    let ladder: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [
+        [("Tier", pypoe_blood.root.TestDatValue.Int(2i64)), ("ItemClass", pypoe_blood.root.TestDatValue.Int(0i64)), ("BaseItemTypes", pypoe_blood.root.TestDatValue.Int(0i64))],
+        [("Tier", pypoe_blood.root.TestDatValue.Int(2i64)), ("ItemClass", pypoe_blood.root.TestDatValue.Int(1i64)), ("BaseItemTypes", pypoe_blood.root.TestDatValue.Int(1i64))],
     ]
     let d = GemData {}
-    d.tables.insert("ItemClasses", gpt_open(p, "ItemClasses", classes))
-    d.tables.insert("BaseItemTypes", gpt_open(p, "BaseItemTypes", base))
-    d.tables.insert("UncutGemTiers", gpt_open(p, "UncutGemTiers", ladder))
+    d.tables.insert("ItemClasses", pypoe_blood.root.td_open(p, "ItemClasses", classes))
+    d.tables.insert("BaseItemTypes", pypoe_blood.root.td_open(p, "BaseItemTypes", base))
+    d.tables.insert("UncutGemTiers", pypoe_blood.root.td_open(p, "UncutGemTiers", ladder))
     assert support_item_level(d, 1i64) == 0i64
     assert support_item_level(d, 2i64) == 16i64
     }
@@ -607,26 +500,26 @@ test "support item level uses uncut support ladder class" {
 test "support header fields read family, flavour, multiplier and levels" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
     let p = "1.0.0.5.2"
-    let classes: Vec<Vec<(str, GptValue)>> = [
-        [("Id", GptValue.Str("Support Skill Gem"))],
-        [("Id", GptValue.Str("UncutSupportGemStackable"))],
+    let classes: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [
+        [("Id", pypoe_blood.root.TestDatValue.Str("Support Skill Gem"))],
+        [("Id", pypoe_blood.root.TestDatValue.Str("UncutSupportGemStackable"))],
     ]
-    let base: Vec<Vec<(str, GptValue)>> = [[("DropLevel", GptValue.Int(7i64)), ("ItemClass", GptValue.Int(0i64))]]
-    let skills: Vec<Vec<(str, GptValue)>> = [[("MinLevelReq", GptValue.Int(5i64)), ("BaseItemType", GptValue.Int(0i64))]]
-    let timing: Vec<Vec<(str, GptValue)>> = [[("GrantedEffect", GptValue.Int(0i64)), ("Level", GptValue.Int(1i64)), ("ReservationMultiplier", GptValue.Int(110i64))]]
-    let supports: Vec<Vec<(str, GptValue)>> = [[("SkillGem", GptValue.Int(0i64)), ("Family", GptValue.List([0i64])), ("FlavourText", GptValue.Int(0i64)), ("IsLineage", GptValue.Int(1i64))]]
-    let family: Vec<Vec<(str, GptValue)>> = [[("Text", GptValue.Str("Close Combat"))]]
-    let flavours: Vec<Vec<(str, GptValue)>> = [[("Text", GptValue.Str("Line one\nLine two"))]]
-    let ladder: Vec<Vec<(str, GptValue)>> = [[("Tier", GptValue.Int(0i64))]]
+    let base: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("DropLevel", pypoe_blood.root.TestDatValue.Int(7i64)), ("ItemClass", pypoe_blood.root.TestDatValue.Int(0i64))]]
+    let skills: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("MinLevelReq", pypoe_blood.root.TestDatValue.Int(5i64)), ("BaseItemType", pypoe_blood.root.TestDatValue.Int(0i64))]]
+    let timing: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("GrantedEffect", pypoe_blood.root.TestDatValue.Int(0i64)), ("Level", pypoe_blood.root.TestDatValue.Int(1i64)), ("ReservationMultiplier", pypoe_blood.root.TestDatValue.Int(110i64))]]
+    let supports: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("SkillGem", pypoe_blood.root.TestDatValue.Int(0i64)), ("Family", pypoe_blood.root.TestDatValue.List([0i64])), ("FlavourText", pypoe_blood.root.TestDatValue.Int(0i64)), ("IsLineage", pypoe_blood.root.TestDatValue.Int(1i64))]]
+    let family: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Text", pypoe_blood.root.TestDatValue.Str("Close Combat"))]]
+    let flavours: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Text", pypoe_blood.root.TestDatValue.Str("Line one\nLine two"))]]
+    let ladder: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Tier", pypoe_blood.root.TestDatValue.Int(0i64))]]
     let d = GemData {}
-    d.tables.insert("ItemClasses", gpt_open(p, "ItemClasses", classes))
-    d.tables.insert("BaseItemTypes", gpt_open(p, "BaseItemTypes", base))
-    d.tables.insert("SkillGems", gpt_open(p, "SkillGems", skills))
-    d.tables.insert("GrantedEffectsPerLevel", gpt_open(p, "GrantedEffectsPerLevel", timing))
-    d.tables.insert("SupportGems", gpt_open(p, "SupportGems", supports))
-    d.tables.insert("SupportGemFamily", gpt_open(p, "SupportGemFamily", family))
-    d.tables.insert("FlavourText", gpt_open(p, "FlavourText", flavours))
-    d.tables.insert("UncutGemTiers", gpt_open(p, "UncutGemTiers", ladder))
+    d.tables.insert("ItemClasses", pypoe_blood.root.td_open(p, "ItemClasses", classes))
+    d.tables.insert("BaseItemTypes", pypoe_blood.root.td_open(p, "BaseItemTypes", base))
+    d.tables.insert("SkillGems", pypoe_blood.root.td_open(p, "SkillGems", skills))
+    d.tables.insert("GrantedEffectsPerLevel", pypoe_blood.root.td_open(p, "GrantedEffectsPerLevel", timing))
+    d.tables.insert("SupportGems", pypoe_blood.root.td_open(p, "SupportGems", supports))
+    d.tables.insert("SupportGemFamily", pypoe_blood.root.td_open(p, "SupportGemFamily", family))
+    d.tables.insert("FlavourText", pypoe_blood.root.td_open(p, "FlavourText", flavours))
+    d.tables.insert("UncutGemTiers", pypoe_blood.root.td_open(p, "UncutGemTiers", ladder))
     let s = SkillData {}
     s.client = d
     s.skills = gem_table(s.client, "SkillGems").to_owned()
@@ -651,32 +544,32 @@ test "uncut gem header fields and inherited tags render from client strings and 
         let td = std.test.TempDir.with_prefix("blood-gem-uncut-header")?
         let root = td.path().clone()
         let p = "1.0.0.5.2"
-        let classes: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("UncutSkillGemStackable"))]]
-        let base: Vec<Vec<(str, GptValue)>> = [[
-            ("Id", GptValue.Str("Metadata/Items/Gems/UncutSkillGem")),
-            ("Name", GptValue.Str("Uncut Skill Gem")),
-            ("ItemClass", GptValue.Int(0i64)),
-            ("Width", GptValue.Int(1i64)),
-            ("Height", GptValue.Int(1i64)),
-            ("DropLevel", GptValue.Int(1i64)),
-            ("InheritsFrom", GptValue.Str("Metadata/Items/Gems/AbstractSkillGem")),
-            ("Tags", GptValue.List([0i64])),
+        let classes: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Id", pypoe_blood.root.TestDatValue.Str("UncutSkillGemStackable"))]]
+        let base: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("Id", pypoe_blood.root.TestDatValue.Str("Metadata/Items/Gems/UncutSkillGem")),
+            ("Name", pypoe_blood.root.TestDatValue.Str("Uncut Skill Gem")),
+            ("ItemClass", pypoe_blood.root.TestDatValue.Int(0i64)),
+            ("Width", pypoe_blood.root.TestDatValue.Int(1i64)),
+            ("Height", pypoe_blood.root.TestDatValue.Int(1i64)),
+            ("DropLevel", pypoe_blood.root.TestDatValue.Int(1i64)),
+            ("InheritsFrom", pypoe_blood.root.TestDatValue.Str("Metadata/Items/Gems/AbstractSkillGem")),
+            ("Tags", pypoe_blood.root.TestDatValue.List([0i64])),
         ]]
-        let tags: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("uncut_base"))]]
-        let strings: Vec<Vec<(str, GptValue)>> = [
-            [("Id", GptValue.Str("SkillGemBlueText")), ("Text", GptValue.Str("Creates a Skill Gem or Level an existing gem to level {0}"))],
-            [("Id", GptValue.Str("ItemDescriptionUncutSkillGem")), ("Text", GptValue.Str("Right Click to engrave a Skill Gem."))],
+        let tags: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Id", pypoe_blood.root.TestDatValue.Str("uncut_base"))]]
+        let strings: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [
+            [("Id", pypoe_blood.root.TestDatValue.Str("SkillGemBlueText")), ("Text", pypoe_blood.root.TestDatValue.Str("Creates a Skill Gem or Level an existing gem to level {0}"))],
+            [("Id", pypoe_blood.root.TestDatValue.Str("ItemDescriptionUncutSkillGem")), ("Text", pypoe_blood.root.TestDatValue.Str("Right Click to engrave a Skill Gem."))],
         ]
         let d = GemData {}
         d.root = root.clone()
-        d.tables.insert("ItemClasses", gpt_open(p, "ItemClasses", classes))
-        d.tables.insert("BaseItemTypes", gpt_open(p, "BaseItemTypes", base))
-        d.tables.insert("Tags", gpt_open(p, "Tags", tags))
-        d.tables.insert("ClientStrings", gpt_open(p, "ClientStrings", strings))
+        d.tables.insert("ItemClasses", pypoe_blood.root.td_open(p, "ItemClasses", classes))
+        d.tables.insert("BaseItemTypes", pypoe_blood.root.td_open(p, "BaseItemTypes", base))
+        d.tables.insert("Tags", pypoe_blood.root.td_open(p, "Tags", tags))
+        d.tables.insert("ClientStrings", pypoe_blood.root.td_open(p, "ClientStrings", strings))
         let child_it = "extends \"Metadata/Items/Gems/AbstractSkillGem\"\r\ndescription_text = \"ItemDescriptionUncutSkillGem\"\r\n"
         let parent_it = "tag = \"gem\"\r\ntag = \"default\"\r\n"
-        assert gpt_write("${root}/Metadata/Items/Gems/UncutSkillGem.it", std.bytes.of_str(child_it))
-        assert gpt_write("${root}/Metadata/Items/Gems/AbstractSkillGem.it", std.bytes.of_str(parent_it))
+        assert pypoe_blood.root.td_write("${root}/Metadata/Items/Gems/UncutSkillGem.it", std.bytes.of_str(child_it))
+        assert pypoe_blood.root.td_write("${root}/Metadata/Items/Gems/AbstractSkillGem.it", std.bytes.of_str(parent_it))
         let s = SkillData {}
         s.client = d
         let page = SkillPage {}
@@ -702,29 +595,17 @@ test "regular gem header emits GemTags names from GemEffects references" {
         let root = td.path().clone()
         assert gpt_build_fixture(root)
         let p = "1.0.0.5.2"
-        let effects: Vec<Vec<(str, GptValue)>> = [[
-            ("Id", GptValue.Str("FireballPlayer")),
-            ("Name", GptValue.Str("Fireball")),
-            ("GrantedEffect", GptValue.Int(0i64)),
-            ("IsSupport", GptValue.Int(0i64)),
-            ("GemTags", GptValue.List([0i64])),
+        let effects: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("Id", pypoe_blood.root.TestDatValue.Str("FireballPlayer")),
+            ("Name", pypoe_blood.root.TestDatValue.Str("Fireball")),
+            ("GrantedEffect", pypoe_blood.root.TestDatValue.Int(0i64)),
+            ("IsSupport", pypoe_blood.root.TestDatValue.Int(0i64)),
+            ("GemTags", pypoe_blood.root.TestDatValue.List([0i64])),
         ]]
-        let tags: Vec<Vec<(str, GptValue)>> = [[("Id", GptValue.Str("spell")), ("Name", GptValue.Str("Spell"))]]
-        assert gpt_table(root, p, "GemEffects", effects)
-        assert gpt_table(root, p, "GemTags", tags)
-        let client = pypoe_blood.root.GemBuild { root: root.clone(), build: p.clone(), lang: "English", digest: "" }
-        let mut_err = ""
-        let (gdata, gok) = gem_load_client(root, p, "English", mut mut_err, false)
-        assert gok
-        let gchoices: Vec<GemChoice> = []
-        let (_sk, _se) = pypoe_blood.root.select_gems(gdata, "Fireball", "", mut gchoices, false)
-        assert gchoices.len() == 1u64
-        let gskills = gem_skill_data(gdata, SkillIndex {})
-        let gres = gem_resources_for(gskills, gchoices[0u64].clone(), root, "English", false)
-        let pg = SkillPage {}
-        let lv = gem_levels_new()
-        let au = GemAudit {}
-        assert project_gem(gskills, gchoices[0u64].clone(), gres.0, mut pg, mut lv, mut au)
+        let tags: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[("Id", pypoe_blood.root.TestDatValue.Str("spell")), ("Name", pypoe_blood.root.TestDatValue.Str("Spell"))]]
+        assert pypoe_blood.root.td_build_table(root, p, "GemEffects", effects)
+        assert pypoe_blood.root.td_build_table(root, p, "GemTags", tags)
+        let (client, pg) = gpt_project(root, p)
         assert gem_value(pg.fields, "gem_tags") == "Spell"
         let (code, body) = pypoe_blood.root.gem_export(client, "Fireball", "", true)
         assert code == 0i64 && body.contains("gem_tags") && body.contains("Spell")
@@ -738,34 +619,23 @@ test "advanced quality falls back to gem_stat_descriptions.csd when skill file l
         let root = td.path().clone()
         assert gpt_build_fixture(root)
         let p = "1.0.0.5.2"
-        let active: Vec<Vec<(str, GptValue)>> = [[
-            ("Id", GptValue.Str("FireballPlayer")),
-            ("StatDescription", GptValue.Str("active_skill_gem_stat_descriptions.csd")),
-            ("WeaponRequirements", GptValue.Int(0i64)),
+        let active: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("Id", pypoe_blood.root.TestDatValue.Str("FireballPlayer")),
+            ("StatDescription", pypoe_blood.root.TestDatValue.Str("active_skill_gem_stat_descriptions.csd")),
+            ("WeaponRequirements", pypoe_blood.root.TestDatValue.Int(0i64)),
         ]]
-        assert gpt_table(root, p, "ActiveSkills", active)
-        assert gpt_write("${root}/Data/StatDescriptions/active_skill_gem_stat_descriptions.csd",
+        assert pypoe_blood.root.td_build_table(root, p, "ActiveSkills", active)
+        assert pypoe_blood.root.td_write("${root}/Data/StatDescriptions/active_skill_gem_stat_descriptions.csd",
             pypoe_blood.formats.encode_utf16le("description\n1 some_other_stat\n1\n# \"Other\"\n", false))
-        let quality: Vec<Vec<(str, GptValue)>> = [[
-            ("GrantedEffect", GptValue.Int(0i64)),
-            ("Stats", GptValue.List([])),
-            ("StatsValuesPermille", GptValue.List([])),
-            ("AltStats", GptValue.List([0i64])),
-            ("AltStatValuesPermille", GptValue.List([5000i64])),
+        let quality: Vec<Vec<(str, pypoe_blood.root.TestDatValue)>> = [[
+            ("GrantedEffect", pypoe_blood.root.TestDatValue.Int(0i64)),
+            ("Stats", pypoe_blood.root.TestDatValue.List([])),
+            ("StatsValuesPermille", pypoe_blood.root.TestDatValue.List([])),
+            ("AltStats", pypoe_blood.root.TestDatValue.List([0i64])),
+            ("AltStatValuesPermille", pypoe_blood.root.TestDatValue.List([5000i64])),
         ]]
-        assert gpt_table(root, p, "GrantedEffectQualityStats", quality)
-        let client = pypoe_blood.root.GemBuild { root: root.clone(), build: p.clone(), lang: "English", digest: "" }
-        let mut_err = ""
-        let (gdata, gok) = gem_load_client(root, p, "English", mut mut_err, false)
-        assert gok
-        let gchoices: Vec<GemChoice> = []
-        let (_sk, _se) = pypoe_blood.root.select_gems(gdata, "Fireball", "", mut gchoices, false)
-        let gskills = gem_skill_data(gdata, SkillIndex {})
-        let gres = gem_resources_for(gskills, gchoices[0u64].clone(), root, "English", false)
-        let pg = SkillPage {}
-        let lv = gem_levels_new()
-        let au = GemAudit {}
-        assert project_gem(gskills, gchoices[0u64].clone(), gres.0, mut pg, mut lv, mut au)
+        assert pypoe_blood.root.td_build_table(root, p, "GrantedEffectQualityStats", quality)
+        let (client, pg) = gpt_project(root, p)
         let text = gem_value(pg.fields, "advanced_thaumaturgy_stat_text")
         assert text.contains("Deals") && text.contains("Fire Damage")
         let (code, body) = pypoe_blood.root.gem_export(client, "Fireball", "", true)

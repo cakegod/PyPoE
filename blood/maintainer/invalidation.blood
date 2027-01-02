@@ -22,27 +22,6 @@ pub fn invalidation_role(role: str) -> bool {
         || role == "uses_stylesheet" || role == "loads_script" || role == "uses_script"
 }
 
-fn invalidation_jmember(v: std.json.Value, key: str) -> Option<std.json.Value> {
-    match v {
-        .Object { keys, values } => {
-            let i: u64 = 0u64
-            while i < keys.len() && i < values.len() {
-                if keys.get(i) == key { return Option.Some(values.get(i).clone()) }
-                i += 1u64
-            }
-            Option.None
-        },
-        _ => Option.None
-    }
-}
-
-fn invalidation_jstr(v: Option<std.json.Value>) -> (str, bool) {
-    match v {
-        .Some(.Str { value }) => (value.clone(), true),
-        _ => ("", false)
-    }
-}
-
 fn invalidation_ji64(v: Option<std.json.Value>) -> (i64, bool) {
     match v {
         .Some(.Number { value }) => {
@@ -75,14 +54,14 @@ pub fn invalidation_change_valid(change: InvalidationChange) -> bool {
     } catch {
         std.json.Bad { .. } => return false
     }
-    if invalidation_jmember(root, "error").is_some()
-        || invalidation_jmember(root, "errors").is_some()
-        || invalidation_jmember(root, "warnings").is_some() { return false }
-    let query = invalidation_jmember(root, "query")
+    if jv_member(root, "error").is_some()
+        || jv_member(root, "errors").is_some()
+        || jv_member(root, "warnings").is_some() { return false }
+    let query = jv_member(root, "query")
     if query.is_none() { return false }
-    let rows_opt = invalidation_jmember(query.clone().unwrap_or(.Null), "recentchanges")
+    let rows_opt = jv_member(query.unwrap_or(.Null), "recentchanges")
     if rows_opt.is_none() { return false }
-    let rows = match rows_opt.clone().unwrap_or(.Null) {
+    let rows = match rows_opt.unwrap_or(.Null) {
         .List { items } => items,
         _ => return false
     }
@@ -91,16 +70,16 @@ pub fn invalidation_change_valid(change: InvalidationChange) -> bool {
     let event_count = 0i64
     for i in 0u64..rows.len() {
         let row = rows.get(i).clone()
-        let (r_pageid, okp) = invalidation_ji64(invalidation_jmember(row, "pageid"))
-        let (r_revid, okr) = invalidation_ji64(invalidation_jmember(row, "revid"))
-        let (r_rcid, okc) = invalidation_ji64(invalidation_jmember(row, "rcid"))
+        let (r_pageid, okp) = invalidation_ji64(jv_member(row, "pageid"))
+        let (r_revid, okr) = invalidation_ji64(jv_member(row, "revid"))
+        let (r_rcid, okc) = invalidation_ji64(jv_member(row, "rcid"))
         if !okp || !okr { return false }
         if r_rcid == event_id && event_id > 0i64 { event_count = event_count + 1i64 }
         if r_pageid == change.pageid && r_revid == change.new_revision {
-            let (old, oko) = invalidation_ji64(invalidation_jmember(row, "old_revid"))
-            let (kind, okk) = invalidation_jstr(invalidation_jmember(row, "type"))
-            let (timestamp, okt) = invalidation_jstr(invalidation_jmember(row, "timestamp"))
-            let (ns, okn) = invalidation_ji64(invalidation_jmember(row, "ns"))
+            let (old, oko) = invalidation_ji64(jv_member(row, "old_revid"))
+            let (kind, okk) = jv_str(jv_member(row, "type"))
+            let (timestamp, okt) = jv_str(jv_member(row, "timestamp"))
+            let (ns, okn) = invalidation_ji64(jv_member(row, "ns"))
             if !oko || !okk || !okt || !okn { return false }
             if timestamp != change.observed_at { return false }
             let kind_ok = (kind == "new" && old == 0i64 && change.old_revision == 0i64)

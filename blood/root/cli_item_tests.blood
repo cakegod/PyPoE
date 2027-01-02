@@ -100,111 +100,38 @@ test "route option helpers read canonical options" {
     let _ = unused
 }
 
-enum CitValue {
-    Str(str)
-    Int(i64)
-}
-
-fn cit_w(mut out: Vec<u8>, value: i64, size: i64) {
-    for i in 0i64..size { out.push(((value >> (8i64 * i)) & 255i64).to_u8()) }
-}
-
-fn cit_put(mut raw: Vec<u8>, at: u64, value: u64, size: i64) {
-    for i in 0i64..size { raw[at + i.to_u64()] = ((value >> (8u64 * i.to_u64())) & 255u64).to_u8() }
-}
-
-fn cit_write(path: str, bytes: Vec<u8>) -> bool needs { std.sys.Fs } {
-    let parent = pypoe_blood.source.parent_path(path)
-    if parent.len() > 0u64 {
-        if !(try { std.sys.Fs.exists(parent)? } catch { std.sys.IoError { .. } => false }) {
-            try { std.sys.Fs.make_dir_all(parent)? } catch { std.sys.IoError { .. } => return false }
-        }
-    }
-    try { std.sys.Fs.write(path, bytes)?; true } catch { std.sys.IoError { .. } => false }
-}
-
-fn cit_schema_raw(game: i64, patch: str, table: str, rows: Vec<Vec<(str, CitValue)>>) -> Vec<u8> needs { std.sys.Fs } {
-    let cols = try { pypoe_blood.game.schema(game, patch, table, 8i64)? } catch {
-        std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
-        std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
-        pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
-    }
-    let width: i64 = 0i64
-    for col in cols.clone() {
-        let end = col.offset + col.size
-        if end > width { width = end }
-    }
-    if width == 0i64 { return Vec.new<u8>() }
-    let raw: Vec<u8> = Vec.new<u8>()
-    cit_w(mut raw, rows.len().to_i64(), 4i64)
-    let tail: Vec<u8> = Vec.new<u8>()
-    for row in rows {
-        let row_start = raw.len()
-        for _ in 0i64..width { raw.push(0u8) }
-        for entry in row {
-            for col in cols.clone() {
-                if col.name == entry.0 && col.size > 0i64 {
-                    let at = row_start + col.offset.to_u64()
-                    match entry.1 {
-                        CitValue.Str(text) => {
-                            let pointer = 8u64 + tail.len()
-                            cit_put(mut raw, at, pointer, 8i64)
-                            tail.push_bytes(pypoe_blood.formats.encode_utf16le(text, false).view_of())
-                            for _z in 0i64..4i64 { tail.push(0u8) }
-                        }
-                        CitValue.Int(value) => {
-                            let size = if col.size > 8i64 { 8i64 } else { col.size }
-                            cit_put(mut raw, at, value.to_u64(), size)
-                        }
-                    }
-                }
-            }
-        }
-    }
-    for _i in 0i64..8i64 { raw.push(0xbbu8) }
-    raw.push_bytes(tail.view_of())
-    for _i in 0i64..4i64 { raw.push(0u8) }
-    raw
-}
-
-fn cit_table(root: str, table: str, raw: Vec<u8>) -> bool needs { std.sys.Fs } {
-    let a = cit_write("${root}/Data/${table}.datc64", raw)
-    let b = cit_write("${root}/Data/Balance/${table}.datc64", raw)
-    a && b
-}
-
 fn cit_definition(root: str, id: str, body: str) -> bool needs { std.sys.Fs } {
-    cit_write("${root}/${id}.it", pypoe_blood.formats.encode_utf16le(body, false))
+    td_write("${root}/${id}.it", pypoe_blood.formats.encode_utf16le(body, false))
 }
 
 test "item export merges definition inheritance, belt implicit default and client help" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-ci-inherit")?
         let root = td.path().clone()
-        let classes = cit_schema_raw(2i64, "1.0.0.5.2", "ItemClasses", [
-            [("Id", CitValue.Str("Belt")), ("Name", CitValue.Str("Belts"))],
+        let classes = td_safe(2i64, "1.0.0.5.2", "ItemClasses", [
+            [("Id", TestDatValue.Str("Belt")), ("Name", TestDatValue.Str("Belts"))],
         ])
-        assert cit_table(root, "ItemClasses", classes)
-        let base = cit_schema_raw(2i64, "1.0.0.5.2", "BaseItemTypes", [
+        assert td_table(root, "ItemClasses", classes)
+        let base = td_safe(2i64, "1.0.0.5.2", "BaseItemTypes", [
             [
-                ("Id", CitValue.Str("Metadata/Items/Belts/TestBelt")),
-                ("Name", CitValue.Str("Test Belt")),
-                ("ItemClass", CitValue.Int(0i64)),
-                ("Width", CitValue.Int(2i64)),
-                ("Height", CitValue.Int(1i64)),
-                ("DropLevel", CitValue.Int(5i64)),
-                ("ModDomain", CitValue.Int(1i64)),
+                ("Id", TestDatValue.Str("Metadata/Items/Belts/TestBelt")),
+                ("Name", TestDatValue.Str("Test Belt")),
+                ("ItemClass", TestDatValue.Int(0i64)),
+                ("Width", TestDatValue.Int(2i64)),
+                ("Height", TestDatValue.Int(1i64)),
+                ("DropLevel", TestDatValue.Int(5i64)),
+                ("ModDomain", TestDatValue.Int(1i64)),
             ],
         ])
-        assert cit_table(root, "BaseItemTypes", base)
-        let strings = cit_schema_raw(2i64, "1.0.0.5.2", "ClientStrings", [
-            [("Id", CitValue.Str("TestHelpText")), ("Text", CitValue.Str("Right click [Test|this] item."))],
+        assert td_table(root, "BaseItemTypes", base)
+        let strings = td_safe(2i64, "1.0.0.5.2", "ClientStrings", [
+            [("Id", TestDatValue.Str("TestHelpText")), ("Text", TestDatValue.Str("Right click [Test|this] item."))],
         ])
-        assert cit_table(root, "ClientStrings", strings)
-        let mods = cit_schema_raw(2i64, "1.0.0.5.2", "Mods", [
-            [("Id", CitValue.Str("BeltImplicitFlaskLifeRecovery1"))],
+        assert td_table(root, "ClientStrings", strings)
+        let mods = td_safe(2i64, "1.0.0.5.2", "Mods", [
+            [("Id", TestDatValue.Str("BeltImplicitFlaskLifeRecovery1"))],
         ])
-        assert cit_table(root, "Mods", mods)
+        assert td_table(root, "Mods", mods)
         assert cit_definition(root, "Metadata/Items/Test/Base", "tag = \"inherited_tag\"\r\nenable_rarity = \"unique\"\r\n")
         assert cit_definition(root, "Metadata/Items/Belts/TestBelt", "extends \"Metadata/Items/Test/Base\"\r\ndescription_text = \"TestHelpText\"\r\n")
         let out = td.join("belt.txt") ?? ""
@@ -234,50 +161,50 @@ test "item export projects currency stack fields and map waystone fields" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-ci-components")?
         let root = td.path().clone()
-        let classes = cit_schema_raw(2i64, "1.0.0.5.2", "ItemClasses", [
-            [("Id", CitValue.Str("StackableCurrency")), ("Name", CitValue.Str("Currency"))],
-            [("Id", CitValue.Str("Map")), ("Name", CitValue.Str("Maps"))],
+        let classes = td_safe(2i64, "1.0.0.5.2", "ItemClasses", [
+            [("Id", TestDatValue.Str("StackableCurrency")), ("Name", TestDatValue.Str("Currency"))],
+            [("Id", TestDatValue.Str("Map")), ("Name", TestDatValue.Str("Maps"))],
         ])
-        assert cit_table(root, "ItemClasses", classes)
-        let base = cit_schema_raw(2i64, "1.0.0.5.2", "BaseItemTypes", [
+        assert td_table(root, "ItemClasses", classes)
+        let base = td_safe(2i64, "1.0.0.5.2", "BaseItemTypes", [
             [
-                ("Id", CitValue.Str("Metadata/Items/Currency/TestOrb")),
-                ("Name", CitValue.Str("Test Orb")),
-                ("ItemClass", CitValue.Int(0i64)),
-                ("Width", CitValue.Int(1i64)),
-                ("Height", CitValue.Int(1i64)),
-                ("DropLevel", CitValue.Int(1i64)),
-                ("ModDomain", CitValue.Int(0i64)),
+                ("Id", TestDatValue.Str("Metadata/Items/Currency/TestOrb")),
+                ("Name", TestDatValue.Str("Test Orb")),
+                ("ItemClass", TestDatValue.Int(0i64)),
+                ("Width", TestDatValue.Int(1i64)),
+                ("Height", TestDatValue.Int(1i64)),
+                ("DropLevel", TestDatValue.Int(1i64)),
+                ("ModDomain", TestDatValue.Int(0i64)),
             ],
             [
-                ("Id", CitValue.Str("Metadata/Items/Maps/TestMap")),
-                ("Name", CitValue.Str("Test Map")),
-                ("ItemClass", CitValue.Int(1i64)),
-                ("Width", CitValue.Int(1i64)),
-                ("Height", CitValue.Int(1i64)),
-                ("DropLevel", CitValue.Int(68i64)),
-                ("ModDomain", CitValue.Int(0i64)),
+                ("Id", TestDatValue.Str("Metadata/Items/Maps/TestMap")),
+                ("Name", TestDatValue.Str("Test Map")),
+                ("ItemClass", TestDatValue.Int(1i64)),
+                ("Width", TestDatValue.Int(1i64)),
+                ("Height", TestDatValue.Int(1i64)),
+                ("DropLevel", TestDatValue.Int(68i64)),
+                ("ModDomain", TestDatValue.Int(0i64)),
             ],
         ])
-        assert cit_table(root, "BaseItemTypes", base)
-        let currency = cit_schema_raw(2i64, "1.0.0.5.2", "CurrencyItems", [
+        assert td_table(root, "BaseItemTypes", base)
+        let currency = td_safe(2i64, "1.0.0.5.2", "CurrencyItems", [
             [
-                ("BaseItemType", CitValue.Int(0i64)),
-                ("StackSize", CitValue.Int(20i64)),
-                ("CurrencyTab_StackSize", CitValue.Int(5000i64)),
-                ("Description", CitValue.Str("A stack of [Test|currency].")),
-                ("Directions", CitValue.Str("Right click this item then left click a martial weapon to apply it.")),
+                ("BaseItemType", TestDatValue.Int(0i64)),
+                ("StackSize", TestDatValue.Int(20i64)),
+                ("CurrencyTab_StackSize", TestDatValue.Int(5000i64)),
+                ("Description", TestDatValue.Str("A stack of [Test|currency].")),
+                ("Directions", TestDatValue.Str("Right click this item then left click a martial weapon to apply it.")),
             ],
         ])
-        assert cit_table(root, "CurrencyItems", currency)
-        let maps = cit_schema_raw(2i64, "1.0.0.5.2", "Maps", [
-            [("BaseItemType", CitValue.Int(1i64)), ("Tier", CitValue.Int(5i64))],
+        assert td_table(root, "CurrencyItems", currency)
+        let maps = td_safe(2i64, "1.0.0.5.2", "Maps", [
+            [("BaseItemType", TestDatValue.Int(1i64)), ("Tier", TestDatValue.Int(5i64))],
         ])
-        assert cit_table(root, "Maps", maps)
-        let tiers = cit_schema_raw(2i64, "1.0.0.5.2", "MapTiers", [
-            [("Tier", CitValue.Int(5i64)), ("Level", CitValue.Int(68i64))],
+        assert td_table(root, "Maps", maps)
+        let tiers = td_safe(2i64, "1.0.0.5.2", "MapTiers", [
+            [("Tier", TestDatValue.Int(5i64)), ("Level", TestDatValue.Int(68i64))],
         ])
-        assert cit_table(root, "MapTiers", tiers)
+        assert td_table(root, "MapTiers", tiers)
         let out = td.join("components.txt") ?? ""
         let rc = run_routes([
             "pypoe", "item", "export", "--data-dir", root.clone(),
@@ -298,29 +225,29 @@ test "item export copies DDS artwork into images directory" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-ci-art")?
         let root = td.path().clone()
-        let classes = cit_schema_raw(2i64, "1.0.0.5.2", "ItemClasses", [
-            [("Id", CitValue.Str("Bow")), ("Name", CitValue.Str("Bows"))],
+        let classes = td_safe(2i64, "1.0.0.5.2", "ItemClasses", [
+            [("Id", TestDatValue.Str("Bow")), ("Name", TestDatValue.Str("Bows"))],
         ])
-        assert cit_table(root, "ItemClasses", classes)
-        let base = cit_schema_raw(2i64, "1.0.0.5.2", "BaseItemTypes", [
+        assert td_table(root, "ItemClasses", classes)
+        let base = td_safe(2i64, "1.0.0.5.2", "BaseItemTypes", [
             [
-                ("Id", CitValue.Str("Metadata/Items/Weapons/BowTest")),
-                ("Name", CitValue.Str("Test Bow")),
-                ("ItemClass", CitValue.Int(0i64)),
-                ("Width", CitValue.Int(2i64)),
-                ("Height", CitValue.Int(3i64)),
-                ("DropLevel", CitValue.Int(1i64)),
-                ("ModDomain", CitValue.Int(1i64)),
-                ("ItemVisualIdentity", CitValue.Int(0i64)),
+                ("Id", TestDatValue.Str("Metadata/Items/Weapons/BowTest")),
+                ("Name", TestDatValue.Str("Test Bow")),
+                ("ItemClass", TestDatValue.Int(0i64)),
+                ("Width", TestDatValue.Int(2i64)),
+                ("Height", TestDatValue.Int(3i64)),
+                ("DropLevel", TestDatValue.Int(1i64)),
+                ("ModDomain", TestDatValue.Int(1i64)),
+                ("ItemVisualIdentity", TestDatValue.Int(0i64)),
             ],
         ])
-        assert cit_table(root, "BaseItemTypes", base)
-        let visual = cit_schema_raw(2i64, "1.0.0.5.2", "ItemVisualIdentity", [
-            [("DDSFile", CitValue.Str("Art/TestBow.dds")), ("Composition", CitValue.Int(0i64))],
+        assert td_table(root, "BaseItemTypes", base)
+        let visual = td_safe(2i64, "1.0.0.5.2", "ItemVisualIdentity", [
+            [("DDSFile", TestDatValue.Str("Art/TestBow.dds")), ("Composition", TestDatValue.Int(0i64))],
         ])
-        assert cit_table(root, "ItemVisualIdentity", visual)
+        assert td_table(root, "ItemVisualIdentity", visual)
         let dds: Vec<u8> = [68u8, 68u8, 83u8, 32u8, 0u8, 0u8, 0u8, 0u8]
-        assert cit_write("${root}/Art/TestBow.dds", dds)
+        assert td_write("${root}/Art/TestBow.dds", dds)
         let out = td.join("art.txt") ?? ""
         let images = td.join("images") ?? ""
         let rc = run_routes([
@@ -344,17 +271,17 @@ test "item export counts empty-name and missing-quest skipped rows" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-ci-skips")?
         let root = td.path().clone()
-        let classes = cit_schema_raw(2i64, "1.0.0.5.2", "ItemClasses", [
-            [("Id", CitValue.Str("Bow")), ("Name", CitValue.Str("Bows"))],
-            [("Id", CitValue.Str("QuestItem")), ("Name", CitValue.Str("Quest Items"))],
+        let classes = td_safe(2i64, "1.0.0.5.2", "ItemClasses", [
+            [("Id", TestDatValue.Str("Bow")), ("Name", TestDatValue.Str("Bows"))],
+            [("Id", TestDatValue.Str("QuestItem")), ("Name", TestDatValue.Str("Quest Items"))],
         ])
-        assert cit_table(root, "ItemClasses", classes)
-        let base = cit_schema_raw(2i64, "1.0.0.5.2", "BaseItemTypes", [
-            [("Id", CitValue.Str("Metadata/Items/Weapons/BowTest")), ("Name", CitValue.Str("Test Bow")), ("ItemClass", CitValue.Int(0i64)), ("DropLevel", CitValue.Int(1i64))],
-            [("Id", CitValue.Str("Metadata/Items/Weapons/BowEmpty")), ("Name", CitValue.Str("")), ("ItemClass", CitValue.Int(0i64)), ("DropLevel", CitValue.Int(1i64))],
-            [("Id", CitValue.Str("Metadata/Items/QuestItems/MissingQuest")), ("Name", CitValue.Str("Lost Quest")), ("ItemClass", CitValue.Int(1i64)), ("DropLevel", CitValue.Int(1i64))],
+        assert td_table(root, "ItemClasses", classes)
+        let base = td_safe(2i64, "1.0.0.5.2", "BaseItemTypes", [
+            [("Id", TestDatValue.Str("Metadata/Items/Weapons/BowTest")), ("Name", TestDatValue.Str("Test Bow")), ("ItemClass", TestDatValue.Int(0i64)), ("DropLevel", TestDatValue.Int(1i64))],
+            [("Id", TestDatValue.Str("Metadata/Items/Weapons/BowEmpty")), ("Name", TestDatValue.Str("")), ("ItemClass", TestDatValue.Int(0i64)), ("DropLevel", TestDatValue.Int(1i64))],
+            [("Id", TestDatValue.Str("Metadata/Items/QuestItems/MissingQuest")), ("Name", TestDatValue.Str("Lost Quest")), ("ItemClass", TestDatValue.Int(1i64)), ("DropLevel", TestDatValue.Int(1i64))],
         ])
-        assert cit_table(root, "BaseItemTypes", base)
+        assert td_table(root, "BaseItemTypes", base)
         let names: Vec<str> = ["--data-dir", "--all"]
         let values: Vec<str> = [root.clone(), ""]
         let flags: Vec<bool> = [false, true]
@@ -416,16 +343,16 @@ test "item export counts item1_article skips in PoE 1 path" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-ci-poe1-article-skip")?
         let root = td.path().clone()
-        let classes = cit_schema_raw(1i64, "3.30.0.9", "ItemClasses", [
-            [("Id", CitValue.Str("PantheonSoul")), ("Name", CitValue.Str("Pantheon Souls"))],
-            [("Id", CitValue.Str("Bow")), ("Name", CitValue.Str("Bows"))],
+        let classes = td_safe(1i64, "3.30.0.9", "ItemClasses", [
+            [("Id", TestDatValue.Str("PantheonSoul")), ("Name", TestDatValue.Str("Pantheon Souls"))],
+            [("Id", TestDatValue.Str("Bow")), ("Name", TestDatValue.Str("Bows"))],
         ])
-        assert cit_table(root, "ItemClasses", classes)
-        let base = cit_schema_raw(1i64, "3.30.0.9", "BaseItemTypes", [
-            [("Id", CitValue.Str("Vessel")), ("Name", CitValue.Str("Vessel")), ("ItemClassesKey", CitValue.Int(0i64)), ("DropLevel", CitValue.Int(1i64))],
-            [("Id", CitValue.Str("Metadata/Items/Weapons/BowTest")), ("Name", CitValue.Str("Test Bow")), ("ItemClassesKey", CitValue.Int(1i64)), ("DropLevel", CitValue.Int(1i64))],
+        assert td_table(root, "ItemClasses", classes)
+        let base = td_safe(1i64, "3.30.0.9", "BaseItemTypes", [
+            [("Id", TestDatValue.Str("Vessel")), ("Name", TestDatValue.Str("Vessel")), ("ItemClassesKey", TestDatValue.Int(0i64)), ("DropLevel", TestDatValue.Int(1i64))],
+            [("Id", TestDatValue.Str("Metadata/Items/Weapons/BowTest")), ("Name", TestDatValue.Str("Test Bow")), ("ItemClassesKey", TestDatValue.Int(1i64)), ("DropLevel", TestDatValue.Int(1i64))],
         ])
-        assert cit_table(root, "BaseItemTypes", base)
+        assert td_table(root, "BaseItemTypes", base)
         let names: Vec<str> = ["--data-dir", "--game", "--patch", "--all"]
         let values: Vec<str> = [root.clone(), "1", "3.30.0.9", ""]
         let flags: Vec<bool> = [false, false, false, true]

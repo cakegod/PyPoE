@@ -26,10 +26,10 @@ pub fn DraftFields.parse_fields(mut f: DraftFields, block: str) -> bool {
     for raw in block.split("\n") {
         let line = raw.trim()
         if !in_block {
-            if p_starts(line, "{{") { in_block = true }
+            if line.starts_with("{{") { in_block = true }
             continue
         }
-        if p_starts(line, "}}") { return f.names.len() > 0u64 }
+        if line.starts_with("}}") { return f.names.len() > 0u64 }
         if line.len() == 0u64 || line.byte(0u64) != 124u8 { continue }
         let eq = p_find(line, "=")
         if eq <= 1i64 { return false }
@@ -57,7 +57,7 @@ fn p_block_id(block: str, field: str) -> str {
     let lines = block.split("\n")
     for raw in lines {
         let line = raw.trim()
-        if p_starts(line, "|") {
+        if line.starts_with("|") {
             let body = p_trim(p_slice(line, 1u64, line.len()))
             let eq = p_find(body, "=")
             if eq > 0i64 {
@@ -99,7 +99,7 @@ pub fn ItemDrafts.index_items(mut d: ItemDrafts, text: str, kind: str) -> bool {
 
 pub fn source_column(kind: str, field: str) -> str {
     if field == "stat_text" || field == "connections" || field == "name" { return "" }
-    if p_starts(field, "stat") {
+    if field.starts_with("stat") {
         let rest = field
         let stat_num = ""
         let i: u64 = 4u64
@@ -120,7 +120,7 @@ pub fn source_column(kind: str, field: str) -> str {
 
 pub fn tree_field(field: str) -> bool {
     if field == "connections" { return true }
-    if p_starts(field, "tree") {
+    if field.starts_with("tree") {
         let i: u64 = 4u64
         while i < field.len() && field.byte(i) >= 48u8 && field.byte(i) <= 57u8 { i += 1u64 }
         if i > 4u64 {
@@ -136,10 +136,6 @@ pub fn stat_text_input(a: DraftFields, b: DraftFields, field: str) -> bool {
     let va = a.get(field)
     let vb = b.get(field)
     if va.is_none() || vb.is_none() { return false }
-    let x = va.unwrap_or("")
-    let y = vb.unwrap_or("")
-    if x == y { return false }
-    let ta = a.get("stat_text").unwrap_or("")
-    let tb = b.get("stat_text").unwrap_or("")
-    ta != tb
+    if va.unwrap_or("") == vb.unwrap_or("") { return false }
+    a.get("stat_text").unwrap_or("") != b.get("stat_text").unwrap_or("")
 }

@@ -14,7 +14,7 @@ pub struct LineageArtifact {
 pub fn lineage_artifact(a: LineageArtifact, language: str) -> bool {
     if a.table.len() == 0u64 || a.table.len() > 128u64 { return false }
     if a.raw.len() == 0u64 || a.raw.len() > 67108864u64 { return false }
-    if !mt_sha_ok(a.sha256) || pypoe_blood.source.sha256_hex_str(a.raw) != a.sha256 { return false }
+    if !observed_digest(a.sha256) || pypoe_blood.source.sha256_hex_str(a.raw) != a.sha256 { return false }
     let suffixes = [".datc64", ".dat64", ".dat"]
     for i in 0u64..suffixes.len() {
         let name = "${a.table}${suffixes[i]}"

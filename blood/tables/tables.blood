@@ -86,7 +86,7 @@ fn str_ord(a: str, b: str) -> i64 {
     }
 }
 
-fn natural(a: str, b: str) -> i64 {
+pub fn natural(a: str, b: str) -> i64 {
     let i: u64 = 0u64
     let j: u64 = 0u64
     while i < a.len() && j < b.len() {
@@ -112,7 +112,7 @@ fn natural(a: str, b: str) -> i64 {
     (a.len() - i).to_i64() - (b.len() - j).to_i64()
 }
 
-fn similarity(a: str, b: str) -> f64 {
+pub fn similarity(a: str, b: str) -> f64 {
     let total = a.len() + b.len()
     if total == 0u64 { return 1.0 }
     let shorter = if a.len() < b.len() { a.len() } else { b.len() }

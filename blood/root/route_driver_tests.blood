@@ -2,20 +2,21 @@
 // and the root table forwarder, including success paths on synthetic fixtures.
 namespace pypoe_blood.root
 
-enum RdValue {
+pub enum TestDatValue {
     Str(str)
     Int(i64)
+    List(Vec<i64>)
 }
 
-fn rd_w(mut out: Vec<u8>, value: i64, size: i64) {
+fn td_w(mut out: Vec<u8>, value: i64, size: i64) {
     for i in 0i64..size { out.push(((value >> (8i64 * i)) & 255i64).to_u8()) }
 }
 
-fn rd_put(mut raw: Vec<u8>, at: u64, value: u64, size: i64) {
+fn td_put(mut raw: Vec<u8>, at: u64, value: u64, size: i64) {
     for i in 0i64..size { raw[at + i.to_u64()] = ((value >> (8u64 * i.to_u64())) & 255u64).to_u8() }
 }
 
-fn rd_write_path(path: str, bytes: Vec<u8>) -> bool needs { std.sys.Fs } {
+pub fn td_write(path: str, bytes: Vec<u8>) -> bool needs { std.sys.Fs } {
     let parent = pypoe_blood.source.parent_path(path)
     if parent.len() > 0u64 {
         let made = try { std.sys.Fs.make_dir_all(parent)?; true } catch { std.sys.IoError { .. } => false }
@@ -24,10 +25,8 @@ fn rd_write_path(path: str, bytes: Vec<u8>) -> bool needs { std.sys.Fs } {
     try { std.sys.Fs.write(path, bytes)?; true } catch { std.sys.IoError { .. } => false }
 }
 
-/// Build a DAT file from the real schema for `table`, filling only the listed
-/// columns and leaving all other fields nil/zero. This lets route tests use the
-/// same schema parser as the real game data.
-fn rd_schema_raw(game: i64, patch: str, table: str, rows: Vec<Vec<(str, RdValue)>>) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, pypoe_blood.game.GameError } {
+/// Build a DAT file from the real schema, filling only the listed columns.
+pub fn td_raw(game: i64, patch: str, table: str, rows: Vec<Vec<(str, TestDatValue)>>) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, pypoe_blood.game.GameError } {
     let cols = pypoe_blood.game.schema(game, patch, table, 8i64)?
     let width: i64 = 0i64
     for col in cols.clone() {
@@ -35,7 +34,7 @@ fn rd_schema_raw(game: i64, patch: str, table: str, rows: Vec<Vec<(str, RdValue)
         if end > width { width = end }
     }
     let raw: Vec<u8> = Vec.new<u8>()
-    rd_w(mut raw, rows.len().to_i64(), 4i64)
+    td_w(mut raw, rows.len().to_i64(), 4i64)
     let tail: Vec<u8> = Vec.new<u8>()
     for row in rows {
         let row_start = raw.len()
@@ -45,15 +44,24 @@ fn rd_schema_raw(game: i64, patch: str, table: str, rows: Vec<Vec<(str, RdValue)
                 if col.name == entry.0 && col.size > 0i64 {
                     let at = row_start + col.offset.to_u64()
                     match entry.1 {
-                        RdValue.Str(text) => {
+                        TestDatValue.Str(text) => {
                             let pointer = 8u64 + tail.len()
-                            rd_put(mut raw, at, pointer, 8i64)
+                            td_put(mut raw, at, pointer, 8i64)
                             tail.push_bytes(pypoe_blood.formats.encode_utf16le(text, false).view_of())
                             for _z in 0i64..4i64 { tail.push(0u8) }
                         }
-                        RdValue.Int(value) => {
+                        TestDatValue.Int(value) => {
                             let size = if col.size > 8i64 { 8i64 } else { col.size }
-                            rd_put(mut raw, at, value.to_u64(), size)
+                            td_put(mut raw, at, value.to_u64(), size)
+                        }
+                        TestDatValue.List(values) => {
+                            td_put(mut raw, at, values.len(), 8i64)
+                            let pointer = 8u64 + tail.len()
+                            td_put(mut raw, at + 8u64, pointer, 8i64)
+                            for v in values {
+                                for _z in 0i64..16i64 { tail.push(0u8) }
+                                td_put(mut tail, tail.len() - 16u64, v.to_u64(), 8i64)
+                            }
                         }
                     }
                 }
@@ -66,10 +74,34 @@ fn rd_schema_raw(game: i64, patch: str, table: str, rows: Vec<Vec<(str, RdValue)
     raw
 }
 
-fn rd_put_table(root: str, table: str, raw: Vec<u8>) -> bool needs { std.sys.Fs } {
-    let a = rd_write_path("${root}/Data/${table}.datc64", raw)
-    let b = rd_write_path("${root}/Data/Balance/${table}.datc64", raw)
+pub fn td_safe(game: i64, patch: str, table: str, rows: Vec<Vec<(str, TestDatValue)>>) -> Vec<u8> needs { std.sys.Fs } {
+    try { td_raw(game, patch, table, rows)? } catch {
+        std.sys.IoError { .. } => Vec.new<u8>(),
+        std.Malformed { .. } => Vec.new<u8>(),
+        pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
+    }
+}
+
+pub fn td_table(root: str, table: str, raw: Vec<u8>) -> bool needs { std.sys.Fs } {
+    let a = td_write("${root}/Data/${table}.datc64", raw)
+    let b = td_write("${root}/Data/Balance/${table}.datc64", raw)
     a && b
+}
+
+pub fn td_build_table(root: str, patch: str, table: str, rows: Vec<Vec<(str, TestDatValue)>>) -> bool needs { std.sys.Fs } {
+    let raw = td_safe(2i64, patch, table, rows)
+    if raw.len() == 0u64 { return false }
+    td_table(root, table, raw)
+}
+
+pub fn td_open(patch: str, table: str, rows: Vec<Vec<(str, TestDatValue)>>) -> pypoe_blood.game.Table needs { std.sys.Fs } {
+    let raw = td_safe(2i64, patch, table, rows)
+    let cols = try { pypoe_blood.game.schema(2i64, patch, table, 8i64)? } catch {
+        std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
+        std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
+        pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
+    }
+    pypoe_blood.game.open_dat(raw, cols, 8i64)
 }
 
 test "schema, guide, help and completion routes succeed through run_routes" {
@@ -78,7 +110,7 @@ test "schema, guide, help and completion routes succeed through run_routes" {
         let source = td.join("schema.json") ?? ""
         let target = td.join("schema.py") ?? ""
         let doc = "{\"tables\":[{\"name\":\"Foo\",\"validFor\":2,\"columns\":[{\"name\":\"Id\",\"type\":\"string\",\"array\":false,\"interval\":false,\"unique\":true}]}]}"
-        assert rd_write_path(source, std.bytes.of_str(doc))
+        assert td_write(source, std.bytes.of_str(doc))
         let rc_schema = run_routes(["pypoe", "schema", "generate", source.clone(), "-o", target.clone()])
         assert rc_schema == 0i64
         let generated = std.sys.Fs.read_text(target) ?? ""
@@ -109,35 +141,35 @@ test "table find and export succeed through the root table forwarder" {
 
 test "map and item discovery routes complete on synthetic schema data" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
-        let series_rows: Vec<Vec<(str, RdValue)>> = [
-            [("Id", RdValue.Str("Map")), ("Name", RdValue.Str("Standard"))],
-            [("Id", RdValue.Str("Map2")), ("Name", RdValue.Str("Hard Mode"))],
+        let series_rows: Vec<Vec<(str, TestDatValue)>> = [
+            [("Id", TestDatValue.Str("Map")), ("Name", TestDatValue.Str("Standard"))],
+            [("Id", TestDatValue.Str("Map2")), ("Name", TestDatValue.Str("Hard Mode"))],
         ]
-        let series_raw = try { rd_schema_raw(1i64, "3.30.0.9", "MapSeries", series_rows)? } catch {
+        let series_raw = try { td_raw(1i64, "3.30.0.9", "MapSeries", series_rows)? } catch {
             std.sys.IoError { .. } => Vec.new<u8>(),
             std.Malformed { .. } => Vec.new<u8>(),
             pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
         }
         assert series_raw.len() > 0u64
-        let classes_rows: Vec<Vec<(str, RdValue)>> = [
-            [("Id", RdValue.Str("Bow")), ("Name", RdValue.Str("Bow"))],
+        let classes_rows: Vec<Vec<(str, TestDatValue)>> = [
+            [("Id", TestDatValue.Str("Bow")), ("Name", TestDatValue.Str("Bow"))],
         ]
-        let base_rows: Vec<Vec<(str, RdValue)>> = [
+        let base_rows: Vec<Vec<(str, TestDatValue)>> = [
             [
-                ("Id", RdValue.Str("Metadata/Items/Weapons/Bows/BowTest")),
-                ("ItemClass", RdValue.Int(0i64)),
-                ("Width", RdValue.Int(2i64)),
-                ("Height", RdValue.Int(3i64)),
-                ("Name", RdValue.Str("Test Bow")),
-                ("DropLevel", RdValue.Int(1i64)),
+                ("Id", TestDatValue.Str("Metadata/Items/Weapons/Bows/BowTest")),
+                ("ItemClass", TestDatValue.Int(0i64)),
+                ("Width", TestDatValue.Int(2i64)),
+                ("Height", TestDatValue.Int(3i64)),
+                ("Name", TestDatValue.Str("Test Bow")),
+                ("DropLevel", TestDatValue.Int(1i64)),
             ],
         ]
-        let classes_raw = try { rd_schema_raw(2i64, "1.0.0.5.2", "ItemClasses", classes_rows)? } catch {
+        let classes_raw = try { td_raw(2i64, "1.0.0.5.2", "ItemClasses", classes_rows)? } catch {
             std.sys.IoError { .. } => Vec.new<u8>(),
             std.Malformed { .. } => Vec.new<u8>(),
             pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
         }
-        let base_raw = try { rd_schema_raw(2i64, "1.0.0.5.2", "BaseItemTypes", base_rows)? } catch {
+        let base_raw = try { td_raw(2i64, "1.0.0.5.2", "BaseItemTypes", base_rows)? } catch {
             std.sys.IoError { .. } => Vec.new<u8>(),
             std.Malformed { .. } => Vec.new<u8>(),
             pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
@@ -145,7 +177,7 @@ test "map and item discovery routes complete on synthetic schema data" {
         assert classes_raw.len() > 0u64 && base_raw.len() > 0u64
         let td = std.test.TempDir.with_prefix("blood-rd-map-item")?
         let root = td.path().clone()
-        assert rd_put_table(root, "MapSeries", series_raw)
+        assert td_table(root, "MapSeries", series_raw)
         let map_out = td.join("map_series.lua") ?? ""
         let map_rc = run_routes([
             "pypoe", "map", "export", "--kind", "series", "--data-dir", root.clone(),
@@ -156,8 +188,8 @@ test "map and item discovery routes complete on synthetic schema data" {
         assert map_text.contains("id = \"Map\"")
         assert map_text.contains("id = \"Map2\"")
 
-        assert rd_put_table(root, "ItemClasses", classes_raw)
-        assert rd_put_table(root, "BaseItemTypes", base_raw)
+        assert td_table(root, "ItemClasses", classes_raw)
+        assert td_table(root, "BaseItemTypes", base_raw)
         let find_rc = run_routes([
             "pypoe", "item", "find", "--data-dir", root.clone(), "--patch", "1.0.0.5.2", "Test Bow",
         ])
@@ -168,10 +200,10 @@ test "map and item discovery routes complete on synthetic schema data" {
 
 test "table catalog writes a ready catalog on synthetic PoE 2 data" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
-        let rows: Vec<Vec<(str, RdValue)>> = [
-            [("RogueExile", RdValue.Int(0i64)), ("Slot", RdValue.Int(0i64)), ("Visual", RdValue.Int(0i64))],
+        let rows: Vec<Vec<(str, TestDatValue)>> = [
+            [("RogueExile", TestDatValue.Int(0i64)), ("Slot", TestDatValue.Int(0i64)), ("Visual", TestDatValue.Int(0i64))],
         ]
-        let raw = try { rd_schema_raw(2i64, "1.0.1.1", "RogueExileVisualArmourOverride", rows)? } catch {
+        let raw = try { td_raw(2i64, "1.0.1.1", "RogueExileVisualArmourOverride", rows)? } catch {
             std.sys.IoError { .. } => Vec.new<u8>(),
             std.Malformed { .. } => Vec.new<u8>(),
             pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
@@ -179,7 +211,7 @@ test "table catalog writes a ready catalog on synthetic PoE 2 data" {
         assert raw.len() > 0u64
         let td = std.test.TempDir.with_prefix("blood-rd-catalog")?
         let root = td.path().clone()
-        assert rd_put_table(root, "RogueExileVisualArmourOverride", raw)
+        assert td_table(root, "RogueExileVisualArmourOverride", raw)
         let dest = td.join("catalog") ?? ""
         let rc = run_routes([
             "pypoe", "table", "catalog", "--data-dir", root.clone(),
@@ -230,14 +262,6 @@ test "route families dispatch to real drivers or exact native errors" {
     }
 }
 
-fn rd_safe(game: i64, patch: str, table: str, rows: Vec<Vec<(str, RdValue)>>) -> Vec<u8> needs { std.sys.Fs } {
-    try { rd_schema_raw(game, patch, table, rows)? } catch {
-        std.sys.IoError { .. } => Vec.new<u8>(),
-        std.Malformed { .. } => Vec.new<u8>(),
-        pypoe_blood.game.GameError.Failure { .. } => Vec.new<u8>(),
-    }
-}
-
 test "export route drivers emit drafts from synthetic tables" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
         let td = std.test.TempDir.with_prefix("blood-rd-exports")?
@@ -246,55 +270,55 @@ test "export route drivers emit drafts from synthetic tables" {
         let g1 = "3.30.0.9"
 
         // mod export
-        let mods: Vec<Vec<(str, RdValue)>> = [[
-            ("Id", RdValue.Str("ModFire")), ("Name", RdValue.Str("Fire Damage")),
-            ("Domain", RdValue.Int(1i64)), ("GenerationType", RdValue.Int(1i64)),
-            ("Level", RdValue.Int(1i64)), ("MaxLevel", RdValue.Int(100i64)),
-            ("GameMode", RdValue.Int(1i64)), ("Stat1", RdValue.Int(0i64)),
-            ("Stat1Min", RdValue.Int(10i64)), ("Stat1Max", RdValue.Int(20i64)),
+        let mods: Vec<Vec<(str, TestDatValue)>> = [[
+            ("Id", TestDatValue.Str("ModFire")), ("Name", TestDatValue.Str("Fire Damage")),
+            ("Domain", TestDatValue.Int(1i64)), ("GenerationType", TestDatValue.Int(1i64)),
+            ("Level", TestDatValue.Int(1i64)), ("MaxLevel", TestDatValue.Int(100i64)),
+            ("GameMode", TestDatValue.Int(1i64)), ("Stat1", TestDatValue.Int(0i64)),
+            ("Stat1Min", TestDatValue.Int(10i64)), ("Stat1Max", TestDatValue.Int(20i64)),
         ]]
-        assert rd_put_table(root, "Mods", rd_safe(2i64, g2, "Mods", mods))
-        let stats: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("fire_damage"))]]
-        assert rd_put_table(root, "Stats", rd_safe(2i64, g2, "Stats", stats))
+        assert td_table(root, "Mods", td_safe(2i64, g2, "Mods", mods))
+        let stats: Vec<Vec<(str, TestDatValue)>> = [[("Id", TestDatValue.Str("fire_damage"))]]
+        assert td_table(root, "Stats", td_safe(2i64, g2, "Stats", stats))
         let mod_out = td.join("mods") ?? ""
         let rc_mod = run_routes(["pypoe", "mod", "export", "--data-dir", root.clone(), "--id", "ModFire", "--output-dir", mod_out.clone()])
         assert rc_mod == 0i64
         assert (std.sys.Fs.exists("${mod_out}/mod_ModFire - review.txt") ?? false)
 
         // passive export
-        let passives: Vec<Vec<(str, RdValue)>> = [[
-            ("Id", RdValue.Str("passive_fire")), ("Name", RdValue.Str("Fire Node")),
-            ("Icon_DDSFile", RdValue.Str("Art/2DArt/SkillIcons/passives/fire.dds")),
+        let passives: Vec<Vec<(str, TestDatValue)>> = [[
+            ("Id", TestDatValue.Str("passive_fire")), ("Name", TestDatValue.Str("Fire Node")),
+            ("Icon_DDSFile", TestDatValue.Str("Art/2DArt/SkillIcons/passives/fire.dds")),
         ]]
-        assert rd_put_table(root, "PassiveSkills", rd_safe(2i64, g2, "PassiveSkills", passives))
-        let trees: Vec<Vec<(str, RdValue)>> = []
-        assert rd_put_table(root, "PassiveSkillTrees", rd_safe(2i64, g2, "PassiveSkillTrees", trees))
+        assert td_table(root, "PassiveSkills", td_safe(2i64, g2, "PassiveSkills", passives))
+        let trees: Vec<Vec<(str, TestDatValue)>> = []
+        assert td_table(root, "PassiveSkillTrees", td_safe(2i64, g2, "PassiveSkillTrees", trees))
         let pass_out = td.join("passives") ?? ""
         let rc_pass = run_routes(["pypoe", "passive", "export", "--data-dir", root.clone(), "--id", "passive_fire", "--output-dir", pass_out.clone()])
         assert rc_pass == 0i64
         assert (std.sys.Fs.exists("${pass_out}/passive_skill_passive_fire - review.txt") ?? false)
 
         // monster export
-        let monsters: Vec<Vec<(str, RdValue)>> = [[
-            ("Id", RdValue.Str("Metadata/Monsters/Goblin")), ("Name", RdValue.Str("Goblin")),
-            ("MonsterType", RdValue.Int(0i64)),
-            ("MovementSpeed", RdValue.Int(100i64)), ("ObjectSize", RdValue.Int(1i64)),
-            ("MinimumAttackDistance", RdValue.Int(0i64)), ("MaximumAttackDistance", RdValue.Int(0i64)),
+        let monsters: Vec<Vec<(str, TestDatValue)>> = [[
+            ("Id", TestDatValue.Str("Metadata/Monsters/Goblin")), ("Name", TestDatValue.Str("Goblin")),
+            ("MonsterType", TestDatValue.Int(0i64)),
+            ("MovementSpeed", TestDatValue.Int(100i64)), ("ObjectSize", TestDatValue.Int(1i64)),
+            ("MinimumAttackDistance", TestDatValue.Int(0i64)), ("MaximumAttackDistance", TestDatValue.Int(0i64)),
         ]]
-        assert rd_put_table(root, "MonsterVarieties", rd_safe(2i64, g2, "MonsterVarieties", monsters))
-        let mtypes: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("MonsterType1"))]]
-        assert rd_put_table(root, "MonsterTypes", rd_safe(2i64, g2, "MonsterTypes", mtypes))
+        assert td_table(root, "MonsterVarieties", td_safe(2i64, g2, "MonsterVarieties", monsters))
+        let mtypes: Vec<Vec<(str, TestDatValue)>> = [[("Id", TestDatValue.Str("MonsterType1"))]]
+        assert td_table(root, "MonsterTypes", td_safe(2i64, g2, "MonsterTypes", mtypes))
         let mon_out = td.join("monsters") ?? ""
         let rc_mon = run_routes(["pypoe", "monster", "export", "--data-dir", root.clone(), "--id", "Metadata/Monsters/Goblin", "--output-dir", mon_out.clone()])
         assert rc_mon == 0i64
         assert (std.sys.Fs.exists("${mon_out}/monster_Metadata_Monsters_Goblin.txt") ?? false)
 
         // ascendancy export
-        let asc: Vec<Vec<(str, RdValue)>> = [[
-            ("Id", RdValue.Str("Deadeye")), ("Name", RdValue.Str("Deadeye")),
-            ("FlavourText", RdValue.Str("A marksman")), ("Disabled", RdValue.Int(0i64)),
+        let asc: Vec<Vec<(str, TestDatValue)>> = [[
+            ("Id", TestDatValue.Str("Deadeye")), ("Name", TestDatValue.Str("Deadeye")),
+            ("FlavourText", TestDatValue.Str("A marksman")), ("Disabled", TestDatValue.Int(0i64)),
         ]]
-        assert rd_put_table(root, "Ascendancy", rd_safe(2i64, g2, "Ascendancy", asc))
+        assert td_table(root, "Ascendancy", td_safe(2i64, g2, "Ascendancy", asc))
         let asc_file = td.join("deadeye.txt") ?? ""
         let rc_asc = run_routes(["pypoe", "ascendancy", "export", "--data-dir", root.clone(), "--all", "-o", asc_file.clone()])
         assert rc_asc == 0i64
@@ -303,8 +327,8 @@ test "export route drivers emit drafts from synthetic tables" {
         assert asc_text.contains("|name = Deadeye")
 
         // module export
-        let tags: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("TagFire")), ("DisplayString", RdValue.Str("Fire"))]]
-        assert rd_put_table(root, "Tags", rd_safe(2i64, g2, "Tags", tags))
+        let tags: Vec<Vec<(str, TestDatValue)>> = [[("Id", TestDatValue.Str("TagFire")), ("DisplayString", TestDatValue.Str("Fire"))]]
+        assert td_table(root, "Tags", td_safe(2i64, g2, "Tags", tags))
         let tag_file = td.join("lua_module_tags.lua") ?? ""
         let rc_modtag = run_routes(["pypoe", "module", "export", "tags", "--data-dir", root.clone(), "-o", tag_file.clone()])
         assert rc_modtag == 0i64
@@ -312,66 +336,66 @@ test "export route drivers emit drafts from synthetic tables" {
         assert tag_text.contains("TagFire")
 
         // area export (PoE 2)
-        let areas: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("G1_1")), ("Name", RdValue.Str("The Coast"))]]
-        let pins: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Pin1")), ("WorldArea", RdValue.Int(0i64)), ("Name", RdValue.Str("The Coast"))]]
-        let endgame: Vec<Vec<(str, RdValue)>> = [[("WorldArea", RdValue.Int(0i64))]]
-        assert rd_put_table(root, "WorldAreas", rd_safe(2i64, g2, "WorldAreas", areas))
-        assert rd_put_table(root, "MapPins", rd_safe(2i64, g2, "MapPins", pins))
-        assert rd_put_table(root, "EndgameMaps", rd_safe(2i64, g2, "EndgameMaps", endgame))
+        let areas: Vec<Vec<(str, TestDatValue)>> = [[("Id", TestDatValue.Str("G1_1")), ("Name", TestDatValue.Str("The Coast"))]]
+        let pins: Vec<Vec<(str, TestDatValue)>> = [[("Id", TestDatValue.Str("Pin1")), ("WorldArea", TestDatValue.Int(0i64)), ("Name", TestDatValue.Str("The Coast"))]]
+        let endgame: Vec<Vec<(str, TestDatValue)>> = [[("WorldArea", TestDatValue.Int(0i64))]]
+        assert td_table(root, "WorldAreas", td_safe(2i64, g2, "WorldAreas", areas))
+        assert td_table(root, "MapPins", td_safe(2i64, g2, "MapPins", pins))
+        assert td_table(root, "EndgameMaps", td_safe(2i64, g2, "EndgameMaps", endgame))
         let area_file = td.join("area.txt") ?? ""
         let rc_area = run_routes(["pypoe", "area", "export", "--data-dir", root.clone(), "--id", "G1_1", "-o", area_file.clone()])
         assert rc_area == 0i64
         assert (std.sys.Fs.read_text(area_file) ?? "").contains("{{Area")
 
         // skill export (PoE 1)
-        let effects: Vec<Vec<(str, RdValue)>> = [[
-            ("Id", RdValue.Str("FireballPlayer")), ("ActiveSkill", RdValue.Int(0i64)),
-            ("Attribute", RdValue.Int(3i64)), ("CastTime", RdValue.Int(1000i64)),
-            ("StatSet1", RdValue.Int(-1i64)),
+        let effects: Vec<Vec<(str, TestDatValue)>> = [[
+            ("Id", TestDatValue.Str("FireballPlayer")), ("ActiveSkill", TestDatValue.Int(0i64)),
+            ("Attribute", TestDatValue.Int(3i64)), ("CastTime", TestDatValue.Int(1000i64)),
+            ("StatSet1", TestDatValue.Int(-1i64)),
         ]]
-        let active: Vec<Vec<(str, RdValue)>> = [[
-            ("Id", RdValue.Str("FireballPlayer")), ("DisplayedName", RdValue.Str("Fireball")),
-            ("Description", RdValue.Str("Hurls a fiery ball")),
+        let active: Vec<Vec<(str, TestDatValue)>> = [[
+            ("Id", TestDatValue.Str("FireballPlayer")), ("DisplayedName", TestDatValue.Str("Fireball")),
+            ("Description", TestDatValue.Str("Hurls a fiery ball")),
         ]]
-        assert rd_put_table(root, "GrantedEffects", rd_safe(1i64, g1, "GrantedEffects", effects))
-        assert rd_put_table(root, "ActiveSkills", rd_safe(1i64, g1, "ActiveSkills", active))
+        assert td_table(root, "GrantedEffects", td_safe(1i64, g1, "GrantedEffects", effects))
+        assert td_table(root, "ActiveSkills", td_safe(1i64, g1, "ActiveSkills", active))
         let skill_file = td.join("skill.txt") ?? ""
         let rc_skill = run_routes(["pypoe", "skill", "export", "--game", "1", "--data-dir", root.clone(), "--id", "FireballPlayer", "-o", skill_file.clone()])
         assert rc_skill == 0i64
         assert (std.sys.Fs.read_text(skill_file) ?? "").contains("{{Skill")
 
         // incursion export (PoE 1)
-        let rooms: Vec<Vec<(str, RdValue)>> = [[
-            ("Id", RdValue.Str("QueensChambersI")), ("Name", RdValue.Str("Royal Room")),
-            ("Description", RdValue.Str("Line1\nLine2")), ("FlavourText", RdValue.Str("Flavour")),
-            ("Tier", RdValue.Int(1i64)), ("RoomUpgrade_IncursionRoomsKey", RdValue.Int(-1i64)),
+        let rooms: Vec<Vec<(str, TestDatValue)>> = [[
+            ("Id", TestDatValue.Str("QueensChambersI")), ("Name", TestDatValue.Str("Royal Room")),
+            ("Description", TestDatValue.Str("Line1\nLine2")), ("FlavourText", TestDatValue.Str("Flavour")),
+            ("Tier", TestDatValue.Int(1i64)), ("RoomUpgrade_IncursionRoomsKey", TestDatValue.Int(-1i64)),
         ]]
-        let arch: Vec<Vec<(str, RdValue)>> = [[("MonsterVarietiesKey", RdValue.Int(0i64)), ("MinLevel", RdValue.Int(1i64))]]
-        let inc_mon: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("Metadata/Monsters/Architect")), ("Name", RdValue.Str("Architect"))]]
-        let inc_mods: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("ModA"))]]
-        assert rd_put_table(root, "Mods", rd_safe(1i64, g1, "Mods", inc_mods))
-        assert rd_put_table(root, "IncursionRooms", rd_safe(1i64, g1, "IncursionRooms", rooms))
-        assert rd_put_table(root, "IncursionArchitect", rd_safe(1i64, g1, "IncursionArchitect", arch))
-        assert rd_put_table(root, "MonsterVarieties", rd_safe(1i64, g1, "MonsterVarieties", inc_mon))
+        let arch: Vec<Vec<(str, TestDatValue)>> = [[("MonsterVarietiesKey", TestDatValue.Int(0i64)), ("MinLevel", TestDatValue.Int(1i64))]]
+        let inc_mon: Vec<Vec<(str, TestDatValue)>> = [[("Id", TestDatValue.Str("Metadata/Monsters/Architect")), ("Name", TestDatValue.Str("Architect"))]]
+        let inc_mods: Vec<Vec<(str, TestDatValue)>> = [[("Id", TestDatValue.Str("ModA"))]]
+        assert td_table(root, "Mods", td_safe(1i64, g1, "Mods", inc_mods))
+        assert td_table(root, "IncursionRooms", td_safe(1i64, g1, "IncursionRooms", rooms))
+        assert td_table(root, "IncursionArchitect", td_safe(1i64, g1, "IncursionArchitect", arch))
+        assert td_table(root, "MonsterVarieties", td_safe(1i64, g1, "MonsterVarieties", inc_mon))
         let inc_out = td.join("incursion") ?? ""
         let rc_inc = run_routes(["pypoe", "incursion", "export", "--data-dir", root.clone(), "--id", "QueensChambersI", "--output-dir", inc_out.clone()])
         assert rc_inc == 0i64
         assert (std.sys.Fs.exists("${inc_out}/incursion_room_QueensChambersI.txt") ?? false)
 
         // mastery export (PoE 1)
-        let mgroups: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("fire_mastery")), ("Art", RdValue.Int(0i64))]]
-        let mpassives: Vec<Vec<(str, RdValue)>> = [[
-            ("Id", RdValue.Str("PassiveFireMastery")), ("Name", RdValue.Str("Fire Mastery")),
-            ("MasteryGroup", RdValue.Int(0i64)),
+        let mgroups: Vec<Vec<(str, TestDatValue)>> = [[("Id", TestDatValue.Str("fire_mastery")), ("Art", TestDatValue.Int(0i64))]]
+        let mpassives: Vec<Vec<(str, TestDatValue)>> = [[
+            ("Id", TestDatValue.Str("PassiveFireMastery")), ("Name", TestDatValue.Str("Fire Mastery")),
+            ("MasteryGroup", TestDatValue.Int(0i64)),
         ]]
-        let marts: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("ArtFire")), ("InactiveIcon", RdValue.Str("Art/2DArt/Mastery/fire.dds"))]]
-        let meffects: Vec<Vec<(str, RdValue)>> = [[("Id", RdValue.Str("EffectFire"))]]
-        assert rd_put_table(root, "PassiveSkillMasteryGroups", rd_safe(1i64, g1, "PassiveSkillMasteryGroups", mgroups))
-        assert rd_put_table(root, "PassiveSkills", rd_safe(1i64, g1, "PassiveSkills", mpassives))
-        let mtrees: Vec<Vec<(str, RdValue)>> = []
-        assert rd_put_table(root, "PassiveSkillTrees", rd_safe(1i64, g1, "PassiveSkillTrees", mtrees))
-        assert rd_put_table(root, "PassiveSkillMasteryArt", rd_safe(1i64, g1, "PassiveSkillMasteryArt", marts))
-        assert rd_put_table(root, "PassiveSkillMasteryEffects", rd_safe(1i64, g1, "PassiveSkillMasteryEffects", meffects))
+        let marts: Vec<Vec<(str, TestDatValue)>> = [[("Id", TestDatValue.Str("ArtFire")), ("InactiveIcon", TestDatValue.Str("Art/2DArt/Mastery/fire.dds"))]]
+        let meffects: Vec<Vec<(str, TestDatValue)>> = [[("Id", TestDatValue.Str("EffectFire"))]]
+        assert td_table(root, "PassiveSkillMasteryGroups", td_safe(1i64, g1, "PassiveSkillMasteryGroups", mgroups))
+        assert td_table(root, "PassiveSkills", td_safe(1i64, g1, "PassiveSkills", mpassives))
+        let mtrees: Vec<Vec<(str, TestDatValue)>> = []
+        assert td_table(root, "PassiveSkillTrees", td_safe(1i64, g1, "PassiveSkillTrees", mtrees))
+        assert td_table(root, "PassiveSkillMasteryArt", td_safe(1i64, g1, "PassiveSkillMasteryArt", marts))
+        assert td_table(root, "PassiveSkillMasteryEffects", td_safe(1i64, g1, "PassiveSkillMasteryEffects", meffects))
         let mfile = td.join("mastery.txt") ?? ""
         let rc_mast = run_routes(["pypoe", "mastery", "export", "--data-dir", root.clone(), "--id", "fire_mastery", "-o", mfile.clone()])
         assert rc_mast == 0i64

@@ -71,14 +71,9 @@ fn code_unknown(mut f: pypoe_blood.profiling.Facts, mut e: str, s: CodeSource, l
     code_evidence(mut f, mut e, s, "Page:${s.title}\t${label}_unresolved\t=${shown}", line, "unresolved")
 }
 
-fn cword(ch: u8) -> bool { (ch >= 97u8 && ch <= 122u8) || (ch >= 65u8 && ch <= 90u8) || ch == 95u8 }
-fn cdigit(ch: u8) -> bool { ch >= 48u8 && ch <= 57u8 }
-fn cident(ch: u8) -> bool { cword(ch) || cdigit(ch) }
-fn cspace(ch: u8) -> bool { ch == 32u8 || ch == 9u8 || ch == 13u8 || ch == 10u8 || ch == 12u8 }
-
 pub fn cidentifier(s: str) -> bool {
-    if s.len() == 0u64 || s.len() > 255u64 || !cword(s.byte(0u64)) { return false }
-    for i in 0u64..s.len() { if !cident(s.byte(i)) { return false } }
+    if s.len() == 0u64 || s.len() > 255u64 || !(m_is_alpha(s.byte(0u64)) || s.byte(0u64) == 95u8) { return false }
+    for i in 0u64..s.len() { if !(m_is_alnum(s.byte(i)) || s.byte(i) == 95u8) { return false } }
     true
 }
 
@@ -171,7 +166,7 @@ pub fn code_tokens(text: str, lua: bool, mut out: Vec<CodeToken>) {
         p = p + 1i64
         let kind = CodeTokenKind.Symbol
         let skip = false
-        if cspace(ch) { skip = true }
+        if (m_is_space(ch) || ch == 12u8) { skip = true }
         else if lua && start + 1i64 < text.len().to_i64() && ch == 45u8 && text.byte((start + 1i64).to_u64()) == 45u8 {
             let level = code_long_open(text, start + 2i64)
             if level >= 0i64 { p = code_long_close(text, start + 2i64, level) }
@@ -200,8 +195,8 @@ pub fn code_tokens(text: str, lua: bool, mut out: Vec<CodeToken>) {
             let level = code_long_open(text, start)
             p = code_long_close(text, start, level)
             kind = CodeTokenKind.String
-        } else if cword(ch) {
-            while p < text.len().to_i64() && cident(text.byte(p.to_u64())) { p = p + 1i64 }
+        } else if (m_is_alpha(ch) || ch == 95u8) {
+            while p < text.len().to_i64() && (m_is_alnum(text.byte(p.to_u64())) || text.byte(p.to_u64()) == 95u8) { p = p + 1i64 }
             kind = CodeTokenKind.Word
         }
         for ci in start..p {

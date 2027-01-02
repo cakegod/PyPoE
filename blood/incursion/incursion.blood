@@ -47,6 +47,11 @@ priv fn incursion_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
     if xs.count == 0i64 || xs.missing(0i64) { -1i64 } else { xs.integer(0i64) }
 }
 
+priv fn incursion_text(t: pypoe_blood.game.Table, row: i64, field: str) -> str {
+    let pair = t.text(row, t.column(field))
+    if pair.1 { pair.0 } else { "" }
+}
+
 pub fn incursion_room_rows(
     rooms: pypoe_blood.game.Table,
     mods: pypoe_blood.game.Table,
@@ -55,21 +60,17 @@ pub fn incursion_room_rows(
 ) -> (Vec<IncursionRoom>, Option<IncursionError>) {
     let result: Vec<IncursionRoom> = []
     for i in 0i64..rooms.count {
-        let id_pair = rooms.text(i, rooms.column("Id"))
-        let id = if id_pair.1 { id_pair.0 } else { "" }
-        let name_pair = rooms.text(i, rooms.column("Name"))
-        let name = if name_pair.1 { name_pair.0 } else { "" }
+        let id = incursion_text(rooms, i, "Id")
+        let name = incursion_text(rooms, i, "Name")
         if id.contains("TEMPLATE") || name.len() == 0u64 { continue }
         let room = IncursionRoom { id: id, name: name }
         room.tier = incursion_int(rooms, i, "Tier")
         let upgrade = incursion_ref(rooms, i, "RoomUpgrade_IncursionRoomsKey")
         if upgrade >= 0i64 {
             if upgrade >= rooms.count { return (result, Option.Some(IncursionError.InvalidUpgrade { row: i })) }
-            let up_pair = rooms.text(upgrade, rooms.column("Id"))
-            room.upgrade_id = if up_pair.1 { up_pair.0 } else { "" }
+            room.upgrade_id = incursion_text(rooms, upgrade, "Id")
         }
-        let icon_pair = rooms.text(i, rooms.column("UIIcon"))
-        room.icon = room_icon(if icon_pair.1 { icon_pair.0 } else { "" })
+        room.icon = room_icon(incursion_text(rooms, i, "UIIcon"))
         room.min_level = incursion_int(rooms, i, "MinLevel")
         let col = rooms.column("Mods")
         let refs = rooms.list(i, col)
@@ -82,8 +83,7 @@ pub fn incursion_room_rows(
                 return (result, Option.Some(IncursionError.InvalidModifier { row: i }))
             }
             if k > 0i64 { ids.push(", ") }
-            let mod_pair = mods.text(m, mods.column("Id"))
-            ids.push(if mod_pair.1 { mod_pair.0 } else { "" })
+            ids.push(incursion_text(mods, m, "Id"))
             k = k + 1i64
         }
         room.modifier_ids = ids
@@ -93,10 +93,8 @@ pub fn incursion_room_rows(
             let monster = incursion_ref(architects, architect, "MonsterVarietiesKey")
             if monster >= 0i64 {
                 if monster >= monsters.count { return (result, Option.Some(IncursionError.InvalidVariety { row: i })) }
-                let mid_pair = monsters.text(monster, monsters.column("Id"))
-                room.architect_metadata_id = if mid_pair.1 { mid_pair.0 } else { "" }
-                let aname_pair = monsters.text(monster, monsters.column("Name"))
-                room.architect_name = if aname_pair.1 { aname_pair.0 } else { "" }
+                room.architect_metadata_id = incursion_text(monsters, monster, "Id")
+                room.architect_name = incursion_text(monsters, monster, "Name")
             }
         }
         result.push(room)

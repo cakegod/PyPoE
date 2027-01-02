@@ -17,26 +17,16 @@ pub const observation_properties: [str; 6] = ["templates", "links", "categories"
 pub const observation_scope: str = "captured_parse_page_revision_only_transcluded_versions_unknown"
 pub const observation_max: i64 = 64i64 * 1024i64 * 1024i64
 
-fn obs_decimal(raw: str) -> i64 {
-    if raw.len() == 0u64 { return -1i64 }
-    for i in 0u64..raw.len() {
-        let c = raw.byte(i)
-        if c < 48u8 || c > 57u8 { return -1i64 }
-    }
-    let n = std.num.parse_i64(raw) catch { std.Malformed { .. } => return -1i64, std.Overflow { .. } => return -1i64 }
-    if n >= 0i64 { n } else { -1i64 }
-}
-
 pub fn obs_ts_valid(raw: str) -> bool {
     if raw.len() != 20u64 || raw.byte(4u64) != 45u8 || raw.byte(7u64) != 45u8
         || raw.byte(10u64) != 84u8 || raw.byte(13u64) != 58u8
         || raw.byte(16u64) != 58u8 || raw.byte(19u64) != 90u8 { return false }
-    let year = obs_decimal(raw[0u64..4u64])
-    let month = obs_decimal(raw[5u64..7u64])
-    let day = obs_decimal(raw[8u64..10u64])
-    let hour = obs_decimal(raw[11u64..13u64])
-    let minute = obs_decimal(raw[14u64..16u64])
-    let second = obs_decimal(raw[17u64..19u64])
+    let year = plan_natural(raw[0u64..4u64])
+    let month = plan_natural(raw[5u64..7u64])
+    let day = plan_natural(raw[8u64..10u64])
+    let hour = plan_natural(raw[11u64..13u64])
+    let minute = plan_natural(raw[14u64..16u64])
+    let second = plan_natural(raw[17u64..19u64])
     if year < 1i64 || month < 1i64 || month > 12i64 || day < 1i64
         || hour < 0i64 || hour > 23i64 || minute < 0i64 || minute > 59i64
         || second < 0i64 || second > 59i64 { return false }
@@ -47,12 +37,7 @@ pub fn obs_ts_valid(raw: str) -> bool {
 }
 
 pub fn observed_digest(raw: str) -> bool {
-    if raw.len() != 64u64 { return false }
-    for i in 0u64..raw.len() {
-        let c = raw.byte(i)
-        if !((c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 102u8)) { return false }
-    }
-    true
+    pypoe_blood.source.valid_sha256(std.bytes.of_str(raw).view_of())
 }
 
 pub fn observed_capture(c: ParseCapture) -> bool {
@@ -134,7 +119,7 @@ fn obs_collect(mut o: ObservedSet, mut ix: Map<str, i64>, property: i64, target:
     true
 }
 
-fn obs_jmember(v: std.json.Value, key: str) -> Option<std.json.Value> {
+fn jv_member(v: std.json.Value, key: str) -> Option<std.json.Value> {
     match v {
         .Object { keys, values } => {
             let i: u64 = 0u64
@@ -148,14 +133,14 @@ fn obs_jmember(v: std.json.Value, key: str) -> Option<std.json.Value> {
     }
 }
 
-fn obs_jstr(v: Option<std.json.Value>) -> (str, bool) {
+fn jv_str(v: Option<std.json.Value>) -> (str, bool) {
     match v {
         .Some(.Str { value }) => (value.clone(), true),
         _ => ("", false)
     }
 }
 
-fn obs_ji64(v: Option<std.json.Value>) -> (i64, bool) {
+fn jv_i64(v: Option<std.json.Value>) -> (i64, bool) {
     match v {
         .Some(.Number { value }) => {
             let n = std.num.parse_i64(value.text) catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
@@ -165,25 +150,25 @@ fn obs_ji64(v: Option<std.json.Value>) -> (i64, bool) {
     }
 }
 
-fn obs_jbool(v: Option<std.json.Value>) -> (bool, bool) {
+fn jv_bool(v: Option<std.json.Value>) -> (bool, bool) {
     match v {
         .Some(.Bool { value }) => (value, true),
         _ => (false, false)
     }
 }
 
-fn obs_jarray(v: Option<std.json.Value>) -> (bool, Vec<std.json.Value>) {
+fn jv_array(v: Option<std.json.Value>) -> Option<Vec<std.json.Value>> {
     match v {
         .Some(.List { items }) => {
             let out: Vec<std.json.Value> = Vec.new<std.json.Value>()
             for i in 0u64..items.len() { out.push(items.get(i).clone()) }
-            (true, out)
+            Option.Some(out)
         },
-        _ => (false, Vec.new<std.json.Value>())
+        _ => Option.None
     }
 }
 
-fn obs_jobject(v: std.json.Value) -> bool {
+fn jv_object(v: std.json.Value) -> bool {
     match v { .Object { .. } => true, _ => false }
 }
 
@@ -194,55 +179,57 @@ pub fn observed_parse(raw: str, c: ParseCapture, mut o: ObservedSet) -> bool {
     let root = std.json.decode_value_bytes(std.bytes.of_str(raw).view_of(), 128u64) catch {
         std.json.Bad { .. } => return false
     }
-    if !obs_jobject(root) || obs_jmember(root, "error").is_some() || obs_jmember(root, "errors").is_some()
-        || obs_jmember(root, "warnings").is_some() { return false }
-    let parse_opt = obs_jmember(root, "parse")
+    if !jv_object(root) || jv_member(root, "error").is_some() || jv_member(root, "errors").is_some()
+        || jv_member(root, "warnings").is_some() { return false }
+    let parse_opt = jv_member(root, "parse")
     if parse_opt.is_none() { return false }
     let parse = parse_opt.clone().unwrap_or(.Null)
-    let (title, title_ok) = obs_jstr(obs_jmember(parse, "title"))
-    let (pageid, page_ok) = obs_ji64(obs_jmember(parse, "pageid"))
-    let (revision, revision_ok) = obs_ji64(obs_jmember(parse, "revid"))
+    let (title, title_ok) = jv_str(jv_member(parse, "title"))
+    let (pageid, page_ok) = jv_i64(jv_member(parse, "pageid"))
+    let (revision, revision_ok) = jv_i64(jv_member(parse, "revid"))
     if !title_ok || !page_ok || !revision_ok || title != c.title || pageid != c.pageid || revision != c.revid {
         return false
     }
-    if obs_jmember(parse, "ns").is_some() {
-        let (ns, ok) = obs_ji64(obs_jmember(parse, "ns"))
+    if jv_member(parse, "ns").is_some() {
+        let (ns, ok) = jv_i64(jv_member(parse, "ns"))
         if !ok || ns != c.ns { return false }
     }
     for name in ["parsewarnings", "parsewarningshtml"] {
-        let nested = obs_jmember(parse, name)
+        let nested = jv_member(parse, name)
         if nested.is_none() { continue }
-        let list = obs_jarray(nested)
-        if list.0 {
-            if list.1.len() > 0u64 { o.warned = true }
+        let list = jv_array(nested)
+        if list.is_some() {
+            let items = list.unwrap_or(Vec.new<std.json.Value>())
+            if items.len() > 0u64 { o.warned = true }
         } else {
-            let (warning, ok) = obs_jstr(nested)
+            let (warning, ok) = jv_str(nested)
             if !ok { return false }
             if warning.len() > 0u64 { o.warned = true }
         }
     }
-    let continuation = obs_jmember(root, "continue")
+    let continuation = jv_member(root, "continue")
     if continuation.is_some() {
-        if !obs_jobject(parse_opt.unwrap_or(.Null)) { return false }
+        if !jv_object(parse_opt.unwrap_or(.Null)) { return false }
         o.continued = true
     }
     for property in 0u64..6u64 {
         let name = observation_properties[property]
-        let list_opt = obs_jmember(parse, name)
+        let list_opt = jv_member(parse, name)
         if list_opt.is_none() { continue }
-        let list = obs_jarray(list_opt)
-        if !list.0 { return false }
+        let list = jv_array(list_opt)
+        if list.is_none() { return false }
+        let entries = list.unwrap_or(Vec.new<std.json.Value>())
         o.coverage[property].provided = true
         let index: Map<str, i64> = Map.new<str, i64>()
-        for entry in list.1 {
+        for entry in entries {
             if property >= 3u64 {
-                let (module, ok) = obs_jstr(Option.Some(entry.clone()))
+                let (module, ok) = jv_str(Option.Some(entry.clone()))
                 if !ok || !observed_rl(module) { return false }
                 if !obs_collect(mut o, mut index, property.to_i64(), "ResourceLoader:${module}", ObservedExistence.NotApplicable) {
                     return false
                 }
             } else if property == 2u64 {
-                let (category, found) = obs_jstr(obs_jmember(entry, "category"))
+                let (category, found) = jv_str(jv_member(entry, "category"))
                 if !found || !wiki_api_title_chars(category) { return false }
                 let canonical = "Category:${category}"
                 if !obs_namespace(14i64, canonical) { return false }
@@ -250,14 +237,14 @@ pub fn observed_parse(raw: str, c: ParseCapture, mut o: ObservedSet) -> bool {
                     return false
                 }
             } else {
-                    let (raw_title, found) = obs_jstr(obs_jmember(entry, "title"))
-                let has_ns = obs_jmember(entry, "ns").is_some()
-                let (ns, present) = obs_ji64(obs_jmember(entry, "ns"))
+                    let (raw_title, found) = jv_str(jv_member(entry, "title"))
+                let has_ns = jv_member(entry, "ns").is_some()
+                let (ns, present) = jv_i64(jv_member(entry, "ns"))
                 if !found || !has_ns || !present || !wiki_api_title_chars(raw_title) { return false }
                 if !obs_namespace(ns, raw_title) { return false }
                 let state: ObservedExistence = ObservedExistence.Unknown
-                if obs_jmember(entry, "exists").is_some() {
-                    let (exists, ok) = obs_jbool(obs_jmember(entry, "exists"))
+                if jv_member(entry, "exists").is_some() {
+                    let (exists, ok) = jv_bool(jv_member(entry, "exists"))
                     if !ok { return false }
                     state = if exists { ObservedExistence.Exists } else { ObservedExistence.Missing }
                 }

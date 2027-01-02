@@ -61,31 +61,14 @@ pub struct IdentityIndex {
     pub failed: bool = false
 }
 
-fn id_utf8(s: str) -> bool {
-    std.bytes.is_valid_utf8(std.bytes.of_str(s).view_of())
-}
-
-fn id_sha_valid(s: str) -> bool {
-    pypoe_blood.source.valid_sha256(std.bytes.of_str(s).view_of())
-}
-
-fn id_trim_eq(s: str) -> bool {
-    let t = s.trim()
-    t.len() == s.len() && t == s
-}
-
 fn id_split_once(text: str, sep: str) -> (str, str, bool) {
     let at = text.find(sep) catch { std.NotFound { .. } => u64.MAX }
     if at == u64.MAX { return ("", "", false) }
     (text[0u64..at].clone(), text[at + sep.len()..].clone(), true)
 }
 
-fn id_is_word(c: u8) -> bool {
-    (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8) || (c >= 48u8 && c <= 57u8) || c == 95u8
-}
-
 fn id_text(v: str) -> bool {
-    if v.len() == 0u64 || v.len() > 4096u64 || !id_trim_eq(v) || !id_utf8(v) { return false }
+    if v.len() == 0u64 || v.len() > 4096u64 || v.trim() != v || !pypoe_blood.source.valid_utf8(std.bytes.of_str(v).view_of()) { return false }
     if v.len() >= 3u64 && v.byte(0u64) == 0xefu8 && v.byte(1u64) == 0xbbu8 && v.byte(2u64) == 0xbfu8 {
         return false
     }
@@ -100,7 +83,7 @@ fn id_kind_valid(kind: str) -> bool {
     if kind.len() == 0u64 || kind.len() > 128u64 { return false }
     for i in 0u64..kind.len() {
         let c = kind.byte(i)
-        if !(id_is_word(c) || c == 45u8) { return false }
+        if !((m_is_alnum(c) || c == 95u8) || c == 45u8) { return false }
     }
     true
 }
@@ -121,7 +104,7 @@ fn id_arena_len(index: IdentityIndex) -> i64 {
 
 pub fn identity_source(mut index: IdentityIndex, scope: str, artifact: str, sha256: str) -> i64 {
     if index.failed || index.sources.len().to_i64() >= identity_max_sources
-        || !id_text(scope) || !id_text(artifact) || !id_sha_valid(sha256)
+        || !id_text(scope) || !id_text(artifact) || !observed_digest(sha256)
         || id_arena_len(index) > identity_max_bytes - scope.len().to_i64() - artifact.len().to_i64()
             - sha256.len().to_i64() - 1i64 {
         index.failed = true

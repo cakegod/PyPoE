@@ -99,7 +99,7 @@ pub fn dependency_query_scope(q: DependencyQuery) -> bool {
     if !dependency_entity(q.entity) || !dependency_intent(q.intent) { return false }
     if q.first_line < 0i64 || q.last_line < 0i64 { return false }
     if q.first_line > 0i64 && q.last_line < q.first_line { return false }
-    if q.content_sha256.len() > 0u64 && !mt_sha_ok(q.content_sha256) { return false }
+    if q.content_sha256.len() > 0u64 && !observed_digest(q.content_sha256) { return false }
     true
 }
 

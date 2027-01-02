@@ -29,11 +29,6 @@ fn gp_lower(s: str) -> str {
     lower
 }
 
-fn gp_is_alnum(c: u8) -> bool {
-    (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
-}
-fn gp_is_digit(c: u8) -> bool { c >= '0' && c <= '9' }
-
 fn gp_strip_comments(raw: str) -> Option<str> {
     let out = ""
     let pos: u64 = 0u64
@@ -119,7 +114,7 @@ pub fn game_id_token(value: str, stat: bool) -> bool {
     if value.len() == 0u64 || value.len() > 256u64 { return false }
     for i in 0u64..value.len() {
         let c = value.byte(i)
-        if !gp_is_alnum(c) && c != '_' && c != '-' && !(stat && (c == '+' || c == '%')) { return false }
+        if !m_is_alnum(c) && c != '_' && c != '-' && !(stat && (c == '+' || c == '%')) { return false }
     }
     true
 }
@@ -145,7 +140,7 @@ pub fn game_numbered(key: str, prefix: str, suffix: str) -> bool {
     let digits = key[prefix.len()..key.len() - suffix.len()]
     if digits.byte(0u64) == '0' { return false }
     for i in 0u64..digits.len() {
-        if !gp_is_digit(digits.byte(i)) { return false }
+        if !m_is_digit(digits.byte(i)) { return false }
     }
     true
 }

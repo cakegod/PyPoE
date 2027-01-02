@@ -73,7 +73,7 @@ pub fn variant_index(mut index: VariantIndex, raw: str, build: str, sha256: str,
     if index.ready || records <= 0i64 || records > 1000000i64 { return false }
     if raw.len() == 0u64 || raw.len() > 67108864u64 || !hash_matches { return false }
     if !pypoe_blood.source.valid_patch(std.bytes.of_str(build).view_of()) { return false }
-    if !pypoe_blood.source.valid_sha256(std.bytes.of_str(sha256).view_of()) { return false }
+    if !observed_digest(sha256) { return false }
     if !pypoe_blood.source.valid_utf8(std.bytes.of_str(raw).view_of()) { return false }
     let seen: Map<str, bool> = Map.new<str, bool>()
     let rows = raw.split("\n")

@@ -17,10 +17,6 @@ pub struct DraftFields {
 
 const DRAFT_PROJECTION_LIMIT: i64 = 268435456i64
 
-fn dp_is_alnum(c: u8) -> bool {
-    (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
-}
-
 pub fn draft_field(f: DraftFields, name: str) -> str {
     let hit = f.values.lookup(name)
     match hit {
@@ -33,7 +29,7 @@ pub fn draft_key(key: str) -> bool {
     if key.len() == 0u64 || key.len() > 128u64 { return false }
     for i in 0u64..key.len() {
         let v = key.byte(i)
-        if !dp_is_alnum(v) && v != '_' && v != '-' && v != ' ' { return false }
+        if !m_is_alnum(v) && v != '_' && v != '-' && v != ' ' { return false }
     }
     true
 }
@@ -148,7 +144,7 @@ pub fn draft_capture_valid(capture: DraftCapture, raw: str) -> bool {
         return false
     }
     if capture.build.len() == 0u64 || capture.build.len() > 64u64 { return false }
-    if !mt_sha_ok(capture.sha256) { return false }
+    if !observed_digest(capture.sha256) { return false }
     if capture.records <= 0i64 || capture.records > 1000000i64 { return false }
     if raw.len() == 0u64 || raw.len().to_i64() > DRAFT_PROJECTION_LIMIT { return false }
     pypoe_blood.source.sha256_hex_str(raw) == capture.sha256

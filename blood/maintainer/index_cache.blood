@@ -103,21 +103,10 @@ pub fn index_key_valid(key: str) -> bool {
     true
 }
 
-pub fn index_title(e: IndexCache, r: IndexRecord) -> str {
-    idx_slice(e.names.view_of(), r.title_at, r.title_at + r.title_len)
-}
-
-pub fn index_title_build(e: IndexBuild, r: IndexRecord) -> str {
-    idx_slice(e.names.view_of(), r.title_at, r.title_at + r.title_len)
-}
-
-pub fn index_model(e: IndexCache, r: IndexRecord) -> str {
-    idx_slice(e.names.view_of(), r.model_at, r.model_at + r.model_len)
-}
-
-pub fn index_model_build(e: IndexBuild, r: IndexRecord) -> str {
-    idx_slice(e.names.view_of(), r.model_at, r.model_at + r.model_len)
-}
+pub fn index_title(e: IndexCache, r: IndexRecord) -> str { idx_slice(e.names.view_of(), r.title_at, r.title_at + r.title_len) }
+pub fn index_title_build(e: IndexBuild, r: IndexRecord) -> str { idx_slice(e.names.view_of(), r.title_at, r.title_at + r.title_len) }
+pub fn index_model(e: IndexCache, r: IndexRecord) -> str { idx_slice(e.names.view_of(), r.model_at, r.model_at + r.model_len) }
+pub fn index_model_build(e: IndexBuild, r: IndexRecord) -> str { idx_slice(e.names.view_of(), r.model_at, r.model_at + r.model_len) }
 
 pub fn index_identity(title: str, ns: i64, id: i64, revision: i64, model: str) -> bool {
     id >= 0i64 && revision > 0i64 && corpus_namespace(ns)

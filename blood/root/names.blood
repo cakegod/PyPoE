@@ -15,12 +15,6 @@ pub struct Hit {
     pub rank: i64
 }
 
-@derive(Eq)
-pub struct Span {
-    pub a: str
-    pub b: str
-}
-
 fn root_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
 
 /// ASCII case/accent folding. Non-ASCII bytes pass through in modes 0 and 1,
@@ -52,29 +46,7 @@ fn root_str_ord(a: str, b: str) -> i64 {
 
 /// Compare digit runs without converting arbitrarily long numbers to integers.
 pub fn natural(a: str, b: str) -> i64 {
-    let i: u64 = 0u64
-    let j: u64 = 0u64
-    while i < a.len() && j < b.len() {
-        if root_digit(a.byte(i)) && root_digit(b.byte(j)) {
-            while i < a.len() && a.byte(i) == 48u8 { i += 1u64 }
-            while j < b.len() && b.byte(j) == 48u8 { j += 1u64 }
-            let x = i
-            let y = j
-            while i < a.len() && root_digit(a.byte(i)) { i += 1u64 }
-            while j < b.len() && root_digit(b.byte(j)) { j += 1u64 }
-            let delta = (i - x).to_i64() - (j - y).to_i64()
-            if delta != 0i64 { return delta }
-            let order = root_str_ord("${a[x..i]}", "${b[y..j]}")
-            if order != 0i64 { return order }
-        } else {
-            if root_digit(a.byte(i)) { return -1i64 }
-            if root_digit(b.byte(j)) { return 1i64 }
-            if a.byte(i) != b.byte(j) { return a.byte(i).to_i64() - b.byte(j).to_i64() }
-            i += 1u64
-            j += 1u64
-        }
-    }
-    (a.len() - i).to_i64() - (b.len() - j).to_i64()
+    pypoe_blood.tables.natural(a, b)
 }
 
 fn root_words(s: str) -> Vec<str> {
@@ -180,36 +152,7 @@ fn root_hit_after(a: Hit, b: Hit, choices: [Choice]) -> bool {
 
 /// Score the longest common block and the blocks on either side.
 pub fn name_similarity(a: str, b: str) -> f64 {
-    if a.len() + b.len() == 0u64 { return 1.0 }
-    let shorter = if a.len() < b.len() { a.len() } else { b.len() }
-    let longer = if a.len() > b.len() { a.len() } else { b.len() }
-    if shorter * 3u64 < longer { return 0.0 }
-    let pending: Vec<Span> = Vec.new<Span>()
-    pending.push(Span { a: a.clone(), b: b.clone() })
-    let matched: i64 = 0i64
-    while pending.len() > 0u64 {
-        let part = pending.pop() ?? Span { a: "", b: "" }
-        let longest: u64 = 0u64
-        let x: u64 = 0u64
-        let y: u64 = 0u64
-        for i in 0u64..part.a.len() {
-            for j in 0u64..part.b.len() {
-                let n: u64 = 0u64
-                while i + n < part.a.len() && j + n < part.b.len()
-                    && part.a.byte(i + n) == part.b.byte(j + n) { n += 1u64 }
-                if n > longest { longest = n; x = i; y = j }
-            }
-        }
-        if longest == 0u64 { continue }
-        matched += longest.to_i64()
-        if x > 0u64 && y > 0u64 {
-            pending.push(Span { a: "${part.a[0u64..x]}", b: "${part.b[0u64..y]}" })
-        }
-        if x + longest < part.a.len() && y + longest < part.b.len() {
-            pending.push(Span { a: "${part.a[x + longest..]}", b: "${part.b[y + longest..]}" })
-        }
-    }
-    (2i64 * matched).to_f64() / (a.len() + b.len()).to_f64()
+    pypoe_blood.tables.similarity(a, b)
 }
 
 pub fn suggestion(choices: [Choice], query: str) -> str {

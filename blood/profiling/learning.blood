@@ -47,7 +47,7 @@ pub fn Panel.sample(mut p: Panel, request: SampleRequest) -> bool {
         if line.len() == 0u64 { continue }
         let f = line.split("\t")
         if f.len() != 3u64 || f[1].len() == 0u64 || f[2].len() == 0u64 { return false }
-        if !p_starts(f[0], prefix) { continue }
+        if !f[0].starts_with(prefix) { continue }
         let owner: i64 = -1i64
         for i in 0u64..p.owners.len() { if p.owners[i] == f[0] { owner = i.to_i64(); break } }
         if owner < 0i64 {

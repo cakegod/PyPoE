@@ -300,7 +300,7 @@ priv fn english(l: Links, text: str) -> str {
 }
 
 // Only pipes outside a balanced link or template separate Item arguments.
-priv fn wiki_argument(mut out: str, value: str) {
+pub fn wiki_argument(mut out: str, value: str) {
     if !value.contains("|") { out.push("${value}"); return }
     let closers: Vec<u8> = Vec.new<u8>()
     let mut_i: u64 = 0u64

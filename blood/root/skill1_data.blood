@@ -2,26 +2,9 @@
 namespace pypoe_blood.root
 
 pub fn skill1_tables() -> Vec<str> {
-    let tables: Vec<str> = Vec.new<str>()
-    tables.push("GrantedEffects")
-    tables.push("ActiveSkills")
-    tables.push("GrantedEffectStatSets")
-    tables.push("GrantedEffectsPerLevel")
-    tables.push("GrantedEffectStatSetsPerLevel")
-    tables.push("GrantedEffectQualityStats")
-    tables.push("ItemClasses")
-    tables.push("Stats")
-    tables.push("CostTypes")
-    tables.push("SkillGems")
-    tables.push("GemEffects")
-    tables.push("ItemExperiencePerLevel")
-    tables
+    ["GrantedEffects", "ActiveSkills", "GrantedEffectStatSets", "GrantedEffectsPerLevel", "GrantedEffectStatSetsPerLevel", "GrantedEffectQualityStats", "ItemClasses", "Stats", "CostTypes", "SkillGems", "GemEffects", "ItemExperiencePerLevel"]
 }
 
 pub fn skill1_csd_names() -> Vec<str> {
-    let names: Vec<str> = Vec.new<str>()
-    names.push("skill_stat_descriptions.csd")
-    names.push("gem_stat_descriptions.csd")
-    names.push("stat_descriptions.csd")
-    names
+    ["skill_stat_descriptions.csd", "gem_stat_descriptions.csd", "stat_descriptions.csd"]
 }

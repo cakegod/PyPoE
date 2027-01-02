@@ -1,3 +1,0 @@
-// Goose source: goose/workspace.goose
-// Workspace build-list helpers shared with the download command.
-namespace pypoe_blood.root

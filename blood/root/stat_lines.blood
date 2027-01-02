@@ -88,11 +88,7 @@ pub fn contains_id(ids: Vec<str>, id: str) -> bool {
 
 
 pub fn sl_words(text: str) -> Vec<str> {
-    let out: Vec<str> = Vec.new<str>()
-    for part in text.split(" ") {
-        if part.len() > 0u64 { out.push(part.clone()) }
-    }
-    out
+    cmp_mod_words(text)
 }
 
 pub fn sl_parse_i64(text: str) -> i64 {

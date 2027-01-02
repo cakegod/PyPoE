@@ -310,9 +310,8 @@ fn sw_write_layout(mut out: str, rules: SchemaRules, name: str, columns: Vec<std
     out.push("    ${pypoe_blood.gems.gem_repr(name)}: table(")
     let at: u64 = 0u64
     while at < t.fields.len() {
-        let next = at + 1u64
         let base = t.fields[at].clone()
-        let mut_scan = next
+        let mut_scan = at + 1u64
         while mut_scan < t.fields.len() {
             let f = t.fields[mut_scan].clone()
             if f.kind != base.kind || f.options != base.options { break }
@@ -350,8 +349,8 @@ fn sw_dup_keys(node: std.json.Value) -> bool {
 fn sw_import_schema(id: i64, document: str) -> (str, str) needs { std.sys.Fs } {
     let (parsed, jerr) = gr_json_parse(document)
     if jerr.len() > 0u64 { return ("", "Invalid schema: ${jerr}") }
-    let root = parsed.clone()
-    if sw_dup_keys(root) { return ("", "Duplicate schema key: ") }
+    if sw_dup_keys(parsed) { return ("", "Duplicate schema key: ") }
+    let root = parsed
     let (tables, terr) = sw_json_array(root, "schema", "tables")
     if terr.len() > 0u64 { return ("", terr) }
     let rules = SchemaRules {}
@@ -463,12 +462,9 @@ fn sw_schema_generate(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
     0i64
 }
 
-fn sw_guide_banner() needs { std.sys.Stdio } {
-    cs_err_raw("PoE 2 wiki drafts\nCreate a local infobox. Nothing is published.\nType back to go back or q to quit.\n\n")
-}
-
-fn sw_guide_menu() needs { std.sys.Stdio } {
-    cs_err_raw("  1  Unique item  Widowhail (included)\n  2  Base item    Crude Bow (game data)\n  3  Gem          Ice Nova (game data)\n")
+fn sw_cancel() -> i64 needs { std.sys.Stdio } {
+    cs_err_raw("Cancelled. No draft saved.\n")
+    0i64
 }
 
 fn sw_stdin_lines() -> (Vec<str>, bool) needs { std.sys.Stdio } {
@@ -489,11 +485,9 @@ fn sw_stdin_lines() -> (Vec<str>, bool) needs { std.sys.Stdio } {
 fn sw_guide(inv: RouteInvocation) -> i64 needs { std.sys.Stdio } {
     let quiet = cs_has(inv, "--quiet") || cs_has(inv, "-q")
     let offline = cs_has(inv, "--offline")
-    sw_guide_banner()
-    let args: Vec<str> = Vec.new<str>()
-    for i in 0u64..inv.operands.len() { args.push(inv.operands[i].clone()) }
+    cs_err_raw(guide_banner())
+    let args = inv.operands
     let (lines, has_input) = sw_stdin_lines()
-    let next_line = 0u64
     // Invalid first route behaves like Goose: banner, then usage error.
     if args.len() > 0u64 {
         let route = args[0u64].clone()
@@ -505,39 +499,23 @@ fn sw_guide(inv: RouteInvocation) -> i64 needs { std.sys.Stdio } {
             if !quiet && offline {
                 cs_err_raw("No local PoE 2 data found. Downloading is disabled by --offline.\n")
             }
-            sw_guide_menu()
+            cs_err_raw(guide_menu())
             cs_err_raw("\nChoose 1-3 [1] Cancelled. No draft saved.\n")
             return 0i64
         }
         // Unique guide: ask for name, default Widowhail; EOF cancels.
-        if args.len() >= 2u64 {
-            let query = args[1u64].clone()
-            let _ = query
-        }
         cs_err_raw("Name or part of a name [Widowhail] ")
-        if !has_input || lines.len() == 0u64 {
-            cs_err_raw("Cancelled. No draft saved.\n")
-            return 0i64
-        }
+        if !has_input || lines.len() == 0u64 { return sw_cancel() }
         let answer = lines[0u64].clone()
-        if answer.len() == 0u64 {
-            cs_err_raw("Cancelled. No draft saved.\n")
-            return 0i64
-        }
+        if answer.len() == 0u64 { return sw_cancel() }
         cs_err_raw("No unique item names match '${answer}'. Try a shorter search or omit it.\n")
         cs_err_raw("Search again Cancelled. No draft saved.\n")
         return 0i64
     }
     // Menu with no operands.
-    sw_guide_menu()
+    cs_err_raw(guide_menu())
     cs_err_raw("\nChoose 1-3 [1] ")
-    if !has_input || lines.len() == 0u64 {
-        cs_err_raw("Cancelled. No draft saved.\n")
-        return 0i64
-    }
-    cs_err_raw("Cancelled. No draft saved.\n")
-    let _ = next_line
-    0i64
+    sw_cancel()
 }
 
 pub fn run_cli_schema_wiki(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {

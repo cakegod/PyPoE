@@ -170,14 +170,6 @@ pub fn harvest_tags(text: str, links: HarvestLinks) -> str {
     values[0].clone()
 }
 
-fn harvest_ref_at(t: pypoe_blood.game.Table, row: i64, key: str) -> i64 {
-    let col = t.column(key)
-    if col.size == 0i64 { return -1i64 }
-    let xs = t.cells(row, col)
-    if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
-    xs.integer(0i64)
-}
-
 /// Port of goose/module_harvest.goose `harvest_module`: craft options with
 /// rendered effect markup, tier, flags, game mode, ordinal and lifeforce costs.
 pub fn harvest_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> needs { std.sys.Fs } fails { RootError } {
@@ -191,7 +183,7 @@ pub fn harvest_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> ne
         string_field(mut options, "id", table_text_at(table, i, "Id")?)
         let markup = table_text_at(table, i, "Text")?
         string_field(mut options, "effect_html", harvest_tags(markup, mut_links))
-        let tier = harvest_ref_at(table, i, "Tier")
+        let tier = m_ref_at(table, i, "Tier")
         if tier < 0i64 { fail RootError.Failure { message: "Missing Harvest craft tier at row ${i}" } }
         raw_field(mut options, "tier", "${tier}")
         string_field(mut options, "effect", table_text_at(table, i, "Description")?)

@@ -65,14 +65,14 @@ pub fn blight_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fai
         let id = table_text_at(source, i, "Id")?
         begin_row(mut recipes)
         string_field(mut recipes, "id", id)
-        let result = table_ref_at(source, i, "BlightCraftingResultsKey")
+        let result = m_ref_at(source, i, "BlightCraftingResultsKey")
         if result >= 0i64 && result < tables[1u64].count {
-            let mod_row = table_ref_at(tables[1u64], result, "Mod")
-            let passive_row = table_ref_at(tables[1u64], result, "PassiveSkill")
+            let mod_row = m_ref_at(tables[1u64], result, "Mod")
+            let passive_row = m_ref_at(tables[1u64], result, "PassiveSkill")
             if mod_row >= 0i64 { string_field(mut recipes, "modifier_id", table_text_at(tables[5u64], mod_row, "Id")?) }
             if passive_row >= 0i64 { string_field(mut recipes, "passive_id", table_text_at(tables[6u64], passive_row, "Id")?) }
         }
-        let type_row = table_ref_at(source, i, "BlightCraftingTypesKey")
+        let type_row = m_ref_at(source, i, "BlightCraftingTypesKey")
         if type_row >= 0i64 { string_field(mut recipes, "type", table_text_at(types, type_row, "Id")?) }
         end_row(mut recipes)
         let oils = table_list_at(source, i, "BlightCraftingItemsKeys")?
@@ -81,7 +81,7 @@ pub fn blight_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fai
             raw_field(mut items, "ordinal", "${j + 1i64}")
             string_field(mut items, "recipe_id", id)
             let oil_ref = oils.integer(j)
-            let item_row = table_ref_at(tables[3u64], oil_ref, "Oil")
+            let item_row = m_ref_at(tables[3u64], oil_ref, "Oil")
             string_field(mut items, "item_id", table_text_at(tables[4u64], item_row, "Id")?)
             end_row(mut items)
         }
@@ -118,14 +118,6 @@ pub fn blight_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fai
     pages.push(finish_rows(mut items, "blight_crafting_recipes_items"))
     pages.push(finish_rows(mut towers, "blight_towers"))
     pages
-}
-
-fn table_ref_at(t: pypoe_blood.game.Table, i: i64, key: str) -> i64 {
-    let col = t.column(key)
-    if col.size == 0i64 { return -1i64 }
-    let xs = t.cells(i, col)
-    if xs.count == 0i64 || xs.missing(0i64) { return -1i64 }
-    xs.integer(0i64)
 }
 
 // Delve scaling, resources, upgrades, fossils and fossil weight tables.
@@ -181,7 +173,7 @@ pub fn delve_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> need
     }
     let mods = tables[3u64]
     for i in 0i64..mods.count {
-        let base_row = table_ref_at(mods, i, "BaseItemTypesKey")
+        let base_row = m_ref_at(mods, i, "BaseItemTypesKey")
         if base_row < 0i64 { continue }
         let id = table_text_at(tables[5u64], base_row, "Id")?
         if id.contains("RandomFossilOutcome") { continue }
@@ -200,7 +192,7 @@ pub fn delve_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> need
             let vals = "{"
             for n in 0i64..refs.count {
                 if n > 0i64 { vals.push(",\n") }
-                let tag_row = table_ref_at(tables[7u64], refs.integer(n), "TagsKey")
+                let tag_row = m_ref_at(tables[7u64], refs.integer(n), "TagsKey")
                 vals.push(first_quote(table_text_at(tables[8u64], tag_row, "Id")?, QuoteFlags { br: true, key: false }))
             }
             vals.push("}")
@@ -210,7 +202,7 @@ pub fn delve_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> need
         let bools = ["can_mirror", "can_quality", "can_roll_white_sockets", "is_lucky"]
         let bool_cols = ["CanMirrorItem", "CanImproveQuality", "CanRollWhiteSockets", "HasLuckyRolls"]
         for k in 0u64..bools.len() {
-            let flag = table_ref_at(mods, i, bool_cols[k]) == 1i64
+            let flag = m_ref_at(mods, i, bool_cols[k]) == 1i64
             raw_field(mut fossil_rows, bools[k], if flag { "true" } else { "false" })
         }
         end_row(mut fossil_rows)

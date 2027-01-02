@@ -17,10 +17,7 @@ pub fn legacy_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { R
     let keys: Vec<str> = Vec.new<str>()
     for i in 0i64..packs.count {
         let key = table_text_at(packs, i, "Id")?
-        if key.trim().len() == 0u64 { fail RootError.Failure { message: "Empty or duplicate pack ID: ${key}" } }
-        for previous in keys.clone() {
-            if previous == key { fail RootError.Failure { message: "Empty or duplicate pack ID: ${key}" } }
-        }
+        if key.trim().len() == 0u64 || keys.contains(key.clone()) { fail RootError.Failure { message: "Empty or duplicate pack ID: ${key}" } }
         keys.push(key.clone())
         keyed_start(mut body, key)
         keyed_field(mut body, "id", first_quote(key, QuoteFlags { br: false, key: false }))
@@ -30,8 +27,8 @@ pub fn legacy_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { R
             keyed_field(mut body, labels[j], "${table_integer_at(packs, i, cols[j])?}")
         }
         // legacy_members
-        let areas = m_list_at(packs, i, "WorldAreasKeys")?
-        let weights = m_list_at(packs, i, "Data0")?
+        let areas = table_list_at(packs, i, "WorldAreasKeys")?
+        let weights = table_list_at(packs, i, "Data0")?
         if areas.count != weights.count && !(areas.count > 1i64 && weights.count == 1i64) {
             fail RootError.Failure { message: "Mismatched area weights for pack ${i}" }
         }
@@ -46,7 +43,7 @@ pub fn legacy_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { R
         places.push("}")
         keyed_field(mut body, "areas", places)
         let links = mut_entries.lookup_int(i)
-        let bosses = m_list_at(packs, i, "BossMonster_MonsterVarietiesKeys")?
+        let bosses = table_list_at(packs, i, "BossMonster_MonsterVarietiesKeys")?
         for group in 0i64..2i64 {
             let list = "{"
             let total = if group == 0i64 { links.count } else { bosses.count }
@@ -141,7 +138,7 @@ pub fn bestiary_pages(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails {
         if note.len() > 0u64 { string_field(mut a, "notes", note) }
         raw_field(mut a, "game_mode", "${table_integer_at(recipes, i, "GameMode")?}")
         end_row(mut a)
-        let refs = m_list_at(recipes, i, "BestiaryRecipeComponentKeys")?
+        let refs = table_list_at(recipes, i, "BestiaryRecipeComponentKeys")?
         let order: Vec<i64> = Vec.new<i64>()
         let counts: Vec<(i64, i64)> = Vec.new<(i64, i64)>()
         for k in 0i64..refs.count {
@@ -307,7 +304,7 @@ pub fn monster_pages(t: Vec<pypoe_blood.game.Table>, first: bool) -> Vec<ModuleP
             for elem in elements {
                 for j in 0u64..5u64 {
                     let name = "${elem}${j + 1u64}"
-                    let xs = m_list_at(resist, i, name)?
+                    let xs = table_list_at(resist, i, name)?
                     let vals = "{"
                     for k in 0i64..xs.count {
                         if k > 0i64 { vals.push(",") }
@@ -337,7 +334,7 @@ pub fn monster_pages(t: Vec<pypoe_blood.game.Table>, first: bool) -> Vec<ModuleP
             m_decimal_field(mut classes, names[j], n)
         }
         if !first {
-            let refs = m_list_at(types, i, "MonsterResistances")?
+            let refs = table_list_at(types, i, "MonsterResistances")?
             let values = "{"
             for j in 0i64..refs.count {
                 if j > 0i64 { values.push(",") }
@@ -428,7 +425,7 @@ pub fn modern_packs(t: Vec<pypoe_blood.game.Table>) -> (Vec<ModulePage>, i64) fa
             body.push("\t\t${labels[j]} = ${table_integer_at(packs, i, cols[j])?},\n")
         }
         let mut_places = MPackMembers {}
-        let area_rows = m_list_at(packs, i, "WorldAreas")?
+        let area_rows = table_list_at(packs, i, "WorldAreas")?
         for j in 0i64..area_rows.count {
             let row = area_rows.integer(j)
             let key = table_text_at(areas, row, "Id")?
@@ -462,14 +459,14 @@ pub fn modern_packs(t: Vec<pypoe_blood.game.Table>) -> (Vec<ModulePage>, i64) fa
         mp_pack_list(mut body, "monsters", mut_members)
         if mut_missing.count > 0i64 { mp_pack_list(mut body, "unresolved_monsters", mut_missing) }
         let mut_bosses = MPackMembers {}
-        let boss = m_list_at(packs, i, "BossMonsters")?
+        let boss = table_list_at(packs, i, "BossMonsters")?
         for j in 0i64..boss.count {
             mp_monster(mut mut_bosses, monsters, boss.integer(j))?
             mp_finish(mut mut_bosses)
         }
         mp_pack_list(mut body, "boss_monsters", mut_bosses)
-        let plus = m_list_at(packs, i, "AdditionalMonsters")?
-        let counts = m_list_at(packs, i, "AdditionalCounts")?
+        let plus = table_list_at(packs, i, "AdditionalMonsters")?
+        let counts = table_list_at(packs, i, "AdditionalCounts")?
         let mut_additional = MPackMembers {}
         if plus.count != counts.count {
             skipped += 1i64
@@ -529,9 +526,8 @@ pub fn object_stats_pages(root: str, build: str, lang: str, game_id: i64) -> Vec
     if !pypoe_blood.storage.index_data(root, paths.view_of(), mut mut_idx, 1i64) {
         fail RootError.Failure { message: "Cannot read object index." }
     }
-    let csd_names: Vec<str> = Vec.new<str>()
-    if first { csd_names.push("stat_descriptions.csd") } else { csd_names.push("stat_descriptions.csd") }
-    let renderer = if first { stat_renderer_new(true, root, lang, csd_names) } else { stat_renderer_new(false, root, lang, csd_names) }
+    let csd_names: Vec<str> = ["stat_descriptions.csd"]
+    let renderer = stat_renderer_new(first, root, lang, csd_names)
     let file = renderer.file
     for name_i in 0i64..2i64 {
         let stem = if first { if name_i == 0i64 { "Character" } else { "Monster" } } else if name_i == 0i64 { "character" } else { "monster" }

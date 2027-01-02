@@ -1,17 +1,5 @@
 namespace pypoe_blood.root
 
-fn sl_lookup_slots(
-    lookups: Quantifiers,
-    modifiers: str,
-    low: Vec<i64>,
-    high: Vec<i64>,
-    mut labels: Vec<pypoe_blood.game.StatLabel>,
-    mut bytes: str,
-    mut numeric: str,
-) -> str {
-    pypoe_blood.root.lookup_slots(lookups, modifiers, low, high, mut labels, mut bytes, mut numeric)
-}
-
 priv fn sl_stat_line(
     ctx: StatContext,
     group: i64,
@@ -55,7 +43,7 @@ priv fn sl_stat_line(
             if ctx.lookups.rules.lookup(part.clone()).is_some() { break true }
         } else { false }
         if has_lookup {
-            let lookup_err = sl_lookup_slots(ctx.lookups, rule.modifiers, low, high, mut labels, mut bytes, mut numeric)
+            let lookup_err = pypoe_blood.root.lookup_slots(ctx.lookups, rule.modifiers, low, high, mut labels, mut bytes, mut numeric)
             if lookup_err.len() > 0u64 { return "" }
         }
     }

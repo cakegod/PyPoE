@@ -18,6 +18,16 @@ pub fn DraftFields.contains(f: DraftFields, key: str) -> bool {
     false
 }
 
+pub fn field_pair(line: str) -> (str, str, bool) {
+    if line.len() == 0u64 || line.byte(0u64) != 124u8 { return ("", "", false) }
+    let body = p_trim(p_slice(line, 1u64, line.len()))
+    let eq = p_find(body, "=")
+    if eq <= 0i64 { return ("", "", false) }
+    let key = p_trim(p_slice(body, 0u64, eq.to_u64()))
+    if key.len() == 0u64 { return ("", "", false) }
+    (key, p_trim(p_slice(body, eq.to_u64() + 1u64, body.len())), true)
+}
+
 pub fn DraftFields.parse_fields(mut f: DraftFields, block: str) -> bool {
     f.names.clear()
     f.values.clear()
@@ -31,11 +41,8 @@ pub fn DraftFields.parse_fields(mut f: DraftFields, block: str) -> bool {
         }
         if line.starts_with("}}") { return f.names.len() > 0u64 }
         if line.len() == 0u64 || line.byte(0u64) != 124u8 { continue }
-        let eq = p_find(line, "=")
-        if eq <= 1i64 { return false }
-        let key = p_trim(p_slice(line, 1u64, eq.to_u64()))
-        let value = p_trim(p_slice(line, eq.to_u64() + 1u64, line.len()))
-        if key.len() == 0u64 { return false }
+        let (key, value, ok) = field_pair(line)
+        if !ok { return false }
         for i in 0u64..f.names.len() { if f.names[i] == key { return false } }
         f.names.push(key)
         f.values.push(value)
@@ -54,17 +61,9 @@ pub fn ItemDrafts.page(d: ItemDrafts, id: str) -> Option<str> {
 }
 
 fn p_block_id(block: str, field: str) -> str {
-    let lines = block.split("\n")
-    for raw in lines {
-        let line = raw.trim()
-        if line.starts_with("|") {
-            let body = p_trim(p_slice(line, 1u64, line.len()))
-            let eq = p_find(body, "=")
-            if eq > 0i64 {
-                let key = p_trim(p_slice(body, 0u64, eq.to_u64()))
-                if key == field { return p_trim(p_slice(body, eq.to_u64() + 1u64, body.len())) }
-            }
-        }
+    for raw in block.split("\n") {
+        let (key, value, ok) = field_pair(raw.trim())
+        if ok && key == field { return value }
     }
     ""
 }

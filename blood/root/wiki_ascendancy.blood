@@ -24,10 +24,6 @@ fn parse_version_part(text: str) -> i64 {
     value
 }
 
-fn wa_quote(value: str) -> str {
-    "''${value}''"
-}
-
 fn wa_flavour(raw: str) -> str {
     let out = ""
     let lines = raw.trim().split("\n")
@@ -35,7 +31,7 @@ fn wa_flavour(raw: str) -> str {
         if i > 0u64 { out.push("<br>") }
         out.push("${lines[i].trim()}")
     }
-    wa_quote(out)
+    "''${out}''"
 }
 
 pub fn wa_body(lua: bool, title: str, flavour: str) -> str {
@@ -73,14 +69,9 @@ pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
     let by_id = ids.len() > 0u64
     let terms = if by_id { ids.clone() } else { names.clone() }
     let lua = ci_opt(inv, "--format") == "lua"
-    let target_opt = ci_opt(inv, "--output")
-    let folder_opt = ci_opt(inv, "--output-dir")
-    let folder = folder_opt.len() > 0u64
-    let target = if folder { folder_opt.clone() } else if target_opt.len() > 0u64 { target_opt.clone() } else { "-" }
+    let (target, folder) = cmb_target(inv)
 
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
-    let found: Vec<bool> = Vec.new<bool>()
-    for _ in terms.clone() { found.push(false) }
     let missing = ""
     let rounds = if terms.len() > 0u64 { terms.len() } else { 1u64 }
     for n in 0u64..rounds {

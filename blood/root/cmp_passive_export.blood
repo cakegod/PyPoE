@@ -43,64 +43,15 @@ pub struct PassiveSelection {
     pub outcome: PassiveOutcome = PassiveOutcome.NoMatch,
 }
 fn passive_select_rows(t: pypoe_blood.game.Table, r: CmpRequest, rows: CmpRows) -> PassiveSelection {
-    let result: Vec<i64> = Vec.new<i64>(); let use_ids = r.ids.len() > 0u64
-    let terms = if use_ids { r.ids.clone() } else { r.names.clone() }
-    let key = if use_ids { "Id" } else { "Name" }
-    if terms.len() > 0u64 {
-        let mut_missing: str = ""
-        for term in terms {
-            let before = result.len(); let mut_found = false
-            for row in 0i64..t.count {
-                if cs_table_text(t, row, key) == term {
-                    mut_found = true
-                    if cs_filter_ok(r.filter, cs_table_text(t, row, "Id")) { result.push(row) }
-                    if use_ids { break }
-                }
-            }
-            if !mut_found || (r.game_id == 2i64 && before == result.len()) {
-                if mut_missing.len() > 0u64 { mut_missing.push(", ") }
-                mut_missing.push("'${term}'")
-            }
+    let selected = cmp_select_rows(t, "passive", r, rows, "Name", "Id")
+    if selected.1.len() > 0u64 {
+        if selected.1.starts_with("Invalid --") {
+            return PassiveSelection { rows: selected.0, outcome: PassiveOutcome.Usage { message: selected.1 } }
         }
-        if mut_missing.len() > 0u64 && result.len() > 0u64 {
-            return PassiveSelection { rows: result, outcome: PassiveOutcome.Failure { message: "No match for ${mut_missing}. Refusing a partial export." } }
-        }
-        if result.len() == 0u64 { return PassiveSelection { rows: result, outcome: PassiveOutcome.NoMatch } }
-        return PassiveSelection { rows: result, outcome: PassiveOutcome.Ok }
+        return PassiveSelection { rows: selected.0, outcome: PassiveOutcome.Failure { message: selected.1 } }
     }
-    let last = if rows.stop == 0i64 { t.count } else { std.num.min(rows.stop, t.count) }
-    let first = if rows.start < 0i64 { 0i64 } else { rows.start }
-    let domain_col = t.column("Domain"); let gen_col = t.column("GenerationType")
-    let mode_col = t.column("GameMode")
-    let mut_domain = if rows.domain.len() == 0u64 { 0i64 } else {
-        let found = cmp_mod_code(cmp_mod_domains(r.game_id == 1i64, ""), rows.domain)
-        if found < 0i64 { return PassiveSelection { rows: result, outcome: PassiveOutcome.Usage { message: "Invalid --domain: '${rows.domain}'" } } }
-        found
-    }
-    let mut_generation = if rows.generation.len() == 0u64 { 0i64 } else {
-        let found = cmp_mod_code(cmp_mod_generations(r.game_id == 1i64), rows.generation)
-        if found < 0i64 { return PassiveSelection { rows: result, outcome: PassiveOutcome.Usage { message: "Invalid --generation-type: '${rows.generation}'" } } }
-        found
-    }
-    let mut_mode = if rows.mode.len() == 0u64 { 0i64 } else {
-        let token = std.text.ascii_lower_str(rows.mode)
-        if token == "all" { 0i64 } else if token == "normal" { 1i64 } else if token == "ruthless" { 2i64 } else { return PassiveSelection { rows: result, outcome: PassiveOutcome.Usage { message: "Invalid --game-mode: '${rows.mode}'" } } }
-    }
-    let mut_row = first
-    while mut_row < last {
-        let mut_ok = true
-        if mut_domain > 0i64 && domain_col.size > 0i64 && cs_table_ref(t, mut_row, "Domain") != mut_domain { mut_ok = false }
-        if mut_ok && mut_generation > 0i64 && gen_col.size > 0i64 && cs_table_ref(t, mut_row, "GenerationType") != mut_generation { mut_ok = false }
-        if mut_ok && mut_mode > 0i64 && mode_col.size > 0i64 {
-            let mode_value = cs_table_ref(t, mut_row, "GameMode")
-            if mode_value != 0i64 && mode_value != mut_mode { mut_ok = false }
-        }
-        if mut_ok && !cs_filter_ok(r.filter, cs_table_text(t, mut_row, "Id")) { mut_ok = false }
-        if mut_ok { result.push(mut_row) }
-        mut_row += 1i64
-    }
-    let outcome = if result.len() == 0u64 { PassiveOutcome.NoMatch } else { PassiveOutcome.Ok }
-    PassiveSelection { rows: result, outcome: outcome }
+    let outcome = if selected.0.len() == 0u64 { PassiveOutcome.NoMatch } else { PassiveOutcome.Ok }
+    PassiveSelection { rows: selected.0, outcome: outcome }
 }
 pub fn passive_export_tables(
     root: str,

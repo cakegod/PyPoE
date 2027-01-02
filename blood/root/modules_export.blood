@@ -17,10 +17,6 @@ pub fn m_ref_at(t: pypoe_blood.game.Table, i: i64, key: str) -> i64 {
 }
 
 
-pub fn m_list_at(t: pypoe_blood.game.Table, i: i64, key: str) -> pypoe_blood.game.Cells fails { RootError } {
-    table_list_at(t, i, key)?
-}
-
 
 pub fn m_decimal_field(mut r: Rows, key: str, value: f64) {
     let text = "${value}"

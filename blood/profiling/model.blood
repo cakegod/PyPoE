@@ -229,12 +229,8 @@ pub fn each_record(text: str, kind: str, on_record: (str, str, Vec<str>) -> bool
         for i in 1u64..lines.len() {
             let line = p_trim(lines[i])
             if line.len() == 0u64 || line.byte(0u64) != 124u8 { continue }
-            let body = p_trim(p_slice(line, 1u64, line.len()))
-            let eq = p_find(body, "=")
-            if eq < 0i64 { return false }
-            let key = p_trim(p_slice(body, 0u64, eq.to_u64()))
-            let value = p_trim(p_slice(body, eq.to_u64() + 1u64, body.len()))
-            if key.len() == 0u64 { return false }
+            let (key, value, ok) = field_pair(line)
+            if !ok { return false }
             if key == "id" || key == "metadata_id" {
                 if id.len() > 0u64 { return false }
                 id = value

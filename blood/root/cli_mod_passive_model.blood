@@ -98,9 +98,6 @@ pub fn cmp_select_rows(
         if mut_missing.len() > 0u64 && result.len() > 0u64 {
             return (result, "No match for ${mut_missing}. Refusing a partial export.")
         }
-        if mut_missing.len() > 0u64 && result.len() == 0u64 {
-            return (result, "")
-        }
         return (result, "")
     }
     let last = if rows.stop == 0i64 { t.count } else { std.num.min(rows.stop, t.count) }

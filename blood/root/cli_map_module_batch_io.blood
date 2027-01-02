@@ -129,8 +129,6 @@ pub struct CmbBatch {
 
 pub fn cmb_load_titles(path: str, game_id: i64) -> (Map<str, bool>, str) needs { std.sys.Fs } {
     let titles: Map<str, bool> = Map.new<str, bool>()
-    let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
-    if !exists { return (titles, "Cannot read --wiki-titles $path") }
     let bytes = try { std.sys.Fs.read(path)? } catch {
         std.sys.IoError { .. } => return (titles, "Cannot read --wiki-titles $path")
     }
@@ -258,7 +256,6 @@ pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
     let notes = ""
     let all_manifest = ""
     let all_stream: Vec<u8> = Vec.new<u8>()
-    let total_failures: i64 = 0i64
     let worker = cmb_worker_new(target)
     let table_cache = cs_cache_new(root, effective_build, language, game_id)
     rl_out("PoE ${game_id} builder summary\nBuilder  Pages  New  Update  Blocked  Failures\n")
@@ -341,7 +338,6 @@ pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
             },
             .Rejected { job, message: _message } => {
                 failures += 1i64
-                total_failures += 1i64
                 complete = false
                 if fail_fast { stopped = true }
                 let elapsed = cmb_elapsed_text(std.perf.now_ns() - started)
@@ -352,7 +348,7 @@ pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys
             .Failed { message } => return rl_failure(message),
         }
     }
-    rl_out("TOTAL  ${worker.total_pages} pages, ${total_failures} failures\n")
+    rl_out("TOTAL  ${worker.total_pages} pages, ${failures} failures\n")
     if notes.len() > 0u64 { rl_out(notes) }
     if game_id == 2i64 { rl_out("For PoE 2 gems use pypoe gem export --all --output-dir gems.\n") }
     if !has_titles { rl_out("Created and updated are '-' because no --wiki-titles snapshot was supplied.\n") }

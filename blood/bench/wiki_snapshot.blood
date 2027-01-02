@@ -20,68 +20,75 @@ fn json_number(value: std.json.Value) -> i64 {
     value.as_i64().unwrap_or(0i64)
 }
 
+fn snapshot_revision(node: std.json.Value) -> i64 {
+    match node.get_view("revid") {
+        .Some(v) => json_number(v.clone()),
+        .None => match node.get_view("revision") {
+            .Some(v) => json_number(v.clone()),
+            .None => match node.get_view("revisions") {
+                .Some(revisions) => match revisions.clone() {
+                    .List { items } => if items.len() == 0u64 { 0i64 } else {
+                        match items.get(0u64).clone().get_view("revid") { .Some(v) => json_number(v.clone()), .None => 0i64 }
+                    },
+                    _ => 0i64,
+                },
+                .None => 0i64,
+            },
+        },
+    }
+}
+
+fn snapshot_content(node: std.json.Value) -> str {
+    match node.get_view("content") {
+        .Some(v) => json_text(v.clone()).unwrap_or(""),
+        .None => match node.get_view("revisions") {
+            .Some(revisions) => match revisions.clone() {
+                .List { items } => if items.len() == 0u64 { "" } else {
+                    let first = items.get(0u64).clone()
+                    match first.get_view("content") {
+                        .Some(v) => json_text(v.clone()).unwrap_or(""),
+                        .None => match first.get_view("slots") {
+                            .Some(slots) => match slots.clone().get_view("main") {
+                                .Some(main_) => match main_.clone().get_view("content") { .Some(v) => json_text(v.clone()).unwrap_or(""), .None => "" },
+                                .None => "",
+                            },
+                            .None => "",
+                        },
+                    }
+                },
+                _ => "",
+            },
+            .None => "",
+        },
+    }
+}
+
 fn snapshot_page(node: std.json.Value, mut out: Vec<SnapshotPage>) -> bool {
     match node {
         .Object { .. } => {
-            let title = match node.get_view("title") {
-                .Some(v) => json_text(v.clone()).unwrap_or(""),
-                .None => "",
-            }
-            let revision = match node.get_view("revid") {
-                .Some(v) => json_number(v.clone()),
-                .None => match node.get_view("revision") {
-                    .Some(v) => json_number(v.clone()),
-                    .None => match node.get_view("revisions") {
-                        .Some(revisions) => match revisions.clone() {
-                            .List { items } => {
-                                if items.len() == 0u64 { 0i64 }
-                                else {
-                                    let first = items.get(0u64).clone()
-                                    match first.get_view("revid") {
-                                        .Some(v) => json_number(v.clone()),
-                                        .None => 0i64,
-                                    }
-                                }
-                            },
-                            _ => 0i64,
-                        },
-                        .None => 0i64,
-                    },
-                },
-            }
-            let content = match node.get_view("content") {
-                .Some(v) => json_text(v.clone()).unwrap_or(""),
-                .None => match node.get_view("revisions") {
-                    .Some(revisions) => match revisions.clone() {
-                        .List { items } => {
-                            if items.len() == 0u64 { "" }
-                            else {
-                                let first = items.get(0u64).clone()
-                                match first.get_view("content") {
-                                    .Some(v) => json_text(v.clone()).unwrap_or(""),
-                                    .None => match first.get_view("slots") {
-                                        .Some(slots) => match slots.clone().get_view("main") {
-                                            .Some(main_) => match main_.clone().get_view("content") {
-                                                .Some(v) => json_text(v.clone()).unwrap_or(""),
-                                                .None => "",
-                                            },
-                                            .None => "",
-                                        },
-                                        .None => "",
-                                    },
-                                }
-                            }
-                        },
-                        _ => "",
-                    },
-                    .None => "",
-                },
-            }
+            let title = match node.get_view("title") { .Some(v) => json_text(v.clone()).unwrap_or(""), .None => "" }
+            let revision = snapshot_revision(node)
+            let content = snapshot_content(node)
             if revision > 0i64 { out.push(SnapshotPage { title, revision, content }) }
             true
         },
         _ => false,
     }
+}
+
+fn collect_pages(value: std.json.Value, mut pages: Vec<SnapshotPage>) -> bool {
+    let items = match value {
+        .List { items } => items,
+        .Object { keys, values } => {
+            if keys.len() != values.len() { return false }
+            values
+        },
+        _ => return false,
+    }
+    for i in 0u64..items.len() {
+        if !snapshot_page(items.get(i).clone(), mut pages) { return false }
+    }
+    true
 }
 
 /// Parse a MediaWiki API response. Accepts `query.pages` as an object map or
@@ -94,21 +101,9 @@ pub fn parse_wiki_snapshot(text: str) -> (Vec<SnapshotPage>, bool) {
         .None => root.clone(),
     }
     match holder.get_view("pages") {
-        .Some(value) => match value.clone() {
-            .List { items } => {
-                for i in 0u64..items.len() {
-                    if !snapshot_page(items.get(i).clone(), mut pages) { return (pages, false) }
-                }
-                (pages, pages.len() > 0u64)
-            },
-            .Object { keys, values } => {
-                if keys.len() != values.len() { return (pages, false) }
-                for i in 0u64..values.len() {
-                    if !snapshot_page(values.get(i).clone(), mut pages) { return (pages, false) }
-                }
-                (pages, pages.len() > 0u64)
-            },
-            _ => (pages, false),
+        .Some(value) => {
+            if !collect_pages(value.clone(), mut pages) { return (pages, false) }
+            (pages, pages.len() > 0u64)
         },
         .None => (pages, false),
     }

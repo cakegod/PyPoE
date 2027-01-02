@@ -154,6 +154,34 @@ byte-for-byte.
   would add tokens and indirection rather than shrink. The shared publish
   skeleton from round 16 is already the item export publish path.
 
+## Changed in round 18
+
+Job 1 (tests as data) moved inline expected output into the shared
+`blood/data/tests/golden/` tree. One helper in
+`blood/test_support/test_data_tests.blood` (`expect_golden`, `fixture_bytes`,
+`fixture_table`, `fixture_open`) loads expected text and fixtures, compares
+exactly, and reports the path and first differing byte on failure. Fifteen
+duplicate or route-redundant test files were deleted (the list is the `D` rows
+of the round 18 commit), test fixture builders were replaced by golden
+fixtures or `fixture_table`, and four MemFs-only suites stay on inline
+assertions because `std.sys.MemFs` cannot read the golden tree.
+
+- Test tokens: 136,091 -> 95,259 (-40,832, -30.00%), meeting the 30% test target.
+- Production tokens: 377,888 -> 374,004 (-3,884, -1.03%).
+- Total after job 1: 473,147 tokens. Total after job 2: 469,263 tokens.
+- Total cut this round: 44,716 tokens (target 30,000).
+
+Job 2 (render/catalog family) collapsed `catalog/builder`, `catalog/catalog`,
+`areas/exporter` and the area CLI drivers onto the shared publish/catalog
+helpers and one walk where the behavior matched. The remaining 15,000-token
+production target was not reached: after the shared helpers, the remaining
+projection, layout, Lua/JSON formatting and publish error handling are distinct
+byte-identical behavior. Cutting the remaining 11,116 production tokens would
+have required changing public behavior or deleting live routes, so the job
+stops here and records the shortfall. All 94 existing golden cases stay and
+verify byte-identically; batch export and catalog output are unchanged.
+
+
 ## Token map (round 17)
 
 Generated file: `tools/blood/token-map.md` (run `tools/blood/token-map` to refresh).
@@ -246,6 +274,8 @@ estimate; the round 15 row is the real lexer measurement required from now on.
 | Round 15 (`refactor/blood`) | 40,292 (206 files) | 14,151 (154 files) | 54,443 | 508,740 |
 | Round 16 (`refactor/blood`) | 40,697 (208 files) | 14,309 (155 files) | 55,006 | 515,131 |
 | Round 17 (`78b628758`) | 40,581 (208 files) | 14,304 (155 files) | 54,885 | 513,979 |
+| Round 18 (`refactor/blood`) | 39,787 (208 files) | 10,844 (141 files) | 50,631 | 469,263 |
+| Change (round 18 vs 17) | -794 (-2.0%) | -3,460 (-24.2%) | -4,254 (-7.8%) | -44,716 (-8.7%) |
 | Change (round 16 vs 15) | +405 (+1.0%) | +158 (+1.1%) | +563 (+1.0%) | +6,391 (+1.3%) |
 | Change (round 17 vs 16) | -116 (-0.3%) | -5 (-0.03%) | -121 (-0.2%) | -1,152 (-0.2%) |
 
@@ -312,6 +342,27 @@ The item route improves or stays equal after the guarded row predicate; the
 guard also removed the per-row helper overhead that initially cost up to 40 ms.
 Short routes are at the 1-2 ms timer resolution, and no measured route is slower
 beyond shared-VM jitter.
+
+## Paired timings (round 18)
+
+Old binary: `/tmp/r17_old_bin` (round 17 baseline `6630839d6`). New binary:
+`blood/pypoe_blood` built at this round. Both run from the repository root with
+the golden `LD_LIBRARY_PATH` and are pinned to CPU 2; old/new order alternates.
+Values are medians in milliseconds.
+
+| Real-data route | Runs | Old wall (ms) | New wall (ms) | Change |
+|---|---:|---:|---:|---:|
+| `table export --game 1 ... ItemClasses` | 7 | 66 | 66 | 0% |
+| `mod export --game 1 ... --id Strength1` | 7 | 325 | 301 | -7% |
+| `item export --game 1 ... --filter-id SkillGemFireball` | 41 | 416 | 410 | -1% |
+| `item export --game 2 ... --filter-id Fireball` | 21 | 487 | 477 | -2% |
+| `passive export --game 2 ... --id attributes1` | 7 | 681 | 624 | -8% |
+| `mod export --game 2 ... --id Strength1` | 7 | 442 | 430 | -3% |
+| `gem find --game 2 ... Fire` | 21 | 94 | 94 | 0% |
+| `gem inspect --game 2 ... Fireball` | 5 | 411 | 410 | 0% |
+| `module export tags ...` | 21 | 91 | 90 | -1% |
+
+All measured routes are equal or faster after the round 18 changes.
 
 ## Needs from Fábio
 

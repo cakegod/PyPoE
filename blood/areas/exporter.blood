@@ -1,772 +1,436 @@
 namespace pypoe_blood.areas
-pub enum AreaError {
-    NoMatchingExport { message: str }
-    InvalidRequest { message: str }
-    PartialExport { message: str }
-}
-pub struct AreaSkip {
-    pub label: str
-    pub reason: str
-}
-pub struct AreaPage {
-    pub id: str
-    pub body: str
-    pub hold: str
-    pub lua: bool
-}
-pub struct AreaExport {
-    pub pages: Vec<AreaPage> = Vec.new<AreaPage>()
-    pub skipped: Vec<AreaSkip> = Vec.new<AreaSkip>()
-    pub skips: i64 = 0i64
-}
-pub struct AreaDrafts {
-    pub labels: Vec<str> = Vec.new<str>()
-    pub bodies: Vec<str> = Vec.new<str>()
-}
-pub struct AreaBatch {
-    pub directory: str
-    pub offset: i64
-    pub pages: i64 = 0i64
-    pub held: i64 = 0i64
-    pub local: i64 = 0i64
-    pub stream: str = ""
-    pub manifest: str = ""
-}
+pub enum AreaError { NoMatchingExport { message: str }, InvalidRequest { message: str }, PartialExport { message: str } }
+pub struct AreaSkip { pub label: str, pub reason: str }
+pub struct AreaPage { pub id: str, pub body: str, pub hold: str, pub lua: bool }
+pub struct AreaExport { pub pages: Vec<AreaPage> = Vec.new<AreaPage>(), pub skipped: Vec<AreaSkip> = Vec.new<AreaSkip>(), pub skips: i64 = 0i64 }
 pub struct AreaRequest {
-    pub game_id: i64 = 1i64
-    pub ids: Vec<str> = Vec.new<str>()
-    pub names: Vec<str> = Vec.new<str>()
-    pub filter: str = ""
-    pub start: i64 = 0i64
-    pub stop: i64 = 0i64
-    pub every: bool = false
+    pub game_id: i64 = 1i64, pub ids: Vec<str> = Vec.new<str>(), pub names: Vec<str> = Vec.new<str>(),
+    pub filter: str = "", pub start: i64 = 0i64, pub stop: i64 = 0i64, pub every: bool = false,
 }
 pub struct AreaFlavour {
-    pub bytes: Vec<u8> = Vec.new<u8>()
-    pub first: Map<i64, str> = Map.new<i64, str>()
-    pub conflict: Map<i64, bool> = Map.new<i64, bool>()
+    pub bytes: Vec<u8> = Vec.new<u8>(), pub first: Map<i64, str> = Map.new<i64, str>(),
+    pub conflict: Map<i64, bool> = Map.new<i64, bool>(),
 }
-const AREA2_SCENES: str = "NULL TN_WorldMap CharacterSelect G_login GallowsLoginFilming BlackTest Design Design_Lite Programming Programming_Lite CurrentTown G1_WorldMap G2_WorldMap G3_WorldMap G4_WorldMap G5_WorldMap G6_WorldMap"
-const AREA2_UNRELEASED: str = "G1_10 G2_3s G2_8a G2_11 G3_15 G4_6 G4_9_ G4_12 G4_14"
-const AREA1_SKIP: str = "NULL AncestralTrialTest AnyAfflictionEndgameArea AnyCorruptedSideArea AnyUberTabTrial BetrayalTest BlackTest CharacterSelect Delve_Empty Design DGRMulti GuildHideout__ HideoutTencentApocalypse HideoutYaochi InvasionBoss Kitavafilming PersonalHideout PetFlats Programming Programming_Lite TGRMulti VFXTest"
-fn ar_words_has(list: str, value: str) -> bool {
-    for word in list.split(" ") {
-        if word == value { return true }
-    }
-    false
-}
-
-fn ar_visible(name: str) -> bool {
-    name.len() > 0u64 && !name.starts_with("[DNT") && !name.starts_with("[UNUSED")
-}
-
-fn ar_add_issue(mut hold: str, reason: str) {
-    if hold.len() > 0u64 { hold.push(". ") }
-    hold.push(reason)
-}
-
-fn ar_push_repeat(mut out: str, c: u8, n: i64) {
-    let count = if n < 0i64 { 0i64 } else { n }
-    for _i in 0i64..count { std.text.push_scalar(mut out, c.to_u32()) }
-}
-
-fn ar_push_byte(mut out: str, c: u8) {
-    std.text.push_scalar(mut out, c.to_u32())
-}
-
-pub fn area_filename(value: str) -> str {
-    let raw: str = ""
-    let bad = "<>:\"/\\|?*"
-    for i in 0u64..value.len() {
-        let c = value.byte(i)
-        if c < 32u8 || bad.contains("${std.text.from_utf8_lossy([c])}") {
-            raw.push("_")
-        } else {
-            ar_push_byte(mut raw, c)
-        }
-    }
-    let mut_start: u64 = 0u64
-    while mut_start < raw.len() && (raw.byte(mut_start) == 32u8 || raw.byte(mut_start) == 46u8) { mut_start += 1u64 }
-    let mut_end: u64 = raw.len()
-    while mut_end > mut_start && (raw.byte(mut_end - 1u64) == 32u8 || raw.byte(mut_end - 1u64) == 46u8) { mut_end -= 1u64 }
-    if mut_start < mut_end { "${raw[mut_start..mut_end]}" } else { "draft" }
-}
-
-fn ar_lua_quote(mut out: str, value: str) {
-    let hex = "0123456789abcdef"
-    out.push("\"")
-    for i in 0u64..value.len() {
-        let c = value.byte(i)
+const s2: str = "NULL TN_WorldMap CharacterSelect G_login GallowsLoginFilming BlackTest Design Design_Lite Programming Programming_Lite CurrentTown G1_WorldMap G2_WorldMap G3_WorldMap G4_WorldMap G5_WorldMap G6_WorldMap"
+const u2: str = "G1_10 G2_3s G2_8a G2_11 G3_15 G4_6 G4_9_ G4_12 G4_14"
+const s1: str = "NULL AncestralTrialTest AnyAfflictionEndgameArea AnyCorruptedSideArea AnyUberTabTrial BetrayalTest BlackTest CharacterSelect Delve_Empty Design DGRMulti GuildHideout__ HideoutTencentApocalypse HideoutYaochi InvasionBoss Kitavafilming PersonalHideout PetFlats Programming Programming_Lite TGRMulti VFXTest"
+fn wh(l: str, v: str) -> bool { l.split(" ").contains(v) }
+fn vis(n: str) -> bool { n.len() > 0u64 && !n.starts_with("[DNT") && !n.starts_with("[UNUSED") }
+fn isu(mut h: str, r: str) { if h.len() > 0u64 { h.push(". ") }; h.push(r) }
+fn pb(mut o: str, c: u8) { std.text.push_scalar(mut o, c.to_u32()) }
+pub fn area_filename(v: str) -> str { pypoe_blood.cli.cs_filename_trim(v) }
+fn lq(mut o: str, v: str) {
+    let hx = "0123456789abcdef"
+    o.push("\"")
+    for i in 0u64..v.len() {
+        let c = v.byte(i)
         if c == 34u8 || c == 92u8 || c < 32u8 || c == 127u8 {
-            out.push("\\")
-            ar_push_byte(mut out, hex.byte((c / 16u8).to_u64()))
-            ar_push_byte(mut out, hex.byte((c % 16u8).to_u64()))
-        } else {
-            ar_push_byte(mut out, c)
-        }
+            o.push("\\")
+            pb(mut o, hx.byte((c / 16u8).to_u64()))
+            pb(mut o, hx.byte((c % 16u8).to_u64()))
+        } else { pb(mut o, c) }
     }
-    out.push("\"")
+    o.push("\"")
 }
-
-fn ar_lua_field(mut out: str, key: str, value: str) {
-    out.push("    [")
-    ar_lua_quote(mut out, key)
-    out.push("] = ")
-    ar_lua_quote(mut out, value)
-    out.push(",\n")
+fn lf(mut o: str, k: str, v: str) { o.push("    ["); lq(mut o, k); o.push("] = "); lq(mut o, v); o.push(",\n") }
+fn em(mut b: str, l: bool, k: str, v: str) {
+    if l { lf(mut b, k, v); return }
+    b.push("|$k${if 33i64 > k.len().to_i64() { " ".repeat((33u64 - k.len())) } else { "" }}=")
+    if !v.starts_with("\n") { b.push(" ") }
+    if !v.contains("{{") && !v.contains("[[") {
+        for i in 0u64..v.len() { let c = v.byte(i); if c == 124u8 { b.push("{{!}}") } else { pb(mut b, c) } }
+    } else { b.push(v) }
+    b.push("\n")
 }
-
-fn area_emit(mut body: str, lua: bool, key: str, value: str) {
-    if lua { ar_lua_field(mut body, key, value); return }
-    body.push("|")
-    body.push(key)
-    ar_push_repeat(mut body, 32u8, 33i64 - key.len().to_i64())
-    body.push("=")
-    if !value.starts_with("\n") { body.push(" ") }
-    if !value.contains("{{") && !value.contains("[[") {
-        for i in 0u64..value.len() {
-            let c = value.byte(i)
-            if c == 124u8 { body.push("{{!}}") } else { ar_push_byte(mut body, c) }
-        }
-    } else {
-        body.push(value)
-    }
-    body.push("\n")
+fn bd(l: bool) -> str { if l { "return {\n" } else { "{{Area\n" } }
+fn fnsh(mut b: str, l: bool) { if l { b.push("}") } else { b.push("}}") } }
+fn pr(mut o: str, v: str) {
+    let dq = v.contains("'") && !v.contains("\"")
+    let q = if dq { "\"" } else { "'" }
+    let x = v.replace("\\", "\\\\")
+    let y = if dq { x.replace("\"", "\\\"") } else { x.replace("'", "\\'") }
+    o.push(q)
+    o.push(y.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t"))
+    o.push(q)
 }
-
-fn area_body(lua: bool) -> str {
-    if lua { "return {\n" } else { "{{Area\n" }
-}
-
-fn area_finish(mut body: str, lua: bool) {
-    if lua { body.push("}") } else { body.push("}}") }
-}
-
-fn ar_py_repr(mut out: str, value: str) {
-    let single = value.contains("'")
-    let double = value.contains("\"")
-    let quote: u8 = if single && !double { 34u8 } else { 39u8 }
-    ar_push_byte(mut out, quote)
-    for i in 0u64..value.len() {
-        let c = value.byte(i)
-        if c == quote || c == 92u8 {
-            out.push("\\")
-            ar_push_byte(mut out, c)
-        } else if c == 10u8 { out.push("\\n")
-        } else if c == 13u8 { out.push("\\r")
-        } else if c == 9u8 { out.push("\\t")
-        } else {
-            ar_push_byte(mut out, c)
-        }
-    }
-    ar_push_byte(mut out, quote)
-}
-
-fn ar_json_escape(mut out: str, value: str) {
-    for i in 0u64..value.len() {
-        let c = value.byte(i)
-        if c == 34u8 { out.push("\\\"")
-        } else if c == 92u8 { out.push("\\\\")
-        } else if c == 10u8 { out.push("\\n")
-        } else if c == 13u8 { out.push("\\r")
-        } else if c == 9u8 { out.push("\\t")
-        } else { ar_push_byte(mut out, c) }
-    }
-}
-
-fn ar_title(id: str) -> str {
-    let out: str = "Area:"
-    for i in 0u64..id.len() {
-        let c = id.byte(i)
-        if c == 95u8 { out.push("~") } else { ar_push_byte(mut out, c) }
-    }
-    out
-}
-
-// zero-padded sequence file name, and one JSON manifest line per page.
-pub fn area_add_batch_page(mut job: AreaBatch, id: str, body: str, hold: str, lua: bool) {
-    job.pages += 1i64
-    if hold.len() > 0u64 { job.held += 1i64 } else { job.local += 1i64 }
-    let _ = lua
-    let number = job.offset + job.pages
-    let num_text = "${number}"
-    let zeros = 5u64 - num_text.len()
-    let seq = if zeros > 5u64 { "${num_text}" } else {
-        let pad: str = ""
-        for _i in 0u64..zeros { pad.push("0") }
-        "${pad}${num_text}"
-    }
-    let title = ar_title(id)
-    let file = "${seq}_Area_${id}.wiki"
-    job.manifest.push("{\"title\": \"")
-    ar_json_escape(mut job.manifest, title)
-    job.manifest.push("\", \"file\": \"")
-    ar_json_escape(mut job.manifest, file)
-    job.manifest.push("\", \"text_bytes\": ${body.len()}, \"review\": \"")
-    ar_json_escape(mut job.manifest, hold)
-    job.manifest.push("\"}\n")
-    job.stream.push("${title}\t${file}\t${body.len()}\n")
-}
-
-pub fn ar_text_opt_pub(t: pypoe_blood.game.Table, row: i64, name: str) -> (str, bool) {
-    ar_text_opt(t, row, name)
-}
-
-fn ar_text_opt(t: pypoe_blood.game.Table, row: i64, name: str) -> (str, bool) {
-    if row < 0i64 || row >= t.count { return ("", false) }
-    let col = t.column(name)
-    if col.size <= 0i64 { return ("", false) }
-    let c = t.cells(row, col)
-    if c.count == 0i64 || c.missing(0i64) { return ("", false) }
-    let value = t.text(row, col)
-    if !value.1 { return ("", false) }
-    (value.0, true)
-}
-
-fn ar_int(t: pypoe_blood.game.Table, row: i64, name: str) -> (i64, bool) {
-    if row < 0i64 || row >= t.count { return (0i64, false) }
-    let col = t.column(name)
-    if col.size <= 0i64 { return (0i64, false) }
-    let c = t.cells(row, col)
-    if c.count == 0i64 || c.missing(0i64) { return (0i64, false) }
-    (c.integer(0i64), true)
-}
-
-fn ar_flag(t: pypoe_blood.game.Table, row: i64, name: str) -> bool {
-    let value = ar_int(t, row, name)
-    value.1 && value.0 != 0i64
-}
-
-fn ar_ref(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
-    if row < 0i64 || row >= t.count { return -1i64 }
-    let col = t.column(name)
-    if col.size <= 0i64 { return -1i64 }
-    let c = t.cells(row, col)
-    if c.count == 0i64 || c.missing(0i64) { return -1i64 }
-    c.integer(0i64)
-}
-
-fn ar_append_ref_ids(t: pypoe_blood.game.Table, row: i64, name: str, target: pypoe_blood.game.Table, skip: str, distinct: bool, mut out: str) -> bool {
-    let col = t.column(name)
-    if col.size <= 0i64 { return false }
-    let refs = t.list(row, col)
-    if !refs.1 || refs.0.count == 0i64 { return false }
-    let seen_bytes: Vec<u8> = Vec.new<u8>()
+fn tx(t: pypoe_blood.game.Table, r: i64, n: str) -> (str, bool) { pypoe_blood.cli.cs_text_at(t, r, n) }
+fn iv(t: pypoe_blood.game.Table, r: i64, n: str) -> (i64, bool) { pypoe_blood.cli.cs_int_at(t, r, n) }
+fn ifg(t: pypoe_blood.game.Table, r: i64, n: str) -> bool { let v = iv(t, r, n); v.1 && v.0 != 0i64 }
+fn rf(t: pypoe_blood.game.Table, r: i64, n: str) -> i64 { pypoe_blood.cli.cs_ref_at(t, r, n) }
+fn arf(t: pypoe_blood.game.Table, r: i64, n: str, tg: pypoe_blood.game.Table, skip: str, d: bool, mut o: str) -> bool {
+    let c = t.column(n)
+    if c.size <= 0i64 { return false }
+    let rs = t.list(r, c)
+    if !rs.1 || rs.0.count == 0i64 { return false }
     let seen: Vec<str> = Vec.new<str>()
-    let id_col = target.column("Id")
-    for j in 0i64..refs.0.count {
-        if refs.0.missing(j) { continue }
-        let idx = refs.0.integer(j)
-        if idx < 0i64 || idx >= target.count { continue }
-        let id_result = ar_text_opt(target, idx, id_col.name)
-        if !id_result.1 { continue }
-        let id = id_result.0
-        if skip.len() > 0u64 && ar_words_has(skip, id) { continue }
-        if distinct {
-            let mut_already = for old in seen { if old == id { break true } } else { false }
-            if mut_already { continue }
-            let at = seen_bytes.len()
-            seen_bytes.push_bytes(std.bytes.of_str(id).view_of())
-            seen.push(std.text.from_utf8_lossy(seen_bytes.view_of()[at..]))
+    let ic = tg.column("Id")
+    for j in 0i64..rs.0.count {
+        if rs.0.missing(j) { continue }
+        let ix = rs.0.integer(j)
+        if ix < 0i64 || ix >= tg.count { continue }
+        let idr = tx(tg, ix, ic.name)
+        if !idr.1 { continue }
+        let id = idr.0
+        if skip.len() > 0u64 && wh(skip, id) { continue }
+        if d {
+            if seen.contains(id.clone()) { continue }
+            seen.push(id.clone())
         }
-        if out.len() > 0u64 { out.push(", ") }
-        out.push(id)
+        if o.len() > 0u64 { o.push(", ") }
+        o.push(id)
     }
     true
 }
-
-fn ar_ref_id(t: pypoe_blood.game.Table, row: i64, name: str, target: pypoe_blood.game.Table) -> (str, bool) {
-    let idx = ar_ref(t, row, name)
-    if idx < 0i64 || idx >= target.count { return ("", false) }
-    let id_result = ar_text_opt(target, idx, "Id")
-    if !id_result.1 { return ("", false) }
-    (id_result.0, true)
+fn rid(t: pypoe_blood.game.Table, r: i64, n: str, tg: pypoe_blood.game.Table) -> (str, bool) {
+    let ix = rf(t, r, n)
+    if ix < 0i64 || ix >= tg.count { return ("", false) }
+    let v = tx(tg, ix, "Id")
+    if !v.1 { return ("", false) }
+    (v.0, true)
 }
-
-fn ar_strip_loading(value: str) -> str {
-    let first: str = ""
-    let prefix = "Art/Textures/Interface/LoadingImages/"
-    let mut_at: u64 = 0u64
-    while mut_at < value.len() {
-        let tail = value[mut_at..]
-        let at = tail.find(prefix) catch { std.NotFound { .. } => u64.MAX }
-        if at == u64.MAX {
-            first.push(tail)
-            break
-        }
-        first.push(tail[0u64..at])
-        mut_at += at + prefix.len()
-    }
-    let out: str = ""
-    let mut_dds: u64 = 0u64
-    while mut_dds < first.len() {
-        let tail = first[mut_dds..]
-        let at = tail.find(".dds") catch { std.NotFound { .. } => u64.MAX }
-        if at == u64.MAX {
-            out.push(tail)
-            break
-        }
-        out.push(tail[0u64..at])
-        mut_dds += at + 4u64
-    }
-    out
+fn sl(v: str) -> str { v.replace("Art/Textures/Interface/LoadingImages/", "").replace(".dds", "") }
+fn ld(t: pypoe_blood.game.Table, r: i64) -> (str, bool) {
+    let c = t.column("LoadingScreens")
+    if c.size <= 0i64 { return ("", false) }
+    let v = t.list(r, c)
+    if !v.1 || v.0.count == 0i64 { return ("", false) }
+    if v.0.kind != pypoe_blood.game.Kind.Text { return ("", true) }
+    let x = t.string_at(v.0.integer(0i64))
+    if !x.1 { return ("", true) }
+    (sl(x.0), true)
 }
-
-fn ar_loading(t: pypoe_blood.game.Table, row: i64) -> (str, bool) {
-    let col = t.column("LoadingScreens")
-    if col.size <= 0i64 { return ("", false) }
-    let values = t.list(row, col)
-    if !values.1 || values.0.count == 0i64 { return ("", false) }
-    if values.0.kind != pypoe_blood.game.Kind.Text { return ("", true) }
-    let text_result = t.string_at(values.0.integer(0i64))
-    if !text_result.1 { return ("", true) }
-    (ar_strip_loading(text_result.0), true)
-}
-
-fn ar_format_lines(text: str) -> str {
-    let out: str = ""
-    for i in 0u64..text.len() {
-        let c = text.byte(i)
-        if c == 13u8 { continue }
-        if c == 10u8 { out.push("<br>") } else { ar_push_byte(mut out, c) }
+fn fls(t: str) -> str { t.replace("\r", "").replace("\n", "<br>") }
+pub fn area2_status(a: pypoe_blood.game.Table, pl: Vec<bool>, r: i64) -> (i64, str, str) {
+    let k = tx(a, r, "Id").0
+    let n = tx(a, r, "Name").0
+    if wh(s2, k) { return (2i64, "", "") }
+    if k.len() == 0u64 || n.len() == 0u64 {
+        let l = if k.len() > 0u64 { k } else if n.len() > 0u64 { n } else { "?" }
+        return (1i64, l, "Missing area ID or name")
     }
-    out
-}
-
-// Status: 2 means silent skip, 1 means skipped with a reason, 0 means export.
-pub fn area2_status(areas: pypoe_blood.game.Table, playable: Vec<bool>, row: i64) -> (i64, str, str) {
-    let key_result = ar_text_opt(areas, row, "Id")
-    let name_result = ar_text_opt(areas, row, "Name")
-    let key = key_result.0
-    let name = name_result.0
-    if ar_words_has(AREA2_SCENES, key) { return (2i64, "", "") }
-    if key.len() == 0u64 || name.len() == 0u64 {
-        let label = if key.len() > 0u64 { key } else if name.len() > 0u64 { name } else { "?" }
-        return (1i64, label, "Missing area ID or name")
-    }
-    if playable[row.to_u64()] { return (0i64, "", "") }
-    if ar_visible(name) { return (1i64, key, "Unverified or disabled area") }
+    if pl[r.to_u64()] { return (0i64, "", "") }
+    if vis(n) { return (1i64, k, "Unverified or disabled area") }
     (2i64, "", "")
 }
-
-fn ar2_never_flag(areas: pypoe_blood.game.Table, flags: pypoe_blood.game.Table, row: i64) -> bool {
-    let col = areas.column("RequiredFlags")
-    if col.size <= 0i64 { return false }
-    let refs = areas.list(row, col)
-    if !refs.1 { return false }
-    for j in 0i64..refs.0.count {
-        if refs.0.missing(j) { continue }
-        let idx = refs.0.integer(j)
-        if idx < 0i64 || idx >= flags.count { continue }
-        let id_result = ar_text_opt(flags, idx, "Id")
-        if id_result.1 && id_result.0 == "NEVER_SET" { return true }
+fn nf(a: pypoe_blood.game.Table, f: pypoe_blood.game.Table, r: i64) -> bool {
+    let c = a.column("RequiredFlags")
+    if c.size <= 0i64 { return false }
+    let rs = a.list(r, c)
+    if !rs.1 { return false }
+    for j in 0i64..rs.0.count {
+        if rs.0.missing(j) { continue }
+        let ix = rs.0.integer(j)
+        if ix < 0i64 || ix >= f.count { continue }
+        let id = tx(f, ix, "Id")
+        if id.1 && id.0 == "NEVER_SET" { return true }
     }
     false
 }
-
-pub fn area2_playable(areas: pypoe_blood.game.Table, flags: pypoe_blood.game.Table, row: i64) -> bool {
-    let key_result = ar_text_opt(areas, row, "Id")
-    let name_result = ar_text_opt(areas, row, "Name")
-    if ar_words_has(AREA2_SCENES, key_result.0) || ar_words_has(AREA2_UNRELEASED, key_result.0) { return false }
-    if !ar_visible(name_result.0) { return false }
-    !ar2_never_flag(areas, flags, row)
+pub fn area2_playable(a: pypoe_blood.game.Table, f: pypoe_blood.game.Table, r: i64) -> bool {
+    let k = tx(a, r, "Id").0
+    let n = tx(a, r, "Name").0
+    if wh(s2, k) || wh(u2, k) { return false }
+    if !vis(n) { return false }
+    !nf(a, f, r)
 }
-
-fn area2_add_flavour(mut f: AreaFlavour, area_row: i64, text: str) {
-    if text.len() == 0u64 { return }
-    let first = f.first.lookup(area_row)
-    if first.is_none() {
+fn af(mut f: AreaFlavour, r: i64, t: str) {
+    if t.len() == 0u64 { return }
+    let x = f.first.lookup(r)
+    if x.is_none() {
         let at = f.bytes.len()
-        f.bytes.push_bytes(std.bytes.of_str(text).view_of())
-        f.first.insert(area_row, std.text.from_utf8_lossy(f.bytes.view_of()[at..]))
-    } else if first.unwrap_or("") != text {
-        f.conflict.insert(area_row, true)
-    }
+        f.bytes.push_bytes(std.bytes.of_str(t).view_of())
+        f.first.insert(r, std.text.from_utf8_lossy(f.bytes.view_of()[at..]))
+    } else if x.unwrap_or("") != t { f.conflict.insert(r, true) }
 }
-
-pub fn area2_flavour(areas: pypoe_blood.game.Table, pins: pypoe_blood.game.Table, endgame: pypoe_blood.game.Table, mut f: AreaFlavour) {
-    let pin_col = pins.column("WorldAreasKeys")
-    for row in 0i64..pins.count {
-        let flavour = ar_text_opt(pins, row, "FlavourText")
-        if !flavour.1 || flavour.0.len() == 0u64 || pin_col.size <= 0i64 { continue }
-        let refs = pins.list(row, pin_col)
-        if !refs.1 { continue }
-        for j in 0i64..refs.0.count {
-            if refs.0.missing(j) { continue }
-            let idx = refs.0.integer(j)
-            if idx < 0i64 || idx >= areas.count { continue }
-            area2_add_flavour(mut f, idx, flavour.0)
+pub fn area2_flavour(a: pypoe_blood.game.Table, p: pypoe_blood.game.Table, e: pypoe_blood.game.Table, mut f: AreaFlavour) {
+    let pc = p.column("WorldAreasKeys")
+    for r in 0i64..p.count {
+        let ft = tx(p, r, "FlavourText")
+        if !ft.1 || ft.0.len() == 0u64 || pc.size <= 0i64 { continue }
+        let rs = p.list(r, pc)
+        if !rs.1 { continue }
+        for j in 0i64..rs.0.count {
+            if rs.0.missing(j) { continue }
+            let ix = rs.0.integer(j)
+            if ix < 0i64 || ix >= a.count { continue }
+            af(mut f, ix, ft.0)
         }
     }
-    for row in 0i64..endgame.count {
-        let idx = ar_ref(endgame, row, "WorldArea")
-        if idx < 0i64 || idx >= areas.count { continue }
-        let flavour = ar_text_opt(endgame, row, "FlavourText")
-        if flavour.1 { area2_add_flavour(mut f, idx, flavour.0) }
+    for r in 0i64..e.count {
+        let ix = rf(e, r, "WorldArea")
+        if ix < 0i64 || ix >= a.count { continue }
+        let ft = tx(e, r, "FlavourText")
+        if ft.1 { af(mut f, ix, ft.0) }
     }
 }
-
-priv fn ar_emit_list(mut body: str, lua: bool, key: str, t: pypoe_blood.game.Table, row: i64, name: str, target: pypoe_blood.game.Table, distinct: bool) {
-    let value: str = ""
-    if ar_append_ref_ids(t, row, name, target, "", distinct, mut value) { area_emit(mut body, lua, key, value) }
+fn el(mut b: str, l: bool, k: str, t: pypoe_blood.game.Table, r: i64, n: str, tg: pypoe_blood.game.Table, d: i64) {
+    let v = ""
+    if arf(t, r, n, tg, "", d != 0i64, mut v) { em(mut b, l, k, v) }
 }
-
-fn ar_emit_header(mut body: str, lua: bool, areas: pypoe_blood.game.Table, row: i64, key: str) {
-    area_emit(mut body, lua, "id", key)
-    let name = ar_text_opt(areas, row, "Name")
-    if name.1 && name.0.len() > 0u64 { area_emit(mut body, lua, "name", name.0) }
-    let act = ar_int(areas, row, "Act")
-    if act.1 { area_emit(mut body, lua, "act", "${act.0}") }
-    let level = ar_int(areas, row, "AreaLevel")
-    if level.1 && level.0 > 0i64 { area_emit(mut body, lua, "area_level", "${level.0}") }
-    let max_level = ar_int(areas, row, "MaxLevel")
-    if max_level.1 && max_level.0 < 100i64 { area_emit(mut body, lua, "level_restriction_max", "${max_level.0}") }
+fn hd(mut b: str, l: bool, a: pypoe_blood.game.Table, r: i64, k: str) {
+    em(mut b, l, "id", k)
+    let n = tx(a, r, "Name")
+    if n.1 && n.0.len() > 0u64 { em(mut b, l, "name", n.0) }
+    let c = iv(a, r, "Act")
+    if c.1 { em(mut b, l, "act", "${c.0}") }
+    let lv = iv(a, r, "AreaLevel")
+    if lv.1 && lv.0 > 0i64 { em(mut b, l, "area_level", "${lv.0}") }
+    let ml = iv(a, r, "MaxLevel")
+    if ml.1 && ml.0 < 100i64 { em(mut b, l, "level_restriction_max", "${ml.0}") }
 }
-
+fn flags(mut b: str, l: bool, a: pypoe_blood.game.Table, r: i64, pairs: Vec<(str, str)>) {
+    for p in pairs { if ifg(a, r, p.0) { em(mut b, l, p.1, "True") } }
+}
 pub fn area2_page(
-    areas: pypoe_blood.game.Table, tags: pypoe_blood.game.Table, mods: pypoe_blood.game.Table, monsters: pypoe_blood.game.Table,
-    playable: Vec<bool>, flavour: AreaFlavour, row: i64, lua: bool,
+    a: pypoe_blood.game.Table, tags: pypoe_blood.game.Table, mods: pypoe_blood.game.Table, mons: pypoe_blood.game.Table,
+    pl: Vec<bool>, fl: AreaFlavour, r: i64, l: bool,
 ) -> AreaPage {
-    let body = area_body(lua)
-    let hold: str = ""
-    let key = ar_text_opt(areas, row, "Id").0
-    ar_emit_header(mut body, lua, areas, row, key)
-    ar_emit_list(mut body, lua, "tags", areas, row, "Tags", tags, false)
-    let loading = ar_loading(areas, row)
-    if loading.1 { area_emit(mut body, lua, "loading_screen", loading.0) }
-    let parent = ar_ref_id(areas, row, "ParentTown", areas)
-    if parent.1 { area_emit(mut body, lua, "parent_area_id", parent.0) }
-    ar_emit_list(mut body, lua, "modifier_ids", areas, row, "AreaMods", mods, false)
-    ar_emit_list(mut body, lua, "boss_monster_ids", areas, row, "Bosses_MonsterVarietiesKeys", monsters, true)
-    if ar_flag(areas, row, "IsMapArea") { area_emit(mut body, lua, "is_map_area", "True") }
-    if ar_flag(areas, row, "IsUniqueMapArea") { area_emit(mut body, lua, "is_unique_map_area", "True") }
-    if ar_flag(areas, row, "IsTown") { area_emit(mut body, lua, "is_town_area", "True") }
-    if ar_flag(areas, row, "IsHideout") { area_emit(mut body, lua, "is_hideout_area", "True") }
-    if ar_flag(areas, row, "HasWaypoint") { area_emit(mut body, lua, "has_waypoint", "True") }
-
-    let links: str = ""
-    let excluded: str = ""
-    let refs = areas.list(row, areas.column("Connections"))
-    if refs.1 {
-        for j in 0i64..refs.0.count {
-            if refs.0.missing(j) { continue }
-            let idx = refs.0.integer(j)
-            if idx < 0i64 || idx >= areas.count { continue }
-            let target_result = ar_text_opt(areas, idx, "Id")
-            if !target_result.1 { continue }
-            let target = target_result.0
-            if playable[idx.to_u64()] {
-                let mut_seen = false
-                if links.len() > 0u64 {
-                    for old in links.split(", ") { if old == target && target.len() > 0u64 { mut_seen = true; break } }
-                }
-                if mut_seen { continue }
-                if links.len() > 0u64 { links.push(", ") }
-                links.push(target)
+    let b = bd(l)
+    let h = ""
+    let k = tx(a, r, "Id").0
+    hd(mut b, l, a, r, k)
+    el(mut b, l, "tags", a, r, "Tags", tags, 0i64)
+    let ldg = ld(a, r)
+    if ldg.1 { em(mut b, l, "loading_screen", ldg.0) }
+    let pt = rid(a, r, "ParentTown", a)
+    if pt.1 { em(mut b, l, "parent_area_id", pt.0) }
+    el(mut b, l, "modifier_ids", a, r, "AreaMods", mods, 0i64)
+    el(mut b, l, "boss_monster_ids", a, r, "Bosses_MonsterVarietiesKeys", mons, 1i64)
+    flags(mut b, l, a, r, [("IsMapArea", "is_map_area"), ("IsUniqueMapArea", "is_unique_map_area"), ("IsTown", "is_town_area"), ("IsHideout", "is_hideout_area"), ("HasWaypoint", "has_waypoint")])
+    let ls: Vec<str> = Vec.new<str>()
+    let es: Vec<str> = Vec.new<str>()
+    let rs = a.list(r, a.column("Connections"))
+    if rs.1 {
+        for j in 0i64..rs.0.count {
+            if rs.0.missing(j) { continue }
+            let ix = rs.0.integer(j)
+            if ix < 0i64 || ix >= a.count { continue }
+            let tr = tx(a, ix, "Id")
+            if !tr.1 { continue }
+            let tg = tr.0
+            if pl[ix.to_u64()] {
+                if tg.len() == 0u64 || !ls.contains(tg.clone()) { ls.push(tg) }
             } else {
-                let mut_seen = false
-                if excluded.len() > 0u64 {
-                    for old in excluded.split(", ") { if old == target && target.len() > 0u64 { mut_seen = true; break } }
-                }
-                if mut_seen { continue }
-                if excluded.len() > 0u64 { excluded.push(", ") }
-                excluded.push(target)
+                if tg.len() == 0u64 || !es.contains(tg.clone()) { es.push(tg) }
             }
         }
     }
-    if links.len() > 0u64 { area_emit(mut body, lua, "connection_ids", links) }
-    if excluded.len() > 0u64 { ar_add_issue(mut hold, "Omitted connections to excluded areas: ${excluded}") }
-    if flavour.conflict.contains(row) {
-        ar_add_issue(mut hold, "Conflicting area flavour text in map pins or endgame maps")
-    } else {
-        let text = flavour.first.lookup(row)
-        if text.is_some() {
-            let value = text.unwrap_or("")
-            if !ar_visible(value) {
-                ar_add_issue(mut hold, "The client marks the area flavour text as unfinished")
-            } else {
-                area_emit(mut body, lua, "flavour_text", ar_format_lines(value))
-            }
+    if ls.len() > 0u64 { em(mut b, l, "connection_ids", std.text.join(ls, ", ")) }
+    if es.len() > 0u64 { isu(mut h, "Omitted connections to excluded areas: ${std.text.join(es, ", ")}") }
+    if fl.conflict.contains(r) { isu(mut h, "Conflicting area flavour text in map pins or endgame maps") } else {
+        let x = fl.first.lookup(r)
+        if x.is_some() {
+            let v = x.unwrap_or("")
+            if !vis(v) { isu(mut h, "The client marks the area flavour text as unfinished") }
+            else { em(mut b, l, "flavour_text", fls(v)) }
         }
     }
-    area_finish(mut body, lua)
-    AreaPage { id: key, body: body, hold: hold, lua: lua }
+    fnsh(mut b, l)
+    AreaPage { id: k, body: b, hold: h, lua: l }
 }
-
-fn area1_status(areas: pypoe_blood.game.Table, row: i64) -> i64 {
-    let key = ar_text_opt(areas, row, "Id").0
-    let name = ar_text_opt(areas, row, "Name").0
-    if ar_words_has(AREA1_SKIP, key) { return 2i64 }
-    if name.len() == 0u64 || !ar_visible(name) { return 2i64 }
+fn a1s(a: pypoe_blood.game.Table, r: i64) -> i64 {
+    let k = tx(a, r, "Id").0
+    let n = tx(a, r, "Name").0
+    if wh(s1, k) { return 2i64 }
+    if n.len() == 0u64 || !vis(n) { return 2i64 }
     0i64
 }
-
 pub fn area1_page(
-    areas: pypoe_blood.game.Table, atlas: pypoe_blood.game.Table, pins: pypoe_blood.game.Table, flavours: pypoe_blood.game.Table,
-    tags: pypoe_blood.game.Table, mods: pypoe_blood.game.Table, monsters: pypoe_blood.game.Table, npcs: pypoe_blood.game.Table, audio: pypoe_blood.game.Table,
-    row: i64, lua: bool,
+    a: pypoe_blood.game.Table, at: pypoe_blood.game.Table, pins: pypoe_blood.game.Table,
+    fl: pypoe_blood.game.Table, tags: pypoe_blood.game.Table, mods: pypoe_blood.game.Table,
+    mons: pypoe_blood.game.Table, npcs: pypoe_blood.game.Table, au: pypoe_blood.game.Table,
+    r: i64, l: bool,
 ) -> AreaPage {
-    let body = area_body(lua)
-    let key = ar_text_opt(areas, row, "Id").0
-    ar_emit_header(mut body, lua, areas, row, key)
-    ar_emit_list(mut body, lua, "area_type_tags", areas, row, "AreaTypeTags", tags, false)
-    ar_emit_list(mut body, lua, "tags", areas, row, "Tags", tags, false)
-    let loading = ar_loading(areas, row)
-    if loading.1 { area_emit(mut body, lua, "loading_screen", loading.0) }
-    let connections: str = ""
-    if ar_append_ref_ids(areas, row, "Connections_WorldAreasKeys", areas, AREA1_SKIP, true, mut connections) { area_emit(mut body, lua, "connection_ids", connections) }
-    let parent = ar_ref_id(areas, row, "ParentTown_WorldAreasKey", areas)
-    if parent.1 { area_emit(mut body, lua, "parent_area_id", parent.0) }
-    ar_emit_list(mut body, lua, "modifier_ids", areas, row, "ModsKeys", mods, false)
-    ar_emit_list(mut body, lua, "boss_monster_ids", areas, row, "Bosses_MonsterVarietiesKeys", monsters, false)
-    ar_emit_list(mut body, lua, "monster_ids", areas, row, "Monsters_MonsterVarietiesKeys", monsters, false)
-    let audio_idx = ar_ref(areas, row, "FirstEntry_NPCTextAudioKey")
-    if audio_idx >= 0i64 && audio_idx < audio.count {
-        let text = ar_text_opt(audio, audio_idx, "Text")
-        if text.1 { area_emit(mut body, lua, "entry_text", text.0) }
+    let b = bd(l)
+    let k = tx(a, r, "Id").0
+    hd(mut b, l, a, r, k)
+    el(mut b, l, "area_type_tags", a, r, "AreaTypeTags", tags, 0i64)
+    el(mut b, l, "tags", a, r, "Tags", tags, 0i64)
+    let ldg = ld(a, r)
+    if ldg.1 { em(mut b, l, "loading_screen", ldg.0) }
+    let con = ""
+    if arf(a, r, "Connections_WorldAreasKeys", a, s1, true, mut con) { em(mut b, l, "connection_ids", con) }
+    let pt = rid(a, r, "ParentTown_WorldAreasKey", a)
+    if pt.1 { em(mut b, l, "parent_area_id", pt.0) }
+    el(mut b, l, "modifier_ids", a, r, "ModsKeys", mods, 0i64)
+    el(mut b, l, "boss_monster_ids", a, r, "Bosses_MonsterVarietiesKeys", mons, 0i64)
+    el(mut b, l, "monster_ids", a, r, "Monsters_MonsterVarietiesKeys", mons, 0i64)
+    let ai = rf(a, r, "FirstEntry_NPCTextAudioKey")
+    if ai >= 0i64 && ai < au.count {
+        let t = tx(au, ai, "Text")
+        if t.1 { em(mut b, l, "entry_text", t.0) }
     }
-    let npc_key = ar_text_opt(areas, row, "FirstEntry_NPCsKey")
-    if npc_key.1 {
-        let id_col = npcs.column("Id")
+    let nk = tx(a, r, "FirstEntry_NPCsKey")
+    if nk.1 {
+        let ic = npcs.column("Id")
         for i in 0i64..npcs.count {
-            let npc_id = ar_text_opt(npcs, i, id_col.name)
-            if npc_id.1 && npc_id.0 == npc_key.0 {
-                let npc_name = ar_text_opt(npcs, i, "Name")
-                if npc_name.1 { area_emit(mut body, lua, "entry_npc", npc_name.0) }
+            let ni = tx(npcs, i, ic.name)
+            if ni.1 && ni.0 == nk.0 {
+                let nn = tx(npcs, i, "Name")
+                if nn.1 { em(mut b, l, "entry_npc", nn.0) }
                 break
             }
         }
     }
-    ar_emit_list(mut body, lua, "vaal_area_ids", areas, row, "VaalArea", areas, false)
-    if ar_flag(areas, row, "IsMapArea") { area_emit(mut body, lua, "is_map_area", "True") }
-    if ar_flag(areas, row, "IsUniqueMapArea") { area_emit(mut body, lua, "is_unique_map_area", "True") }
-    if ar_flag(areas, row, "IsTown") { area_emit(mut body, lua, "is_town_area", "True") }
-    if ar_flag(areas, row, "IsHideout") { area_emit(mut body, lua, "is_hideout_area", "True") }
-    if ar_flag(areas, row, "IsVaalArea") { area_emit(mut body, lua, "is_vaal_area", "True") }
-    if ar_flag(areas, row, "IsLabyrinthArea") { area_emit(mut body, lua, "is_labyrinth_area", "True") }
-    if ar_flag(areas, row, "IsLabyrinthAirlock") { area_emit(mut body, lua, "is_labyrinth_airlock_area", "True") }
-    if ar_flag(areas, row, "IsLabyrinthBossArea") { area_emit(mut body, lua, "is_labyrinth_boss_area", "True") }
-    if ar_flag(areas, row, "HasWaypoint") { area_emit(mut body, lua, "has_waypoint", "True") }
-
-    let tag_ids: Vec<str> = Vec.new<str>()
-    let tag_bytes: Vec<u8> = Vec.new<u8>()
-    let tag_refs = areas.list(row, areas.column("SpawnWeight_TagsKeys"))
-    if tag_refs.1 {
-        for j in 0i64..tag_refs.0.count {
-            if tag_refs.0.missing(j) { continue }
-            let idx = tag_refs.0.integer(j)
-            if idx < 0i64 || idx >= tags.count {
-                tag_ids.push("")
-                continue
-            }
-            let id_result = ar_text_opt(tags, idx, "Id")
-            let at = tag_bytes.len()
-            if id_result.1 { tag_bytes.push_bytes(std.bytes.of_str(id_result.0).view_of()) }
-            tag_ids.push(std.text.from_utf8_lossy(tag_bytes.view_of()[at..]))
+    el(mut b, l, "vaal_area_ids", a, r, "VaalArea", a, 0i64)
+    flags(mut b, l, a, r, [("IsMapArea", "is_map_area"), ("IsUniqueMapArea", "is_unique_map_area"), ("IsTown", "is_town_area"), ("IsHideout", "is_hideout_area"), ("IsVaalArea", "is_vaal_area"), ("IsLabyrinthArea", "is_labyrinth_area"), ("IsLabyrinthAirlock", "is_labyrinth_airlock_area"), ("IsLabyrinthBossArea", "is_labyrinth_boss_area"), ("HasWaypoint", "has_waypoint")])
+    let tids: Vec<str> = Vec.new<str>()
+    let tr = a.list(r, a.column("SpawnWeight_TagsKeys"))
+    if tr.1 {
+        for j in 0i64..tr.0.count {
+            if tr.0.missing(j) { continue }
+            let ix = tr.0.integer(j)
+            if ix < 0i64 || ix >= tags.count { tids.push(""); continue }
+            let id = tx(tags, ix, "Id")
+            tids.push(if id.1 { "${id.0}" } else { "" })
         }
     }
-    let weights: Vec<i64> = Vec.new<i64>()
-    let weight_cells = areas.list(row, areas.column("SpawnWeight_Values"))
-    if weight_cells.1 {
-        for j in 0i64..weight_cells.0.count {
-            if !weight_cells.0.missing(j) { weights.push(weight_cells.0.integer(j)) }
-        }
+    let ws: Vec<i64> = Vec.new<i64>()
+    let wc = a.list(r, a.column("SpawnWeight_Values"))
+    if wc.1 { for j in 0i64..wc.0.count { if !wc.0.missing(j) { ws.push(wc.0.integer(j)) } } }
+    let np = if tids.len() < ws.len() { tids.len() } else { ws.len() }
+    for s in 0u64..np {
+        em(mut b, l, "spawn_weight${s + 1u64}_tag", tids[s].clone())
+        em(mut b, l, "spawn_weight${s + 1u64}_value", "${ws[s]}")
     }
-    let pairs = if tag_ids.len() < weights.len() { tag_ids.len() } else { weights.len() }
-    for slot in 0u64..pairs {
-        area_emit(mut body, lua, "spawn_weight${slot + 1u64}_tag", tag_ids[slot])
-        area_emit(mut body, lua, "spawn_weight${slot + 1u64}_value", "${weights[slot]}")
+    let fv = ""
+    let hf = false
+    let fa = false
+    let ac = at.column("Area2")
+    let ar: i64 = -1i64
+    if ac.size > 0i64 {
+        for i in 0i64..at.count { if rf(at, i, "Area2") == r { ar = i; fa = true; break } }
     }
-    let flavour: str = ""
-    let mut_has_flavour = false
-    let mut_found_atlas = false
-    let area2_col = atlas.column("Area2")
-    let mut_atlas_row: i64 = -1i64
-    if area2_col.size > 0i64 {
-        for i in 0i64..atlas.count {
-            if ar_ref(atlas, i, "Area2") == row {
-                mut_atlas_row = i
-                mut_found_atlas = true
-                break
-            }
-        }
-    }
-    if mut_found_atlas {
-        let flav_idx = ar_ref(atlas, mut_atlas_row, "FlavourText")
-        if flav_idx >= 0i64 && flav_idx < flavours.count {
-            let text = ar_text_opt(flavours, flav_idx, "Text")
-            if text.1 && text.0.len() > 0u64 {
-                flavour.push(text.0)
-                mut_has_flavour = true
-            }
+    if fa {
+        let fi = rf(at, ar, "FlavourText")
+        if fi >= 0i64 && fi < fl.count {
+            let t = tx(fl, fi, "Text")
+            if t.1 && t.0.len() > 0u64 { fv.push(t.0); hf = true }
         }
     } else {
-        let pin_col = pins.column("WorldAreasKeys")
-        for i in 0i64..pins.count {
-            let mut_contains = false
-            if pin_col.size > 0i64 {
-                let refs = pins.list(i, pin_col)
-                if refs.1 {
-                    for j in 0i64..refs.0.count {
-                        if !refs.0.missing(j) && refs.0.integer(j) == row { mut_contains = true; break }
-                    }
+        let pc = pins.column("WorldAreasKeys")
+        if pc.size > 0i64 {
+            for i in 0i64..pins.count {
+                let rs = pins.list(i, pc)
+                let hc = false
+                if rs.1 { for j in 0i64..rs.0.count { if !rs.0.missing(j) && rs.0.integer(j) == r { hc = true; break } } }
+                if hc {
+                    let t = tx(pins, i, "FlavourText")
+                    if t.1 && t.0.len() > 0u64 { fv.push(t.0); hf = true }
+                    break
                 }
-            }
-            if mut_contains {
-                let text = ar_text_opt(pins, i, "FlavourText")
-                if text.1 && text.0.len() > 0u64 {
-                    flavour.push(text.0)
-                    mut_has_flavour = true
-                }
-                break
             }
         }
     }
-    if mut_has_flavour { area_emit(mut body, lua, "flavour_text", ar_format_lines(flavour)) }
-    area_finish(mut body, lua)
-    AreaPage { id: key, body: body, hold: "", lua: lua }
+    if hf { em(mut b, l, "flavour_text", fls(fv)) }
+    fnsh(mut b, l)
+    AreaPage { id: k, body: b, hold: "", lua: l }
 }
-
-fn ar_range_rows(areas: pypoe_blood.game.Table, start: i64, stop: i64, filter: str, mut out: Vec<i64>) {
-    let last = if stop == 0i64 { areas.count } else if stop < areas.count { stop } else { areas.count }
-    for row in start..last {
-        if filter.len() > 0u64 {
-            let key = ar_text_opt(areas, row, "Id")
-            if !key.1 || !ar_filter_match(filter, key.0) { continue }
+fn rng(a: pypoe_blood.game.Table, s: i64, e: i64, f: str, mut o: Vec<i64>) {
+    let last = if e == 0i64 { a.count } else if e < a.count { e } else { a.count }
+    for r in s..last {
+        if f.len() > 0u64 {
+            let k = tx(a, r, "Id")
+            if !k.1 || !fm(f, k.0) { continue }
         }
-        out.push(row)
+        o.push(r)
     }
 }
-
-fn ar_filter_match(filter: str, key: str) -> bool {
-    if filter.len() == 0u64 { return true }
-    let anchored = filter.starts_with("^")
-    let suffix = filter.ends_with("$") && !filter.ends_with("\\$")
-    let start: u64 = if anchored { 1u64 } else { 0u64 }
-    let end: u64 = if suffix { filter.len() - 1u64 } else { filter.len() }
-    if end <= start { return true }
-    let needle = "${filter[start..end]}"
-    let mut_hit = false
-    let at = key.find(needle) catch { std.NotFound { .. } => u64.MAX }
-    if at != u64.MAX && (!anchored || at == 0u64) && (!suffix || at + needle.len() == key.len()) {
-        mut_hit = true
-    }
-    mut_hit
-}
-
+fn fm(f: str, k: str) -> bool { pypoe_blood.cli.cs_filter_ok(f, k) }
 pub fn area_export_poe1_tables(
-    areas: pypoe_blood.game.Table, atlas: pypoe_blood.game.Table, pins: pypoe_blood.game.Table, flavours: pypoe_blood.game.Table,
-    tags: pypoe_blood.game.Table, mods: pypoe_blood.game.Table, monsters: pypoe_blood.game.Table, npcs: pypoe_blood.game.Table, audio: pypoe_blood.game.Table,
-    request: AreaRequest,
+    a: pypoe_blood.game.Table, at: pypoe_blood.game.Table, pins: pypoe_blood.game.Table,
+    fl: pypoe_blood.game.Table, tags: pypoe_blood.game.Table, mods: pypoe_blood.game.Table,
+    mons: pypoe_blood.game.Table, npcs: pypoe_blood.game.Table, au: pypoe_blood.game.Table,
+    q: AreaRequest,
 ) -> AreaExport fails { AreaError } {
-    let out = AreaExport {}
-    let by_id = request.ids.len() > 0u64
-    let terms = if by_id { request.ids } else { request.names }
-    let mut_selected: Vec<i64> = Vec.new<i64>()
-    if terms.len() > 0u64 {
-        let missing: str = ""
-        for term in terms {
-            let before = mut_selected.len()
-            for row in 0i64..areas.count {
-                let value = ar_text_opt(areas, row, if by_id { "Id" } else { "Name" })
-                if value.1 && value.0 == term {
-                    mut_selected.push(row)
-                    if by_id { break }
-                }
+    let o = AreaExport {}
+    let bi = q.ids.len() > 0u64
+    let ts = if bi { q.ids } else { q.names }
+    let sel: Vec<i64> = Vec.new<i64>()
+    if ts.len() > 0u64 {
+        let mi = ""
+        for t in ts {
+            let bf = sel.len()
+            for r in 0i64..a.count {
+                let v = tx(a, r, if bi { "Id" } else { "Name" })
+                if v.1 && v.0 == t { sel.push(r); if bi { break } }
             }
-            if mut_selected.len() == before {
-                if missing.len() > 0u64 { missing.push(", ") }
-                ar_py_repr(mut missing, term)
+            if sel.len() == bf {
+                if mi.len() > 0u64 { mi.push(", ") }
+                pr(mut mi, t)
             }
         }
-        if missing.len() > 0u64 {
-            if mut_selected.len() > 0u64 {
-                fail AreaError.PartialExport { message: "No match for ${missing}. Refusing a partial export." }
-            }
-        }
-    } else {
-        ar_range_rows(areas, request.start, request.stop, request.filter, mut mut_selected)
+        if mi.len() > 0u64 && sel.len() > 0u64 { fail AreaError.PartialExport { message: "No match for ${mi}. Refusing a partial export." } }
+    } else { rng(a, q.start, q.stop, q.filter, mut sel) }
+    for r in sel {
+        if a1s(a, r) == 0i64 { o.pages.push(area1_page(a, at, pins, fl, tags, mods, mons, npcs, au, r, q.every)) }
     }
-    for row in mut_selected {
-        if area1_status(areas, row) == 0i64 {
-            out.pages.push(area1_page(areas, atlas, pins, flavours, tags, mods, monsters, npcs, audio, row, request.every))
-        }
-    }
-    if request.every == false && out.pages.len() == 0u64 {
+    if q.every == false && o.pages.len() == 0u64 {
         fail AreaError.NoMatchingExport { message: "No matching export. Check the in-game or snapshot spelling and your filters." }
     }
-    out
+    o
 }
-
 pub fn area_export_poe2_tables(
-    areas: pypoe_blood.game.Table, pins: pypoe_blood.game.Table, endgame: pypoe_blood.game.Table, tags: pypoe_blood.game.Table,
-    mods: pypoe_blood.game.Table, monsters: pypoe_blood.game.Table, flags: pypoe_blood.game.Table, request: AreaRequest,
+    a: pypoe_blood.game.Table, pins: pypoe_blood.game.Table, e: pypoe_blood.game.Table,
+    tags: pypoe_blood.game.Table, mods: pypoe_blood.game.Table, mons: pypoe_blood.game.Table,
+    flg: pypoe_blood.game.Table, q: AreaRequest,
 ) -> AreaExport fails { AreaError } {
-    let out = AreaExport {}
-    let playable: Vec<bool> = Vec.new<bool>()
-    for row in 0i64..areas.count { playable.push(area2_playable(areas, flags, row)) }
-    let flavour = AreaFlavour {}
-    area2_flavour(areas, pins, endgame, mut flavour)
-    let by_id = request.ids.len() > 0u64
-    let terms = if by_id { request.ids } else { request.names }
-    if terms.len() > 0u64 {
-        let missing: str = ""
-        for term in terms {
-            let mut_matched: Vec<i64> = Vec.new<i64>()
-            for row in 0i64..areas.count {
-                let value = ar_text_opt(areas, row, if by_id { "Id" } else { "Name" })
-                if value.1 && value.0 == term {
-                    mut_matched.push(row)
-                    if by_id { break }
-                }
+    let o = AreaExport {}
+    let pl: Vec<bool> = Vec.new<bool>()
+    for r in 0i64..a.count { pl.push(area2_playable(a, flg, r)) }
+    let fv = AreaFlavour {}
+    area2_flavour(a, pins, e, mut fv)
+    let bi = q.ids.len() > 0u64
+    let ts = if bi { q.ids } else { q.names }
+    if ts.len() > 0u64 {
+        let mi = ""
+        for t in ts {
+            let ms: Vec<i64> = Vec.new<i64>()
+            for r in 0i64..a.count {
+                let v = tx(a, r, if bi { "Id" } else { "Name" })
+                if v.1 && v.0 == t { ms.push(r); if bi { break } }
             }
-            if mut_matched.len() == 0u64 {
-                if missing.len() > 0u64 { missing.push("; ") }
-                ar_py_repr(mut missing, term)
-                missing.push(": No matching exportable record")
-                continue
+            if ms.len() == 0u64 {
+                if mi.len() > 0u64 { mi.push("; ") }
+                pr(mut mi, t); mi.push(": No matching exportable record"); continue
             }
-            let mut_reason: str = ""
-            let mut_produced: i64 = 0i64
-            for row in mut_matched {
-                let status = area2_status(areas, playable, row)
-                if status.0 == 1i64 && mut_reason.len() == 0u64 { mut_reason.push(status.2) }
-                if status.0 == 0i64 { mut_produced += 1i64 }
+            let rs = ""
+            let pd: i64 = 0i64
+            for r in ms {
+                let st = area2_status(a, pl, r)
+                if st.0 == 1i64 && rs.len() == 0u64 { rs.push(st.2) }
+                if st.0 == 0i64 { pd += 1i64 }
             }
-            if mut_reason.len() > 0u64 {
-                if missing.len() > 0u64 { missing.push("; ") }
-                ar_py_repr(mut missing, term)
-                missing.push(": ${mut_reason}")
-                continue
+            if rs.len() > 0u64 {
+                if mi.len() > 0u64 { mi.push("; ") }
+                pr(mut mi, t); mi.push(": ${rs}"); continue
             }
-            if mut_produced == 0i64 {
-                if missing.len() > 0u64 { missing.push("; ") }
-                ar_py_repr(mut missing, term)
-                missing.push(": No matching exportable record")
-                continue
+            if pd == 0i64 {
+                if mi.len() > 0u64 { mi.push("; ") }
+                pr(mut mi, t); mi.push(": No matching exportable record"); continue
             }
-            for row in mut_matched {
-                if area2_status(areas, playable, row).0 == 0i64 {
-                    out.pages.push(area2_page(areas, tags, mods, monsters, playable, flavour, row, request.every))
+            for r in ms {
+                if area2_status(a, pl, r).0 == 0i64 {
+                    o.pages.push(area2_page(a, tags, mods, mons, pl, fv, r, q.every))
                 }
             }
         }
-        if missing.len() > 0u64 { fail AreaError.PartialExport { message: "Cannot export ${missing}" } }
-        return out
+        if mi.len() > 0u64 { fail AreaError.PartialExport { message: "Cannot export ${mi}" } }
+        return o
     }
-    let selected: Vec<i64> = Vec.new<i64>()
-    ar_range_rows(areas, request.start, request.stop, request.filter, mut selected)
-    for row in selected {
-        let status = area2_status(areas, playable, row)
-        if status.0 == 1i64 {
-            out.skips += 1i64
-            out.skipped.push(AreaSkip { label: status.1, reason: status.2 })
-        } else if status.0 == 0i64 {
-            out.pages.push(area2_page(areas, tags, mods, monsters, playable, flavour, row, request.every))
+    let sel: Vec<i64> = Vec.new<i64>()
+    rng(a, q.start, q.stop, q.filter, mut sel)
+    for r in sel {
+        let st = area2_status(a, pl, r)
+        if st.0 == 1i64 {
+            o.skips += 1i64
+            o.skipped.push(AreaSkip { label: st.1, reason: st.2 })
+        } else if st.0 == 0i64 {
+            o.pages.push(area2_page(a, tags, mods, mons, pl, fv, r, q.every))
         }
     }
-    if !request.every && out.pages.len() == 0u64 {
+    if !q.every && o.pages.len() == 0u64 {
         fail AreaError.NoMatchingExport { message: "No matching export. Check the in-game or snapshot spelling and your filters." }
     }
-    out
+    o
 }

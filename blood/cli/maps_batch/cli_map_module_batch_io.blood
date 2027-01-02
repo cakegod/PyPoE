@@ -526,27 +526,12 @@ pub fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         }
         entries = pypoe_blood.catalog.discover_tables_paths(specs, scan.paths)
     } else {
-        let lows: Vec<str> = Vec.new<str>()
-        for spec in specs { lows.push(cmb_lower_name(spec.name)) }
-        let order: Vec<i64> = Vec.new<i64>()
-        for i in 0u64..specs.len() { order.push(i.to_i64()) }
-        order.sort_by { a, b => std.text.cmp(lows[a.to_u64()], lows[b.to_u64()]) }
-        let present: Map<str, bool> = Map.new<str, bool>()
+        let present: Vec<str> = Vec.new<str>()
         for folder in ["Data/Balance", "Data"] {
-            let listed = try { std.sys.Fs.list("${root}/${folder}")? } catch {
-                std.sys.IoError { .. } => Vec.new<std.sys.DirEntry>()
-            }
-            for entry in listed { present.insert("${folder}/${entry.name}".clone(), true) }
+            let listed = try { std.sys.Fs.list("${root}/${folder}")? } catch { std.sys.IoError { .. } => Vec.new<std.sys.DirEntry>() }
+            for entry in listed { present.push("${folder}/${entry.name}") }
         }
-        for at in order {
-            let spec = specs[at.to_u64()]
-            let candidates = pypoe_blood.game.candidates(spec.name, spec.name, 2i64, "English", true)
-            let found = ""
-            for path in candidates {
-                if present.contains(path.clone()) { found = path.clone(); break }
-            }
-            entries.push(pypoe_blood.catalog.TableFile { key: spec.name.clone(), path: found, known: spec.header >= 0i64, header: spec.header, description: spec.description.clone() })
-        }
+        entries = pypoe_blood.catalog.discover_tables_paths(specs, present)
     }
     let parent = pypoe_blood.source.parent_path(target)
     if parent.len() > 0u64 && parent != "." && parent != "/" {
@@ -573,18 +558,7 @@ pub fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.s
         if outcome.issue == 0i64 { ready += 1i64 } else if outcome.issue >= 2i64 { failed += 1i64 }
     }
     if !inv.quiet {
-        let raw_count = "${ready}"
-        let formatted = ""
-        if ready > -100i64 && ready < 1000i64 { formatted = raw_count.clone() }
-        else {
-            let lead = raw_count.len() % 3u64
-            if lead == 0u64 { lead = 3u64 }
-            for i in 0u64..raw_count.len() {
-                if i > 0u64 && (i - lead) % 3u64 == 0u64 { formatted.push(",") }
-                formatted.push_scalar(raw_count.byte(i).to_u32())
-            }
-        }
-        std.sys.Stdio.eprintln("Saved ${formatted} tables to $target")
+        std.sys.Stdio.eprintln("Saved ${count_text(ready)} tables to $target")
         let unindexed: Map<str, bool> = Map.new<str, bool>()
         for item in cat.unindexed { unindexed.insert(item.table.clone(), true) }
         let unindexed_tables = unindexed.len().to_i64()
